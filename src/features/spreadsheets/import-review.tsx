@@ -78,13 +78,21 @@ export function ImportReview(props: ImportReviewProps) {
               </Button>
             </ActionCard>
           )}
-          <Button variant="secondary" focusableWhenDisabled disabled={apply.isPending} onClick={onOpenDialog}>
-            {text.chooseAnother}
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              focusableWhenDisabled
+              disabled={apply.isPending}
+              onClick={onOpenDialog}
+              className="flex-1"
+            >
+              {text.chooseAnother}
+            </Button>
+            <Button variant="quiet" onClick={onDone} className="px-3">
+              {text.back}
+            </Button>
+          </div>
           {questions.length === 0 && changes.length === 0 && exportCard}
-          <Button variant="quiet" onClick={onDone} className="justify-self-center">
-            {text.back}
-          </Button>
         </>
       }
     >

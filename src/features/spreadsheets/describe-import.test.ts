@@ -102,7 +102,7 @@ describe("what stayed out", () => {
   it("names the item and the value, in the unit of the site", () => {
     const place = { sheetName: "Preços", row: 2 };
     const refused: LeftOut = { ...place, reason: "refused-value", target: flourPrice, value: 905_000 };
-    expect(lines([refused], "pt-BR")).toEqual(["“Preços”, linha 2: Wheat flour: R$ 9.050,00"]);
+    expect(lines([refused], "pt-BR")).toEqual(["“Preços”, linha 2: Wheat flour (R$ 9.050,00)"]);
   });
 
   it("shows the first rows and texts of each sheet and counts the others", () => {

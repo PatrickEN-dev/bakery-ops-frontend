@@ -422,7 +422,7 @@ export const en = {
     nothingNew: "Nothing to change",
     nothingUsable: "Nothing in this file can be used",
     nothingUsableNote: "Nothing was changed. The reasons are below.",
-    recognized: (known: number, total: number) => `${known} of ${total} names are from this bakery.`,
+    recognized: (known: number, total: number) => `Names from this bakery: ${known} of ${total}.`,
     ordersOfBake: (date: string) => `Orders for the ${date} bake`,
     allGood: "Everything right?",
     canBeUndone: "Nothing has changed yet, and you can undo it later.",
@@ -490,7 +490,7 @@ export const en = {
       "unknown-unit": "This unit does not work for this item",
       "other-pack": "Pack of another size",
       "unreadable-date": "Date not understood",
-      "other-bake": "Orders are only taken for the next bake",
+      "other-bake": "Orders are only taken for the next bake. For other days, use the week plan",
       "other-week": "The plan is only taken for the days after the next bake, up to 7 days ahead",
       "partial-run":
         "This bake has more than one delivery day, and one is missing. Write 0 if nothing goes out that day",
@@ -501,7 +501,7 @@ export const en = {
       conflict: "More than one value for the same item. Keep one and import the file again",
     } satisfies Record<LeftOutReason, string>,
     rows: (count: number, rows: string) => `${count === 1 ? "row" : "rows"} ${rows}`,
-    itemValue: (item: string, value: string) => `${item}: ${value}`,
+    itemValue: (item: string, value: string) => `${item} (${value})`,
     sheetName: (name: string) => `“${name}”`,
     notUsed: (sheets: string, count: number, reason: string) =>
       `${sheets} ${count === 1 ? "was" : "were"} not used: ${reason}`,

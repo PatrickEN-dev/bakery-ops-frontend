@@ -1,5 +1,5 @@
 export function focusRefusedField(container: HTMLElement | null): boolean {
-  const field = container?.querySelector<HTMLInputElement>("input[aria-invalid=true]");
+  const field = container?.querySelector<HTMLElement>("input[aria-invalid=true], [data-refused]");
   field?.focus();
   field?.nextElementSibling?.scrollIntoView({ block: "nearest" });
   return field != null;

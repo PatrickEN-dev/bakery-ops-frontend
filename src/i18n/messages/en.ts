@@ -3,6 +3,7 @@ import type { CustomerSegment, PackKind, ProductKind } from "@/domain/catalog";
 import type { ProductionRun } from "@/domain/production-run";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
+import type { SpecialOrderProblem } from "@/domain/special-order";
 import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockMovement } from "@/domain/stock";
@@ -70,6 +71,8 @@ export const en = {
   cannotStart: (_count: number, ingredients: string, weekday: string) =>
     `Not enough ${ingredients} for ${weekday} night`,
   willBeMissing: (_count: number, ingredients: string) => `There will not be enough ${ingredients}.`,
+  notEnough: (count: number, ingredients: string) =>
+    count > 2 ? `${count} ingredients are missing` : `Not enough ${ingredients}`,
   hasToBuy: (packs: string, deadline: string) => `Buy ${packs} ${deadline}.`,
   buy: (deadline: string) => `Buy ${deadline}.`,
   tooLateFor: (weekday: string) => `It can no longer arrive before ${weekday} night.`,
@@ -106,6 +109,7 @@ export const en = {
   screens: {
     home: "Home",
     orders: "Orders",
+    specialOrders: "Special orders",
     production: "Production",
     nextNights: "Next nights",
     inventory: "Inventory",
@@ -203,6 +207,7 @@ export const en = {
     locked: "The ingredients were already picked. To change an order, correct the picking in Production.",
     closed: (date: string) => `The night is closed. The next one is ${date}.`,
     usual: (units: string) => `usual ${units}`,
+    specialOrder: "special order",
     usualRule: "Usual is the average of the last 4 orders on the same weekday, holidays left out.",
     importOrders: "Import orders from a spreadsheet",
     shipped: "What shipped",
@@ -220,6 +225,43 @@ export const en = {
     remove: (name: string) => `Remove ${name}`,
     removed: (name: string) => `${name} removed`,
     bringBack: (name: string) => `Undo, bring back ${name}`,
+  },
+  specialOrders: {
+    missingFor: (missing: string, day: string) => `${missing} for ${day}`,
+    needPurchase: (count: number) =>
+      count === 1 ? "1 special order needs a purchase" : `${count} special orders need a purchase`,
+    nothingMissing: "Nothing is missing for the special orders",
+    none: "No special orders",
+    madeToOrder: "Pizzas, savory snacks and sweets are made to order.",
+    count: (count: number, firstDay: string) =>
+      count === 1 ? `1 special order, for ${firstDay}.` : `${count} special orders, the first for ${firstDay}.`,
+    rule: "Each special order is made on the night before the delivery and already reserves its ingredients.",
+    listLabel: "Special orders by delivery day",
+    itemUnits: (product: string, units: string) => `${product}\u00a0(${units})`,
+    everythingIsHere: "Everything is here",
+    arrives: (count: number, ingredients: string, onDay: string, isLate: boolean) =>
+      `${count > 2 ? `${count} ingredients` : ingredients} ${isLate ? "only " : ""}${count === 1 ? "arrives" : "arrive"} ${onDay}`,
+    buyingStarts: (date: string) => `Buying starts on ${date}`,
+    inProduction: "In production",
+    shipped: "Shipped",
+    shippedWithLess: (units: string) => `Shipped with ${units} less`,
+    add: "New special order",
+    customer: "Customer",
+    delivery: "Delivery",
+    quantityLabel: (product: string) => `Units of ${product}`,
+    packsToBuy: (missing: string, packs: string) => `${missing}: ${packs}.`,
+    madeOn: (weekday: string, date: string) => `Made on ${weekday} night, ${date}.`,
+    locked: "This special order is in production and can no longer change.",
+    save: "Save special order",
+    saved: (customer: string) => `Special order saved: ${customer}.`,
+    cancel: "Cancel special order",
+    cancelled: (customer: string) => `Special order canceled: ${customer}.`,
+    problems: {
+      "no-name": () => "Type the customer's name.",
+      "too-early": ({ first }) => `Choose a day from ${first} on.`,
+      "too-late": ({ last }) => `Choose a day until ${last}.`,
+      "no-product": () => "Add at least one product.",
+    } satisfies Record<SpecialOrderProblem, (dates: { first: string; last: string }) => string>,
   },
   nextNights: {
     period: (dates: string) => `Nights: ${dates}`,
@@ -375,7 +417,6 @@ export const en = {
       picked: "The production was undone. What you counted is still here. Confirm again when it is right.",
       produced: "The night is open again. Confirm again when it is right.",
     } satisfies Record<Exclude<ProductionRun["stage"], "dispatched">, string>,
-    views: "Nights",
     steps: "Steps of the night",
     toDo: "To do",
     whatToMake: "What to make",

@@ -1,11 +1,11 @@
 import type { ReactNode, Ref } from "react";
 
-type AnswerProps = { period: ReactNode; note?: ReactNode; titleRef?: Ref<HTMLHeadingElement>; children: string };
+type AnswerProps = { period?: ReactNode; note?: ReactNode; titleRef?: Ref<HTMLHeadingElement>; children: string };
 
 export function Answer({ period, note, titleRef, children }: AnswerProps) {
   return (
     <div className="px-1 sheet:px-0">
-      <p className="text-soft first-letter:uppercase">{period}</p>
+      {period && <p className="text-soft first-letter:uppercase">{period}</p>}
       <h2
         ref={titleRef}
         tabIndex={-1}

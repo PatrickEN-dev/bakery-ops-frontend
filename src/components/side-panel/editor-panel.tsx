@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { errorCodeOf } from "@/api/api-error";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
@@ -22,6 +23,7 @@ type EditorPanelProps = {
   savesUnchanged?: boolean;
   savedValues?: PanelValues;
   question?: (answers: { save: (onSave: Save) => void; goBack: () => void }) => ReactNode;
+  onSubmit?: () => void;
   onSave: Save;
   children: ReactNode;
 };
@@ -35,6 +37,7 @@ export function EditorPanel({
   savesUnchanged = false,
   savedValues = {},
   question,
+  onSubmit,
   onSave,
   children,
 }: EditorPanelProps) {
@@ -64,6 +67,7 @@ export function EditorPanel({
   const problem = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
 
   function submit() {
+    if (onSubmit) flushSync(onSubmit);
     if (focusRefusedField(form.current)) {
       panel.keepEditing();
       return;

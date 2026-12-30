@@ -1,14 +1,21 @@
 import { cn } from "@/components/cn";
 import { ItemRow } from "@/components/side-panel/item-row";
 import type { ProductionRun } from "@/domain/production-run";
+import { isSpecial, type SpecialOrder } from "@/domain/special-order";
 import type { CustomerOrder } from "@/domain/usual-orders";
 import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeShippedChange, type OrderGroup } from "./order-groups";
 
-type OrderListProps = { label: string; groups: OrderGroup[]; customers: CustomerOrder[]; run: ProductionRun };
+type OrderListProps = {
+  label: string;
+  groups: OrderGroup[];
+  customers: CustomerOrder[];
+  specialOrders: SpecialOrder[];
+  run: ProductionRun;
+};
 
-export function OrderList({ label, groups, customers, run }: OrderListProps) {
+export function OrderList({ label, groups, customers, specialOrders, run }: OrderListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   return (
@@ -40,7 +47,10 @@ export function OrderList({ label, groups, customers, run }: OrderListProps) {
                 {shippedChange ? (
                   <span className="font-medium text-ink">{shippedChange}</span>
                 ) : (
-                  ((customer && <UsualOrder customer={customer} />) ?? detail)
+                  ((customer && (
+                    <UsualOrder customer={customer} isSpecialOrder={isSpecial({ customerId: id }, specialOrders)} />
+                  )) ??
+                  detail)
                 )}
               </span>{" "}
               <span className="text-right text-result font-semibold @max-[34rem]:col-start-2 @max-[34rem]:row-span-2 @max-[34rem]:row-start-1">
@@ -54,9 +64,11 @@ export function OrderList({ label, groups, customers, run }: OrderListProps) {
   );
 }
 
-function UsualOrder({ customer: { usualUnits, difference, isUnusual } }: { customer: CustomerOrder }) {
+function UsualOrder({ customer, isSpecialOrder }: { customer: CustomerOrder; isSpecialOrder: boolean }) {
   const localization = useLocalization();
   const { messages, format } = localization;
+  const { usualUnits, difference, isUnusual } = customer;
+  if (isSpecialOrder) return messages.orders.specialOrder;
   if (usualUnits === null) return null;
   const usual = messages.orders.usual(format.units(usualUnits));
   if (!difference || !isUnusual) return usual;

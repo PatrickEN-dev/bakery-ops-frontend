@@ -33,7 +33,7 @@ export function OrdersScreen() {
   const { item } = usePanel();
   const { draft, setDeparture } = usePanelState();
   const { history, ...forecast } = useForecast();
-  const { catalog, run } = forecast;
+  const { catalog, run, specialOrders } = forecast;
   const chosenGrouping = useSearchParams().get(GROUPING_PARAMETER);
   const isProductOpen = catalog.products.some(({ id }) => id === item);
   const grouping = chosenGrouping === "product" || (chosenGrouping === null && isProductOpen) ? "product" : "customer";
@@ -103,6 +103,7 @@ export function OrdersScreen() {
         label={text.listLabel}
         groups={groupOrders(grouping, run.orders, catalog, localization)}
         customers={customers}
+        specialOrders={specialOrders}
         run={run}
       />
       {grouping === "customer" && customers.some(({ usualUnits }) => usualUnits !== null) && (

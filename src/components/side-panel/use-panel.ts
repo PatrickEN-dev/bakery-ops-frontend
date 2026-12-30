@@ -1,6 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { addressWith, replaceAddress } from "../address";
-import { valueSeen, withChange, withValuesSeen, type PanelValues } from "./panel-draft";
+import { valueSeen, withChange, withText, withValuesSeen, type PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 
 const ITEM_PARAMETER = "item";
@@ -13,6 +13,7 @@ export function usePanel() {
   return {
     item,
     changes: draft?.changes ?? {},
+    texts: draft?.texts ?? {},
     hasChanges: draft !== null,
     isLeaving: draft !== null && (draft.item !== requestedItem || departure !== null),
 
@@ -26,6 +27,10 @@ export function usePanel() {
 
     change(key: string, value: number | null, savedValue: number | null, isRefused?: boolean) {
       if (item !== null) setDraft((current) => withChange(current, { item, key, value, savedValue, isRefused }));
+    },
+
+    changeText(key: string, text: string, savedText: string) {
+      if (item !== null) setDraft((current) => withText(current, { item, key, text, savedText }));
     },
 
     valueSeen: (key: string, savedValue: number | null) => valueSeen(draft, key, savedValue),

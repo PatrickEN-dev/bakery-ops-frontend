@@ -10,10 +10,10 @@ const OLE_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 const ENCRYPTED_PACKAGE = Uint8Array.from(Array.from("EncryptedPackage", (letter) => [letter.charCodeAt(0), 0]).flat());
 
-export async function readSheets(bytes: Uint8Array<ArrayBuffer>, fileName: string): Promise<ReadResult> {
+export async function readSheets(file: File): Promise<ReadResult> {
   try {
-    if (bytes.length > MAX_FILE_BYTES) throw new FileError("too-large");
-    const sheets = await sheetsFrom(bytes, fileName);
+    if (file.size > MAX_FILE_BYTES) throw new FileError("too-large");
+    const sheets = await sheetsFrom(new Uint8Array(await file.arrayBuffer()), file.name);
     if (sheets.every(({ rows }) => rows.length === 0)) throw new FileError("empty");
     return { sheets };
   } catch (error) {

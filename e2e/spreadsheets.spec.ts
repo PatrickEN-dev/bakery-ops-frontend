@@ -40,14 +40,14 @@ test("orders from a spreadsheet are checked, applied and undone with the keyboar
   await question.getByRole("radio", { name: "Yes" }).press("Space");
   await expect(answerOf(page)).toHaveText("2 changes to check");
   await expect(question.getByRole("radio", { name: "Yes" })).toBeFocused();
-  await page.locator("summary", { hasText: "Name not found in the site" }).press("Enter");
+  await page.locator("summary", { hasText: "Name not found on the site" }).press("Enter");
   await expect(page.getByText(/row 4: .*Mercado Desconhecido/)).toBeVisible();
 
   await page.getByRole("button", { name: "Apply 2 changes" }).press("Enter");
   await expect(answerOf(page)).toHaveText("2 changes applied");
   await expect(answerOf(page)).toBeFocused();
-  await expect(page.getByText("1 row was left out.")).toBeVisible();
-  await expect(page.getByText("Name not found in the site")).toBeVisible();
+  await expect(page.getByText("1 value was left out.")).toBeVisible();
+  await expect(page.getByText("Name not found on the site")).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Next bake", exact: true }).press("Enter");
@@ -63,8 +63,8 @@ test("orders from a spreadsheet are checked, applied and undone with the keyboar
 
   await page.goBack();
   await page.getByRole("button", { name: "Undo the import" }).press("Enter");
-  await expect(answerOf(page)).toHaveText("1 value went back");
-  await expect(page.getByText("1 value changed after the import and stayed as it is.")).toBeVisible();
+  await expect(answerOf(page)).toHaveText("1 value restored");
+  await expect(page.getByText("1 value changed after the import, so it was left as it is.")).toBeVisible();
 });
 
 test("everything that is downloaded can come back, and only what was edited changes", async ({ page }) => {
@@ -87,12 +87,14 @@ test("everything that is downloaded can come back, and only what was edited chan
   await expect(page.getByText(/^Prices saved/)).toBeVisible();
   await openMenuOnPhone(page);
   await page.getByRole("link", { name: "Spreadsheets" }).click();
-  await expect(answerOf(page)).toHaveText("1 question before changing anything");
-  const question = page.getByRole("group", { name: /when this file was exported/ });
+  await expect(answerOf(page)).toHaveText("1 question to answer first");
+  const question = page.getByRole("group", { name: /changed on the site after you downloaded this file/ });
+  await expect(question).toHaveAccessibleDescription(/French roll: from R\$0\.95 to R\$0\.58/);
   await question.getByText("No").click();
   await expect(answerOf(page)).toHaveText("Nothing to change");
+  await expect(page.getByText("You kept the value on the site")).toBeVisible();
   await question.getByText("Yes").click();
-  await expect(page.getByRole("listitem").filter({ hasText: "French roll" })).toContainText("R$0.95");
+  await expect(page.getByRole("region", { name: "Sale prices" }).getByRole("listitem")).toContainText("R$0.95");
   await page.getByRole("button", { name: "Apply 1 change" }).click();
   await expect(answerOf(page)).toHaveText("1 change applied");
 });
@@ -100,25 +102,82 @@ test("everything that is downloaded can come back, and only what was edited chan
 for (const { name, content, problem } of [
   { name: "report.xlsx", content: "<html><table><tr><td>1</td></tr></table></html>", problem: "not a spreadsheet" },
   { name: "broken.xlsx", content: Buffer.from("PK\u0003\u0004broken"), problem: "could not be read" },
-  { name: "empty.csv", content: "", problem: "no filled cell" },
+  { name: "empty.csv", content: "", problem: "is empty" },
 ]) {
   test(`${name} is refused with a reason and changes nothing`, async ({ page }) => {
     await page.goto("/en/spreadsheets");
     await choose(page, fileOf(name, content));
     await expect(page.getByRole("alert").filter({ hasText: name })).toContainText(problem);
     await expect(page.getByRole("alert").filter({ hasText: name })).toContainText("Nothing was changed.");
-    await expect(answerOf(page)).toHaveText("Bring in a spreadsheet");
+    await expect(answerOf(page)).toHaveText("Import a spreadsheet");
     await expectAccessible(page);
   });
 }
 
-test("a spreadsheet about something else is recognized as not from this bakery", async ({ page }) => {
+test("a spreadsheet about something else shows what the site reads and lets the person choose again", async ({
+  page,
+}) => {
   await page.goto("/en/spreadsheets");
   await choose(page, fileOf("payroll.csv", PAYROLL));
-  await expect(answerOf(page)).toHaveText("This is not a spreadsheet of this bakery");
+  await expect(answerOf(page)).toHaveText("This spreadsheet is not from this bakery");
   await expect(page.getByRole("button", { name: /^Apply/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Download everything" })).toBeVisible();
+  await expectAccessible(page);
+  const dialog = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Choose another file" }).click();
+  await (await dialog).setFiles(fileOf("orders.csv", ORDERS));
+  await expect(answerOf(page)).toHaveText("1 change to check");
   await expect(answerOf(page)).toBeFocused();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(answerOf(page)).toHaveText("Import a spreadsheet");
+  await expect(answerOf(page)).toBeFocused();
+});
+
+test("a strange value has its own question, and the result tells everything that was not used", async ({ page }) => {
+  const stock = ["Ingrediente;Saldo kg;Fornecedor", "Sal;40;A", "Açúcar;70;A", "Margarina;0,5;B"].join("\n");
+  await page.goto("/pt-BR/spreadsheets");
+  await choose(page, fileOf("estoque.csv", stock));
+  await expect(answerOf(page)).toHaveText("2 mudanças para conferir");
+  const question = page.getByRole("group", { name: /Margarina.*0,50 kg/ });
+  await question.getByText("Não", { exact: true }).click();
+  await expect(page.getByText("Você não confirmou este valor")).toBeVisible();
+  await page.getByRole("button", { name: "Aplicar 2 mudanças" }).click();
+  await expect(answerOf(page)).toHaveText("2 mudanças aplicadas");
+  await expect(page.getByText("1 valor ficou de fora.")).toBeVisible();
+  await page.locator("summary", { hasText: "Você não confirmou este valor" }).click();
+  await expect(page.getByText(/linha 4: .*Margarina.*0,50 kg/)).toBeVisible();
+  await expect(page.getByText(/Colunas não usadas em .*Fornecedor/)).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("a question without an answer is told after applying", async ({ page }) => {
+  await page.goto("/en/spreadsheets");
+  await choose(page, fileOf("orders.csv", ORDERS));
+  await page.getByRole("button", { name: "Apply 1 change" }).click();
+  await expect(answerOf(page)).toHaveText("1 change applied");
+  await expect(page.getByText("Nothing was left out")).toHaveCount(0);
+  await page.locator("summary", { hasText: "Questions you did not answer" }).click();
+  await expect(page.getByText(/Siabatta.* the same as Ciabatta\?/)).toBeVisible();
+});
+
+test("a long list opens and closes with one button", async ({ page }) => {
+  const customers = ["Arco do Vale", "Lua de Quintal", "Farol de Papel"];
+  const breads = ["Pão de forma", "Ciabatta", "Pão doce", "Pão de queijo"];
+  const orders = customers.flatMap((customer) => breads.map((bread) => `${customer};${bread};13/08/2026;99`));
+  await page.goto("/en/spreadsheets");
+  await choose(page, fileOf("orders.csv", ["Cliente;Produto;Entrega;Quantidade", ...orders].join("\n")));
+  await expect(answerOf(page)).toHaveText("12 changes to check");
+  const changes = page.getByRole("main").getByRole("listitem").filter({ hasText: "99" });
+  await expect(changes).toHaveCount(10);
+  const more = page.getByRole("button", { name: "See all 12" });
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.press("Enter");
+  await expect(changes).toHaveCount(12);
+  const fewer = page.getByRole("button", { name: "See fewer" });
+  await expect(fewer).toBeFocused();
+  await expect(fewer).toHaveAttribute("aria-expanded", "true");
+  await fewer.press("Enter");
+  await expect(changes).toHaveCount(10);
 });
 
 test("a spreadsheet can be dropped on the page, one at a time", async ({ page }) => {
@@ -148,6 +207,17 @@ test("a second file chosen right after a large one is the one that counts", asyn
   await input.setInputFiles(fileOf("orders.csv", ORDERS));
   await expect(answerOf(page)).toHaveText("1 change to check");
   await expect(page.getByText("orders.csv")).toBeVisible();
+});
+
+test("a file dialog that stays open while the first file is read still gives its file", async ({ page }) => {
+  await page.goto("/en/spreadsheets");
+  const opened = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Choose a file" }).click();
+  const dialog = await opened;
+  await page.locator("input[type=file]").setInputFiles(fileOf("first.csv", "Produto;Quantidade\nBroa;1"));
+  await expect(answerOf(page)).toHaveText("This spreadsheet is not from this bakery");
+  await dialog.setFiles(fileOf("orders.csv", ORDERS));
+  await expect(answerOf(page)).toHaveText("1 change to check");
 });
 
 test("the file never leaves the browser", async ({ page, baseURL }) => {

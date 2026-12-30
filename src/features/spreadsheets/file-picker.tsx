@@ -1,11 +1,17 @@
 import { cn } from "cn";
+import { FileUp } from "lucide-react";
 import { useState, type DragEvent, type ReactNode } from "react";
+import { Button } from "@/components/button";
 import { useLocalization } from "@/i18n/localization-provider";
-import { FileButton } from "./file-button";
 
-type FilePickerProps = { isReading: boolean; children: ReactNode; onChoose: (files: File[]) => void };
+type FilePickerProps = {
+  isReading: boolean;
+  children: ReactNode;
+  onOpenDialog: () => void;
+  onDropFiles: (files: File[]) => void;
+};
 
-export function FilePicker({ isReading, children, onChoose }: FilePickerProps) {
+export function FilePicker({ isReading, children, onOpenDialog, onDropFiles }: FilePickerProps) {
   const { messages } = useLocalization();
   const text = messages.spreadsheets;
   const [isUnderFile, setIsUnderFile] = useState(false);
@@ -20,14 +26,17 @@ export function FilePicker({ isReading, children, onChoose }: FilePickerProps) {
       onDragLeave={handleDragLeave}
       onDrop={(event) => {
         setIsUnderFile(false);
-        onChoose([...event.dataTransfer.files]);
+        onDropFiles([...event.dataTransfer.files]);
       }}
       className={cn(
         "grid justify-items-center gap-2 rounded-panel border border-dashed px-4 py-8 text-center sheet:py-14",
         isUnderFile ? "border-accent bg-band" : "border-field bg-white",
       )}
     >
-      <FileButton label={text.choose} disabled={isReading} onChoose={onChoose} />
+      <Button focusableWhenDisabled disabled={isReading} onClick={onOpenDialog} className="gap-2.5 max-sheet:w-full">
+        <FileUp aria-hidden="true" className="size-4.5" />
+        {text.choose}
+      </Button>
       <p className="font-medium max-sheet:hidden">{isUnderFile ? text.release : text.drop}</p>
       <p className="max-w-100 text-soft">{text.hint}</p>
       {children}

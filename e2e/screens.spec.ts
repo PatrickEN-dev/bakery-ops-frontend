@@ -10,14 +10,14 @@ const screens = [
   { path: "/en/inventory", title: "Inventory", answer: "Nothing to buy" },
   { path: "/en/recipes", title: "Recipes", answer: "Cheese bread earns the least" },
   { path: "/en/charts", title: "Charts", answer: "Sales are almost the same as in the 28 days before" },
-  { path: "/en/spreadsheets", title: "Spreadsheets", answer: "Bring in a spreadsheet" },
+  { path: "/en/spreadsheets", title: "Spreadsheets", answer: "Import a spreadsheet" },
   { path: "/pt-BR", title: "Próxima fornada", answer: "Assar 6.972 unidades" },
   { path: "/pt-BR/day-close", title: "Fechamento", answer: "Separar os ingredientes" },
   { path: "/pt-BR/week", title: "Semana", answer: "Sábado é a noite mais pesada" },
   { path: "/pt-BR/inventory", title: "Estoque", answer: "Nada para comprar" },
   { path: "/pt-BR/recipes", title: "Receitas", answer: "Pão de queijo é o que menos rende" },
   { path: "/pt-BR/charts", title: "Gráficos", answer: "Vendemos quase o mesmo que nos 28 dias anteriores" },
-  { path: "/pt-BR/spreadsheets", title: "Planilhas", answer: "Traga uma planilha" },
+  { path: "/pt-BR/spreadsheets", title: "Planilhas", answer: "Importar planilha" },
 ];
 
 const NARROWEST_PHONE = 320;

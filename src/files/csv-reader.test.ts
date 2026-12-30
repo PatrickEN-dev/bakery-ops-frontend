@@ -81,7 +81,7 @@ describe("readCsv", () => {
   });
 
   it("gives the sheet the name of the file, so that a date in it can be read", async () => {
-    const result = await readSheets(utf8("a;b"), "estoque_2027-03-10.csv");
+    const result = await readSheets(new File(["a;b"], "estoque_2027-03-10.csv"));
     expect("sheets" in result && result.sheets[0]?.name).toBe("estoque 2027-03-10");
   });
 
@@ -89,6 +89,6 @@ describe("readCsv", () => {
     ["a quote that never closes", 'a;"b', "damaged"],
     ["control characters", "a;b\u0000", "not-a-spreadsheet"],
   ])("refuses %s", async (_, content, problem) => {
-    expect(await readSheets(utf8(content), "a.csv")).toEqual({ problem });
+    expect(await readSheets(new File([content], "a.csv"))).toEqual({ problem });
   });
 });

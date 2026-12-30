@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { FileProblem } from "./file-error";
 import {
   MAX_CELLS,
@@ -19,6 +19,7 @@ const picture = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d];
 
 const workbook = (parts: readonly ZipPart[] = []) => zipOf([...workbookParts([oneCell]), ...parts]);
 const text = (content: string) => new TextEncoder().encode(content);
+const read = (bytes: Uint8Array<ArrayBuffer>, name: string) => readSheets(new File([bytes], name));
 const problemOf = (result: ReadResult) => ("problem" in result ? result.problem : null);
 const rowCounts = (result: ReadResult) => ("sheets" in result ? result.sheets.map(({ rows }) => rows.length) : result);
 
@@ -50,7 +51,7 @@ describe("the kind of a file", () => {
     ["a workbook with macros", workbook([{ path: "xl/vbaProject.bin", content: "x" }]), "a.xlsm", "other-format"],
     ["an OpenDocument file", zipOf([{ path: "content.xml", content: "<x/>" }]), "a.ods", "other-format"],
   ])("refuses %s", async (_, bytes, name, problem) => {
-    expect(problemOf(await readSheets(bytes, name))).toBe(problem);
+    expect(problemOf(await read(bytes, name))).toBe(problem);
   });
 
   it("refuses a binary workbook", async () => {
@@ -58,17 +59,17 @@ describe("the kind of a file", () => {
       path: path.replace("workbook.xml", "workbook.bin"),
       content: String(content).replace("workbook.xml", "workbook.bin"),
     }));
-    expect(problemOf(await readSheets(zipOf(parts), "a.xlsb"))).toBe("other-format");
+    expect(problemOf(await read(zipOf(parts), "a.xlsb"))).toBe("other-format");
   });
 
   it("knows a workbook that Excel saved with a password", async () => {
     const bytes = Uint8Array.from(readFileSync(new URL("./fixtures/excel-password.xlsx", import.meta.url)));
-    expect(problemOf(await readSheets(bytes, "a.xlsx"))).toBe("password");
+    expect(problemOf(await read(bytes, "a.xlsx"))).toBe("password");
   });
 
   it("judges the content and not the name", async () => {
-    expect(rowCounts(await readSheets(text("Produto;Qtd\nSal;5"), "a.xlsx"))).toEqual([2]);
-    expect(rowCounts(await readSheets(workbook(), "a.csv"))).toEqual([1]);
+    expect(rowCounts(await read(text("Produto;Qtd\nSal;5"), "a.xlsx"))).toEqual([2]);
+    expect(rowCounts(await read(workbook(), "a.csv"))).toEqual([1]);
   });
 });
 
@@ -93,7 +94,15 @@ describe("a damaged or hostile workbook", () => {
     ["a sheet that is not in the file", zipOf(workbookParts([oneCell]).filter(({ path }) => path !== sheet))],
     ["only its first half", good.slice(0, good.length / 2)],
   ])("is refused with %s", async (_, bytes) => {
-    expect(problemOf(await readSheets(bytes, "a.xlsx"))).toBe("damaged");
+    expect(problemOf(await read(bytes, "a.xlsx"))).toBe("damaged");
+  });
+});
+
+describe("a file that changed after it was chosen", () => {
+  it("is refused, because the browser no longer gives its content", async () => {
+    const file = new File(["a;b"], "a.csv");
+    vi.spyOn(file, "arrayBuffer").mockRejectedValue(new DOMException("The file could not be read", "NotReadableError"));
+    expect(await readSheets(file)).toEqual({ problem: "damaged" });
   });
 });
 
@@ -139,20 +148,20 @@ describe("the limits of a file", () => {
       "too-long",
     ],
   ])("reads a file at the limit of %s and refuses one above it", async (_, atLimit, above, problem) => {
-    expect(problemOf(await readSheets(atLimit, "a"))).toBeNull();
-    expect(problemOf(await readSheets(above, "a"))).toBe(problem);
+    expect(problemOf(await read(atLimit, "a"))).toBeNull();
+    expect(problemOf(await read(above, "a"))).toBe(problem);
   });
 
   it("does not count rows and cells without content", async () => {
     const formatted = sheetXml(rowsXml(MAX_ROWS + 5, '<c s="1"/>') + "<row><c><v>7</v></c></row>");
-    expect(rowCounts(await readSheets(zipOf(workbookParts([{ xml: formatted }])), "a.xlsx"))).toEqual([1]);
+    expect(rowCounts(await read(zipOf(workbookParts([{ xml: formatted }])), "a.xlsx"))).toEqual([1]);
   });
 
   it("reads only the first columns", async () => {
     const wide = Array.from({ length: MAX_COLUMNS + 5 }, (_, index) => index + 1);
     const xml = sheetXml(`<row r="1">${wide.map((value) => `<c><v>${value}</v></c>`).join("")}</row>`);
     for (const bytes of [text(wide.join(";")), zipOf(workbookParts([{ xml }]))]) {
-      const result = await readSheets(bytes, "a");
+      const result = await read(bytes, "a");
       expect("sheets" in result && result.sheets[0]?.rows[0]?.cells.length).toBe(MAX_COLUMNS);
     }
   });

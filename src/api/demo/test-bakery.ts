@@ -87,7 +87,7 @@ export async function exportedFile(
 }
 
 export async function sheetsIn(content: Blob | string, fileName = "file.csv"): Promise<Sheet[]> {
-  const result = await readSheets(new Uint8Array(await new Blob([content]).arrayBuffer()), fileName);
+  const result = await readSheets(new File([content], fileName));
   if ("problem" in result) throw new Error(result.problem);
   return result.sheets;
 }

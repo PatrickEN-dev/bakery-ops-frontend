@@ -14,6 +14,7 @@ import type { FileProblem } from "@/files/file-error";
 import { readSpreadsheet } from "@/files/read-spreadsheet";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ExportCard } from "./export-card";
+import { FileInput } from "./file-input";
 import { FilePicker } from "./file-picker";
 import { fileText } from "./file-text";
 import { ImportSummary, NotImported } from "./import-result";
@@ -36,7 +37,8 @@ export function SpreadsheetsScreen() {
   const { catalog, current, exportData, importSource } = useSpreadsheetData();
   const { productionDate } = current.run;
   const title = useRef<HTMLHeadingElement>(null);
-  const latestFile = useRef<File>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const latestChoice = useRef<AbortController>(null);
   const [state, setState] = useState<ImportState>({ step: "start" });
   const lastImport = useLastImport();
   const applied = lastImport?.productionDate === productionDate ? lastImport : null;
@@ -47,11 +49,12 @@ export function SpreadsheetsScreen() {
     title.current?.focus();
   }
 
-  async function read(files: File[]) {
-    const [file] = files;
+  async function read([file, ...others]: File[]) {
     if (!file) return;
-    latestFile.current = file;
-    if (files.length > 1) {
+    latestChoice.current?.abort();
+    const choice = new AbortController();
+    latestChoice.current = choice;
+    if (others.length > 0) {
       setState({ step: "too-many-files" });
       return;
     }
@@ -59,8 +62,8 @@ export function SpreadsheetsScreen() {
     const reading: ImportState = { step: "reading", fileName };
     if (state.step === "review") show(reading);
     else setState(reading);
-    const result = await readSpreadsheet(file);
-    if (latestFile.current !== file) return;
+    const result = await readSpreadsheet(file, choice.signal);
+    if (result === null) return;
     if ("problem" in result) setState({ step: "refused", fileName, problem: result.problem });
     else show({ step: "review", fileName, sheets: result.sheets });
   }
@@ -78,62 +81,68 @@ export function SpreadsheetsScreen() {
   });
 
   const exportCard = <ExportCard data={exportData} />;
-  if (state.step === "review") {
-    return (
-      <ImportReview
-        fileName={state.fileName}
-        sheets={state.sheets}
-        source={importSource}
-        catalog={catalog}
-        titleRef={title}
-        exportCard={exportCard}
-        onChoose={(files) => void read(files)}
-        onDone={() => show({ step: "start" })}
-      />
-    );
-  }
-
   const undone = state.step === "undone" ? state : null;
+  const openDialog = () => input.current?.click();
   return (
-    <WorkArea
-      answer={
-        <div className="grid gap-4 sheet:gap-5">
-          {applied ? (
-            <>
-              <ImportSummary result={applied} titleRef={title} />
-              <Button
-                variant="secondary"
-                focusableWhenDisabled
-                disabled={undo.isPending}
-                onClick={() => undo.mutate()}
-                className="justify-self-start gap-2"
+    <>
+      <FileInput ref={input} onChoose={(files) => void read(files)} />
+      {state.step === "review" ? (
+        <ImportReview
+          fileName={state.fileName}
+          sheets={state.sheets}
+          source={importSource}
+          catalog={catalog}
+          titleRef={title}
+          exportCard={exportCard}
+          onOpenDialog={openDialog}
+          onDone={() => show({ step: "start" })}
+        />
+      ) : (
+        <WorkArea
+          answer={
+            <div className="grid gap-4 sheet:gap-5">
+              {applied ? (
+                <>
+                  <ImportSummary result={applied} titleRef={title} />
+                  <Button
+                    variant="secondary"
+                    focusableWhenDisabled
+                    disabled={undo.isPending}
+                    onClick={() => undo.mutate()}
+                    className="justify-self-start gap-2"
+                  >
+                    <Undo2 aria-hidden="true" className="size-4" />
+                    {text.undoImport}
+                  </Button>
+                  <NotImported result={applied} catalog={catalog} />
+                </>
+              ) : (
+                <Answer
+                  titleRef={title}
+                  period={text.privacy}
+                  note={undone && undone.keptCount > 0 ? text.kept(undone.keptCount) : text.understands}
+                >
+                  {undone ? text.wentBack(undone.count) : text.start}
+                </Answer>
+              )}
+              <FilePicker
+                isReading={state.step === "reading"}
+                onOpenDialog={openDialog}
+                onDropFiles={(files) => void read(files)}
               >
-                <Undo2 aria-hidden="true" className="size-4" />
-                {text.undoImport}
-              </Button>
-              <NotImported result={applied} catalog={catalog} />
-            </>
-          ) : (
-            <Answer
-              titleRef={title}
-              period={text.privacy}
-              note={undone && undone.keptCount > 0 ? text.kept(undone.keptCount) : text.understands}
-            >
-              {undone ? text.wentBack(undone.count) : text.start}
-            </Answer>
-          )}
-          <FilePicker isReading={state.step === "reading"} onChoose={(files) => void read(files)}>
-            <p role="status" className="font-medium empty:hidden">
-              {state.step === "reading" && text.reading(fileText(state.fileName))}
-            </p>
-            <p role="alert" className="max-w-120 font-medium text-alert empty:hidden">
-              {state.step === "too-many-files" && text.oneFile}
-              {state.step === "refused" && `${fileText(state.fileName)}: ${text.problems[state.problem]}`}
-            </p>
-          </FilePicker>
-        </div>
-      }
-      cards={exportCard}
-    />
+                <p role="status" className="font-medium empty:hidden">
+                  {state.step === "reading" && text.reading(fileText(state.fileName))}
+                </p>
+                <p role="alert" className="max-w-120 font-medium text-alert empty:hidden">
+                  {state.step === "too-many-files" && text.oneFile}
+                  {state.step === "refused" && `${fileText(state.fileName)}: ${text.problems[state.problem]}`}
+                </p>
+              </FilePicker>
+            </div>
+          }
+          cards={exportCard}
+        />
+      )}
+    </>
   );
 }

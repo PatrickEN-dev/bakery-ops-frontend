@@ -14,7 +14,6 @@ import { useLocalization } from "@/i18n/localization-provider";
 import type { Messages } from "@/i18n/messages/en";
 import { ChangeList } from "./change-list";
 import { describeNotUsed } from "./describe-not-used";
-import { FileButton } from "./file-button";
 import { fileText } from "./file-text";
 import { rememberImport } from "./last-import";
 import { LeftOutList } from "./left-out-list";
@@ -28,12 +27,12 @@ type ImportReviewProps = {
   catalog: Catalog;
   titleRef: Ref<HTMLHeadingElement>;
   exportCard: ReactNode;
-  onChoose: (files: File[]) => void;
+  onOpenDialog: () => void;
   onDone: () => void;
 };
 
 export function ImportReview(props: ImportReviewProps) {
-  const { fileName, sheets, source, catalog, titleRef, exportCard, onChoose, onDone } = props;
+  const { fileName, sheets, source, catalog, titleRef, exportCard, onOpenDialog, onDone } = props;
   const localization = useLocalization();
   const text = localization.messages.spreadsheets;
   const { productionDate } = source.current.run;
@@ -79,7 +78,9 @@ export function ImportReview(props: ImportReviewProps) {
               </Button>
             </ActionCard>
           )}
-          <FileButton variant="secondary" label={text.chooseAnother} disabled={apply.isPending} onChoose={onChoose} />
+          <Button variant="secondary" focusableWhenDisabled disabled={apply.isPending} onClick={onOpenDialog}>
+            {text.chooseAnother}
+          </Button>
           {questions.length === 0 && changes.length === 0 && exportCard}
           <Button variant="quiet" onClick={onDone} className="justify-self-center">
             {text.back}

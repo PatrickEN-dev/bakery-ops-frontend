@@ -1,5 +1,6 @@
 import { findById, type Catalog, type Ingredient, type Product } from "../catalog";
 import type { DataTarget } from "../data-change";
+import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
 import { sizeInGrams, type UnitName } from "./words";
 
 export type LeftOutReason =
@@ -27,8 +28,6 @@ export type Amount = { amount: number; unit: Unit };
 
 const FACTOR_BY_UNIT = { count: 1, dozen: 12, hundred: 100, thousand: 1_000 } as const;
 const FLOATING_POINT_DIGITS = 6;
-const GRAMS_PER_KILOGRAM = 1_000;
-const CENTS_PER_REAL = 100;
 
 export function storedValue(
   target: DataTarget,

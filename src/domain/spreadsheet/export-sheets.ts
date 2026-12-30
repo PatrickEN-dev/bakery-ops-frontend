@@ -5,26 +5,18 @@ import type { DeliveryRecord } from "../history";
 import type { PlannedDelivery } from "../planning";
 import type { ProductionRun } from "../production-run";
 import type { Stock, StockMovement } from "../stock";
-import {
-  EXPORTED_VALUES_SHEET,
-  type ColumnFormat,
-  type SheetColumn,
-  type SheetContent,
-  type SheetValue,
-} from "./sheet";
+import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
+import { EXPORTED_VALUES_SHEET, type ColumnFormat, type SheetColumn, type SheetContent } from "./sheet";
 
-export const EXPORT_SHEETS = [
+export const EDITABLE_SHEETS = [
   "orders",
   "plan",
   "stock",
-  "packPrices",
-  "salePrices",
-  "purchases",
-  "recipes",
-  "production",
-  "sales",
-  "movements",
-] as const;
+  "pack-prices",
+  "sale-prices",
+] as const satisfies readonly DataKind[];
+
+export const EXPORT_SHEETS = [...EDITABLE_SHEETS, "purchases", "recipes", "production", "sales", "movements"] as const;
 
 export type ExportSheet = (typeof EXPORT_SHEETS)[number];
 
@@ -72,164 +64,214 @@ export type ExportData = {
   dateOf: (timestamp: string) => IsoDate;
 };
 
+type ExportTable = Pick<SheetContent, "columns" | "rows">;
+
 const WIDTHS: Record<ColumnFormat, number> = { text: 28, whole: 14, decimal: 14, money: 14, date: 13 };
-const GRAMS_PER_KILOGRAM = 1_000;
-const CENTS_PER_REAL = 100;
+const PRODUCT_WIDTH = 18;
 
-export function exportSheets(data: ExportData, titles: ExportTitles): Record<ExportSheet, SheetContent> {
-  const { catalog, run, plannedDeliveries, stock, history, describePack, dateOf } = data;
-  const { products, ingredients, customers, suppliers } = catalog;
-  const column = (title: ColumnTitle, format: ColumnFormat): SheetColumn => ({
-    title: titles.columns[title],
-    format,
-    width: WIDTHS[format],
-  });
-  const productColumns = products.map(({ name }): SheetColumn => ({ title: name, format: "whole", width: 18 }));
-  const sheet = (name: ExportSheet, columns: SheetColumn[], rows: SheetValue[][]): SheetContent => ({
-    name: titles.sheets[name],
-    columns,
-    rows,
-  });
-  const nameOf = (items: readonly { id: string; name: string }[], id: string) => findById(items, id).name;
+const TABLES: Record<ExportSheet, (data: ExportData, titles: ExportTitles) => ExportTable> = {
+  orders: ordersTable,
+  plan: planTable,
+  stock: stockTable,
+  "pack-prices": packPricesTable,
+  "sale-prices": salePricesTable,
+  purchases: purchasesTable,
+  recipes: recipesTable,
+  production: productionTable,
+  sales: salesTable,
+  movements: movementsTable,
+};
 
+export function exportSheet(sheet: ExportSheet, data: ExportData, titles: ExportTitles): SheetContent {
+  return { name: titles.sheets[sheet], ...TABLES[sheet](data, titles) };
+}
+
+function ordersTable({ catalog, run }: ExportData, { columns }: ExportTitles): ExportTable {
   return {
-    orders: sheet(
-      "orders",
-      [column("bakeDate", "date"), column("customer", "text"), ...productColumns],
-      customers.map((customer) => [
-        run.productionDate,
-        customer.name,
-        ...products.map(
-          (product) =>
-            run.orders.find(({ customerId, productId }) => customerId === customer.id && productId === product.id)
-              ?.units ?? 0,
-        ),
-      ]),
-    ),
-    plan: sheet(
-      "plan",
-      [column("deliveryDate", "date"), ...productColumns],
-      plannedDeliveries.map(({ deliveryDate, quantities }) => [
-        deliveryDate,
-        ...products.map(({ id }) => quantities.find(({ productId }) => productId === id)?.units ?? 0),
-      ]),
-    ),
-    stock: sheet(
-      "stock",
-      [column("ingredient", "text"), column("inStock", "decimal")],
-      ingredients.map(({ id, name }) => [
-        name,
-        (stock.balances.find(({ ingredientId }) => ingredientId === id)?.grams ?? 0) / GRAMS_PER_KILOGRAM,
-      ]),
-    ),
-    packPrices: sheet(
-      "packPrices",
-      [column("ingredient", "text"), column("supplier", "text"), column("pack", "text"), column("packPrice", "money")],
-      ingredients.map((ingredient) => [
-        ingredient.name,
-        nameOf(suppliers, ingredient.supplierId),
-        describePack(ingredient),
-        ingredient.packPriceCents / CENTS_PER_REAL,
-      ]),
-    ),
-    salePrices: sheet(
-      "salePrices",
-      [column("product", "text"), column("weightGrams", "whole"), column("salePrice", "money")],
-      products.map(({ name, bakedGrams, salePriceCents }) => [name, bakedGrams, salePriceCents / CENTS_PER_REAL]),
-    ),
-    purchases: sheet(
-      "purchases",
-      [
-        column("date", "date"),
-        column("supplier", "text"),
-        column("ingredient", "text"),
-        column("packs", "whole"),
-        column("packPrice", "money"),
-      ],
-      stock.openPurchases.flatMap(({ placedAt, supplierId, items }) =>
-        items.map(({ ingredientId, packs, packPriceCents }) => [
-          dateOf(placedAt),
-          nameOf(suppliers, supplierId),
-          nameOf(ingredients, ingredientId),
-          packs,
-          packPriceCents / CENTS_PER_REAL,
-        ]),
+    columns: [column(columns.bakeDate, "date"), column(columns.customer, "text"), ...productColumns(catalog)],
+    rows: catalog.customers.map((customer) => [
+      run.productionDate,
+      customer.name,
+      ...catalog.products.map(
+        (product) =>
+          run.orders.find(({ customerId, productId }) => customerId === customer.id && productId === product.id)
+            ?.units ?? 0,
       ),
-    ),
-    recipes: sheet(
-      "recipes",
-      [
-        column("product", "text"),
-        column("yieldUnits", "whole"),
-        column("ingredient", "text"),
-        column("recipeKilograms", "decimal"),
-      ],
-      products.flatMap(({ name, recipe }) => [
-        ...recipe.items.map(({ ingredientId, grams }) => [
-          name,
-          recipe.yieldUnits,
-          nameOf(ingredients, ingredientId),
-          grams / GRAMS_PER_KILOGRAM,
-        ]),
-        [name, recipe.yieldUnits, titles.water, recipe.waterGrams / GRAMS_PER_KILOGRAM],
-      ]),
-    ),
-    production: sheet(
-      "production",
-      [
-        column("deliveryDate", "date"),
-        column("product", "text"),
-        column("produced", "whole"),
-        column("unitCost", "money"),
-        column("salePrice", "money"),
-      ],
-      history.map(({ deliveryDate, productId, producedUnits, unitCostCents, salePriceCents }) => [
-        deliveryDate,
-        nameOf(products, productId),
-        producedUnits,
-        unitCostCents / CENTS_PER_REAL,
-        salePriceCents / CENTS_PER_REAL,
-      ]),
-    ),
-    sales: sheet(
-      "sales",
-      [
-        column("deliveryDate", "date"),
-        column("customer", "text"),
-        column("product", "text"),
-        column("dispatched", "whole"),
-        column("sold", "whole"),
-      ],
-      history.flatMap(({ deliveryDate, productId, sales }) =>
-        sales.map(({ customerId, dispatchedUnits, soldUnits }) => [
-          deliveryDate,
-          nameOf(customers, customerId),
-          nameOf(products, productId),
-          dispatchedUnits,
-          soldUnits,
-        ]),
-      ),
-    ),
-    movements: sheet(
-      "movements",
-      [
-        column("date", "date"),
-        column("movement", "text"),
-        column("item", "text"),
-        column("quantity", "decimal"),
-        column("unit", "text"),
-        column("value", "money"),
-      ],
-      stock.movements.map((movement) => [
-        dateOf(movement.occurredAt),
-        titles.movements[movement.kind],
-        "ingredientId" in movement ? nameOf(ingredients, movement.ingredientId) : nameOf(products, movement.productId),
-        "ingredientId" in movement ? movement.grams / GRAMS_PER_KILOGRAM : movement.units,
-        "ingredientId" in movement ? titles.units.kilogram : titles.units.unit,
-        movement.valueCents / CENTS_PER_REAL,
+    ]),
+  };
+}
+
+function planTable({ catalog, plannedDeliveries }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [column(columns.deliveryDate, "date"), ...productColumns(catalog)],
+    rows: plannedDeliveries.map(({ deliveryDate, quantities }) => [
+      deliveryDate,
+      ...catalog.products.map(({ id }) => quantities.find(({ productId }) => productId === id)?.units ?? 0),
+    ]),
+  };
+}
+
+function stockTable({ catalog, stock }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [column(columns.ingredient, "text"), column(columns.inStock, "decimal")],
+    rows: catalog.ingredients.map(({ id, name }) => [
+      name,
+      (stock.balances.find(({ ingredientId }) => ingredientId === id)?.grams ?? 0) / GRAMS_PER_KILOGRAM,
+    ]),
+  };
+}
+
+function packPricesTable({ catalog, describePack }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.ingredient, "text"),
+      column(columns.supplier, "text"),
+      column(columns.pack, "text"),
+      column(columns.packPrice, "money"),
+    ],
+    rows: catalog.ingredients.map((ingredient) => [
+      ingredient.name,
+      nameIn(catalog.suppliers, ingredient.supplierId),
+      describePack(ingredient),
+      ingredient.packPriceCents / CENTS_PER_REAL,
+    ]),
+  };
+}
+
+function salePricesTable({ catalog }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.product, "text"),
+      column(columns.weightGrams, "whole"),
+      column(columns.salePrice, "money"),
+    ],
+    rows: catalog.products.map(({ name, bakedGrams, salePriceCents }) => [
+      name,
+      bakedGrams,
+      salePriceCents / CENTS_PER_REAL,
+    ]),
+  };
+}
+
+function purchasesTable({ catalog, stock, dateOf }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.date, "date"),
+      column(columns.supplier, "text"),
+      column(columns.ingredient, "text"),
+      column(columns.packs, "whole"),
+      column(columns.packPrice, "money"),
+    ],
+    rows: stock.openPurchases.flatMap(({ placedAt, supplierId, items }) =>
+      items.map(({ ingredientId, packs, packPriceCents }) => [
+        dateOf(placedAt),
+        nameIn(catalog.suppliers, supplierId),
+        nameIn(catalog.ingredients, ingredientId),
+        packs,
+        packPriceCents / CENTS_PER_REAL,
       ]),
     ),
   };
+}
+
+function recipesTable({ catalog }: ExportData, { columns, water }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.product, "text"),
+      column(columns.yieldUnits, "whole"),
+      column(columns.ingredient, "text"),
+      column(columns.recipeKilograms, "decimal"),
+    ],
+    rows: catalog.products.flatMap(({ name, recipe }) => [
+      ...recipe.items.map(({ ingredientId, grams }) => [
+        name,
+        recipe.yieldUnits,
+        nameIn(catalog.ingredients, ingredientId),
+        grams / GRAMS_PER_KILOGRAM,
+      ]),
+      [name, recipe.yieldUnits, water, recipe.waterGrams / GRAMS_PER_KILOGRAM],
+    ]),
+  };
+}
+
+function productionTable({ catalog, history }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.deliveryDate, "date"),
+      column(columns.product, "text"),
+      column(columns.produced, "whole"),
+      column(columns.unitCost, "money"),
+      column(columns.salePrice, "money"),
+    ],
+    rows: history.map(({ deliveryDate, productId, producedUnits, unitCostCents, salePriceCents }) => [
+      deliveryDate,
+      nameIn(catalog.products, productId),
+      producedUnits,
+      unitCostCents / CENTS_PER_REAL,
+      salePriceCents / CENTS_PER_REAL,
+    ]),
+  };
+}
+
+function salesTable({ catalog, history }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.deliveryDate, "date"),
+      column(columns.customer, "text"),
+      column(columns.product, "text"),
+      column(columns.dispatched, "whole"),
+      column(columns.sold, "whole"),
+    ],
+    rows: history.flatMap(({ deliveryDate, productId, sales }) =>
+      sales.map(({ customerId, dispatchedUnits, soldUnits }) => [
+        deliveryDate,
+        nameIn(catalog.customers, customerId),
+        nameIn(catalog.products, productId),
+        dispatchedUnits,
+        soldUnits,
+      ]),
+    ),
+  };
+}
+
+function movementsTable({ catalog, stock, dateOf }: ExportData, titles: ExportTitles): ExportTable {
+  const { columns, movements, units } = titles;
+  return {
+    columns: [
+      column(columns.date, "date"),
+      column(columns.movement, "text"),
+      column(columns.item, "text"),
+      column(columns.quantity, "decimal"),
+      column(columns.unit, "text"),
+      column(columns.value, "money"),
+    ],
+    rows: stock.movements.map((movement) => {
+      const [item, quantity, unit] =
+        "ingredientId" in movement
+          ? [nameIn(catalog.ingredients, movement.ingredientId), movement.grams / GRAMS_PER_KILOGRAM, units.kilogram]
+          : [nameIn(catalog.products, movement.productId), movement.units, units.unit];
+      return [
+        dateOf(movement.occurredAt),
+        movements[movement.kind],
+        item,
+        quantity,
+        unit,
+        movement.valueCents / CENTS_PER_REAL,
+      ];
+    }),
+  };
+}
+
+function column(title: string, format: ColumnFormat): SheetColumn {
+  return { title, format, width: WIDTHS[format] };
+}
+
+function productColumns({ products }: Catalog): SheetColumn[] {
+  return products.map(({ name }) => ({ title: name, format: "whole", width: PRODUCT_WIDTH }));
+}
+
+function nameIn(items: readonly { id: string; name: string }[], id: string): string {
+  return findById(items, id).name;
 }
 
 export function exportedValues(

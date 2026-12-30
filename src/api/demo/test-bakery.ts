@@ -1,10 +1,11 @@
 import type { IsoDate } from "@/domain/calendar";
-import { targetKey, type DataKind } from "@/domain/data-change";
+import { targetKey } from "@/domain/data-change";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import {
+  EDITABLE_SHEETS,
   EXPORT_SHEETS,
   exportedValues,
-  exportSheets,
+  exportSheet,
   type ExportData,
   type ExportSheet,
 } from "@/domain/spreadsheet/export-sheets";
@@ -21,7 +22,6 @@ import { createDemoApi } from "./demo-api";
 
 export const WEDNESDAY_BAKE = "2027-03-10";
 export const SATURDAY_BAKE = "2027-03-13";
-export const DATA_KINDS: readonly DataKind[] = ["orders", "plan", "stock", "pack-prices", "sale-prices"];
 
 export type GivenAnswers = Readonly<Record<string, string>>;
 
@@ -77,11 +77,13 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
 export async function exportedFile(
   data: ExportData,
   language: Language,
-  { sheets = EXPORT_SHEETS, kinds = DATA_KINDS }: { sheets?: readonly ExportSheet[]; kinds?: readonly DataKind[] } = {},
+  sheets: readonly ExportSheet[] = EXPORT_SHEETS,
 ): Promise<Sheet[]> {
   const { spreadsheets, inventory } = localizationFor(language).messages;
-  const all = exportSheets(data, { ...spreadsheets.workbook, movements: inventory.kinds });
-  return sheetsIn(await writeXlsx([...sheets.map((sheet) => all[sheet]), exportedValues(data, kinds)]));
+  const titles = { ...spreadsheets.workbook, movements: inventory.kinds };
+  const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
+  const kinds = EDITABLE_SHEETS.filter((kind) => sheets.includes(kind));
+  return sheetsIn(await writeXlsx([...contents, exportedValues(data, kinds)]));
 }
 
 export async function sheetsIn(content: Blob | string, fileName = "file.csv"): Promise<Sheet[]> {

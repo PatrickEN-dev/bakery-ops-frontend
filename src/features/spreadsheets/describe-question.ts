@@ -33,7 +33,8 @@ export function describeQuestion(
         legend: text.question[question.reason](fileText(question.sheetName)),
         options: [
           ...question.options.map(({ id, kind, unit, title }) => {
-            const name = kind === "orders" ? text.ordersOfBake(format.dayAndMonth(productionDate)) : text.kinds[kind];
+            const name =
+              kind === "orders" ? text.ordersOfBake(format.dayAndMonth(productionDate)) : text.workbook.sheets[kind];
             const subject = title ? text.columnOption(name, fileText(title)) : name;
             const isUnitChoice = unit === "kilogram" || unit === "pack";
             return { answer: id, label: isUnitChoice ? text.itemOf(subject, text.units[unit]) : subject };

@@ -1,7 +1,6 @@
 import type { ApiErrorCode } from "@/api/api-error";
 import type { CustomerSegment, PackKind } from "@/domain/catalog";
 import type { ProductionRun } from "@/domain/production-run";
-import type { DataKind } from "@/domain/data-change";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
 import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
@@ -401,13 +400,6 @@ export const en = {
     nothingUsable: "Nothing here can be used",
     nothingUsableNote: "Nothing was changed. The reasons are below.",
     recognised: (known: number, total: number) => `${known} of ${total} names are from this bakery.`,
-    kinds: {
-      orders: "Orders",
-      plan: "Week plan",
-      stock: "Stock",
-      "pack-prices": "Ingredient prices",
-      "sale-prices": "Sale prices",
-    } satisfies Record<DataKind, string>,
     ordersOfBake: (date: string) => `Orders of the bake of ${date}`,
     allGood: "All good?",
     canBeUndone: "Nothing changed yet. You can undo it later.",
@@ -500,8 +492,8 @@ export const en = {
         orders: "Orders",
         plan: "Week plan",
         stock: "Stock",
-        packPrices: "Ingredient prices",
-        salePrices: "Sale prices",
+        "pack-prices": "Ingredient prices",
+        "sale-prices": "Sale prices",
         purchases: "Purchases on the way",
         recipes: "Recipes",
         production: "Production by day",

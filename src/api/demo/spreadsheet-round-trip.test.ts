@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { targetKey } from "@/domain/data-change";
+import { EDITABLE_SHEETS } from "@/domain/spreadsheet/export-sheets";
 import { EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
 import { LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
@@ -97,14 +98,14 @@ describe("an export that was edited", () => {
     const edited = [
       { sheet: sheets.stock, row: "Sal", title: columns.inStock, typed: 12.345, change: { "stock/salt": 12_345 } },
       {
-        sheet: sheets.packPrices,
+        sheet: sheets["pack-prices"],
         row: "Sal",
         title: columns.packPrice,
         typed: 41.9,
         change: { "pack-prices/salt": 4_190 },
       },
       {
-        sheet: sheets.salePrices,
+        sheet: sheets["sale-prices"],
         row: "Ciabatta",
         title: columns.salePrice,
         typed: 1.01,
@@ -157,7 +158,7 @@ describe("an old export", () => {
   it("applies the one price that was edited in it and none of the old values", async () => {
     const { file, source } = await changedBakery();
     const { sheets, columns } = workbook;
-    const edited = withNumber(file, sheets.packPrices, "Sal", columns.packPrice, 41.9);
+    const edited = withNumber(file, sheets["pack-prices"], "Sal", columns.packPrice, 41.9);
     const plan = planWith(edited, source);
     expect(newValues(plan)).toEqual({ "pack-prices/salt": 4_190 });
     expect(plan.questions.map(({ type }) => type)).toEqual(["older-values"]);
@@ -182,24 +183,16 @@ describe("an old export", () => {
 });
 
 describe("the file of one subject", () => {
-  const subjects = [
-    ["orders", "orders"],
-    ["plan", "plan"],
-    ["stock", "stock"],
-    ["packPrices", "pack-prices"],
-    ["salePrices", "sale-prices"],
-  ] as const;
-
-  it.each(subjects)(
+  it.each(EDITABLE_SHEETS)(
     "with %s says nothing about the other subjects, not even in its hidden sheet",
-    async (sheet, kind) => {
+    async (kind) => {
       const { exportData, source } = await openBakery().read();
-      const file = await exportedFile(exportData, "pt-BR", { sheets: [sheet], kinds: [kind] });
+      const file = await exportedFile(exportData, "pt-BR", [kind]);
       const keys = file
         .find(({ name }) => name === EXPORTED_VALUES_SHEET)
         ?.rows.slice(1)
         .map(({ cells }) => textOf(cells[0]));
-      expect(file.map(({ name }) => name)).toEqual([workbook.sheets[sheet], EXPORTED_VALUES_SHEET]);
+      expect(file.map(({ name }) => name)).toEqual([workbook.sheets[kind], EXPORTED_VALUES_SHEET]);
       expect(keys?.length).toBeGreaterThan(0);
       expect(keys?.filter((key) => !key.startsWith(`${kind}/`))).toEqual([]);
       const plan = planWith(file, source);

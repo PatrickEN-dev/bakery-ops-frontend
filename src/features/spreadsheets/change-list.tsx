@@ -18,7 +18,7 @@ export function ChangeList({ kind, changes, catalog }: ChangeListProps) {
   return (
     <section aria-labelledby={titleId}>
       <h3 id={titleId} className="mb-2 px-1 text-section font-semibold sheet:px-0">
-        {text.kinds[kind]}
+        {text.workbook.sheets[kind]}
       </h3>
       <ul className="divide-y divide-line-soft rounded-panel bg-white px-4 sheet:px-5">
         {shown.map((change) => {

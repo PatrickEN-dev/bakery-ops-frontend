@@ -3,9 +3,10 @@ import { Download } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/button";
 import {
+  EDITABLE_SHEETS,
   EXPORT_SHEETS,
   exportedValues,
-  exportSheets,
+  exportSheet,
   type ExportData,
   type ExportSheet,
 } from "@/domain/spreadsheet/export-sheets";
@@ -14,14 +15,6 @@ import { downloadFile } from "@/files/download-file";
 import { writeXlsx } from "@/files/xlsx-writer";
 import { useLocalization } from "@/i18n/localization-provider";
 
-const EDITABLE_SHEETS = [
-  { sheet: "orders", kind: "orders" },
-  { sheet: "plan", kind: "plan" },
-  { sheet: "stock", kind: "stock" },
-  { sheet: "packPrices", kind: "pack-prices" },
-  { sheet: "salePrices", kind: "sale-prices" },
-] as const;
-
 export function ExportCard({ data }: { data: ExportData }) {
   const { messages } = useLocalization();
   const text = messages.spreadsheets;
@@ -29,9 +22,10 @@ export function ExportCard({ data }: { data: ExportData }) {
   const titleId = useId();
   const download = useMutation({
     mutationFn: async ({ sheets, title }: { sheets: readonly ExportSheet[]; title: string }) => {
-      const kinds = EDITABLE_SHEETS.filter(({ sheet }) => sheets.includes(sheet)).map(({ kind }) => kind);
-      const all = exportSheets(data, { ...text.workbook, movements: messages.inventory.kinds });
-      const file = await writeXlsx([...sheets.map((sheet) => all[sheet]), exportedValues(data, kinds)]);
+      const kinds = EDITABLE_SHEETS.filter((kind) => sheets.includes(kind));
+      const titles = { ...text.workbook, movements: messages.inventory.kinds };
+      const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
+      const file = await writeXlsx([...contents, exportedValues(data, kinds)]);
       downloadFile(file, `${normalizeText(title).replaceAll(" ", "-")}-${data.run.productionDate}.xlsx`);
     },
   });
@@ -51,7 +45,7 @@ export function ExportCard({ data }: { data: ExportData }) {
       </Button>
       <p className="mt-5 text-note text-soft">{text.shareHint}</p>
       <ul className="mt-1 divide-y divide-line-soft">
-        {EDITABLE_SHEETS.map(({ sheet }) => (
+        {EDITABLE_SHEETS.map((sheet) => (
           <li key={sheet}>
             <button
               type="button"

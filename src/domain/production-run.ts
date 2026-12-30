@@ -34,6 +34,10 @@ export type RunLoss = ProductQuantity & { lossCents: number };
 
 export type RunLossSummary = { lostUnits: number; lossCents: number; lossRate: number };
 
+export function orderKey({ customerId, productId }: CustomerQuantity): string {
+  return `${customerId}/${productId}`;
+}
+
 export function totalUnits(quantities: readonly { units: number }[]): number {
   return quantities.reduce((total, { units }) => total + units, 0);
 }

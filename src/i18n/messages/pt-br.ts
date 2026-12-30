@@ -14,6 +14,7 @@ export const ptBR: Messages = {
   },
   errors: {
     "invalid-number": "Esse número não foi aceito, então nada mudou.",
+    "unknown-item": "Esta alteração tem um item ou uma data que não existe, está faltando ou se repete, então nada mudou.",
     "run-locked": "A separação já foi confirmada, então estes pedidos não mudam mais.",
     "stage-out-of-order": "Esta etapa já foi confirmada ou ainda não está aberta.",
     "stale-run": "O dia de produção mudou em outra aba. A tela agora mostra o atual.",

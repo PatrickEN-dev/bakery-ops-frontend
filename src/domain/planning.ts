@@ -58,14 +58,16 @@ export function averageUnits(occurrences: readonly SalesOccurrence[]): number {
   return Math.round(total / occurrences.length);
 }
 
+export function plannedDeliveryDates(productionDate: IsoDate): IsoDate[] {
+  const currentRunDeliveries = coveredDeliveries(productionDate).length;
+  return Array.from({ length: PLANNED_DELIVERY_DAYS - currentRunDeliveries }, (_, index) =>
+    addDays(productionDate, currentRunDeliveries + index + 1),
+  );
+}
+
 export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
   const { productionDate, products, history, adjustments } = input;
-  const currentRunDeliveries = coveredDeliveries(productionDate).length;
-  const remainingDates = Array.from(
-    { length: PLANNED_DELIVERY_DAYS - currentRunDeliveries },
-    (_, index) => addDays(productionDate, currentRunDeliveries + index + 1),
-  );
-  return remainingDates.map((deliveryDate) => ({
+  return plannedDeliveryDates(productionDate).map((deliveryDate) => ({
     deliveryDate,
     productionDate: previousProductionDate(deliveryDate),
     quantities: products.map(({ id: productId }) => {

@@ -12,9 +12,10 @@ import { markUnsaved } from "@/components/unsaved-work";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
 import { NIGHT_STEPS } from "@/domain/night-steps";
-import { summarizeRunLosses, type ProductionRun } from "@/domain/production-run";
+import type { ProductionRun } from "@/domain/production-run";
 import type { Stock } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
+import { ClosedNight } from "./closed-night";
 import {
   countedInLastStep,
   hasCountsToConfirm,
@@ -22,13 +23,13 @@ import {
   type CountedNumbers,
   type CountedRow,
 } from "./counted-numbers";
+import { describeClosedNight } from "./describe-closed-night";
 import { DispatchEditor } from "./dispatch-editor";
 import { DispatchForm } from "./dispatch-form";
 import { dispatchLines } from "./dispatch-lines";
 import { keepCounts, useCountedNumbers } from "./kept-counts";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
-import { RunSummary } from "./run-summary";
 import { StepList } from "./step-list";
 import { WhatToBake } from "./what-to-bake";
 
@@ -46,7 +47,8 @@ export function ProductionScreen() {
 }
 
 function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionRun; stock: Stock }) {
-  const { messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.production;
   const panel = usePanel();
   const title = useRef<HTMLHeadingElement>(null);
@@ -84,14 +86,24 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
   const saveDispatched = (rows: CountedRow[]) =>
     keepCounts(productionDate, { dispatched: withCounts(counted.dispatched, rows) });
 
-  const describeStage = () => {
-    if (run.stage === reopenedStage) return text.reopenedNotes[reopenedStage];
-    const shipsEverything =
-      run.stage === "dispatched" && summarizeRunLosses(run.produced, run.dispatched).lostUnits === 0;
-    return shipsEverything ? text.allShipped : text.notes[run.stage];
-  };
-
   const date = format.fullDate(productionDate);
+
+  if (run.stage === "dispatched") {
+    const night = describeClosedNight(localization, run, catalog.ingredients);
+    return (
+      <WorkArea
+        usesFullWidth
+        answer={
+          <Answer titleRef={title} period={date} note={night.note}>
+            {night.title}
+          </Answer>
+        }
+      >
+        <ClosedNight parts={night.parts} isReopening={reopen.isPending} onReopen={correctLastStep} />
+      </WorkArea>
+    );
+  }
+
   const lines = dispatchLines(run.orders, catalog, counted.dispatched);
   const openedCustomer = catalog.customers.find(({ id }) => id === panel.item);
   const openedProduct = catalog.products.find(({ id }) => id === panel.item);
@@ -101,15 +113,15 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
       answer={
         <Answer
           titleRef={title}
-          period={run.stage === "dispatched" ? date : text.periodAndStep(date, NIGHT_STEPS.indexOf(run.stage) + 1)}
-          note={describeStage()}
+          period={text.periodAndStep(date, NIGHT_STEPS.indexOf(run.stage) + 1)}
+          note={run.stage === reopenedStage ? text.reopenedNotes[run.stage] : text.notes[run.stage]}
         >
           {text.tasks[run.stage]}
         </Answer>
       }
       cards={
         <>
-          <StepList run={run} catalog={catalog} isReopening={reopen.isPending} onReopen={correctLastStep} />
+          <StepList run={run} isReopening={reopen.isPending} onReopen={correctLastStep} />
           {(run.stage === "open" || run.stage === "picked") && (
             <WhatToBake orders={run.orders} products={catalog.products} />
           )}
@@ -171,7 +183,6 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
             onConfirmed={() => finish("dispatched")}
           />
         )}
-        {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} />}
       </Arrival>
     </WorkArea>
   );

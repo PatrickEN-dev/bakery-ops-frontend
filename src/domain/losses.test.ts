@@ -7,6 +7,7 @@ import {
   lossesByCustomer,
   lossesByDay,
   lossesByProduct,
+  periodPath,
   summarizeLosses,
   worstLossDay,
   type DailyLoss,
@@ -41,7 +42,6 @@ describe("losses", () => {
       salesLossRate: 40 / 1_070,
       salesLossCents: 400,
       totalLossCents: 800,
-      unsoldRate: 70 / 1_100,
     });
   });
 
@@ -104,6 +104,34 @@ describe("losses", () => {
   });
 });
 
+describe("the path of a period", () => {
+  it("goes from what was produced to what was sold, at the cost of each day", () => {
+    expect(periodPath(records)).toEqual({
+      producedCents: 12_000,
+      leftInTheBakeryCents: 400,
+      deliveredCents: 11_600,
+      leftWithCustomersCents: 400,
+      soldCents: 11_200,
+      soldRate: 112 / 120,
+    });
+  });
+
+  it("adds up in whole reais", () => {
+    const fractional = records.map((record) => ({ ...record, unitCostCents: 13.37 }));
+    expect(periodPath(fractional)).toMatchObject({
+      producedCents: 14_700,
+      leftInTheBakeryCents: 400,
+      deliveredCents: 14_300,
+      leftWithCustomersCents: 500,
+      soldCents: 13_800,
+    });
+  });
+
+  it("sells nothing when nothing was produced", () => {
+    expect(periodPath([])).toMatchObject({ producedCents: 0, soldCents: 0, soldRate: 0 });
+  });
+});
+
 describe("the change of the losses between two periods", () => {
   it("names the day without which the losses would not have risen", () => {
     expect(lossChange(daysOf(100, 100, 100, 300), daysOf(100, 100, 100, 100))).toEqual({
@@ -143,6 +171,5 @@ function daysOf(...losses: number[]): DailyLoss[] {
     salesLossRate: 0,
     salesLossCents: 0,
     totalLossCents,
-    unsoldRate: 0,
   }));
 }

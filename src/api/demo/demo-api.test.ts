@@ -255,6 +255,30 @@ describe("demo commands", () => {
     );
   });
 
+  it("keeps the extra ingredients of a night at the cost of that night, until its production is corrected", async () => {
+    const extraFlour = { ingredientId: "wheat-flour", grams: 10_000, costCents: 3_500 };
+    const { catalog, run } = await readNeeds(api);
+    const picked = pickingList(run.orders, catalog).map((item) =>
+      item.ingredientId === extraFlour.ingredientId ? { ...item, grams: item.grams + extraFlour.grams } : item,
+    );
+    await api.confirmPicking({ productionDate: WEDNESDAY, picked });
+    await produceOrdersPlus(0);
+    await setValues(api, [FLOUR_PRICE, 99_999]);
+    expect(await api.getProductionRun()).toMatchObject({ stage: "produced", extraUse: [extraFlour] });
+
+    await api.confirmDispatch({ productionDate: WEDNESDAY, dispatched: run.orders });
+    await api.reopenLastStep({ productionDate: WEDNESDAY });
+    expect(await api.getProductionRun()).toMatchObject({ stage: "produced", extraUse: [extraFlour] });
+    await api.reopenLastStep({ productionDate: WEDNESDAY });
+    expect(await api.getProductionRun()).toEqual({ ...run, stage: "picked", picked });
+  });
+
+  it("uses exactly what the recipes ask for on a right night", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(0);
+    expect(await api.getProductionRun()).toMatchObject({ extraUse: [] });
+  });
+
   it("takes out of stock exactly the value that the production put in", async () => {
     await pickTheoreticalQuantities();
     await produceOrdersPlus(10);
@@ -510,7 +534,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":4}', '{"version":3,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":5}', '{"version":4,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

@@ -4,6 +4,8 @@ import type { Language } from "./languages";
 
 const LOCALES: Record<Language, string> = { en: "en-US", "pt-BR": "pt-BR" };
 const SHORT_PRICES_FROM = 1_000;
+const WHOLE_AMOUNTS_FROM = 10;
+const SMALLEST_WITH_ONE_DECIMAL = 0.1;
 const MINUS_SIGN = "\u2212";
 
 export type Format = ReturnType<typeof createFormat>;
@@ -52,15 +54,25 @@ export function createFormat(language: Language) {
   const shortWeekday = calendarDate({ weekday: "short" });
   const withShortWeekday = (text: string) => text.replace("-feira", "");
   const weekdayInSentence = (date: IsoDate) => withShortWeekday(longWeekday(date));
+  const units = decimal(0);
   return {
-    units: decimal(0),
+    units,
     plainNumber: upToThreeDecimals,
     batches: decimal(0, 1),
     kilograms: (grams: number) => oneDecimal(grams / GRAMS_PER_KILOGRAM),
     scaleKilograms: (grams: number) => twoDecimals(grams / GRAMS_PER_KILOGRAM),
     recipeKilograms: (grams: number) => upToThreeDecimals(grams / GRAMS_PER_KILOGRAM),
+    roundedKilograms: (grams: number) => {
+      const kilograms = grams / GRAMS_PER_KILOGRAM;
+      if (kilograms >= WHOLE_AMOUNTS_FROM) return units(kilograms);
+      return kilograms >= SMALLEST_WITH_ONE_DECIMAL ? oneDecimal(kilograms) : twoDecimals(kilograms);
+    },
     price: (cents: number) => price(cents / CENTS_PER_REAL),
     wholePrice: (cents: number) => wholePrice(cents / CENTS_PER_REAL),
+    roundedPrice: (cents: number) => {
+      const reais = cents / CENTS_PER_REAL;
+      return reais >= WHOLE_AMOUNTS_FROM ? wholePrice(reais) : price(reais);
+    },
     priceInput: (cents: number) => twoDecimals(cents / CENTS_PER_REAL),
     shortPrice: (cents: number) => {
       const reais = cents / CENTS_PER_REAL;

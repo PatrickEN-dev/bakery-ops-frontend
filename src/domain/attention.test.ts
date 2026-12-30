@@ -100,16 +100,20 @@ const flourOnTheWay = (packs: number): OpenPurchase => ({
   items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
 });
 
-const closedWith = (market: number, school: number) => (open: { productionDate: string; orders: Order[] }) => ({
+const closedWith =
+  (market: number, school: number, extraCents = 0) =>
+  (open: { productionDate: string; orders: Order[] }) => ({
   ...open,
   stage: "dispatched" as const,
   picked: [],
   produced: [{ productId: "roll", units: market + school, unitCostCents: 15 }],
+    pickedCostCents: 10_000 + extraCents,
+    extraUse: extraCents === 0 ? [] : [{ ingredientId: "flour", grams: 1_000, costCents: extraCents }],
   dispatched: [
     { customerId: "market", productId: "roll", units: market },
     { customerId: "school", productId: "roll", units: school },
   ],
-});
+  });
 
 describe("findAttention", () => {
   it("has nothing to say about an ordinary night", () => {
@@ -120,6 +124,14 @@ describe("findAttention", () => {
   it("names the customers that got less than they ordered, only after the night is closed", () => {
     expect(attentionWhen({ night: closedWith(600, 370) })).toEqual([
       { kind: "short-delivery", deliveries: [{ customerId: "school", missingUnits: 30, productIds: ["roll"] }] },
+    ]);
+  });
+
+  it("names the ingredients used above the recipes from 2% of what was made, after what a customer did not get", () => {
+    expect(attentionWhen({ night: closedWith(600, 400, 199) })).toEqual([]);
+    expect(attentionWhen({ night: closedWith(600, 370, 200) })).toMatchObject([
+      { kind: "short-delivery" },
+      { kind: "above-recipe", difference: { costliest: { ingredientId: "flour" }, costCents: 200 } },
     ]);
   });
 

@@ -23,6 +23,7 @@ import { ChartFigure } from "./chart-figure";
 import { DayLosses } from "./day-losses";
 import { LOSS_COLORS } from "./loss-colors";
 import { LossColumns } from "./loss-columns";
+import { LossPath } from "./loss-path";
 
 type LossChartsProps = { catalog: Catalog; history: DeliveryRecord[]; period: Period };
 
@@ -36,11 +37,11 @@ export function LossCharts({ catalog, history, period }: LossChartsProps) {
     lossesByProduct(some).map((loss) => ({ ...loss, name: findById(catalog.products, loss.productId).name }));
   return (
     <div className="grid gap-3 sheet:gap-4 wide:grid-cols-2">
+      <LossPath records={records} />
       <DailyLosses
         days={days}
         daysBefore={lossesByDay(recordsIn(history, periodBefore(period)))}
         periodDays={period.days}
-        summary={summarizeLosses(records)}
       />
       <LossesByCustomer catalog={catalog} records={records} />
       <LossesByProduct products={namedLosses(records)} />
@@ -51,14 +52,9 @@ export function LossCharts({ catalog, history, period }: LossChartsProps) {
   );
 }
 
-type DailyLossesProps = {
-  days: DailyLoss[];
-  daysBefore: DailyLoss[];
-  periodDays: number;
-  summary: ReturnType<typeof summarizeLosses>;
-};
+type DailyLossesProps = { days: DailyLoss[]; daysBefore: DailyLoss[]; periodDays: number };
 
-function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps) {
+function DailyLosses({ days, daysBefore, periodDays }: DailyLossesProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
   const panel = usePanel();
@@ -67,8 +63,6 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
   const openedIndex = indexOf(panel.item);
   const averageCents = averageDailyLossCents(days);
   const change = lossChange(days, daysBefore);
-  const dayNote =
-    !worst || haveEvenLosses(days) ? text.evenLosses : text.worstDay(format.dayAndMonth(worst.deliveryDate));
   return (
     <ChartFigure
       className="wide:col-span-2"
@@ -82,11 +76,7 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
             )
           : text.dailyLosses
       }
-      note={`${text.unsoldShare(
-        format.percent(summary.unsoldRate),
-        format.wholePrice(summary.productionLossCents),
-        format.wholePrice(summary.salesLossCents),
-      )} ${dayNote}`}
+      note={!worst || haveEvenLosses(days) ? text.evenLosses : text.worstDay(format.dayAndMonth(worst.deliveryDate))}
       table={{
         columns: [text.day, text.lostInTheBakery, text.leftWithCustomers],
         rows: days.map(({ deliveryDate, productionLossCents, salesLossCents }) => ({
@@ -153,10 +143,9 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
 function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: DeliveryRecord[] }) {
   const { messages, format } = useLocalization();
   const text = messages.results;
-  const customers = lossesByCustomer(records, catalog.customers).map((loss) => ({
-    ...loss,
-    name: findById(catalog.customers, loss.customerId).shortName,
-  }));
+  const customers = lossesByCustomer(records, catalog.customers)
+    .filter(({ salesLossCents }) => salesLossCents > 0)
+    .map((loss) => ({ ...loss, name: findById(catalog.customers, loss.customerId).shortName }));
   const [largest] = customers;
   const largestCents = largest?.salesLossCents ?? 0;
   const totalCents = summarizeLosses(records).salesLossCents;

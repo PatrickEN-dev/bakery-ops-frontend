@@ -12,15 +12,16 @@ import { MAX_UNITS, orderKey, totalUnits, type Order } from "@/domain/production
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeOrders, type OrderGroup, type OrderLine } from "./order-groups";
+import { describeOrders, type DescribeUsualSale, type OrderGroup, type OrderLine } from "./order-groups";
 
 type OrderEditorProps = {
   group: OrderGroup;
   forecast: Forecast;
+  describeUsualSale: DescribeUsualSale;
   onSaved: (change: SavedChange) => void;
 };
 
-export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
+export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: OrderEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.orders;
@@ -82,13 +83,19 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
       savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
       onSave={save}
     >
-      <UnitsTotal units={totalUnits(draftOrders)} previousUnits={group.originalUnits} />
+      <UnitsTotal
+        units={totalUnits(draftOrders)}
+        previousUnits={group.originalUnits}
+        note={describeUsualSale(draftOrders)}
+      />
       <ul>
         {group.lines.filter(isShown).map((line) => {
           const { order, name, label, step } = line;
           const key = orderKey(order);
           const units = unitsOfOrder(order);
           const isRemoved = removedKeys.includes(key);
+          const isEdited = units !== order.originalUnits;
+          const original = isEdited ? messages.previously(format.units(order.originalUnits)) : undefined;
           return (
             <QuantityRow
               key={key}
@@ -97,8 +104,8 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
               value={units}
               step={step}
               maximum={MAX_UNITS}
-              isEdited={units !== order.originalUnits}
-              note={units === order.originalUnits ? undefined : messages.previously(format.units(order.originalUnits))}
+              isEdited={isEdited}
+              note={[original, describeUsualSale([order])].filter(Boolean).join(", ")}
               replacement={isRemoved ? text.removed(name) : undefined}
               startsFocused={addedKeys.includes(key)}
               onChange={(typed, isRefused) => change(key, typed, order.units, isRefused)}

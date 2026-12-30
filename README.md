@@ -30,7 +30,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Screen                  | The question it answers  | What can be done there                                                                               |
 | ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
 | Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days |
-| Orders                  | Who ordered what?        | Change the orders by customer or by bread, next to what each customer usually orders                 |
+| Orders                  | Who ordered what?        | Change the orders by customer or by bread, next to what each customer usually orders and sells       |
 | Production              | What is the next step?   | Pick the ingredients, count what was baked, check what ships, and correct the last step              |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
 | Inventory               | What do we have to buy?  | See until when to buy, copy the order, receive it, correct a count or a price                        |
@@ -81,9 +81,12 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A count at least 3 times away from the balance, and by at least one pack, is asked about before it is saved.
 - Averages skip national holidays with a fixed date. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
+- What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Sales that fall, or losses that rise, are marked from 10%.
-- Confirming picking locks the orders. Confirming production freezes the cost per unit, so a later price change never rewrites a past loss.
+- Confirming picking locks the orders. Confirming production freezes the cost per unit and the ingredients used above or below the recipes, so a later price change never rewrites a past loss.
+- The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
+- In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
 
 ## Architecture
 

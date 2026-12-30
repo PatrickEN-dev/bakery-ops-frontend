@@ -13,7 +13,12 @@ const orders = [
   { customerId: "sun", productId: "roll", units: 400, originalUnits: 400 },
 ];
 const open: ProductionRun = { productionDate: WEDNESDAY, stage: "open", orders };
-const baked = (units: number) => ({ picked: [], produced: [{ productId: "roll", units, unitCostCents: 15 }] });
+const baked = (units: number) => ({
+  picked: [],
+  produced: [{ productId: "roll", units, unitCostCents: 15 }],
+  pickedCostCents: 0,
+  extraUse: [],
+});
 const dispatched = [
   { customerId: "moon", productId: "roll", units: 600 },
   { customerId: "sun", productId: "roll", units: 390 },

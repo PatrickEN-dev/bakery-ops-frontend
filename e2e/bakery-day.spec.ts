@@ -55,10 +55,12 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(page.getByText("10 units stay in the bakery and count as a loss.")).toBeVisible();
   await confirmStep(page, "Confirm and close the night");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Night closed" })).toBeFocused();
-  await expect(page.getByRole("definition").filter({ hasText: "10 (0.1%)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Night closed, with a loss of R$1.51" })).toBeFocused();
+  const path = page.getByRole("list", { name: "Path of the night" }).getByRole("listitem");
+  await expect(path.filter({ hasText: /^Made/ })).toContainText("100 units fewer than ordered");
+  await expect(path.filter({ hasText: /^Left in the bakery/ })).toContainText("10 units");
 
-  await page.getByRole("link", { name: "See the losses" }).press("Enter");
+  await page.getByRole("link", { name: "What customers do not sell appears in Results." }).press("Enter");
   await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Wednesday night, August 12, closed with a loss of")).toBeVisible();
 
@@ -103,6 +105,46 @@ test("a confirmed step can be corrected and starts with the numbers it had", asy
   await page.getByRole("button", { name: /^Go back to 4\.82, Salt/ }).click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
   await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+});
+
+test("flour weighed above the recipes is told when the night closes, and the night can be corrected", async ({
+  page,
+}) => {
+  await page.goto("/en/production");
+  const flour = page.getByLabel("Wheat flour picked, in kilograms");
+  await type(flour, (Number(await flour.inputValue()) + 23.67).toFixed(2));
+  await confirmStep(page, "Confirm picking");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm picking" }).press("Enter");
+  await type(page.getByLabel("French roll baked", { exact: true }), "3500");
+  await confirmStep(page, "Confirm production");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm production" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
+  await confirmStep(page, "Confirm and close the night");
+  const shortBread = page.getByRole("dialog", { name: "French roll" });
+  await type(shortBread.getByLabel("French roll for Arco do Vale", { exact: true }), "1650");
+  await shortBread.getByRole("button", { name: "Use these numbers" }).press("Enter");
+  await confirmStep(page, "Confirm and close the night");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).press("Enter");
+
+  const extraFlour = "38 kg of wheat flour more than the recipe";
+  await expect(page.getByRole("heading", { name: extraFlour })).toBeFocused();
+  await expect(
+    page.getByText(/^Worth R\$143, with the other extra ingredients\. Production gave \d\d\.\d%/),
+  ).toBeVisible();
+  const path = page.getByRole("list", { name: "Path of the night" }).getByRole("listitem");
+  await expect(path).toHaveCount(5);
+  await expect(path.nth(1)).toHaveText(/^Above the recipesR\$14338 kg of wheat flour0\.4 kg of fresh yeast$/);
+  await expect(path.nth(3)).toHaveText("Nothing stayed in the bakery.");
+
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("link", { name: new RegExp(`^${extraFlour} Worth R\\$143`) }).click();
+  await expect(page.getByRole("heading", { name: extraFlour })).toBeVisible();
+  await page.getByRole("button", { name: "Fix" }).click();
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Confirm and close the night" })).toBeVisible();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /units baked$/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(`^${extraFlour}`) })).toHaveCount(0);
 });
 
 test("a corrected picking keeps the bread that was already counted", async ({ page }) => {
@@ -229,6 +271,27 @@ test("a customer can be removed from a bread and brought back before saving", as
   await expect(editor.getByLabel("Trilho Manso, Ciabatta", { exact: true })).toHaveValue("120");
 });
 
+test("an open order shows what the customer usually sells, also after the ingredients are picked", async ({ page }) => {
+  await page.goto("/en/orders");
+  await expect(page.getByText("What a customer usually sells appears when you open it.")).toBeVisible();
+  const editor = await openEditor(page, "Supermercado Arco do Vale");
+  await expect(editor.getByText("usually sells 2,425", { exact: true })).toBeVisible();
+  const rolls = editor.getByLabel("Arco do Vale, French roll", { exact: true });
+  await expect(rolls).toHaveAccessibleDescription("usually sells 1,694");
+  await type(rolls, "1700");
+  await expect(rolls).toHaveAccessibleDescription("was 2,050, usually sells 1,694");
+  await editor.getByRole("button", { name: "Add a bread" }).press("Enter");
+  await editor.getByRole("button", { name: "Ciabatta" }).press("Enter");
+  await expect(editor.getByLabel("Arco do Vale, Ciabatta", { exact: true })).toHaveAccessibleDescription("was 0");
+
+  await page.goto("/en/production");
+  await confirmStep(page, "Confirm picking");
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await page.goto("/en/orders?item=arco");
+  const order = page.getByRole("dialog", { name: "Supermercado Arco do Vale" });
+  await expect(order.getByRole("listitem").filter({ hasText: "French roll" })).toContainText("usually sells 1,694");
+});
+
 test("a counted stock is corrected and a canceled purchase comes back", async ({ page }) => {
   await page.goto("/en/inventory");
   await countStock(page, "Wheat flour", "100");
@@ -323,7 +386,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
   await openOrdersByBread(page);
   await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
-    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":4}');
+    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":5}');
     const state = { run: { productionDate: "2026-08-12" } };
     localStorage.setItem("bakery-ops-demo", JSON.stringify({ version, state }));
   });

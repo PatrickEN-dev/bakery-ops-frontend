@@ -17,13 +17,13 @@ import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { WorkArea } from "@/components/work-area";
 import { addDays, coveredDeliveries, firstProductionDateFrom } from "@/domain/calendar";
 import { totalUnits } from "@/domain/production-run";
-import { ordersByCustomer } from "@/domain/usual-orders";
+import { ordersByCustomer, usualSale } from "@/domain/usual-orders";
 import { describeNightPeriod } from "@/i18n/describe-night-period";
 import { describeUnits } from "@/i18n/describe-units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { OrderDetail } from "./order-detail";
 import { OrderEditor } from "./order-editor";
-import { groupOrders, type OrderGrouping } from "./order-groups";
+import { groupOrders, type DescribeUsualSale, type OrderGrouping } from "./order-groups";
 import { OrderList } from "./order-list";
 
 const GROUPING_PARAMETER = "by";
@@ -45,8 +45,13 @@ export function OrdersScreen() {
     ...groupOrders("product", run.orders, catalog, localization),
     ...groupOrders("customer", run.orders, catalog, localization),
   ].find(({ id }) => id === item);
-  const customers = ordersByCustomer(run.orders, catalog.customers, history, coveredDeliveries(run.productionDate));
+  const deliveryDates = coveredDeliveries(run.productionDate);
+  const customers = ordersByCustomer(run.orders, catalog.customers, history, deliveryDates);
   const customersWithOrders = customers.filter(({ units }) => units > 0).length;
+  const describeUsualSale: DescribeUsualSale = (orders) => {
+    const units = usualSale(history, orders, deliveryDates);
+    return units === null ? undefined : text.usuallySells(format.units(units));
+  };
   const describeStage = () => {
     if (run.stage === "open") {
       return (
@@ -83,9 +88,15 @@ export function OrdersScreen() {
       panel={
         opened &&
         (run.stage === "open" ? (
-          <OrderEditor key={opened.id} group={opened} forecast={forecast} onSaved={setLastChange} />
+          <OrderEditor
+            key={opened.id}
+            group={opened}
+            forecast={forecast}
+            describeUsualSale={describeUsualSale}
+            onSaved={setLastChange}
+          />
         ) : (
-          <OrderDetail group={opened} run={run} />
+          <OrderDetail group={opened} run={run} describeUsualSale={describeUsualSale} />
         ))
       }
     >

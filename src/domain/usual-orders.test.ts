@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Customer } from "./catalog";
 import type { DeliveryRecord } from "./history";
-import { ordersByCustomer, usualUnits } from "./usual-orders";
+import { ordersByCustomer, usualSale, usualUnits } from "./usual-orders";
 
 const THURSDAYS = ["2026-08-06", "2026-07-30", "2026-07-23", "2026-07-16", "2026-07-09"];
 
@@ -53,6 +53,38 @@ describe("usualUnits", () => {
 
   it("does not guess when a delivery has no history", () => {
     expect(usualUnits(history, ["2026-08-13", "2026-08-14"])).toBeNull();
+  });
+});
+
+describe("usualSale", () => {
+  const roll = { customerId: "market", productId: "roll" };
+  const loaf = { customerId: "market", productId: "loaf" };
+
+  it("averages what the customer sold, not what it ordered, on the last four same weekdays", () => {
+    expect(usualSale(history, [roll], ["2026-08-13"])).toBe(110);
+    expect(usualSale(history, [{ customerId: "school", productId: "roll" }], ["2026-08-13"])).toBe(50);
+  });
+
+  it("adds the deliveries that one night bakes for", () => {
+    const weekend = [delivered("2026-08-09", "roll", 305, 0), delivered("2026-08-10", "roll", 205, 0)];
+    expect(usualSale(weekend, [roll], ["2026-08-16", "2026-08-17"])).toBe(300 + 200);
+  });
+
+  it("leaves holidays out", () => {
+    const mondays = [delivered("2026-09-07", "roll", 905, 0), delivered("2026-08-31", "roll", 105, 0)];
+    expect(usualSale(mondays, [roll], ["2026-09-14"])).toBe(100);
+  });
+
+  it("adds the lines of an order", () => {
+    expect(usualSale(history, [roll, loaf], ["2026-08-13"])).toBe(110 + 15);
+  });
+
+  it("says nothing about what the customer never had, and leaves it out of the sum", () => {
+    const neverHad = { customerId: "cafe", productId: "roll" };
+    expect(usualSale(history, [neverHad], ["2026-08-13"])).toBeNull();
+    expect(usualSale(history, [{ ...roll, productId: "bun" }], ["2026-08-13"])).toBeNull();
+    expect(usualSale([], [roll], ["2026-08-13"])).toBeNull();
+    expect(usualSale(history, [roll, neverHad], ["2026-08-13"])).toBe(110);
   });
 });
 

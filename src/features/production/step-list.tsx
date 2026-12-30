@@ -1,22 +1,21 @@
-import { Pencil } from "lucide-react";
-import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
 import { StepMarker } from "@/components/step-marker";
-import type { Catalog } from "@/domain/catalog";
+import { nightYield } from "@/domain/night-path";
 import { nightSteps, type NightStep } from "@/domain/night-steps";
-import { pickingYield, type ProductionRun } from "@/domain/production-run";
+import type { ProductionRun } from "@/domain/production-run";
 import { describeFinishedStep } from "@/i18n/describe-finished-step";
 import { useLocalization } from "@/i18n/localization-provider";
+import { ReopenButton } from "./reopen-button";
 
-type StepListProps = { run: ProductionRun; catalog: Catalog; isReopening: boolean; onReopen: () => void };
+type StepListProps = { run: ProductionRun; isReopening: boolean; onReopen: () => void };
 
-export function StepList({ run, catalog, isReopening, onReopen }: StepListProps) {
+export function StepList({ run, isReopening, onReopen }: StepListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
   const steps = nightSteps(run.stage);
   const lastFinished = steps.findLast(({ state }) => state === "done");
-  const ratio = "produced" in run ? pickingYield(run.picked, run.produced, catalog) : null;
+  const ratio = "produced" in run ? nightYield(run) : null;
 
   const resultOf = (step: NightStep) => {
     const result = describeFinishedStep(localization, run, step);
@@ -49,12 +48,7 @@ export function StepList({ run, catalog, isReopening, onReopen }: StepListProps)
                 <span className="block text-note text-soft">{isDone ? resultOf(step) : text.toDo}</span>
               )}
             </span>
-            {entry === lastFinished && (
-              <Button variant="quiet" focusableWhenDisabled disabled={isReopening} onClick={onReopen} className="-my-2">
-                <Pencil aria-hidden="true" className="size-4" />
-                {text.reopen}
-              </Button>
-            )}
+            {entry === lastFinished && <ReopenButton isReopening={isReopening} onReopen={onReopen} className="-my-2" />}
           </li>
         );
       })}

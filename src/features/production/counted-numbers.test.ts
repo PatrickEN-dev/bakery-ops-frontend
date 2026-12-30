@@ -28,10 +28,15 @@ const day = {
   ],
 };
 const picked = [{ ingredientId: "flour", grams: 2_500 }];
-const produced = [
-  { productId: "roll", units: 90, unitCostCents: 1 },
-  { productId: "loaf", units: 100, unitCostCents: 1 },
-];
+const production = {
+  picked,
+  produced: [
+    { productId: "roll", units: 90, unitCostCents: 1 },
+    { productId: "loaf", units: 100, unitCostCents: 1 },
+  ],
+  pickedCostCents: 2_500,
+  extraUse: [],
+};
 const dispatched = [
   { customerId: "arco", productId: "roll", units: 100 },
   { customerId: "arco", productId: "loaf", units: 80 },
@@ -41,8 +46,8 @@ describe("countedInLastStep", () => {
   it.each<[ProductionRun, ReturnType<typeof countedInLastStep>]>([
     [{ ...day, stage: "open" }, {}],
     [{ ...day, stage: "picked", picked }, { picked: { flour: 2_500 } }],
-    [{ ...day, stage: "produced", picked, produced }, { produced: { roll: 90 } }],
-    [{ ...day, stage: "dispatched", picked, produced, dispatched }, { dispatched: { "arco/loaf": 80 } }],
+    [{ ...day, stage: "produced", ...production }, { produced: { roll: 90 } }],
+    [{ ...day, stage: "dispatched", ...production, dispatched }, { dispatched: { "arco/loaf": 80 } }],
   ])("keeps only what was typed differently in the last step of a day that is $stage", (run, counted) => {
     expect(countedInLastStep(run, catalog)).toEqual(counted);
   });

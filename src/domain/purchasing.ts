@@ -3,7 +3,7 @@ import { addDays, firstProductionDateFrom, lastOrderDate, type IsoDate } from ".
 import { findById, usesIngredient, type Catalog, type Ingredient, type Product, type Supplier } from "./catalog";
 import { ingredientCostCents } from "./costing";
 import { PLANNED_DELIVERY_DAYS } from "./planning";
-import { gramsOf, pickingList, recipeConsumption, totalGrams } from "./production-run";
+import { gramsOf, pickingList, recipeConsumption, roundUpToScale, totalGrams } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import { arrivalsOf, type Arrival, type Stock } from "./stock";
 import { CENTS_PER_REAL, toWholeReais } from "./units";
@@ -135,7 +135,7 @@ function needFrom(demand: IngredientDemand): IngredientNeed {
 }
 
 function roundForPlanning(grams: number): number {
-  return Math.round(grams / PLANNING_PRECISION_GRAMS) * PLANNING_PRECISION_GRAMS;
+  return Math.ceil(roundUpToScale(grams) / PLANNING_PRECISION_GRAMS) * PLANNING_PRECISION_GRAMS;
 }
 
 function roundDownForPlanning(grams: number): number {

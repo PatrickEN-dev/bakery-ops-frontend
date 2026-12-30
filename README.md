@@ -77,7 +77,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A **run** is one production day and every delivery it covers. Nothing is baked on Sundays, on January 1st or on December 25th, so a Saturday run covers Sunday and Monday.
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
-- The need is added night by night, and a Saturday night uses the ingredients of two deliveries. The days that an ingredient lasts count only what is on the shelf, because what is on the way cannot be picked yet.
+- The need is added night by night, and a Saturday night uses the ingredients of two deliveries. Each night counts in steps of 100 g, rounded up, so the plan never asks for less than the picking will weigh. The days that an ingredient lasts count only what is on the shelf, because what is on the way cannot be picked yet.
 - The last day to buy is the first night that would run short, less the days that the supplier takes. Sundays, December 25th and January 1st do not count as days of the supplier. When that day has passed, the screen says that the purchase can no longer arrive in time.
 - The value of the week counts each ingredient only up to what the week needs, so what is left of one never hides what is missing of another.
 - A delivery is checked by packs and by price. What did not arrive stays on the way, and more packs than ordered, or a price at least 3 times away from the ordered one, are asked about before they are saved.

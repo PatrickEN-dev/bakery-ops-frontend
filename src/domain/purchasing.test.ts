@@ -136,7 +136,7 @@ describe("ingredientNeeds", () => {
   it("plans in steps of 100 g, so the numbers on the screen add up", () => {
     expect(flourNeed({ balanceGrams: 283_337 })).toMatchObject({ balanceGrams: 283_300, spareGrams: 3_300 });
     const odd = flourNeed({ balanceGrams: 283_337, units: 1_001 });
-    expect(odd).toMatchObject({ pendingGrams: 245_000, minimumGrams: 35_000 });
+    expect(odd).toMatchObject({ pendingGrams: 245_100, minimumGrams: 35_100 });
   });
 
   const rollsFor = (deliveryDate: IsoDate, units = 1_000): SpecialOrder => ({
@@ -159,6 +159,19 @@ describe("ingredientNeeds", () => {
     });
     expect(need.nights.map(({ grams }) => grams)).toEqual([70_000, 35_000, 35_000, 140_000, 35_000, 35_000]);
     expect(isOnlyForSpecialOrders(need)).toBe(false);
+  });
+
+  it("asks for a pack exactly when the picking would miss what only a special order uses", () => {
+    for (let units = 1; units <= 3_000; units += 7) {
+      for (const packsInStock of [0, 1, 2, 4]) {
+        const specialOrders = [rollsFor("2026-08-13", units)];
+        const planned = flourForecast({ balanceGrams: packsInStock * PACK_GRAMS, units: 0, specialOrders });
+        const forecast = { ...planned, plannedDeliveries: withoutBread(planned.plannedDeliveries) };
+        const isMissing = missingToPick(forecast).length > 0;
+        const packs = ingredientNeeds(forecast).map(({ packsToBuy }) => packsToBuy > 0);
+        expect(packs, `${units} rolls with ${packsInStock} packs`).toEqual([isMissing]);
+      }
+    }
   });
 
   it("stops reserving for tonight once the ingredients were picked", () => {

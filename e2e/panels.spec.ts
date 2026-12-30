@@ -21,6 +21,7 @@ async function bakeAndCheckWhatShips(page: Page) {
 
 for (const [path, first, second] of [
   ["/en/orders", "Supermercado Arco do Vale", "Mercado Lua de Quintal"],
+  ["/en/orders/special-orders", "Marta Luneta", "Escola Pé de Amora"],
   ["/en/production/next-nights", "Saturday", "Monday"],
   ["/en/inventory", "Wheat flour", "Brioche premix"],
   ["/en/breads", "French roll", "Ciabatta"],
@@ -197,7 +198,7 @@ test("leaving with the back button twice does not lock the menu", async ({ page 
   await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeVisible();
   await expect(question(page)).toHaveCount(0);
   await screenLink(page, "Inventory").click();
-  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Buy chicken breast" })).toBeVisible();
 });
 
 test("an editor that another window closes does not lock the menu", async ({ page }) => {
@@ -209,7 +210,7 @@ test("an editor that another window closes does not lock the menu", async ({ pag
   await expect(editor.getByRole("button", { name: "Save orders" })).toHaveCount(0);
   await editor.getByRole("button", { name: "Close", exact: true }).click();
   await screenLink(page, "Inventory").click();
-  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Buy chicken breast" })).toBeVisible();
 });
 
 test("a save never erases what another window saved in the meantime", async ({ page }) => {
@@ -277,7 +278,7 @@ test("counted numbers wait for the person on every screen and in both languages"
   expect(dialog.type()).toBe("beforeunload");
   await dialog.accept();
   await reload;
-  await expect(page.getByLabel("Quantidade separada, Farinha de trigo, em quilos")).toHaveValue("238,33");
+  await expect(page.getByLabel("Quantidade separada, Farinha de trigo, em quilos")).toHaveValue("246,33");
 });
 
 test("the initial data comes back without a second question", async ({ page }) => {
@@ -287,7 +288,7 @@ test("the initial data comes back without a second question", async ({ page }) =
   await page.getByRole("button", { name: "Demo data" }).click();
   await page.getByRole("button", { name: "Restore initial data" }).click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
-  await expect(page.getByLabel("Wheat flour picked, in kilograms")).toHaveValue("238.33");
+  await expect(page.getByLabel("Wheat flour picked, in kilograms")).toHaveValue("246.33");
 });
 
 test("what was made is not mistaken for what was ordered", async ({ page }) => {
@@ -298,10 +299,10 @@ test("what was made is not mistaken for what was ordered", async ({ page }) => {
   await page.getByRole("button", { name: "Confirm production" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm production" }).click();
   await screenLink(page, "Home").click();
-  await expect(page.getByRole("heading", { name: "6,072 breads ready" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,072 breads and 40 pizzas ready" })).toBeVisible();
   await expect(page.getByText("900 breads are missing for the orders.")).toBeVisible();
   await screenLink(page, "Orders").click();
-  await expect(page.getByRole("heading", { name: "8 customers ordered 6,972 breads" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "9 customers ordered 6,972 breads and 40 pizzas" })).toBeVisible();
 });
 
 test("a holiday is named by the day it falls on", async ({ page }) => {

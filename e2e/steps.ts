@@ -22,6 +22,11 @@ export async function type(field: Locator, value: string) {
   await field.press("Enter");
 }
 
+export async function buyMissingChicken(page: Page) {
+  await page.getByRole("button", { name: "I bought it" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeFocused();
+}
+
 export async function countStock(page: Page, ingredient: string, kilograms: string) {
   const editor = await openEditor(page, ingredient);
   await type(editor.getByLabel(`${ingredient} in stock, in kilograms`), kilograms);

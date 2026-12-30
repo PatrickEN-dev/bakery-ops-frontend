@@ -6,7 +6,7 @@ import {
   weekdayOf,
   type IsoDate,
 } from "../calendar";
-import { isPriceKind, type DatedKind } from "../data-change";
+import { isPriceKind, type DataKind, type DatedKind } from "../data-change";
 import type { ImportContext } from "./import-context";
 import type { Layout, Meaning } from "./recognition";
 import { pastIn, roleOf, type StatedDay } from "./statements";
@@ -23,7 +23,7 @@ import {
   type DateRange,
   type DateReading,
 } from "./values";
-import { mentions, monthNamedIn, normalizeText, type SpreadsheetWords } from "./words";
+import { endsWithOneOf, mentions, monthNamedIn, type SpreadsheetWords } from "./words";
 
 export type ExpectedDays = {
   kind: DatedKind;
@@ -37,6 +37,8 @@ export type ExpectedDays = {
 type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees";
 
 const FIRST_DAYS_OF_A_WEEK = [0, 1];
+const MONTHS_PER_YEAR = 12;
+const MONTHS_STILL_AHEAD = 3;
 const MONTH_AND_YEAR = /(?<![\d/.-]|\bn[o°]?\.?\s*)(0?[1-9]|1[0-2])[/-]20\d{2}(?![/.-]?\d)/i;
 const LONE_YEAR = /(?<!\d|\d[/.-]\d{1,2}[/.-])20\d{2}(?![/.-]?\d)/g;
 
@@ -117,19 +119,25 @@ export function otherPeriods(
   { kind, productionDate, days }: ExpectedDays,
   words: SpreadsheetWords,
 ): string[] {
-  const expected = [productionDate, ...days].map((day) => Number(day.slice(5, 7)));
+  const monthOf = (day: IsoDate) => Number(day.slice(5, 7));
+  const expected = [productionDate, ...days].map(monthOf);
+  const isPlanned = kind === "plan" && titles.some((text) => mentions(text, words.planTitles));
   const titlesOfData = [...words.orderTitles, ...words.planTitles, ...words.monthlyTitles];
   return titles.filter((text) => {
-    if (mentions(text, words.averages)) return true;
+    if (mentions(text, words.summaries)) return !isPlanned;
+    if (mentions(text, words.formMarks)) return false;
+    const isAboutData = mentions(text, titlesOfData);
     const named = monthNamedIn(text, words);
     if (named) {
       const role = roleOf(named.lead, words);
-      const isAboutData = named.isAlone || mentions(text, titlesOfData);
-      const isBesidePeriod = role === "lastDay" || (role === "writtenOn" && kind !== "stock");
-      return isAboutData && !isBesidePeriod && !expected.includes(named.month);
+      const monthsAhead = (named.month - monthOf(productionDate) + MONTHS_PER_YEAR) % MONTHS_PER_YEAR;
+      const hasStarted = endsWithOneOf(named.lead, words.starts) && monthsAhead > MONTHS_STILL_AHEAD;
+      const isBesidePeriod = role === "lastDay" || hasStarted || (role === "writtenOn" && kind !== "stock");
+      return (named.isAlone || isAboutData) && !isBesidePeriod && !expected.includes(named.month);
     }
-    const [, month] = (kind === "stock" && !mentions(text, words.dayRoles.week) && MONTH_AND_YEAR.exec(text)) || [];
-    return month !== undefined && !expected.includes(Number(month));
+    const [digits, month] =
+      (kind === "stock" && !mentions(text, words.dayRoles.week) && MONTH_AND_YEAR.exec(text)) || [];
+    return month !== undefined && (isAboutData || digits === text) && !expected.includes(Number(month));
   });
 }
 
@@ -212,7 +220,7 @@ export function otherSubjects(
   const { texts: titles } = table.titles;
   if (isPriceKind(kind))
     return titles.filter(
-      (text) => mentions(text, words.otherPrices) || hasEnded(text, current.run.productionDate, words),
+      (text) => mentions(text, words.otherPrices) || hasEnded(text, kind, current.run.productionDate, words),
     );
   const pastTitles = [
     ...table.pastTitles,
@@ -242,11 +250,12 @@ export function otherSubjects(
   return [...pastTitles, ...titles.filter(isOrder)];
 }
 
-function hasEnded(title: string, productionDate: IsoDate, words: SpreadsheetWords): boolean {
+function hasEnded(title: string, kind: DataKind, productionDate: IsoDate, words: SpreadsheetWords): boolean {
   return datesInText(title, words).some(({ lead, dates }) => {
     const last = dates.at(-1);
-    const isLastDay = words.dayRoles.lastDay.some((phrase) => ` ${normalizeText(lead)}`.endsWith(` ${phrase}`));
-    if (!last || yearsOf([last]).length === 0 || (dates.length === 1 && !isLastDay)) return false;
+    const isPeriod = kind === "sale-prices" && dates.length > 1;
+    const isValidity = isPeriod || endsWithOneOf(lead, words.dayRoles.lastDay);
+    if (!last || !isValidity || yearsOf([last]).length === 0) return false;
     const order = dateOrderOf(dates);
     const days = (order ? [order] : DATE_ORDERS).flatMap((one) => dayNear(last, one, productionDate) ?? []);
     return days.every((day) => day < productionDate);

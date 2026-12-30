@@ -8,8 +8,8 @@ const COLUMN_MEANINGS = [
   "packs",
   "weight",
   "salePrice",
-  "price",
   "cost",
+  "price",
   "balance",
   "units",
   "forecast",
@@ -23,6 +23,7 @@ const COLUMN_MEANINGS = [
   "product",
   "ingredient",
 ] as const;
+const MOST_GENERAL_MEANING = "price";
 const WHOLE_TITLE_MEANINGS: readonly ColumnMeaning[] = ["supplier", "customer", "product", "ingredient"];
 
 export type ColumnMeaning = (typeof COLUMN_MEANINGS)[number];
@@ -46,7 +47,9 @@ export type SpreadsheetWords = {
   orderTitles: readonly string[];
   planTitles: readonly string[];
   otherTitles: readonly string[];
-  averages: readonly string[];
+  summaries: readonly string[];
+  formMarks: readonly string[];
+  starts: readonly string[];
   monthlyTitles: readonly string[];
   placePrefixes: readonly string[];
   otherPrices: readonly string[];
@@ -139,7 +142,11 @@ export function createColumnReader({ columns, units, fillers, plainTitleWords }:
       .flatMap((phrase) => normalizeText(phrase).split(" ")),
   ]);
   const phrases = COLUMN_MEANINGS.flatMap((meaning) =>
-    columns[meaning].map((phrase) => ({ meaning, text: ` ${normalizeText(phrase)} `, size: phrase.split(" ").length })),
+    columns[meaning].map((phrase) => ({
+      meaning,
+      text: ` ${normalizeText(phrase)} `,
+      size: meaning === MOST_GENERAL_MEANING ? 1 : phrase.split(" ").length,
+    })),
   ).toSorted((a, b) => b.size - a.size);
   return remembering((title) => {
     if (title.length > MAX_NAME_LENGTH) return UNKNOWN_TITLE;
@@ -169,6 +176,11 @@ export function unitIn(
 export function mentions(text: string, phrases: readonly string[]): boolean {
   const own = ` ${normalizeText(text)} `;
   return phrases.some((phrase) => own.includes(` ${phrase} `));
+}
+
+export function endsWithOneOf(text: string, phrases: readonly string[]): boolean {
+  const own = ` ${normalizeText(text)}`;
+  return phrases.some((phrase) => own.endsWith(` ${phrase}`));
 }
 
 export function mentionsOtherDay(

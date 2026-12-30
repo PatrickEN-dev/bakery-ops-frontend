@@ -1013,6 +1013,30 @@ describe("orders with a number and a date of their own", () => {
         questions: ["stated-day/orders/file/11/03/2027/12/03/2027"],
       },
     ],
+    ...["Data de entrega: 12/03/2027", "Pedidos adiados para 12/03/2027", "Entrega sexta-feira 12/03/2027"].map(
+      (footer): [string, string, IsoDate, Outcome] => [
+        `the days above and below every customer, ${footer}`,
+        lines(
+          "Entrega 11/03/2027",
+          "Produto;Quantidade",
+          "Cliente: Arco do Vale;Pedido 1001 de 09/03/2027",
+          "Ciabatta;20",
+          "Cliente: Lua de Quintal",
+          "Ciabatta;30",
+          "Cliente: Trilho Manso",
+          "Ciabatta;40",
+          footer,
+        ),
+        WEDNESDAY_BAKE,
+        { questions: ["stated-day/orders/file/11/03/2027/12/03/2027"] },
+      ],
+    ),
+    [
+      "the only day of the file, below every customer",
+      lines("Produto;Quantidade", "Arco do Vale", "Ciabatta;20", "Lua de Quintal", "Ciabatta;30", "Entrega 11/03/2027"),
+      WEDNESDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 20, "orders/lua/ciabatta": 30 } },
+    ],
     [
       "routes, each with a question about its own day",
       ordersOf(10, 20).replaceAll(/Pedido \d+/g, "Rota 2"),
@@ -1029,6 +1053,8 @@ describe("a period or a competitor in a title", () => {
   const ordered = { "orders/arco/french-roll": 1_800 };
   const prices = ["Produto;Preço de venda", "Pão francês;0,50", "Pão de forma;5,10"];
   const priced = { "sale-prices/french-roll": 50, "sale-prices/white-loaf": 510 };
+  const plan = ["Produto;sex;sáb", "Pão francês;4100;5200"];
+  const planned = { "plan/2027-03-12/french-roll": 4_100, "plan/2027-03-13/french-roll": 5_200 };
   const asksAboutPrices = { tables: ["unsure"], questions: ["meaning/file/2/0"] };
 
   it.each<[string, readonly string[], Outcome]>([
@@ -1056,6 +1082,31 @@ describe("a period or a competitor in a title", () => {
     ],
     ["Preços válidos até a próxima tabela;Data: 15/02/2027", prices, { changes: priced }],
     ["Contagem semana 10/2027", count, { changes: counted }],
+    ["FO-EST-01 Rev. 02/2027;Data da contagem: 10/03/2027", count, { changes: counted }],
+    ["Controle de estoque - Rev. 02/2027", count, { changes: counted }],
+    ["Competência: 02/2027", count, { questions: ["stated-day/stock/file/Competência: 02/2027"] }],
+    ["02/2027", count, { questions: ["stated-day/stock/file/02/2027"] }],
+    ["Plano com base na média de vendas", plan, { changes: planned }],
+    ["Plano de produção com base nas vendas das últimas semanas", plan, { changes: planned }],
+    ["Production plan;Based on the average of the last 4 weeks", plan, { changes: planned }],
+    ["Média das últimas 4 semanas", plan, { questions: ["stated-day/plan/file/Média das últimas 4 semanas"] }],
+    ["Entrega 11/03/2027;Pedidos fixos desde agosto", orders, { changes: ordered }],
+    ["Entrega 11/03/2027;Pedidos fixos a partir de fevereiro", orders, { changes: ordered }],
+    [
+      "Entrega 11/03/2027;Pedidos fixos a partir de abril",
+      orders,
+      { questions: ["stated-day/orders/file/Pedidos fixos a partir de abril"] },
+    ],
+    [
+      "Relatório de custos;Período: 01/02/2027 a 28/02/2027",
+      ["Insumo;Custo (R$/kg)", "Farinha de trigo;4,10"],
+      { changes: { "pack-prices/wheat-flour": 10_250 } },
+    ],
+    [
+      "Custos válidos até 28/02/2027",
+      ["Insumo;Custo (R$/kg)", "Farinha de trigo;4,10"],
+      { tables: ["unsure"], questions: ["meaning/file/2/0"] },
+    ],
     ["Contagem 10/03/2027;Inventário nº 12/2027", count, { changes: counted }],
     ["Contagem 10/03/2027;Checked by: April", count, { changes: counted }],
     ["Entrega 11/03/2027;Pedido fixo - janeiro a junho", orders, { changes: ordered }],
@@ -1125,11 +1176,23 @@ describe("a size, a count or a total beside a name", () => {
       ),
       { changes: { "orders/arco/french-roll": 1_700 }, questions: ["name/product/pao de hot dog cento"] },
     ],
-    [
-      "a cost that is not a price",
-      lines("Produto;Vlr. Custo", "Pão francês;0,30", "Pão de forma;3,10"),
+    ...[
+      "Vlr. Custo",
+      "Vlr. Unit. Custo",
+      "Custo (vlr. unit.)",
+      "Valor Unit. Custo",
+      "Vlr. Unit. Total",
+      "V. Unit. Cost",
+    ].map((title): [string, string, Outcome] => [
+      `a number that is not a sale price, ${title}`,
+      lines(`Produto;${title}`, "Pão francês;0,30", "Pão de forma;3,10"),
       { tables: ["incomplete amount"] },
-    ],
+    ]),
+    ...["Vlr. Unit.", "Vl. Unitário", "Valor Unit.", "Vlr. Unit. Venda"].map((title): [string, string, Outcome] => [
+      `a sale price, ${title}`,
+      lines(`Produto;${title}`, "Pão francês;0,50", "Pão de forma;5,10"),
+      { changes: { "sale-prices/french-roll": 50, "sale-prices/white-loaf": 510 } },
+    ]),
     [
       "a customer with an abbreviation of a price",
       lines("Entrega 11/03/2027", "Produto;Arco do Vale;Trilho Manso - Vl. Nova", "Pão francês;1800;150"),

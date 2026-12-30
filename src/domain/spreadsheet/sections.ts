@@ -123,9 +123,11 @@ function withDaysBelow(sections: Section[]): Section[] {
   const last = sections[lastAt];
   if (!last) return sections;
   const below = sections.slice(lastAt + 1).flatMap(({ days }) => days.filter((day) => !last.days.includes(day)));
-  const days = [...last.days, ...below];
+  const isUnderSameDays = (section: Section) => section === last || section.daysAbove === last.daysAbove;
   return below.length > 0
-    ? sections.map((section) => (section.days === last.days ? { ...section, days } : section))
+    ? sections.map((section) =>
+        isUnderSameDays(section) ? { ...section, days: [...section.days, ...below] } : section,
+      )
     : sections;
 }
 

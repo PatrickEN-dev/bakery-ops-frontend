@@ -56,8 +56,8 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 
 The import reads `.xlsx` and `.csv` files that were not made for it. It looks for the names of this bakery's breads, ingredients and customers, works out what each column means, and accepts names written another way, tables with titles above them, customers as rows or as columns, and numbers and dates in both notations.
 
-- **It never guesses in silence.** An unclear column, a similar name, a date that could be two days, a price three times higher or a stock ten times smaller becomes a question of its own, and a question without an answer stays out.
-- **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll or the price list of another bakery is refused.
+- **It asks instead of guessing.** An unclear column, a similar name, a date that could be two days, a title that names another week or customer, a price three times higher or a stock ten times smaller becomes a question of its own, and a question without an answer stays out.
+- **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll, or orders of customers this bakery does not have, are refused. A price list of another bakery with the same breads looks like one of this bakery, so check the review.
 - **Nothing changes before the review.** All the changes are applied together or not at all. What was not used is listed with the reason, and undo keeps what somebody changed later.
 - **The export is the template.** It remembers the values it was made with, so an old file cannot bring old numbers back without asking.
 - **A file is not trusted.** It is read inside the browser, in a worker that is stopped after 10 seconds, with limits for size, rows and expanded content. Macros, passwords, damaged files and XML entities are refused, and formulas are never evaluated.
@@ -65,7 +65,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 ## Business rules worth knowing
 
 - A **run** is one production day and every delivery it covers. Nothing is baked on Sundays, on January 1st or on December 25th, so a Saturday run covers Sunday and Monday.
-- Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional; only purchases round up, to whole packs.
+- Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
 - Averages skip national holidays with a fixed date.
 - Confirming picking locks the orders. Confirming production freezes the cost per unit, so a later price change never rewrites a past loss.
@@ -93,7 +93,7 @@ flowchart LR
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
-- **`src/i18n`** has one typed object per language. A missing or extra text does not compile. The other folders use it, and it knows only the rules and the error codes.
+- **`src/i18n`** has one typed object per language. A missing or extra text does not compile. Every folder except `domain` and `files` uses it, and it knows only the rules and the error codes.
 
 ESLint enforces the main directions, so a wrong import fails lint, and the CI, instead of waiting for a review.
 
@@ -170,7 +170,9 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
 - Numbers counted in Day close follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
 - The Forward button of the browser, or Back pressed again while the question is open, leaves a screen without saving the numbers in its panel.
-- The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells. It asks about a date written with the name of the month, and it does not see a unit that exists only in the number format of a cell, nor the customers of lists placed side by side.
+- The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery.
+- The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. It does not see a unit that exists only in the number format of a cell.
+- When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
 - There is no lot or expiry date control, no route planning and no nutrition label.

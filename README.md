@@ -74,7 +74,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A **run** is one production day and every delivery it covers. Nothing is baked on Sundays, on January 1st or on December 25th, so a Saturday run covers Sunday and Monday.
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
-- Averages skip national holidays with a fixed date.
+- Averages skip national holidays with a fixed date. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Sales that fall, or losses that rise, are marked from 10%.
 - Confirming picking locks the orders. Confirming production freezes the cost per unit, so a later price change never rewrites a past loss.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
@@ -182,7 +182,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. A title with two months, or with only a short month name such as "May" or "Feb", is not compared either. The period above a list of costs is taken as the period of the purchases, unless the title says that the prices were valid until then. It does not see a unit that exists only in the number format of a cell.
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
-- Movable holidays, such as Carnival and Good Friday, are treated as ordinary days, and the fictional sales do not fall on holidays.
+- Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
 - There is no lot or expiry date control, no route planning and no nutrition label.
 - Prices are illustrative, and the margin covers raw material only.
 - The bakery, its customers and its suppliers are fictional.

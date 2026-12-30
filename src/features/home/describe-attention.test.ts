@@ -129,6 +129,17 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     link: "/orders",
   },
   {
+    name: "several unusual orders because of a holiday",
+    item: {
+      kind: "unusual-orders",
+      orders: [order("moon", 50, 100), order("sun", 200, 100)],
+      holiday: "2026-09-07",
+    },
+    en: ["2 customers ordered more or less than usual", "Monday is a holiday."],
+    pt: ["2 clientes pediram fora do normal", "Segunda é feriado."],
+    link: "/orders",
+  },
+  {
     name: "a holiday",
     item: specialDay("holiday"),
     en: ["Monday is a holiday", "5,346 units are planned, the usual average. Check the plan."],

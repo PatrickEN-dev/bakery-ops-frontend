@@ -144,6 +144,21 @@ describe("findAttention", () => {
     ]);
   });
 
+  it("tells which holiday explains the unusual orders of a night", () => {
+    const orders = [order("market", 2_000), order("school", 100)];
+    expect(attentionWhen({ orders })).toMatchObject([{ kind: "unusual-orders", holiday: undefined }]);
+    expect(attentionWhen({ orders, productionDate: "2026-09-05" })).toContainEqual(
+      expect.objectContaining({ kind: "unusual-orders", holiday: "2026-09-07" }),
+    );
+  });
+
+  it("does not blame the holiday for an order that somebody changed", () => {
+    const orders = [{ ...order("market", 9_000), originalUnits: 1_200 }, order("school", 100)];
+    expect(attentionWhen({ orders, productionDate: "2026-09-05" })).toContainEqual(
+      expect.objectContaining({ kind: "unusual-orders", holiday: undefined }),
+    );
+  });
+
   it("points out unusual orders while they can still change", () => {
     const orders = [order("market", 600), order("school", 500)];
     expect(attentionWhen({ orders })).toMatchObject([

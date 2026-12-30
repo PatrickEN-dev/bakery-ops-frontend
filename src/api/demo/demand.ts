@@ -1,4 +1,13 @@
-import { addDays, coveredDeliveries, previousProductionDate, weekdayOf, type IsoDate } from "@/domain/calendar";
+import {
+  addDays,
+  coveredDeliveries,
+  isCityClosed,
+  isHoliday,
+  previousProductionDate,
+  SUNDAY,
+  weekdayOf,
+  type IsoDate,
+} from "@/domain/calendar";
 import type { Catalog, Customer, CustomerSegment, Product } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { CustomerSale, DeliveryRecord } from "@/domain/history";
@@ -46,6 +55,13 @@ const DEMAND_BY_WEEKDAY: Record<CustomerSegment, readonly number[]> = {
   hospitality: [1.15, 0.8, 0.8, 0.85, 1, 1.1, 1.25],
 };
 
+const DEMAND_WHEN_THE_CITY_CLOSES: Record<CustomerSegment, number> = {
+  supermarket: 0,
+  institution: 0.5,
+  restaurant: 0.4,
+  hospitality: 1,
+};
+
 const UNSOLD_RATE: Record<CustomerSegment, readonly [number, number]> = {
   supermarket: [0.02, 0.06],
   institution: [0, 0.01],
@@ -53,14 +69,20 @@ const UNSOLD_RATE: Record<CustomerSegment, readonly [number, number]> = {
   hospitality: [0.01, 0.05],
 };
 
+function demandOn(date: IsoDate, segment: CustomerSegment): number {
+  if (isCityClosed(date)) return DEMAND_WHEN_THE_CITY_CLOSES[segment];
+  return DEMAND_BY_WEEKDAY[segment][isHoliday(date) ? SUNDAY : weekdayOf(date)] ?? 1;
+}
+
 function orderedUnits(customer: Customer, { id: productId, orderStep }: Product, deliveryDate: IsoDate): number {
   const usualUnits = USUAL_ORDERS[customer.id]?.[productId] ?? 0;
-  const weekdayFactor = DEMAND_BY_WEEKDAY[customer.segment][weekdayOf(deliveryDate)] ?? 1;
   const daysSinceMonday = (weekdayOf(deliveryDate) + 6) % 7;
   const weekKey = `week/${addDays(deliveryDate, -daysSinceMonday)}/${customer.segment}`;
   const weekFactor = pseudoRandomBetween(weekKey, 0.92, 1.08);
   const variation = pseudoRandomBetween(`${deliveryDate}/${customer.id}/${productId}`, 0.93, 1.07);
-  return Math.round((usualUnits * weekdayFactor * weekFactor * variation) / orderStep) * orderStep;
+  return (
+    Math.round((usualUnits * demandOn(deliveryDate, customer.segment) * weekFactor * variation) / orderStep) * orderStep
+  );
 }
 
 export function buildRunOrders(productionDate: IsoDate, catalog: Catalog): Order[] {

@@ -13,7 +13,7 @@ type AwaitedItem = { ingredient: Ingredient; packs: number; needWithout: Ingredi
 type AttentionItem =
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
   | { kind: "short-stock"; needs: IngredientNeed[] }
-  | { kind: "unusual-orders"; orders: CustomerOrder[] }
+  | { kind: "unusual-orders"; orders: CustomerOrder[]; holiday?: IsoDate }
   | {
       kind: "special-day";
       occasion: "holiday" | "payday";
@@ -59,10 +59,13 @@ function shortStock(input: AttentionInput): AttentionItem[] {
 
 function unusualOrders({ run, customers, history }: AttentionInput): AttentionItem[] {
   if (run.stage !== "open") return [];
-  const orders = ordersByCustomer(run.orders, customers, history, coveredDeliveries(run.productionDate)).filter(
-    ({ isUnusual }) => isUnusual,
+  const deliveryDates = coveredDeliveries(run.productionDate);
+  const orders = ordersByCustomer(run.orders, customers, history, deliveryDates).filter(({ isUnusual }) => isUnusual);
+  const wasChanged = run.orders.some(
+    (order) => order.units !== order.originalUnits && orders.some(({ customerId }) => customerId === order.customerId),
   );
-  return orders.length > 0 ? [{ kind: "unusual-orders", orders }] : [];
+  const holiday = wasChanged ? undefined : deliveryDates.find(isHoliday);
+  return orders.length > 0 ? [{ kind: "unusual-orders", orders, holiday }] : [];
 }
 
 function specialDay({ run, plannedDeliveries }: AttentionInput): AttentionItem[] {

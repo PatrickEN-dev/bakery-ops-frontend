@@ -86,6 +86,8 @@ export const en = {
     `${weekday} night, ${date}. Delivery ${deliveryDays}.`,
   customers: (count: number) => `${count} ${count === 1 ? "customer" : "customers"}`,
   comparedPeriod: (dates: string, days: number) => `${dates}, compared with the ${days} days before`,
+  withHolidays: (period: string, count: number, holidays: string) =>
+    `${period}. ${holidays} ${count === 1 ? "was a holiday" : "were holidays"}.`,
   trend: (direction: Trend["direction"], rate: string) =>
     ({ up: `${rate} more`, down: `${rate} less`, level: "Almost the same" })[direction],
   screens: {
@@ -167,6 +169,7 @@ export const en = {
     manyUnusual: (count: number) => `${count} customers ordered more or less than usual`,
     names: (names: string) => `${names}.`,
     holiday: (weekday: string) => `${weekday} is a holiday`,
+    becauseOfHoliday: (weekday: string) => `${weekday} is a holiday.`,
     holidayPlan: (units: string) => `${units} are planned, the usual average. Check the plan.`,
     payday: (weekday: string) => `${weekday} is payday`,
     paydayPlan: (units: string) => `${units} are planned, the usual average. It may sell more.`,
@@ -440,9 +443,9 @@ export const en = {
         down: `Losses are ${rate} below the ${days} days before${decisiveDate ? `, which had the heavy loss of ${decisiveDate}` : ""}`,
         level: `Losses are almost the same as in the ${days} days before`,
       })[direction],
-    ordinaryDay: (date: string, direction: Trend["direction"], rate: string) => {
+    ordinaryLoss: (date: string, direction: Trend["direction"], rate: string) => {
       const change = { up: `risen ${rate}`, down: `fallen ${rate}`, level: "hardly changed" }[direction];
-      return `Had ${date} been an ordinary day, losses would have ${change}.`;
+      return `With an ordinary loss on ${date}, losses would have ${change}.`;
     },
     worstDay: (date: string) => `The worst day was ${date}.`,
     evenLosses: "Losses were similar every day.",

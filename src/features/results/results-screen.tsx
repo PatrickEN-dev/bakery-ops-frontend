@@ -7,9 +7,10 @@ import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
-import { datesIn, lastClosedPeriod } from "@/domain/history";
+import { lastClosedPeriod } from "@/domain/history";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
+import { describeComparedPeriod } from "@/i18n/describe-compared-period";
 import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 import { LossCharts } from "./loss-charts";
@@ -35,7 +36,6 @@ export function ResultsScreen() {
     queries: [catalogQuery(language), productionRunQuery, historyQuery],
   });
   const period = lastClosedPeriod(run.productionDate, days);
-  const [firstDate = period.lastDate] = datesIn(period);
   const results = summarizeResults(history, period);
   const { salesTrend, lossTrend } = results;
   const chartsProps = { catalog, history, period };
@@ -63,10 +63,8 @@ export function ResultsScreen() {
       value={topic}
       onValueChange={(chosen: Topic) => window.history.pushState(null, "", addressOf(chosen, days))}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sheet:mb-4">
-        <p className="px-1 text-soft sheet:px-0">
-          {messages.comparedPeriod(format.dateRange(firstDate, period.lastDate), days)}
-        </p>
+      <div className="mb-3 flex items-center justify-between gap-x-6 gap-y-3 max-sheet:flex-wrap sheet:mb-4">
+        <p className="px-1 text-soft sheet:px-0">{describeComparedPeriod(localization, period)}</p>
         <SegmentedControl
           legend={text.periodLabel}
           options={PERIOD_DAYS.toReversed().map((value) => ({ value, label: text.days(value) }))}

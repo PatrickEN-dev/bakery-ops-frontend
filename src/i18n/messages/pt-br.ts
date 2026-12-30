@@ -77,6 +77,8 @@ export const ptBR: Messages = {
   nightPeriod: (weekday, date, deliveryDays) => `Noite de ${weekday}, ${date}. Entrega ${deliveryDays}.`,
   customers: (count) => `${count} ${count === 1 ? "cliente" : "clientes"}`,
   comparedPeriod: (dates, days) => `${dates}, comparado com os ${days} dias anteriores`,
+  withHolidays: (period, count, holidays) =>
+    `${period}. ${holidays} ${count === 1 ? "foi feriado" : "foram feriados"}.`,
   trend: (direction, rate) => ({ up: `${rate} a mais`, down: `${rate} a menos`, level: "Quase igual" })[direction],
   screens: {
     home: "Início",
@@ -156,6 +158,7 @@ export const ptBR: Messages = {
     manyUnusual: (count) => `${count} clientes pediram fora do normal`,
     names: (names) => `${names}.`,
     holiday: (weekday) => `${weekday} é feriado`,
+    becauseOfHoliday: (weekday) => `${weekday} é feriado.`,
     holidayPlan: (units) => `Estão previstos ${units}, a média de sempre. Confira o plano.`,
     payday: (weekday) => `${weekday} é dia de pagamento`,
     paydayPlan: (units) => `Estão previstos ${units}, a média de sempre. Pode vender mais.`,
@@ -425,9 +428,9 @@ export const ptBR: Messages = {
         down: `Perdemos ${rate} a menos que nos ${days} dias anteriores${decisiveDate ? `, que tiveram a perda alta de ${decisiveDate}` : ""}`,
         level: `Perdemos quase o mesmo que nos ${days} dias anteriores`,
       })[direction],
-    ordinaryDay: (date, direction, rate) => {
+    ordinaryLoss: (date, direction, rate) => {
       const change = { up: `subido ${rate}`, down: `caído ${rate}`, level: "mudado pouco" }[direction];
-      return `Se ${date} tivesse sido um dia comum, a perda teria ${change}.`;
+      return `Com uma perda comum em ${date}, o total teria ${change}.`;
     },
     worstDay: (date) => `O pior dia foi ${date}.`,
     evenLosses: "A perda foi parecida todos os dias.",

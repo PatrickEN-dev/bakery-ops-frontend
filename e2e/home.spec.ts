@@ -125,3 +125,19 @@ test("a holiday leaves the home screen once its plan is confirmed", async ({ pag
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(holiday).toHaveCount(0);
 });
+
+test("a holiday explains the orders of its eve and the sales of the days after it", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-24T12:00:00-03:00"));
+  await page.goto("/en");
+  await expect(
+    page.getByRole("link", { name: /ordered more or less than usual Friday is a holiday\.$/ }),
+  ).toBeVisible();
+  await page.clock.setFixedTime(new Date("2026-12-30T12:00:00-03:00"));
+  await page.goto("/en");
+  const lastDays = page.getByRole("region", { name: "Last 7 days" });
+  await expect(lastDays.getByText(/the 7 days before\. December 25 was a holiday\.$/)).toBeVisible();
+  await lastDays.getByRole("link", { name: /^Sales/ }).click();
+  await expect(page).toHaveURL(/\/en\/results\?/);
+  const period = page.getByText(/the 7 days before\. December 25 was a holiday\.$/).filter({ visible: true });
+  await expect(period).toHaveCount(1);
+});

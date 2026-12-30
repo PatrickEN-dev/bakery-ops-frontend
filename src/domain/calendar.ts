@@ -3,9 +3,9 @@ export type IsoDate = string;
 export const DAYS_PER_WEEK = 7;
 export const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 
-const SUNDAY = 0;
+export const SUNDAY = 0;
 const PAYDAY_BUSINESS_DAY = 5;
-const DATES_WITHOUT_PRODUCTION = ["01-01", "12-25"];
+const DAYS_WHEN_THE_CITY_CLOSES = ["01-01", "12-25"];
 const FIXED_NATIONAL_HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
 
 const isoDateInTheBakery = new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE });
@@ -28,6 +28,10 @@ export function isHoliday(date: IsoDate): boolean {
   return FIXED_NATIONAL_HOLIDAYS.includes(date.slice(5));
 }
 
+export function isCityClosed(date: IsoDate): boolean {
+  return DAYS_WHEN_THE_CITY_CLOSES.includes(date.slice(5));
+}
+
 export function isPayday(date: IsoDate): boolean {
   let businessDays = 0;
   for (let day = `${date.slice(0, 8)}01`; day <= date; day = addDays(day, 1)) {
@@ -41,7 +45,7 @@ export function isSpecialDay(date: IsoDate): boolean {
 }
 
 function hasProduction(date: IsoDate): boolean {
-  return weekdayOf(date) !== SUNDAY && !DATES_WITHOUT_PRODUCTION.includes(date.slice(5));
+  return weekdayOf(date) !== SUNDAY && !isCityClosed(date);
 }
 
 export function firstProductionDateFrom(date: IsoDate): IsoDate {

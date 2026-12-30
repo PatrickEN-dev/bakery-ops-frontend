@@ -50,12 +50,12 @@ test("the losses are compared with the period before, and the day that explains 
     {
       days: "28 days",
       title: "Losses are 6% above the 28 days before, largely because of August 1",
-      note: "Had August 1 been an ordinary day, losses would have hardly changed.",
+      note: "With an ordinary loss on August 1, losses would have hardly changed.",
     },
     {
       days: "7 days",
       title: "Losses are 18% below the 7 days before, which had the heavy loss of August 1",
-      note: "Had August 1 been an ordinary day, losses would have risen 4%.",
+      note: "With an ordinary loss on August 1, losses would have risen 4%.",
     },
   ];
   for (const { days, title, note } of answers) {
@@ -151,4 +151,15 @@ test("the losses of a day stay open while text is selected and close with a clic
   await expect(panel).toBeVisible();
   await page.mouse.click(x - 200, y + 5);
   await expect(panel).toHaveCount(0);
+});
+
+test("the period control stays in place when only one of the periods names a holiday", async ({ page }) => {
+  test.skip(isPhone(page), "the control has its own row on phones");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.clock.setFixedTime(new Date("2026-12-30T12:00:00-03:00"));
+  await page.goto("/en/results");
+  const control = page.getByRole("group", { name: "Period" });
+  const place = await control.boundingBox();
+  await choose(page, "7 days");
+  expect(await control.boundingBox()).toEqual(place);
 });

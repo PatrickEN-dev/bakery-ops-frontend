@@ -57,10 +57,14 @@ export function describeAttention(
       };
     }
     case "unusual-orders": {
-      const { orders } = attention;
+      const { orders, holiday } = attention;
       const [first, ...others] = orders;
       if (!first || others.length > 0) {
-        return { fact: text.manyUnusual(orders.length), reason: shortNames(orders), page: "/orders" };
+        return {
+          fact: text.manyUnusual(orders.length),
+          reason: holiday ? text.becauseOfHoliday(format.weekday(holiday)) : shortNames(orders),
+          page: "/orders",
+        };
       }
       const { customerId, units, usualUnits, difference } = first;
       const name = customerName(customerId);

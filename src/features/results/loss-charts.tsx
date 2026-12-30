@@ -73,7 +73,7 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
   const dayNote = () => {
     if (decisive) {
       const { deliveryDate, trendWithout } = decisive;
-      return text.ordinaryDay(format.dayAndMonth(deliveryDate), trendWithout.direction, rateOf(trendWithout));
+      return text.ordinaryLoss(format.dayAndMonth(deliveryDate), trendWithout.direction, rateOf(trendWithout));
     }
     if (!worst || haveEvenLosses(days)) return text.evenLosses;
     return text.worstDay(format.dayAndMonth(worst.deliveryDate));

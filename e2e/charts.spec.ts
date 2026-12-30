@@ -18,7 +18,7 @@ test("the period changes the figures, the charts and their tables together", asy
   const sales = page.getByRole("tab", { name: /^Sales/ });
   const monthOfSales = await sales.textContent();
   await page.getByRole("radio", { name: "7 days" }).check({ force: true });
-  await expect(page.getByText("August 5 to August 11")).toBeVisible();
+  await expect(page.getByText(/^August 5 – 11$/)).toBeVisible();
   expect(await sales.textContent()).not.toBe(monthOfSales);
   const daily = page.getByRole("region", { name: /^Sales are/ });
   await daily.getByText("See as a table").click();
@@ -33,4 +33,34 @@ test("the days of a chart can be read with the keyboard", async ({ page }) => {
   await day.press("ArrowRight");
   await expect(day).toHaveAttribute("aria-valuetext", /^Sunday, August 2: /);
   await expect(page.getByText("Sun, Aug 2").first()).toBeVisible();
+});
+
+test("the topic is part of the address, so reloading and going back keep it", async ({ page }) => {
+  await page.goto("/en/charts");
+  await page.getByRole("tab", { name: /^What is left/ }).click();
+  await expect(page).toHaveURL(/\?topic=earnings$/);
+  await page.getByRole("tab", { name: /^Losses/ }).click();
+  await page.reload();
+  await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
+  await page.goBack();
+  await expect(page.getByRole("tab", { name: /^What is left/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("the breads of the chosen day open beside the chart and add up to its loss", async ({ page }) => {
+  await page.goto("/en/charts?topic=losses");
+  const open = page.getByRole("button", { name: "See the breads of this day" });
+  const day = page.getByRole("slider", { name: "Day" });
+  await day.press("ArrowRight");
+  await open.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Sunday, August 2" });
+  await expect(panel.getByRole("listitem")).toHaveCount(8);
+  const cents = (await panel.getByText(/^R\$[\d,]+\.\d\d$/).allTextContents()).map((text) =>
+    Number(text.replaceAll(/\D/g, "")),
+  );
+  const [total = 0, ...breads] = cents;
+  expect(Math.abs(total - breads.reduce((sum, value) => sum + value, 0))).toBeLessThanOrEqual(breads.length);
+  await page.goBack();
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/\?topic=losses$/);
+  await expect(open).toBeFocused();
 });

@@ -1,121 +1,216 @@
 import { expect, test } from "./fixtures";
-import { expandOnPhone, isPhone, openMenuOnPhone, type } from "./steps";
+import { changeOrder, openEditor, openMenuOnPhone, row, type } from "./steps";
 
 test("one bakery day, from a changed order to the loss report, with the keyboard", async ({ page }) => {
   await page.goto("/en");
-  await expect(page.getByText("Bake on Wednesday, August 12")).toBeVisible();
-  await expect(page.getByText("Deliver on Thursday, August 13")).toBeVisible();
-  await expandOnPhone(page, "French roll");
-  const order = page.getByLabel("French roll, Supermercado Arco do Vale", { exact: true });
-  const orderedUnits = Number((await order.inputValue()).replace(",", ""));
-  await type(order, String(orderedUnits + 500));
-  await expect(page.getByText(/^Wheat flour will be [\d.]+ kg short of the minimum\./)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bake 6,972 units" })).toBeVisible();
+  await expect(page.getByText("Wednesday, August 12. Delivered on Thursday.")).toBeVisible();
+  const orders = await openEditor(page, "French roll");
+  await type(orders.getByLabel("Arco do Vale, French roll", { exact: true }), "2550");
+  await expect(orders.getByText(/^There will not be enough wheat flour\./)).toBeVisible();
+  await orders.getByRole("button", { name: "Save orders" }).press("Enter");
+  await expect(row(page, "French roll")).toContainText("was 3,900");
+  await expect(row(page, "French roll")).toBeFocused();
 
-  await page.getByRole("link", { name: "Review purchase" }).first().press("Enter");
-  await expect(page).toHaveURL(/\/inventory$/);
-  await expect(page.getByRole("heading", { name: "Inventory", level: 1 })).toBeFocused();
-  await page.getByRole("button", { name: "Place purchase with Moinho Espiga de Vidro" }).press("Enter");
-  await expect(page.getByText("Nothing to buy now.")).toBeVisible();
+  await page.getByRole("link", { name: "See purchase" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
+  await page.getByRole("button", { name: "Record purchase from Moinho Espiga de Vidro" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "On the way" })).toBeFocused();
-  await page.getByRole("button", { name: "Receive the purchase from Moinho Espiga de Vidro" }).press("Enter");
-  await expect(page.getByRole("cell", { name: "Purchase received" })).toHaveCount(1);
-
-  await openMenuOnPhone(page);
-  await page.getByRole("link", { name: "Recipes" }).press("Enter");
-  const flourPrice = page.getByLabel(/^Price of Wheat flour/).first();
-  const margin = page.locator("dl > div").filter({ hasText: "Raw material margin" }).first();
-  await expect(margin).toContainText("74.0%");
-  await type(flourPrice, "175");
-  await expect(flourPrice).toHaveValue("175.00");
-  await expect(margin).not.toContainText("74.0%");
+  await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).press("Enter");
+  await page.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await page.getByRole("button", { name: "Movements" }).press("Enter");
+  await expect(page.getByRole("dialog").getByText(/^Purchase received, Aug 12/)).toHaveCount(1);
+  await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "Day close" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeVisible();
   await page.getByRole("button", { name: "Confirm picking" }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Production" })).toBeFocused();
-  const produced = page.getByLabel("French roll produced", { exact: true });
-  const producedUnits = Number((await produced.inputValue()).replace(",", "")) - 100;
-  await type(produced, String(producedUnits));
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await type(page.getByLabel("French roll baked", { exact: true }), "4300");
   await page.getByRole("button", { name: "Confirm production" }).press("Enter");
+  const question = page.getByRole("dialog", { name: "Is this difference right?" });
+  await expect(question).toContainText("was 4,400");
+  await question.getByRole("button", { name: "Confirm production" }).press("Enter");
 
-  await expect(page.getByText("Not enough was produced: French roll (100 units).")).toBeVisible();
-  const confirmDispatch = page.getByRole("button", { name: "Confirm dispatch" });
-  await expect(confirmDispatch).toBeDisabled();
-  await type(page.getByLabel("French roll for Supermercado Arco do Vale", { exact: true }), String(orderedUnits + 390));
-  await confirmDispatch.press("Enter");
-  await expect(page.getByRole("heading", { name: "Day closed" })).toBeVisible();
-  await expect(page.getByRole("definition").filter({ hasText: "10 units" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Check what leaves" })).toBeFocused();
+  const close = page.getByRole("button", { name: "Confirm and close the day" });
+  await close.press("Enter");
+  const shortBread = page.getByRole("dialog", { name: "French roll" });
+  await type(shortBread.getByLabel("French roll for Arco do Vale", { exact: true }), "2440");
+  await shortBread.getByRole("button", { name: "Use these numbers" }).press("Enter");
+  await expect(page.getByText("10 units stay in the bakery and count as loss.")).toBeVisible();
+  await close.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the day" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Day closed" })).toBeFocused();
+  await expect(page.getByRole("definition").filter({ hasText: "10 (0.1%)" })).toBeVisible();
 
-  await page.getByRole("link", { name: "See losses" }).press("Enter");
-  await expect(page.getByRole("tab", { name: "Losses" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: "See the losses" }).press("Enter");
+  await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("The bake of Wednesday, August 12 closed with a loss of")).toBeVisible();
 
   await page.getByRole("link", { name: "Next bake", exact: true }).press("Enter");
-  await expect(page.getByText("Picking is confirmed, so these orders are locked.")).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByText("Picking is confirmed, so the orders no longer change.")).toBeVisible();
+  await expect(row(page, "French roll")).toHaveCount(0);
 
-  await page.reload();
-  await expect(page.getByText("Picking is confirmed, so these orders are locked.")).toBeVisible();
   await openMenuOnPhone(page);
+  await page.getByRole("button", { name: "Demo, fictional data" }).press("Enter");
   await page.getByRole("button", { name: "Restore initial data" }).press("Enter");
   await page.getByRole("button", { name: "Restore", exact: true }).press("Enter");
-  await expect(page.getByText("Change any order.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bake 6,972 units" })).toBeVisible();
 });
 
-test("a planned day keeps a typed number and goes back to the average", async ({ page }) => {
+test("a confirmed step can be corrected and starts with the numbers it had", async ({ page }) => {
+  await page.goto("/en/day-close");
+  const salt = page.getByLabel("Salt picked, in kilograms");
+  await type(salt, "4.5");
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await page.getByRole("button", { name: "Correct" }).click();
+  await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeFocused();
+  await expect(salt).toHaveValue("4.50");
+  await page.getByRole("button", { name: /^Go back to 4\.82, Salt/ }).click();
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+});
+
+test("picking more than there is in stock leads to the ingredient", async ({ page }) => {
+  await page.goto("/en/day-close");
+  const salt = page.getByLabel("Salt picked, in kilograms");
+  await type(salt, "900");
+  await expect(page.getByText("There is not enough salt in stock.")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm picking" }).press("Enter");
+  await expect(salt).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeVisible();
+});
+
+test("a planned night keeps a typed number, goes back to the average and undoes a save", async ({ page }) => {
   await page.goto("/en/week");
-  await expandOnPhone(page, "Fri, Aug 14");
-  const planned = page.getByLabel("White loaf, Friday, August 14", { exact: true });
-  const average = await planned.inputValue();
-  await type(planned, "200");
-  await expect(planned).toHaveValue("200");
+  const loaf = page.getByLabel("White loaf for Sunday", { exact: true });
+  let editor = await openEditor(page, "Saturday");
+  const average = await loaf.inputValue();
+  await type(loaf, "200");
+  await editor.getByRole("button", { name: "Save plan" }).click();
+  await expect(row(page, "Saturday")).toContainText("changed by you");
   await page.reload();
-  await expandOnPhone(page, "Fri, Aug 14");
-  await expect(planned).toHaveValue("200");
-  await planned.fill("");
-  await planned.press("Enter");
-  await expect(planned).toHaveValue(average);
-
-  await type(planned, "210");
-  await page.getByRole("button", { name: "Go back to the average: White loaf, Friday, August 14" }).press("Enter");
-  await expect(planned).toHaveValue(average);
-  await expect(planned).toBeFocused();
+  editor = await openEditor(page, "Saturday");
+  await expect(loaf).toHaveValue("200");
+  await editor.getByRole("button", { name: /^Go back to the average of White loaf/ }).click();
+  await expect(loaf).toHaveValue(average);
+  await editor.getByRole("button", { name: "Save plan" }).click();
+  await expect(row(page, "Saturday")).not.toContainText("changed by you");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(row(page, "Saturday")).toContainText("changed by you");
 });
 
-test("a step is not confirmed while a field holds a refused number", async ({ page }) => {
-  await page.goto("/en/day-close");
-  const flour = page.getByLabel("Wheat flour picked, in kilograms");
-  await flour.fill("3x00");
-  await page.getByRole("button", { name: "Confirm picking" }).click();
-  await expect(flour).toBeFocused();
-  await expect(page.getByRole("button", { name: "Confirm picking" })).toBeVisible();
+test("a price changes what is left and can be undone", async ({ page }) => {
+  await page.goto("/en/recipes");
+  await expect(row(page, "French roll")).toContainText("74%");
+  const editor = await openEditor(page, "French roll");
+  await type(editor.getByLabel(/^Price of Wheat flour/), "175");
+  await expect(editor.getByText(/^This also changes the cost of/)).toBeVisible();
+  await editor.getByRole("button", { name: "Save prices" }).click();
+  await expect(row(page, "French roll")).not.toContainText("74%");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(row(page, "French roll")).toContainText("74%");
 });
 
-test("a refused number inside a closed product is shown again", async ({ page }) => {
-  test.skip(!isPhone(page), "Products only close on phones");
-  await page.goto("/en/day-close");
-  await page.getByRole("button", { name: "Confirm picking" }).click();
-  await page.getByRole("button", { name: "Confirm production" }).click();
-  await expandOnPhone(page, "Ciabatta");
-  const dispatched = page.getByLabel("Ciabatta for Hotel Farol de Papel", { exact: true });
-  await dispatched.fill("3x");
-  await expandOnPhone(page, "Ciabatta");
-  await expect(dispatched).toBeHidden();
-  await page.getByRole("button", { name: "Confirm dispatch" }).click();
-  await expect(dispatched).toBeFocused();
-  await expect(page.getByText("Type a whole number up to 99,999.")).toBeVisible();
+test("unsaved work is never lost without a question", async ({ page }) => {
+  await page.goto("/en/charts");
+  await page.getByRole("link", { name: "Next bake", exact: true }).click();
+  const editor = await openEditor(page, "Ciabatta");
+  const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
+  const saved = await order.inputValue();
+  await type(order, "77");
+  const question = page.getByRole("dialog", { name: "Save the changes?" });
+
+  await page.keyboard.press("Escape");
+  await question.getByRole("button", { name: "Keep editing" }).click();
+  await expect(order).toHaveValue("77");
+
+  await page.goBack();
+  await question.getByRole("button", { name: "Discard" }).click();
+  await expect(page).toHaveURL(/\/en$/);
+  await openEditor(page, "Ciabatta");
+  await expect(order).toHaveValue(saved);
+
+  await type(order, "78");
+  await page.goBack();
+  await question.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Orders saved: Ciabatta.")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/charts$/);
+});
+
+test("the back button closes an editor without leaving the screen", async ({ page }) => {
+  await page.goto("/en");
+  await openEditor(page, "Ciabatta");
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bake 6,972 units" })).toBeVisible();
+  await expect(row(page, "Ciabatta")).toBeFocused();
+});
+
+test("a customer can be removed from a bread and brought back before saving", async ({ page }) => {
+  await page.goto("/en");
+  const editor = await openEditor(page, "Ciabatta");
+  await editor.getByRole("button", { name: "Remove Farol de Papel" }).click();
+  await expect(editor.getByText("Farol de Papel removed")).toBeVisible();
+  await editor.getByRole("button", { name: "Undo, bring back Farol de Papel" }).click();
+  await editor.getByRole("button", { name: "Remove Farol de Papel" }).click();
+  await editor.getByRole("button", { name: "Save orders" }).click();
+  await openEditor(page, "Ciabatta");
+  await expect(editor.getByLabel("Farol de Papel, Ciabatta", { exact: true })).toHaveCount(0);
+  await editor.getByRole("button", { name: "Add a customer" }).click();
+  await editor.getByRole("button", { name: "Farol de Papel" }).click();
+  await expect(editor.getByLabel("Farol de Papel, Ciabatta", { exact: true })).toBeFocused();
+});
+
+test("a counted stock is corrected and a cancelled purchase comes back", async ({ page }) => {
+  await page.goto("/en/inventory");
+  const editor = await openEditor(page, "Wheat flour");
+  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "100");
+  await editor.getByRole("button", { name: "Save count" }).click();
+  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
+
+  const receive = page.getByRole("button", { name: /^Receive/ });
+  await expect(receive).toHaveCount(1);
+  await page.getByRole("button", { name: /^Cancel the purchase of/ }).click();
+  await expect(receive).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(receive).toHaveCount(1);
+});
+
+test("a double click records one purchase, not two", async ({ page }) => {
+  await page.goto("/en");
+  await changeOrder(page, "French roll", "Arco do Vale", "9000");
+  await changeOrder(page, "Cheese bread", "Arco do Vale", "9000");
+  await page.getByRole("link", { name: "Inventory" }).click();
+  const place = page.getByRole("button", { name: /^Record purchase from/ });
+  const receive = page.getByRole("button", { name: /^Receive/ });
+  await expect(receive).toHaveCount(1);
+  const suppliers = await place.count();
+  expect(suppliers).toBeGreaterThan(1);
+  await place.first().dblclick();
+  await expect(receive).toHaveCount(2);
+  await expect(place).toHaveCount(suppliers - 1);
 });
 
 test("data that breaks a screen can be thrown away from the error page", async ({ page, consoleProblems }) => {
   await page.goto("/en");
-  await expect(page.getByText("Change any order.")).toBeVisible();
+  await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
+    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":2}');
     const state = { run: { productionDate: "2026-08-12" } };
-    localStorage.setItem("bakery-ops-demo", JSON.stringify({ version: 1, state }));
+    localStorage.setItem("bakery-ops-demo", JSON.stringify({ version, state }));
   });
   await page.reload();
   await expect(page.getByRole("heading", { name: "This screen could not be loaded" })).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Restore initial data" }).click();
-  await expect(page.getByText("Change any order.")).toBeVisible();
+  await expect(row(page, "French roll")).toBeVisible();
   consoleProblems.length = 0;
 });
 
@@ -123,14 +218,14 @@ test("unreadable data starts the demonstration again", async ({ page }) => {
   await page.goto("/en");
   await page.evaluate(() => localStorage.setItem("bakery-ops-demo", "{broken"));
   await page.reload();
-  await expect(page.getByText("Change any order.")).toBeVisible();
+  await expect(row(page, "French roll")).toBeVisible();
 });
 
 test("an unknown address says so and leads back", async ({ page, consoleProblems }) => {
   const response = await page.goto("/pt-BR/nope");
   expect(response?.status()).toBe(404);
   await page.getByRole("link", { name: "Ir para a próxima fornada" }).click();
-  await expect(page.getByRole("heading", { name: "Próxima fornada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Assar 6.972 unidades" })).toBeVisible();
   consoleProblems.length = 0;
 });
 
@@ -143,38 +238,6 @@ test("an address in an unknown language leads to a page that helps", async ({ pa
   consoleProblems.length = 0;
 });
 
-test("a number still being typed is saved when the screen is left through the history", async ({ page }) => {
-  await page.goto("/en/charts");
-  await page.getByRole("link", { name: "Next bake", exact: true }).click();
-  await expandOnPhone(page, "Ciabatta");
-  const order = page.getByLabel("Ciabatta, Hotel Farol de Papel", { exact: true });
-  await order.focus();
-  await order.pressSequentially("77");
-  await page.goBack();
-  await expect(page).toHaveURL(/\/charts$/);
-  await page.goForward();
-  await page.reload();
-  await expandOnPhone(page, "Ciabatta");
-  await expect(order).toHaveValue("77");
-});
-
-test("a double click places one purchase, not two", async ({ page }) => {
-  await page.goto("/en");
-  for (const product of ["French roll", "Cheese bread"]) {
-    await expandOnPhone(page, product);
-    await type(page.getByLabel(`${product}, Supermercado Arco do Vale`, { exact: true }), "9000");
-  }
-  await page.getByRole("link", { name: "Inventory" }).click();
-  const place = page.getByRole("button", { name: /^Place purchase with/ });
-  const receive = page.getByRole("button", { name: /^Receive the purchase from/ });
-  await expect(receive).toHaveCount(1);
-  const suppliers = await place.count();
-  expect(suppliers).toBeGreaterThan(1);
-  await place.first().dblclick();
-  await expect(receive).toHaveCount(2);
-  await expect(place).toHaveCount(suppliers - 1);
-});
-
 test("a change made in one window appears in the other", async ({ page, context }) => {
   await page.goto("/en/charts");
   const other = await context.newPage();
@@ -185,31 +248,34 @@ test("a change made in one window appears in the other", async ({ page, context 
   await page.getByRole("link", { name: "Day close" }).click();
   await expect(page.getByRole("button", { name: "Confirm production" })).toBeVisible();
   await other.getByRole("button", { name: "Confirm production" }).click();
-  await expect(page.getByRole("button", { name: "Confirm dispatch" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm and close the day" })).toBeVisible();
 });
 
-test("a failed change is announced and explained", async ({ page }) => {
+test("a change that cannot be saved is explained and stays in the editor", async ({ page }) => {
   await page.goto("/en");
-  await expandOnPhone(page, "Ciabatta");
+  const editor = await openEditor(page, "Ciabatta");
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException("full", "QuotaExceededError");
     };
   });
-  await type(page.getByLabel("Ciabatta, Hotel Farol de Papel", { exact: true }), "61");
-  const notifications = page.getByRole("region", { name: "Notifications" });
-  await expect(notifications).toContainText("This browser does not allow saving");
-  await expect(notifications).toHaveAttribute("aria-live", "polite");
+  const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
+  await type(order, "61");
+  await editor.getByRole("button", { name: "Save orders" }).click();
+  await expect(editor.getByText("This browser does not allow saving")).toBeVisible();
+  await expect(order).toHaveValue("61");
 });
 
 test("the language can be changed without losing the screen or the data", async ({ page }) => {
   await page.goto("/en/week");
-  await expandOnPhone(page, "Fri, Aug 14");
-  await type(page.getByLabel("White loaf, Friday, August 14", { exact: true }), "200");
+  const editor = await openEditor(page, "Friday");
+  await type(editor.getByLabel("White loaf for Saturday", { exact: true }), "200");
+  await editor.getByRole("button", { name: "Save plan" }).click();
+  await expect(page.getByText("Plan saved: Friday.")).toBeVisible();
   await openMenuOnPhone(page);
   await page.getByRole("link", { name: "Português" }).click();
   await expect(page).toHaveURL(/\/pt-BR\/week$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expandOnPhone(page, "sex., 14 de ago.");
-  await expect(page.getByLabel("Pão de forma, sexta-feira, 14 de agosto", { exact: true })).toHaveValue("200");
+  await page.getByRole("button", { name: /^Mudar Sexta/ }).click();
+  await expect(page.getByLabel("Pão de forma para sábado", { exact: true })).toHaveValue("200");
 });

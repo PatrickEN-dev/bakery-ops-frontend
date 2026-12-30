@@ -178,7 +178,9 @@ export const ptBR: Messages = {
     locked: "Os ingredientes já foram separados. Para mudar um pedido, corrija a separação em Produção.",
     closed: (date) => `A noite está fechada. A próxima é ${date}.`,
     usual: (units) => `normal ${units}`,
-    usualRule: "Normal é a média dos últimos 4 pedidos no mesmo dia da semana, sem feriados.",
+    usualRule:
+      "Normal é a média dos últimos 4 pedidos no mesmo dia da semana, sem feriados. O que costuma vender aparece ao abrir o cliente.",
+    usuallySells: (units) => `costuma vender ${units}`,
     importOrders: "Importar pedidos de uma planilha",
     shipped: "O que saiu",
     shippedOtherwise: "saiu diferente do pedido",

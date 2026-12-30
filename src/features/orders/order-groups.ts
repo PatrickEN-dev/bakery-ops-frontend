@@ -6,6 +6,8 @@ export type OrderGrouping = "product" | "customer";
 
 export type OrderLine = { order: Order; name: string; label: string; step: number };
 
+export type DescribeUsualSale = (orders: readonly Order[]) => string | undefined;
+
 export type OrderGroup = {
   id: string;
   grouping: OrderGrouping;

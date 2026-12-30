@@ -268,6 +268,27 @@ test("a customer can be removed from a bread and brought back before saving", as
   await expect(editor.getByLabel("Trilho Manso, Ciabatta", { exact: true })).toHaveValue("120");
 });
 
+test("an open order shows what the customer usually sells, also after the ingredients are picked", async ({ page }) => {
+  await page.goto("/en/orders");
+  await expect(page.getByText("What a customer usually sells appears when you open it.")).toBeVisible();
+  const editor = await openEditor(page, "Supermercado Arco do Vale");
+  await expect(editor.getByText("usually sells 2,425", { exact: true })).toBeVisible();
+  const rolls = editor.getByLabel("Arco do Vale, French roll", { exact: true });
+  await expect(rolls).toHaveAccessibleDescription("usually sells 1,694");
+  await type(rolls, "1700");
+  await expect(rolls).toHaveAccessibleDescription("was 2,050, usually sells 1,694");
+  await editor.getByRole("button", { name: "Add a bread" }).press("Enter");
+  await editor.getByRole("button", { name: "Ciabatta" }).press("Enter");
+  await expect(editor.getByLabel("Arco do Vale, Ciabatta", { exact: true })).toHaveAccessibleDescription("was 0");
+
+  await page.goto("/en/production");
+  await confirmStep(page, "Confirm picking");
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await page.goto("/en/orders?item=arco");
+  const order = page.getByRole("dialog", { name: "Supermercado Arco do Vale" });
+  await expect(order.getByRole("listitem").filter({ hasText: "French roll" })).toContainText("usually sells 1,694");
+});
+
 test("a counted stock is corrected and a canceled purchase comes back", async ({ page }) => {
   await page.goto("/en/inventory");
   const editor = await openEditor(page, "Wheat flour");

@@ -189,7 +189,9 @@ export const en = {
     locked: "The ingredients were already picked. To change an order, correct the picking in Production.",
     closed: (date: string) => `The night is closed. The next one is ${date}.`,
     usual: (units: string) => `usual ${units}`,
-    usualRule: "Usual is the average of the last 4 orders on the same weekday, holidays left out.",
+    usualRule:
+      "Usual is the average of the last 4 orders on the same weekday, holidays left out. What a customer usually sells appears when you open it.",
+    usuallySells: (units: string) => `usually sells ${units}`,
     importOrders: "Import orders from a spreadsheet",
     shipped: "What shipped",
     shippedOtherwise: "not shipped as ordered",

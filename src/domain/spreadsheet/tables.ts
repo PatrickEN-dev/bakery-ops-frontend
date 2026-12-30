@@ -102,7 +102,7 @@ function isLabelAndValue(
   if (others.length > 0) return false;
   const { meaning } = meaningOf(textOf(label));
   if (meaning === "customer") return names.customer(textOf(value)).kind !== "unknown";
-  return (meaning === "deliveryDate" || meaning === "bakeDate") && readDate(value, words) !== null;
+  return (isDeliveryTitle(meaning) || meaning === "bakeDate") && readDate(value, words) !== null;
 }
 
 function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, names }: Vocabulary): number {
@@ -152,7 +152,8 @@ function createTable(
   body: readonly SheetRow[],
   { words, meaningOf }: Vocabulary,
 ): Table {
-  const rows = body.filter(({ cells }) => !indexes.some((index) => isTotal(textOf(cells[index]), words)));
+  const used = indexes.filter((index) => meaningOf(textOf(header.cells[index])).meaning !== "ignored");
+  const rows = body.filter(({ cells }) => !used.some((index) => isTotal(textOf(cells[index]), words)));
   const columns = indexes.map((index): Column => {
     const heading = header.cells[index];
     const title = cleanText(textOf(heading));
@@ -182,8 +183,12 @@ export function distinctTexts(table: Table, { index }: Column): string[] {
   return [...new Set(texts.filter((text) => text !== ""))];
 }
 
+export function isDeliveryTitle(meaning: ColumnMeaning | null): boolean {
+  return meaning === "deliveryDate" || meaning === "anyDate";
+}
+
 export function headingDate({ heading, meaning }: Column, words: SpreadsheetWords): DateReading | null {
-  return meaning === null || meaning === "deliveryDate" ? readDate(heading, words) : null;
+  return meaning === null || isDeliveryTitle(meaning) ? readDate(heading, words) : null;
 }
 
 export function shareOfNames(texts: readonly string[], kind: NameKind, names: NameMatchers): number {

@@ -171,7 +171,7 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
     tables: reports,
     questions: [...new Map(all.map((question) => [question.id, question])).values()],
     changes: used.flatMap((comparison) => comparison.changes),
-    unchangedCount: newer.unchangedCount + older.unchangedCount + (restores ? 0 : older.changes.length),
+    unchangedCount: newer.unchangedCount + older.unchangedCount,
     leftOut: [...leftOut, ...used.flatMap((comparison) => comparison.leftOut)],
     hiddenCount: sheets.reduce((total, sheet) => total + (sheet.isHidden ? 0 : sheet.hiddenCount), 0),
   };

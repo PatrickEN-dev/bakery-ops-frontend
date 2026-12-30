@@ -454,7 +454,7 @@ export const ptBR: Messages = {
       "other-pack": "Embalagem de outro tamanho",
       "unreadable-date": "Data não entendida",
       "other-day": "Dia fora desta fornada ou desta semana",
-      "partial-run": "A fornada cobre mais dias de entrega do que o arquivo",
+      "partial-run": "Falta um dia de entrega desta fornada. Escreva 0 se não sai nada nele",
       locked: "Pedidos travados: a separação foi confirmada",
       "refused-price": "Você não confirmou este preço",
       repeated: "Linha repetida, contada uma vez",

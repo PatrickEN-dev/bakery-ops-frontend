@@ -466,7 +466,7 @@ export const en = {
       "other-pack": "Pack of another size",
       "unreadable-date": "Date not understood",
       "other-day": "Day outside this bake or this week",
-      "partial-run": "The bake covers more delivery days than the file",
+      "partial-run": "One delivery day of this bake is missing. Write 0 if nothing leaves on it",
       locked: "Orders locked: picking is confirmed",
       "refused-price": "You did not confirm this price",
       repeated: "Repeated row, counted once",

@@ -13,6 +13,7 @@ const COLUMN_MEANINGS = [
   "orderOrUnits",
   "bakeDate",
   "deliveryDate",
+  "anyDate",
   "unit",
   "supplier",
   "customer",
@@ -56,21 +57,26 @@ export function normalizeText(text: string): string {
 }
 
 export function significantWords(text: string, { fillers, shortForms }: SpreadsheetWords): string[] {
-  const words = normalizeText(cleanText(text).replace(SIZE, " "))
+  const words = normalizeText(withoutSize(text))
     .split(" ")
     .flatMap((word) => (shortForms.get(word) ?? word).split(" "))
     .filter((word) => word !== "" && !fillers.includes(word));
   return [...new Set(words)];
 }
 
+export function withoutSize(text: string): string {
+  return cleanText(text).replace(SIZE, " ");
+}
+
 export function sizeInGrams(text: string): number | null {
   const [size] = cleanText(text).matchAll(SIZE);
   if (!size) return null;
   const [, count = "1", amount = "", unit = ""] = size;
-  const value = Number(count) * Number(amount.replace(",", "."));
   const lowerUnit = unit.toLowerCase();
-  if (lowerUnit === "kg") return value * 1_000;
-  return lowerUnit.startsWith("g") ? value : null;
+  if (lowerUnit === "kg") return Number(count) * Number(amount.replace(",", ".")) * 1_000;
+  const isGrouped = /[.,]\d{3}$/.test(amount);
+  const grams = Number(count) * Number(amount.replace(/[.,]/, isGrouped ? "" : "."));
+  return lowerUnit.startsWith("g") ? grams : null;
 }
 
 export function areOneSlipApart(first: string, second: string): boolean {

@@ -17,7 +17,7 @@ import {
   type DateReading,
   type MonthAndDay,
 } from "./values";
-import { cleanText, normalizeText, sizeInGrams, unitIn } from "./words";
+import { cleanText, normalizeText, sizeInGrams, unitIn, withoutSize } from "./words";
 
 export type SiteData = { current: CurrentData; plannedDeliveries: readonly PlannedDelivery[] };
 
@@ -130,7 +130,12 @@ export function readTable(
         : { amount: cell.number, unit: unitFor("", column, unitCell) };
     }
     const typed = amountText(textOf(cell));
-    if (!typed) return { failure: "not-a-number", detail: dateText(cell) };
+    if (!typed) {
+      const isNegative = amountText(textOf(cell).replace(/^\s*[-–—−]/, "")) !== null;
+      return { failure: isNegative ? "out-of-range" : "not-a-number", detail: dateText(cell) };
+    }
+    if (typed.isMoney && meaning.kind !== "pack-prices" && meaning.kind !== "sale-prices")
+      return { failure: "unknown-unit", detail: textOf(cell) };
     const unit = unitFor(typed.unitText, column, unitCell);
     if (typed.unitText !== "" && unitIn(typed.unitText, words) === null)
       return { failure: "not-a-number", detail: textOf(cell) };
@@ -148,7 +153,9 @@ export function readTable(
   }
 
   function unitFor(ownText: string, column: Column, unitCell: string): Unit {
-    const texts = [ownText, layout.across ? "" : column.title, unitCell];
+    const title = layout.across === "product" ? withoutSize(column.title) : column.title;
+    const isAmountTitle = layout.across === null || layout.across === "product";
+    const texts = [ownText, isAmountTitle ? title : "", unitCell];
     for (const text of texts) {
       const grams = sizeInGrams(text);
       if (grams !== null) return { name: "pack", grams };

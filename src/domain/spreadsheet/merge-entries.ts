@@ -26,20 +26,17 @@ export function mergeEntries(
     return agrees ? [first] : [];
   });
 
-  const orderDates = new Set(
-    single.flatMap(({ target, deliveryDate }) => (target.kind === "orders" ? (deliveryDate ?? []) : [])),
-  );
-  const coversPart = orderDates.size > 0 && covered.some((date) => !orderDates.has(date));
   const byTarget = Map.groupBy(single, ({ target }) => targetKey(target));
   return [...byTarget.values()].flatMap((group): FoundEntry[] => {
     const [first] = group;
     if (!first) return [];
-    if (coversPart && group.some(({ target, deliveryDate }) => target.kind === "orders" && deliveryDate !== null)) {
-      for (const entry of group) refuse("partial-run", entry, entry.deliveryDate ?? "");
+    const isDated = group.some(({ deliveryDate }) => deliveryDate !== null);
+    if (isDated && group.some(({ deliveryDate }) => deliveryDate === null)) {
+      for (const entry of group) refuse("conflict", entry);
       return [];
     }
-    if (group.some(({ deliveryDate }) => deliveryDate === null) && group.length > 1) {
-      for (const entry of group) refuse("conflict", entry);
+    if (first.target.kind === "orders" && isDated && group.length < covered.length) {
+      for (const entry of group) refuse("partial-run", entry);
       return [];
     }
     const value = group.reduce((total, entry) => total + entry.value, 0);

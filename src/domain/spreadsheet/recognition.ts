@@ -5,13 +5,15 @@ import {
   distinctTexts,
   HEADING_KINDS,
   headingDate,
+  isBlank,
+  isDeliveryTitle,
   shareOfNames,
   type Column,
   type HeadingKind,
   type Table,
   type Vocabulary,
 } from "./tables";
-import { amountText } from "./values";
+import { amountText, readDate } from "./values";
 import { cleanText, sizeInGrams, unitIn, type UnitName } from "./words";
 
 export type ExportOnlyKind = "purchases" | "recipes" | "history";
@@ -47,7 +49,7 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
     names,
     onlyCustomer: hasCustomerColumn ? null : customerAbove(table, vocabulary),
     across,
-    dates: withMeaning("deliveryDate"),
+    dates: withMeaning("deliveryDate") ?? (withMeaning("bakeDate") ? undefined : withMeaning("anyDate")),
     bakeDates: withMeaning("bakeDate"),
     units: withMeaning("unit"),
   };
@@ -81,12 +83,14 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
   if (hasProduct) {
     const units = measured("units");
     const prices = measured("salePrice", "price");
-    if (!hasCustomer && withMeaning("customer") && (units.length > 0 || across))
+    const namesCustomer = withMeaning("customer") !== undefined || hasCustomerLabel(table, vocabulary);
+    if (!hasCustomer && namesCustomer && (units.length > 0 || across))
       return { status: "incomplete", missing: "known-customer" };
     if (hasCustomer || hasDate) {
       const kind = hasCustomer ? "orders" : "plan";
-      if (across) return read([{ kind, amounts: headings, unit: null }]);
-      if (units.length > 0) return read(each(kind, units));
+      const isSure = hasCustomer || !columns.some((column) => isUnknownText(table, column, vocabulary));
+      if (across) return read([{ kind, amounts: headings, unit: null }], isSure);
+      if (units.length > 0) return read(each(kind, units), isSure);
       const weights = measured("weight");
       if (weights.length > 0) {
         return weights.every(hasUnit) ? read(each(kind, weights)) : read(each(kind, weights, "kilogram"), false);
@@ -146,21 +150,37 @@ function customerAbove({ titles, sheetName }: Table, { names }: Vocabulary): str
   return ids.size === 1 && id ? id : null;
 }
 
+function hasCustomerLabel({ titles }: Table, { meaningOf }: Vocabulary): boolean {
+  return titles.some((cell) => meaningOf(textOf(cell).split(":")[0] ?? "").meaning === "customer");
+}
+
+function isUnknownText(table: Table, column: Column, { words }: Vocabulary): boolean {
+  if (column.meaning !== null || column.title === "" || column.amounts > 0) return false;
+  const texts = table.rows.map(({ cells }) => cells[column.index]).filter((cell) => !isBlank(cell));
+  return texts.length * 2 > table.rows.length && !texts.some((cell) => readDate(cell, words));
+}
+
 function only(columns: Column[]): Column[] {
   return columns.length === 1 ? columns : [];
 }
 
 function nameColumns(table: Table, { names }: Vocabulary): Partial<Record<NameKind, Column>> {
   const found: Partial<Record<NameKind, Column>> = {};
-  const best = { customer: LEAST_NAME_SHARE, product: LEAST_NAME_SHARE, ingredient: LEAST_NAME_SHARE };
-  for (const column of table.columns.filter(({ amounts }) => amounts * 2 <= table.rows.length)) {
+  const best = { customer: 0, product: 0, ingredient: 0 };
+  const candidates = table.columns.filter(
+    ({ amounts, meaning }) => amounts * 2 <= table.rows.length && meaning !== "ignored",
+  );
+  for (const column of candidates) {
     const texts = distinctTexts(table, column);
     const shares = NAME_KINDS.map((kind) => ({ kind, share: shareOfNames(texts, kind, names) }));
     const [top] = shares.toSorted((a, b) => b.share - a.share);
-    if (!top || top.share <= best[top.kind]) continue;
+    if (!top || top.share <= LEAST_NAME_SHARE) continue;
+    const isTitledAsName = NAME_KINDS.some((kind) => kind === column.meaning);
+    const score = top.share + (isTitledAsName ? 1 : 0);
+    if (score <= best[top.kind]) continue;
     const isTitledCustomer = top.kind === "customer" && column.meaning === "customer";
     if (!isTitledCustomer && !texts.some((text) => names[top.kind](text).kind === "certain")) continue;
-    best[top.kind] = top.share;
+    best[top.kind] = score;
     found[top.kind] = column;
   }
   return found;
@@ -170,7 +190,7 @@ function headingsAcross(
   { columns }: Table,
   { names, words }: Vocabulary,
 ): { across: HeadingKind | null; headings: Column[] } {
-  const free = columns.filter(({ meaning }) => meaning === null || meaning === "deliveryDate");
+  const free = columns.filter(({ meaning }) => meaning === null || isDeliveryTitle(meaning));
   const members: Record<HeadingKind, Column[]> = {
     product: free.filter(({ title }) => names.product(title).kind === "certain"),
     customer: free.filter(({ title }) => names.customer(title).kind === "certain"),

@@ -1,0 +1,132 @@
+import type { IsoDate } from "@/domain/calendar";
+import { targetKey, type DataKind } from "@/domain/data-change";
+import { planDeliveriesAfterRun } from "@/domain/planning";
+import {
+  EXPORT_SHEETS,
+  exportedValues,
+  exportSheets,
+  type ExportData,
+  type ExportSheet,
+} from "@/domain/spreadsheet/export-sheets";
+import { planImport, type ImportPlan, type ImportSource } from "@/domain/spreadsheet/import-plan";
+import type { Sheet } from "@/domain/spreadsheet/sheet";
+import { readSheets } from "@/files/spreadsheet-reader";
+import { writeXlsx } from "@/files/xlsx-writer";
+import { describePacks } from "@/i18n/describe-packs";
+import type { Language } from "@/i18n/languages";
+import { localizationFor } from "@/i18n/localization";
+import { spreadsheetWords } from "@/i18n/spreadsheet-words";
+import { createDemoApi } from "./demo-api";
+
+export const WEDNESDAY_BAKE = "2027-03-10";
+export const SATURDAY_BAKE = "2027-03-13";
+export const DATA_KINDS: readonly DataKind[] = ["orders", "plan", "stock", "pack-prices", "sale-prices"];
+
+export type GivenAnswers = Readonly<Record<string, string>>;
+
+export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
+  const saved: string[] = [];
+  const api = createDemoApi({
+    openStorage: () => ({ getItem: () => saved.at(-1) ?? null, setItem: (_, text) => void saved.push(text) }),
+    now: () => new Date(`${date}T12:00:00-03:00`),
+  });
+
+  async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
+    const localization = localizationFor(language);
+    const [english, portuguese, run, planAdjustments, stock, history] = await Promise.all([
+      api.getCatalog("en"),
+      api.getCatalog("pt-BR"),
+      api.getProductionRun(),
+      api.getPlanAdjustments(),
+      api.getStock(),
+      api.getHistory(),
+    ]);
+    const catalog = language === "en" ? english : portuguese;
+    const { productionDate } = run;
+    const { products } = catalog;
+    const plannedDeliveries = planDeliveriesAfterRun({
+      productionDate,
+      products,
+      history,
+      adjustments: planAdjustments,
+    });
+    const describePack: ExportData["describePack"] = (ingredient) => describePacks(localization, ingredient, 1);
+    return {
+      source: {
+        catalogs: [english, portuguese],
+        words: spreadsheetWords,
+        current: { run, planAdjustments, balances: stock.balances, catalog },
+        plannedDeliveries,
+      },
+      exportData: {
+        catalog,
+        run,
+        plannedDeliveries,
+        stock,
+        history,
+        describePack,
+        dateOf: localization.format.bakeryDate,
+      },
+    };
+  }
+
+  return { api, saved, read };
+}
+
+export async function exportedFile(
+  data: ExportData,
+  language: Language,
+  { sheets = EXPORT_SHEETS, kinds = DATA_KINDS }: { sheets?: readonly ExportSheet[]; kinds?: readonly DataKind[] } = {},
+): Promise<Sheet[]> {
+  const { spreadsheets, inventory } = localizationFor(language).messages;
+  const all = exportSheets(data, { ...spreadsheets.workbook, movements: inventory.kinds });
+  return sheetsIn(await writeXlsx([...sheets.map((sheet) => all[sheet]), exportedValues(data, kinds)]));
+}
+
+export async function sheetsIn(content: Blob | string, fileName = "file.csv"): Promise<Sheet[]> {
+  const result = await readSheets(new Uint8Array(await new Blob([content]).arrayBuffer()), fileName);
+  if ("problem" in result) throw new Error(result.problem);
+  return result.sheets;
+}
+
+const sources = new Map<IsoDate, Promise<ImportSource>>();
+
+export function untouchedSource(date: IsoDate): Promise<ImportSource> {
+  const known =
+    sources.get(date) ??
+    openBakery(date)
+      .read()
+      .then(({ source }) => source);
+  sources.set(date, known);
+  return known;
+}
+
+export type ImportOptions = { bake?: IsoDate; fileName?: string; answers?: GivenAnswers };
+
+export async function planFor(text: string, { bake = WEDNESDAY_BAKE, fileName, answers }: ImportOptions = {}) {
+  return planWith(await sheetsIn(text, fileName), await untouchedSource(bake), answers);
+}
+
+export function planWith(sheets: readonly Sheet[], source: ImportSource, answers: GivenAnswers = {}): ImportPlan {
+  return planImport(sheets, source, new Map(Object.entries(answers)));
+}
+
+export function newValues({ changes }: Pick<ImportPlan, "changes">): Record<string, number> {
+  return Object.fromEntries(changes.map(({ target, to }) => [targetKey(target), to]));
+}
+
+export function summaryOf(plan: ImportPlan) {
+  return {
+    tables: plan.tables.map((table) => {
+      const detail = "missing" in table ? table.missing : "kind" in table ? table.kind : "";
+      return `${table.status} ${detail}`.trim();
+    }),
+    changes: newValues(plan),
+    questions: plan.questions.map((question) =>
+      question.type === "meaning"
+        ? `${question.reason}: ${question.options.map(({ kind, unit, title }) => [kind, unit, title].filter(Boolean).join(" ")).join(" | ")}`
+        : question.type,
+    ),
+    leftOut: plan.leftOut.map(({ reason, row }) => `${reason} ${row}`),
+  };
+}

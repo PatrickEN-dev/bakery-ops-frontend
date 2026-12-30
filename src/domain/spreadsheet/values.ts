@@ -4,16 +4,18 @@ import { cleanText, normalizeText, type SpreadsheetWords } from "./words";
 
 export type DecimalMark = "," | ".";
 
-export type AmountText = { digits: string; unitText: string };
+export type AmountText = { digits: string; unitText: string; isMoney: boolean };
 
-const AMOUNT = /^(?:r\$\s*)?(\d[\d.,]*|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?)\s*(\p{L}{0,12}\.?)$/iu;
+const AMOUNT = /^(r\$\s*)?(\d[\d.,]*|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?)\s*(\p{L}{0,12}\.?)$/iu;
 const LONGEST_AMOUNT = 40;
 
 export function amountText(text: string): AmountText | null {
   const clean = cleanText(text);
   if (clean.length > LONGEST_AMOUNT) return null;
-  const [, digits, unitText = ""] = AMOUNT.exec(clean) ?? [];
-  return digits === undefined ? null : { digits: digits.replaceAll(/\s/g, ""), unitText };
+  const [, currency, digits, unitText = ""] = AMOUNT.exec(clean) ?? [];
+  return digits === undefined
+    ? null
+    : { digits: digits.replaceAll(/\s/g, ""), unitText, isMoney: currency !== undefined };
 }
 
 export function decimalMarkIn(digits: string): DecimalMark | "unclear" | null {
@@ -23,7 +25,7 @@ export function decimalMarkIn(digits: string): DecimalMark | "unclear" | null {
   const last = comma > point ? "," : ".";
   const other = last === "," ? "." : ",";
   if (comma !== -1 && point !== -1) return last;
-  if (digits.split(last).length > 2) return other;
+  if (digits.split(last).length > 2) return /^\d{1,3}([.,]\d{3})+$/.test(digits) ? other : null;
   return /^[1-9]\d{0,2}[.,]\d{3}$/.test(digits) ? "unclear" : last;
 }
 

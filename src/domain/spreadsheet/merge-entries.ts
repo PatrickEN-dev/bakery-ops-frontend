@@ -19,7 +19,8 @@ export function mergeEntries(
     const isPrice = isPriceKind(first.target.kind);
     const agrees = others.every(
       (other) =>
-        other.value === first.value && (isPrice || other.tableId !== first.tableId || other.rowText === first.rowText),
+        other.value === first.value &&
+        (isPrice || other.tableId !== first.tableId || (other.row !== first.row && other.rowText === first.rowText)),
     );
     if (!agrees) for (const entry of group) refuse("conflict", entry);
     else for (const entry of others) refuse("repeated", entry);

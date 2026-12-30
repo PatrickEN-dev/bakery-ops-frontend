@@ -65,7 +65,7 @@ function DailyLosses({ days, daysBefore, periodDays }: DailyLossesProps) {
   const change = lossChange(days, daysBefore);
   return (
     <ChartFigure
-      className="wide:col-span-2"
+      className="wait-1 wide:col-span-2"
       title={
         change
           ? text.lossTrend(
@@ -108,7 +108,7 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
   const totalCents = products.reduce((total, { totalLossCents }) => total + totalLossCents, 0);
   return (
     <ChartFigure
-      className="wait-2"
+      className="wait-3"
       title={text.mostLostProduct(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.productLossNote}
       table={{
@@ -151,7 +151,7 @@ function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: Del
   const totalCents = summarizeLosses(records).salesLossCents;
   return (
     <ChartFigure
-      className="wait-1"
+      className="wait-2"
       title={text.mostLeftCustomer(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.customerLossNote}
       table={{

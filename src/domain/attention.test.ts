@@ -103,16 +103,16 @@ const flourOnTheWay = (packs: number): OpenPurchase => ({
 const closedWith =
   (market: number, school: number, extraCents = 0) =>
   (open: { productionDate: string; orders: Order[] }) => ({
-  ...open,
-  stage: "dispatched" as const,
-  picked: [],
-  produced: [{ productId: "roll", units: market + school, unitCostCents: 15 }],
+    ...open,
+    stage: "dispatched" as const,
+    picked: [],
+    produced: [{ productId: "roll", units: market + school, unitCostCents: 15 }],
     pickedCostCents: 10_000 + extraCents,
     extraUse: extraCents === 0 ? [] : [{ ingredientId: "flour", grams: 1_000, costCents: extraCents }],
-  dispatched: [
-    { customerId: "market", productId: "roll", units: market },
-    { customerId: "school", productId: "roll", units: school },
-  ],
+    dispatched: [
+      { customerId: "market", productId: "roll", units: market },
+      { customerId: "school", productId: "roll", units: school },
+    ],
   });
 
 describe("findAttention", () => {

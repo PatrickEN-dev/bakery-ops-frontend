@@ -99,7 +99,9 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
           </Answer>
         }
       >
-        <ClosedNight parts={night.parts} isReopening={reopen.isPending} onReopen={correctLastStep} />
+        <Arrival key={run.stage}>
+          <ClosedNight parts={night.parts} isReopening={reopen.isPending} onReopen={correctLastStep} />
+        </Arrival>
       </WorkArea>
     );
   }

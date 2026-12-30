@@ -29,7 +29,7 @@ export function DifferenceQuestion({
           {differences.map(({ name, now, expected }) => (
             <li key={name} className="flex min-h-12 items-center justify-between gap-4">
               {name}
-              <span className="text-right">
+              <span className="text-right whitespace-nowrap">
                 <b>{now}</b>
                 <span className="block text-note text-soft">{messages.previously(expected)}</span>
               </span>

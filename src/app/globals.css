@@ -218,6 +218,11 @@
   animation: var(--draw, none) 320ms var(--ease-settle) var(--wait, 0ms) backwards;
 }
 
+@utility draws-down {
+  --hidden-part: -0.5rem -0.5rem 100%;
+  animation: var(--draw, none) 320ms var(--ease-settle) var(--wait, 0ms) backwards;
+}
+
 @utility draws-up {
   --hidden-part: 100% -0.5rem -0.5rem;
   animation: var(--draw, none) 320ms var(--ease-settle) var(--wait, 0ms) backwards;

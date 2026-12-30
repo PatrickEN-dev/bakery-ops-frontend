@@ -22,6 +22,13 @@ const securityHeaders = [
   { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
 ];
 
+const renamedPages = {
+  "day-close": "production",
+  week: "production/next-nights",
+  recipes: "breads",
+  charts: "results",
+};
+
 const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
@@ -37,6 +44,19 @@ const nextConfig: NextConfig = {
     },
   },
   headers: async () => (process.env.NODE_ENV === "production" ? [{ source: "/:path*", headers: securityHeaders }] : []),
+  redirects: async () => [
+    {
+      source: "/:language(en|pt-BR)/charts",
+      has: [{ type: "query", key: "topic", value: "earnings" }],
+      destination: "/:language/results?topic=margin",
+      permanent: true,
+    },
+    ...Object.entries(renamedPages).map(([before, now]) => ({
+      source: `/:language(en|pt-BR)/${before}`,
+      destination: `/:language/${now}`,
+      permanent: true,
+    })),
+  ],
   rewrites: async () => ({
     beforeFiles: [],
     afterFiles: [],

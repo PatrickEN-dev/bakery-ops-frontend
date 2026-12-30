@@ -1,8 +1,8 @@
-import { cn } from "cn";
 import { Minus, Plus } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
+import { cn } from "../cn";
 import { NumberField } from "../number-field";
 
 type QuantityRowProps = {

@@ -1,9 +1,9 @@
-import { addDays, BAKERY_TIME_ZONE, bakeryDateOf, type IsoDate } from "@/domain/calendar";
+import { BAKERY_TIME_ZONE, bakeryDateOf, type IsoDate } from "@/domain/calendar";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "@/domain/units";
 import type { Language } from "./languages";
 
 const LOCALES: Record<Language, string> = { en: "en-US", "pt-BR": "pt-BR" };
-const ANY_SUNDAY = "2026-01-04";
+const SHORT_PRICES_FROM = 1_000;
 const MINUS_SIGN = "\u2212";
 
 export type Format = ReturnType<typeof createFormat>;
@@ -23,7 +23,7 @@ export function createFormat(language: Language) {
       minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
     });
-  const withFirstAsOrdinal = (text: string) => (language === "pt-BR" ? text.replace(/\b1 de /g, "1º de ") : text);
+  const withFirstAsOrdinal = (text: string) => (language === "pt-BR" ? text.replace(/\b1(?= de |\s*–)/g, "1º") : text);
   const calendarDate = (options: Intl.DateTimeFormatOptions) => {
     const formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
     return (date: IsoDate) => withFirstAsOrdinal(formatter.format(new Date(`${date}T00:00:00Z`)));
@@ -50,7 +50,6 @@ export function createFormat(language: Language) {
   const longWeekday = calendarDate({ weekday: "long" });
   const shortWeekday = calendarDate({ weekday: "short" });
   const weekdayInSentence = (date: IsoDate) => longWeekday(date).replace("-feira", "");
-  const weekdayName = (date: IsoDate) => capitalize(weekdayInSentence(date));
   return {
     units: decimal(0),
     plainNumber: upToThreeDecimals,
@@ -61,7 +60,10 @@ export function createFormat(language: Language) {
     price: (cents: number) => price(cents / CENTS_PER_REAL),
     wholePrice: (cents: number) => wholePrice(cents / CENTS_PER_REAL),
     priceInput: (cents: number) => twoDecimals(cents / CENTS_PER_REAL),
-    shortPrice: (cents: number) => shortPrice(cents / CENTS_PER_REAL),
+    shortPrice: (cents: number) => {
+      const reais = cents / CENTS_PER_REAL;
+      return Math.abs(reais) < SHORT_PRICES_FROM ? wholePrice(reais) : shortPrice(reais);
+    },
     percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     wholePercent: number({ style: "percent", maximumFractionDigits: 0 }),
     list: (items: string[]) => list.format(items),
@@ -70,18 +72,13 @@ export function createFormat(language: Language) {
       withFirstAsOrdinal(dateRange.formatRange(atMidnight(first), atMidnight(last))),
     dayAndMonth: calendarDate({ day: "numeric", month: "long" }),
     shortDate: calendarDate({ day: "numeric", month: "short" }),
-    weekday: weekdayName,
+    weekday: (date: IsoDate) => capitalize(weekdayInSentence(date)),
     weekdayInSentence,
-    shortWeekday: (weekday: number) => shortWeekday(dateOfWeekday(weekday)).replace(".", ""),
-    weekdayName: (weekday: number) => weekdayName(dateOfWeekday(weekday)),
+    shortWeekday: (date: IsoDate) => shortWeekday(date).replace(".", ""),
     weekdayAndDate: calendarDate({ weekday: "short", day: "numeric", month: "short" }),
     moment: (isoTimestamp: string) => withFirstAsOrdinal(moment.format(new Date(isoTimestamp))),
     bakeryDate: (isoTimestamp: string): IsoDate => bakeryDateOf(new Date(isoTimestamp)),
   };
-}
-
-function dateOfWeekday(weekday: number): IsoDate {
-  return addDays(ANY_SUNDAY, weekday);
 }
 
 function capitalize(text: string): string {

@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import type { Customer } from "./catalog";
+import type { DeliveryRecord } from "./history";
+import { ordersByCustomer, usualUnits } from "./usual-orders";
+
+const THURSDAYS = ["2026-08-06", "2026-07-30", "2026-07-23", "2026-07-16", "2026-07-09"];
+
+function delivered(deliveryDate: string, productId: string, market: number, school: number): DeliveryRecord {
+  return {
+    deliveryDate,
+    productId,
+    producedUnits: market + school,
+    unitCostCents: 10,
+    salePriceCents: 50,
+    sales: [
+      { customerId: "market", dispatchedUnits: market, soldUnits: market - 5 },
+      { customerId: "school", dispatchedUnits: school, soldUnits: school },
+    ],
+  };
+}
+
+const customers: Customer[] = [
+  { id: "market", name: "Market", shortName: "Market", segment: "supermarket" },
+  { id: "school", name: "School", shortName: "School", segment: "institution" },
+];
+
+const history = THURSDAYS.flatMap((date, index) => [
+  delivered(date, "roll", 100 + index * 10, 50),
+  delivered(date, "loaf", 20, 10),
+]);
+
+const order = (customerId: string, units: number) => ({
+  customerId,
+  productId: "roll",
+  units,
+  originalUnits: units,
+});
+
+describe("usualUnits", () => {
+  it("averages what shipped on the last four same weekdays", () => {
+    expect(usualUnits(history, ["2026-08-13"])).toBe(115 + 50 + 20 + 10);
+  });
+
+  it("adds the deliveries that one night bakes for", () => {
+    const sundays = delivered("2026-08-09", "roll", 30, 0);
+    expect(usualUnits([...history, sundays], ["2026-08-13", "2026-08-16"])).toBe(195 + 30);
+  });
+
+  it("leaves holidays out", () => {
+    const mondays = [delivered("2026-09-07", "roll", 900, 0), delivered("2026-08-31", "roll", 100, 0)];
+    expect(usualUnits(mondays, ["2026-09-14"])).toBe(100);
+  });
+
+  it("does not guess when a delivery has no history", () => {
+    expect(usualUnits(history, ["2026-08-13", "2026-08-14"])).toBeNull();
+  });
+});
+
+describe("ordersByCustomer", () => {
+  const compare = (market: number, school: number) =>
+    ordersByCustomer([order("market", market), order("school", school)], customers, history, ["2026-08-13"]);
+
+  it("compares each customer with its own usual order", () => {
+    const [market, school] = compare(135, 66);
+    expect(market).toMatchObject({ units: 135, usualUnits: 135, difference: { direction: "level" }, isUnusual: false });
+    expect(school).toMatchObject({ units: 66, usualUnits: 60, difference: { direction: "up" }, isUnusual: false });
+  });
+
+  it("calls an order unusual from 15% on, up or down", () => {
+    expect(compare(135, 69)[1]?.isUnusual).toBe(true);
+    expect(compare(135, 68)[1]?.isUnusual).toBe(false);
+    expect(compare(135, 51)[1]?.isUnusual).toBe(true);
+    expect(compare(135, 0)[1]).toMatchObject({ units: 0, difference: { rate: -1 }, isUnusual: true });
+  });
+
+  it("does not judge a customer without history", () => {
+    expect(ordersByCustomer([order("school", 500)], customers, [], ["2026-08-13"])[1]).toEqual({
+      customerId: "school",
+      units: 500,
+      usualUnits: null,
+      difference: null,
+      isUnusual: false,
+    });
+  });
+});

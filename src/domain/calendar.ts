@@ -36,6 +36,10 @@ export function isPayday(date: IsoDate): boolean {
   return businessDays === PAYDAY_BUSINESS_DAY && weekdayOf(date) !== SUNDAY && !isHoliday(date);
 }
 
+export function isSpecialDay(date: IsoDate): boolean {
+  return isHoliday(date) || isPayday(date);
+}
+
 function hasProduction(date: IsoDate): boolean {
   return weekdayOf(date) !== SUNDAY && !DATES_WITHOUT_PRODUCTION.includes(date.slice(5));
 }

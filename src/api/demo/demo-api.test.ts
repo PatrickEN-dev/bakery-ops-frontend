@@ -303,7 +303,7 @@ describe("demo commands", () => {
     const purchaseId = openPurchases[0]?.id ?? "";
     const receive = (packs: number) =>
       api.receivePurchase({ purchaseId, items: [{ ingredientId: "fresh-yeast", packs }] });
-    await expect(receive(0)).rejects.toEqual(failure("invalid-number"));
+    await expect(receive(0)).rejects.toEqual(failure("nothing-arrived"));
     await receive(1);
     const after = await api.getStock();
     expect(gramsOf(after.balances, "fresh-yeast")).toBe(gramsOf(balances, "fresh-yeast") + 10_000);

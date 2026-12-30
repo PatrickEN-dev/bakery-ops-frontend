@@ -1,8 +1,8 @@
-import { coveredDeliveries, type IsoDate } from "./calendar";
+import { addDays, coveredDeliveries, isSpecialDay, type IsoDate } from "./calendar";
 import type { PlannedDelivery } from "./planning";
 import { totalUnits, type ProductionRun } from "./production-run";
 
-const CLEAR_LEAD = 1.15;
+const CLEAR_DIFFERENCE = 1.15;
 
 export type BakeNight = {
   productionDate: IsoDate;
@@ -30,14 +30,33 @@ export function bakeNights(run: ProductionRun, plannedDeliveries: readonly Plann
         deliveryDates: deliveries.map(({ deliveryDate }) => deliveryDate),
         units: totalUnits(quantities),
         deliveries,
-        isAdjusted: quantities.some(({ isAdjusted }) => isAdjusted),
+        isAdjusted: quantities.some(({ units, suggestedUnits }) => units !== suggestedUnits),
       };
     }),
   ];
 }
 
+export function deliveryToCheck({ deliveries }: BakeNight): PlannedDelivery | undefined {
+  return deliveries.find(
+    ({ deliveryDate, quantities }) => isSpecialDay(deliveryDate) && !quantities.some(({ isAdjusted }) => isAdjusted),
+  );
+}
+
+export function datesWithoutProduction(nights: readonly BakeNight[]): IsoDate[] {
+  const productionDates = nights.map(({ productionDate }) => productionDate);
+  const [first] = productionDates;
+  const last = productionDates.at(-1);
+  if (!first || !last) return [];
+  const idle: IsoDate[] = [];
+  for (let date = first; date < last; date = addDays(date, 1)) {
+    if (!productionDates.includes(date)) idle.push(date);
+  }
+  return idle;
+}
+
 export function heaviestNight(nights: readonly BakeNight[]): BakeNight | null {
-  const [heaviest, second] = nights.toSorted((a, b) => b.units - a.units);
-  if (!heaviest || !second) return null;
-  return heaviest.units >= second.units * CLEAR_LEAD && heaviest.units > 0 ? heaviest : null;
+  const [heaviest, ...others] = nights.toSorted((a, b) => b.units - a.units);
+  const lightest = others.at(-1);
+  if (!heaviest || !lightest || heaviest.units === 0) return null;
+  return heaviest.units >= lightest.units * CLEAR_DIFFERENCE ? heaviest : null;
 }

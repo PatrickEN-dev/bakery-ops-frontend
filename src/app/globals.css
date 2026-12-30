@@ -28,7 +28,6 @@
   --color-chart-green: #0b7549;
   --color-chart-blue: #2457a0;
   --color-chart-amber: #c77f0c;
-  --color-chart-sky: #3b97d9;
   --color-chart-context: #7f95a0;
   --color-chart-pointed: #edf2f3;
   --color-disabled: #dfe5e8;
@@ -109,7 +108,7 @@
 
 @layer base {
   html {
-    scroll-padding-block: 8.5rem 9.5rem;
+    scroll-padding-block: 8.5rem 12.5rem;
   }
 
   html:has(dialog:modal) {
@@ -151,7 +150,7 @@
 
   @media (width >= theme(--breakpoint-sheet)) {
     html {
-      scroll-padding-block: 10rem 4rem;
+      scroll-padding-block: 10rem 5.5rem;
     }
   }
 

@@ -8,28 +8,32 @@ import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type PurchaseEditorProps = { supplier: Supplier; needs: IngredientNeed[] };
+type PurchaseEditorProps = { supplier: Supplier; needs: IngredientNeed[]; onPlaced: () => void };
 
-export function PurchaseEditor({ supplier, needs }: PurchaseEditorProps) {
+export function PurchaseEditor({ supplier, needs, onPlaced }: PurchaseEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
   const { changes, change } = usePanel();
   const chosen = needs.map((need) => ({ ...need, packsToBuy: changes[need.ingredient.id] ?? need.packsToBuy }));
+
+  async function place() {
+    await bakeryApi.placePurchase({
+      supplierId: supplier.id,
+      items: chosen
+        .map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy }))
+        .filter(({ packs }) => packs > 0),
+    });
+    onPlaced();
+  }
+
   return (
     <EditorPanel
       title={text.buy}
       description={supplier.name}
       saveLabel={text.placePurchase}
       savesUnchanged
-      onSave={() =>
-        bakeryApi.placePurchase({
-          supplierId: supplier.id,
-          items: chosen
-            .map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy }))
-            .filter(({ packs }) => packs > 0),
-        })
-      }
+      onSave={place}
     >
       <p role="status" className="border-b border-line-soft pb-3 text-total font-semibold">
         {format.price(purchaseCostCents(chosen))}

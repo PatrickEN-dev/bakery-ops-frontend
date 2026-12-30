@@ -15,7 +15,7 @@ import {
 } from "./demo-state";
 
 export function placePurchase(state: DemoState, { supplierId, items }: PlacePurchase, placedAt: string): DemoState {
-  if (items.length === 0) throw new ApiError("invalid-number");
+  if (items.length === 0) throw new ApiError("nothing-bought");
   const { ingredients } = currentCatalog(state);
   const soldBySupplier = ingredients.filter((ingredient) => ingredient.supplierId === supplierId);
   requireKnown(
@@ -53,7 +53,7 @@ export function receivePurchase(
     purchase.items.map(({ ingredientId }) => ingredientId),
   );
   for (const { packs } of items) requireWholeNumber(packs, MAX_UNITS);
-  if (items.every(({ packs }) => packs === 0)) throw new ApiError("invalid-number");
+  if (items.every(({ packs }) => packs === 0)) throw new ApiError("nothing-arrived");
   const packsByIngredient = new Map(items.map(({ ingredientId, packs }) => [ingredientId, packs]));
   const { ingredients } = currentCatalog(state);
   const movements = purchase.items.map(({ ingredientId, packPriceCents }): NewMovement => {

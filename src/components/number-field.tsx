@@ -1,11 +1,11 @@
 "use client";
 
-import { cn } from "cn";
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SCALE_PRECISION_GRAMS } from "@/domain/production-run";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { parseDecimal, parseWholeNumber } from "@/i18n/parse-number";
+import { cn } from "./cn";
 
 const kinds = {
   units: { parse: parseWholeNumber, stepsPerTyped: 1, storedPerStep: 1, minimum: 0, formatter: "units" },
@@ -40,6 +40,8 @@ type NumberFieldProps = {
   autoFocus?: boolean;
   className?: string;
 };
+
+const bringIntoView = (message: HTMLElement | null) => message?.scrollIntoView({ block: "nearest" });
 
 export function NumberField({
   kind,
@@ -142,6 +144,7 @@ export function NumberField({
       />
       {isRefused && (
         <span
+          ref={bringIntoView}
           role="alert"
           className={cn(
             "pointer-events-none absolute top-full z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint",

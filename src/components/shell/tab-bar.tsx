@@ -57,10 +57,12 @@ export function TabBar() {
                 {title}
               </GuardedLink>
             ))}
-            <div className="mt-1 grid justify-items-start border-t border-line-soft px-5 pt-2">
-              <LanguageSwitch className="gap-x-6" />
-              <AboutDemo />
-              <Dialog.Close className="mt-2 h-11 w-full rounded-control border border-field font-semibold">
+            <div className="mt-1 border-t border-line-soft pt-1 text-soft">
+              <LanguageSwitch className={row} />
+              <AboutDemo className={row} />
+            </div>
+            <div className="px-5 pt-2">
+              <Dialog.Close className="h-11 w-full rounded-control border border-field font-semibold">
                 {shell.close}
               </Dialog.Close>
             </div>

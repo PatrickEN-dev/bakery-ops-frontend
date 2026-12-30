@@ -1,7 +1,7 @@
-import { cn } from "cn";
 import { FileUp } from "lucide-react";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { Button } from "@/components/button";
+import { cn } from "@/components/cn";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type FilePickerProps = {

@@ -5,9 +5,9 @@ import { Button } from "../button";
 import { useSheetLayout } from "../use-sheet-layout";
 import { panelTriggerId, usePanel } from "./use-panel";
 
-type SidePanelProps = { title: string; description?: ReactNode; children: ReactNode };
+type SidePanelProps = { title: string; description?: ReactNode; isModal?: boolean; children: ReactNode };
 
-export function SidePanel({ title, description, children }: SidePanelProps) {
+export function SidePanel({ title, description, isModal = false, children }: SidePanelProps) {
   const { messages } = useLocalization();
   const { item, close } = usePanel();
   const isSheetLayout = useSheetLayout();
@@ -17,10 +17,10 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
 
   useLayoutEffect(() => {
     const element = dialog.current;
-    if (isSheetLayout) element?.show();
+    if (isSheetLayout && !isModal) element?.show();
     else element?.showModal();
     return () => element?.close();
-  }, [isSheetLayout]);
+  }, [isSheetLayout, isModal]);
 
   useLayoutEffect(() => heading.current?.focus(), [item]);
 
@@ -28,7 +28,8 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
     const screen = heading.current?.closest("main");
     return () => {
       const answer = screen?.querySelector("h2");
-      if (screen?.querySelector("dialog[open]") || document.activeElement === answer) return;
+      const focused = document.activeElement;
+      if (screen?.querySelector("dialog[open]") || focused === answer || focused?.matches("input")) return;
       const trigger = item !== null && screen?.querySelector<HTMLElement>(`#${CSS.escape(panelTriggerId(item))}`);
       (trigger || answer)?.focus();
     };
@@ -42,12 +43,16 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
         event.preventDefault();
         close();
       }}
+      onMouseDown={({ button, target, currentTarget }) => {
+        const isOutside = button === 0 && target === currentTarget;
+        if (isModal && isOutside) close();
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
         close();
       }}
-      className="fixed inset-0 z-30 h-dvh max-h-none w-full max-w-none animate-appear flex-col bg-white text-ink open:flex sheet:left-auto sheet:w-100 sheet:shadow-panel wide:w-114"
+      className="fixed inset-0 z-30 h-dvh max-h-none w-full max-w-none animate-appear flex-col bg-white text-ink backdrop:bg-ink/40 open:flex sheet:left-auto sheet:w-100 sheet:shadow-panel wide:w-114"
     >
       <header className="flex items-start gap-2 px-3 pt-3 pb-2 sheet:px-6 sheet:pt-6 wide:px-8">
         <div className="min-w-0 flex-1 max-sheet:order-last max-sheet:pt-2">
@@ -71,9 +76,12 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
   );
 }
 
-export function PanelBody({ children }: { children: ReactNode }) {
+export function PanelBody({ isReadOnly = false, children }: { isReadOnly?: boolean; children: ReactNode }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-14 sheet:px-6 wide:px-8">
+    <div
+      tabIndex={isReadOnly ? 0 : undefined}
+      className="-outline-offset-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-14 sheet:px-6 wide:px-8"
+    >
       {children}
     </div>
   );

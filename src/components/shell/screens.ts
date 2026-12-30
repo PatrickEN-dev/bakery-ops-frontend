@@ -1,26 +1,36 @@
-import { CalendarDays, ChartColumn, ClipboardCheck, FileSpreadsheet, NotebookText, Package } from "lucide-react";
+import { ChartColumn, ClipboardList, FileSpreadsheet, House, Package, Tag } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CroissantIcon } from "./croissant-icon";
 
 const SCREENS = [
-  { path: "", name: "nextBake", icon: CroissantIcon, isTab: true },
-  { path: "/day-close", name: "dayClose", icon: ClipboardCheck, isTab: true },
-  { path: "/week", name: "week", icon: CalendarDays, isTab: false },
-  { path: "/inventory", name: "inventory", icon: Package, isTab: true },
-  { path: "/recipes", name: "recipes", icon: NotebookText, isTab: false },
-  { path: "/charts", name: "charts", icon: ChartColumn, isTab: true },
-  { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isTab: false },
+  { path: "", name: "home", icon: House, isTab: true, isDaily: true },
+  { path: "/orders", name: "orders", icon: ClipboardList, isTab: true, isDaily: true },
+  { path: "/production", name: "production", icon: CroissantIcon, isTab: true, isDaily: true },
+  { path: "/inventory", name: "inventory", icon: Package, isTab: true, isDaily: true },
+  { path: "/results", name: "results", icon: ChartColumn, isTab: false, isDaily: true },
+  { path: "/breads", name: "breads", icon: Tag, isTab: false, isDaily: false },
+  { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isTab: false, isDaily: false },
 ] as const;
+const SUB_PAGES = ["/production/next-nights"] as const;
 
 export function useScreens() {
-  const { language, messages } = useLocalization();
-  const currentPath = usePathname().slice(`/${language}`.length);
-  return SCREENS.map(({ path, name, icon, isTab }) => ({
+  const { messages } = useLocalization();
+  const currentPath = useCurrentPath();
+  return SCREENS.map(({ name, path, ...screen }) => ({
+    ...screen,
     path,
-    icon,
-    isTab,
     title: messages.screens[name],
-    isCurrent: path === currentPath,
+    isCurrent: path === currentPath || (path !== "" && currentPath.startsWith(`${path}/`)),
   }));
+}
+
+export function useKnownPath() {
+  const currentPath = useCurrentPath();
+  return [...SCREENS.map(({ path }) => path), ...SUB_PAGES].find((path) => path === currentPath) ?? "";
+}
+
+function useCurrentPath(): string {
+  const { language } = useLocalization();
+  return usePathname().slice(`/${language}`.length);
 }

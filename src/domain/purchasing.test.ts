@@ -4,6 +4,7 @@ import type { ProductionRun } from "./production-run";
 import {
   firstToRunOut,
   ingredientNeeds,
+  missingToPick,
   needWithBalance,
   purchaseCostCents,
   purchasesCausedBy,
@@ -183,5 +184,36 @@ describe("comparing needs", () => {
     expect(packsCaused(270_000, 240_000)).toEqual([2]);
     expect(packsCaused(270_000, 260_000)).toEqual([]);
     expect(packsCaused(240_000, 270_000)).toEqual([]);
+  });
+});
+
+describe("missingToPick", () => {
+  const GRAMS_OF_THE_NIGHT = 35_000;
+
+  it("names an ingredient only when the stock does not cover the picking of the night", () => {
+    expect(missingToPick(flourForecast(GRAMS_OF_THE_NIGHT))).toEqual([]);
+    expect(missingToPick(flourForecast(GRAMS_OF_THE_NIGHT - 1))).toMatchObject([{ id: "flour" }]);
+  });
+
+  it("ignores what is on the way, which cannot be picked yet", () => {
+    expect(missingToPick(flourForecast(0, 100))).toMatchObject([{ id: "flour" }]);
+  });
+
+  it("has nothing to name once the ingredients were picked", () => {
+    expect(missingToPick(flourForecast(0, 0, { ...openRun, stage: "picked", picked: [] }))).toEqual([]);
+  });
+});
+
+describe("stockCoverage with enough stock", () => {
+  it("never lasts less than needed when nothing has to be bought, before and after the picking", () => {
+    const picked: ProductionRun = { ...openRun, stage: "picked", picked: [] };
+    for (const run of [openRun, picked]) {
+      for (let grams = 200_000; grams <= 320_000; grams += 1_000) {
+        const [need] = ingredientNeeds(flourForecast(grams, 0, run));
+        const coverage = need ? stockCoverage(need) : null;
+        const lastsEnough = (coverage?.lastingDays ?? 0) >= (coverage?.neededDays ?? 0);
+        expect(lastsEnough, `${run.stage}, ${grams} g`).toBe(need?.packsToBuy === 0);
+      }
+    }
   });
 });

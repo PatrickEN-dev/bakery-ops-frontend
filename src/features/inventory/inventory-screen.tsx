@@ -7,14 +7,15 @@ import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
+import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
 import { addDays } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
-import { ingredientNeeds, stockCoverage } from "@/domain/purchasing";
+import { ingredientNeeds, missingToPick, stockCoverage } from "@/domain/purchasing";
 import type { OpenPurchase } from "@/domain/stock";
-import { ingredientsInSentence } from "@/i18n/describe-purchase";
+import { ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ArrivalEditor } from "./arrival-editor";
 import { IngredientEditor } from "./ingredient-editor";
@@ -26,7 +27,10 @@ import { PurchaseEditor } from "./purchase-editor";
 import { StockList } from "./stock-list";
 
 type Notice =
-  { kind: "counted"; change: SavedChange } | { kind: "cancelled"; purchaseId: string } | { kind: "received" };
+  | { kind: "counted"; change: SavedChange }
+  | { kind: "cancelled"; purchaseId: string }
+  | { kind: "received" }
+  | { kind: "placed" };
 
 export function InventoryScreen() {
   const localization = useLocalization();
@@ -48,10 +52,37 @@ export function InventoryScreen() {
 
   const short = needs.filter(({ packsToBuy }) => packsToBuy > 0);
   const [onlyShort] = short.length === 1 ? short : [];
-  const coverage = onlyShort && stockCoverage(onlyShort);
+  const missingTonight = missingToPick(forecast);
+  const describeStock = () => {
+    const onTheWay = missingTonight.filter(({ id }) => !short.some(({ ingredient }) => ingredient.id === id));
+    if (onTheWay.length > 0) {
+      return {
+        title: messages.cannotStart(
+          missingTonight.length,
+          ingredientsInSentence(localization, missingTonight),
+          format.weekdayInSentence(run.productionDate),
+        ),
+        note: onTheWay.length === missingTonight.length && text.waitingForPurchase,
+      };
+    }
+    if (short.length > 0) {
+      const ingredients = short.map(({ ingredient }) => ingredient);
+      const coverage = onlyShort && stockCoverage(onlyShort);
+      return {
+        title: messages.isMissing(short.length, ingredientsInSentence(localization, ingredients)),
+        note: coverage && messages.lasts(coverage.lastingDays, coverage.neededDays),
+      };
+    }
+    return { title: text.nothingToBuy, note: stock.openPurchases.length > 0 ? text.enoughWithPurchases : text.enough };
+  };
+  const answer = describeStock();
   const suggestions = catalog.suppliers
     .map((supplier) => ({ supplier, needs: short.filter(({ ingredient }) => ingredient.supplierId === supplier.id) }))
     .filter((suggestion) => suggestion.needs.length > 0);
+
+  function replacePurchaseNotice() {
+    setNotice((current) => (current?.kind === "counted" ? current : { kind: "placed" }));
+  }
 
   async function restorePurchase() {
     if (notice?.kind === "cancelled") await bakeryApi.restorePurchase(notice.purchaseId);
@@ -59,7 +90,7 @@ export function InventoryScreen() {
 
   function findPanel() {
     const suggestion = suggestions.find(({ supplier }) => panelItems.purchase(supplier) === item);
-    if (suggestion) return <PurchaseEditor key={item} {...suggestion} />;
+    if (suggestion) return <PurchaseEditor key={item} {...suggestion} onPlaced={replacePurchaseNotice} />;
     const arriving = stock.openPurchases.find((purchase) => panelItems.arrival(purchase) === item);
     if (arriving)
       return (
@@ -89,13 +120,9 @@ export function InventoryScreen() {
         <Answer
           titleRef={title}
           period={text.period(format.fullDate(addDays(run.productionDate, PLANNED_DELIVERY_DAYS)))}
-          note={
-            short.length === 0 ? text.enough : coverage && messages.lasts(coverage.lastingDays, coverage.neededDays)
-          }
+          note={answer.note}
         >
-          {short.length === 0
-            ? text.nothingToBuy
-            : messages.isMissing(short.length, ingredientsInSentence(localization, short))}
+          {answer.title}
         </Answer>
       }
       cards={
@@ -105,18 +132,22 @@ export function InventoryScreen() {
               key={suggestion.supplier.id}
               {...suggestion}
               isMain={index === 0}
-              onPlaced={() => title.current?.focus()}
+              onPlaced={() => {
+                replacePurchaseNotice();
+                title.current?.focus();
+              }}
             />
           ))}
           {stock.openPurchases.length > 0 && (
             <OnTheWay
               purchases={stock.openPurchases}
               describe={({ items }) =>
-                format.list(
-                  items.map(({ ingredientId, packs }) => {
-                    const { name, packKind } = findById(catalog.ingredients, ingredientId);
-                    return messages.packsOf(messages.packs(packKind, packs, format.units(packs)), name.toLowerCase());
-                  }),
+                packsInSentence(
+                  localization,
+                  items.map(({ ingredientId, packs }) => ({
+                    ingredient: findById(catalog.ingredients, ingredientId),
+                    packs,
+                  })),
                 )
               }
               isCancelling={cancelPurchase.isPending}
@@ -125,10 +156,12 @@ export function InventoryScreen() {
           )}
           <SavedChangeNotice
             change={notice?.kind === "counted" ? notice.change : null}
+            isReplaced={notice !== null}
             onUndone={() => setNotice(null)}
           />
           <UndoNotice
             text={notice?.kind === "cancelled" ? text.cancelled : null}
+            isReplaced={notice !== null}
             onUndo={restorePurchase}
             onUndone={() => setNotice(null)}
           />
@@ -140,6 +173,7 @@ export function InventoryScreen() {
       panel={findPanel()}
     >
       <StockList needs={needs} />
+      <SpreadsheetLink>{text.importCount}</SpreadsheetLink>
     </WorkArea>
   );
 }

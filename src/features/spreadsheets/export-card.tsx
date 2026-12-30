@@ -16,6 +16,8 @@ import { downloadFile } from "@/files/download-file";
 import { writeXlsx } from "@/files/xlsx-writer";
 import { useLocalization } from "@/i18n/localization-provider";
 
+const SHEETS_ON_THEIR_OWN = [...EDITABLE_SHEETS, "sales", "production"] as const;
+
 export function ExportCard({ data }: { data: ExportData }) {
   const { messages } = useLocalization();
   const text = messages.spreadsheets;
@@ -26,7 +28,7 @@ export function ExportCard({ data }: { data: ExportData }) {
       const kinds = EDITABLE_SHEETS.filter((kind) => sheets.includes(kind));
       const titles = { ...text.workbook, movements: messages.inventory.kinds };
       const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
-      const file = await writeXlsx([...contents, exportedValues(data, kinds)]);
+      const file = await writeXlsx(kinds.length > 0 ? [...contents, exportedValues(data, kinds)] : contents);
       downloadFile(file, `${normalizeText(title).replaceAll(" ", "-")}-${data.run.productionDate}.xlsx`);
     },
   });
@@ -46,7 +48,7 @@ export function ExportCard({ data }: { data: ExportData }) {
       </Button>
       <p className="mt-5 text-note text-soft">{text.shareHint}</p>
       <ul className="mt-1 divide-y divide-line-soft">
-        {EDITABLE_SHEETS.map((sheet) => (
+        {SHEETS_ON_THEIR_OWN.map((sheet) => (
           <li key={sheet}>
             <button
               type="button"

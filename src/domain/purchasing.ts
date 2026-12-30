@@ -1,6 +1,6 @@
-import type { Catalog, Ingredient } from "./catalog";
+import { findById, type Catalog, type Ingredient } from "./catalog";
 import { PLANNED_DELIVERY_DAYS, type PlannedDelivery } from "./planning";
-import { gramsOf, recipeConsumption, type ProductionRun } from "./production-run";
+import { gramsOf, pickingList, recipeConsumption, type ProductionRun } from "./production-run";
 import { orderedGrams, type Stock } from "./stock";
 
 export type IngredientNeed = {
@@ -52,6 +52,13 @@ export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: Fore
   });
 }
 
+export function missingToPick({ catalog, run, stock }: Omit<Forecast, "plannedDeliveries">): Ingredient[] {
+  if (run.stage !== "open") return [];
+  return pickingList(run.orders, catalog)
+    .filter(({ ingredientId, grams }) => grams > gramsOf(stock.balances, ingredientId))
+    .map(({ ingredientId }) => findById(catalog.ingredients, ingredientId));
+}
+
 export function needWithBalance(need: IngredientNeed, balanceGrams: number): IngredientNeed {
   return needFrom({ ...need, balanceGrams: roundDownForPlanning(balanceGrams) });
 }
@@ -77,7 +84,11 @@ export function stockCoverage(need: IngredientNeed): StockCoverage | null {
   if (averageDayGrams === 0) return null;
   const neededDays = Math.ceil((need.pendingGrams + need.minimumGrams) / averageDayGrams - ROUNDING_DAYS);
   const lastingDays = Math.floor(need.availableGrams / averageDayGrams);
-  return { neededDays, lastingDays: need.packsToBuy > 0 ? Math.min(lastingDays, neededDays - 1) : lastingDays };
+  const isEnough = need.packsToBuy === 0;
+  return {
+    neededDays,
+    lastingDays: isEnough ? Math.max(lastingDays, neededDays) : Math.min(lastingDays, neededDays - 1),
+  };
 }
 
 export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[] {

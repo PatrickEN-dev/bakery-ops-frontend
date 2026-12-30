@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { cn } from "cn";
 import { Pencil } from "lucide-react";
 import { useId } from "react";
 import type { PlacePurchase } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
+import { cn } from "@/components/cn";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { Supplier } from "@/domain/catalog";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";

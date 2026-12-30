@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { cn } from "cn";
 import { useEffect, useRef, type ReactNode } from "react";
 import { errorCodeOf } from "@/api/api-error";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
+import { cn } from "../cn";
 import { focusRefusedField } from "../move-focus";
 import type { PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
@@ -97,7 +97,12 @@ export function EditorPanel({
         </form>
       </SidePanel>
       {panel.isLeaving && (
-        <UnsavedQuestion title={title} onSave={submit} onDiscard={panel.finish} onKeepEditing={panel.keepEditing} />
+        <UnsavedQuestion
+          saveLabel={saveLabel}
+          onSave={submit}
+          onDiscard={panel.finish}
+          onKeepEditing={panel.keepEditing}
+        />
       )}
     </>
   );

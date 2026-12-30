@@ -1,5 +1,7 @@
 export type ApiErrorCode =
   | "invalid-number"
+  | "nothing-bought"
+  | "nothing-arrived"
   | "unknown-item"
   | "run-locked"
   | "stage-out-of-order"

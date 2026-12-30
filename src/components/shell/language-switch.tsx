@@ -1,25 +1,39 @@
-import { cn } from "cn";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { LANGUAGE_NAMES, LANGUAGES } from "@/i18n/languages";
 import { useLocalization } from "@/i18n/localization-provider";
+import { cn } from "../cn";
 import { GuardedLink } from "../side-panel/guarded-link";
-import { useScreens } from "./screens";
+import { useKnownPath } from "./screens";
 
-export function LanguageSwitch({ className }: { className?: string }) {
-  const { language: currentLanguage, messages } = useLocalization();
-  const path = useScreens().find(({ isCurrent }) => isCurrent)?.path ?? "";
+type LanguageSwitchProps = { className?: string };
+
+export function LanguageSwitch(props: LanguageSwitchProps) {
   return (
-    <nav aria-label={messages.shell.language} className={cn("flex gap-x-4", className)}>
-      {LANGUAGES.map((language) => (
-        <GuardedLink
-          key={language}
-          href={`/${language}${path}`}
-          lang={language}
-          aria-current={language === currentLanguage ? "true" : undefined}
-          className="inline-flex min-h-8 items-center rounded-control font-medium text-nav hover:text-ink hover:underline hover:underline-offset-3 aria-[current]:font-semibold aria-[current]:text-ink max-sheet:min-h-11 forced-colors:aria-[current]:text-[Highlight]"
-        >
-          {LANGUAGE_NAMES[language]}
-        </GuardedLink>
-      ))}
-    </nav>
+    <Suspense fallback={<LanguageLinks {...props} query="" />}>
+      <LanguageLinksWithQuery {...props} />
+    </Suspense>
   );
+}
+
+function LanguageLinksWithQuery(props: LanguageSwitchProps) {
+  const parameters = new URLSearchParams(useSearchParams());
+  parameters.delete("item");
+  return <LanguageLinks {...props} query={parameters.toString()} />;
+}
+
+function LanguageLinks({ className, query }: LanguageSwitchProps & { query: string }) {
+  const { language: currentLanguage } = useLocalization();
+  const path = useKnownPath();
+  return LANGUAGES.filter((language) => language !== currentLanguage).map((language) => (
+    <GuardedLink
+      key={language}
+      href={query ? `/${language}${path}?${query}` : `/${language}${path}`}
+      hrefLang={language}
+      lang={language}
+      className={cn("inline-flex items-center rounded-control font-medium", className)}
+    >
+      {LANGUAGE_NAMES[language]}
+    </GuardedLink>
+  ));
 }

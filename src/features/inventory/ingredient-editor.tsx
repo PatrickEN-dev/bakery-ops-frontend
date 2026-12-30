@@ -1,11 +1,13 @@
-import { cn } from "cn";
 import { useId } from "react";
 import { bakeryApi } from "@/api/client";
+import { cn } from "@/components/cn";
 import { NumberField } from "@/components/number-field";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { SavedChange } from "@/components/saved-change-notice";
+import { addDays } from "@/domain/calendar";
 import type { DataChange } from "@/domain/data-change";
+import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
 import { gramsOf } from "@/domain/production-run";
 import { needWithBalance, type Forecast, type IngredientNeed } from "@/domain/purchasing";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
@@ -35,9 +37,10 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   const movements = stock.movements.filter((movement) => "ingredientId" in movement && movement.ingredientId === id);
   const kilograms = (grams: number) => messages.kilograms(format.kilograms(grams));
   const isShort = need.packsToBuy > 0;
+  const lastDeliveryDate = addDays(forecast.run.productionDate, PLANNED_DELIVERY_DAYS);
   const lines = [
     { label: text.onTheWay, grams: need.orderedGrams },
-    { label: text.stillToBake, grams: need.pendingGrams },
+    { label: text.period(format.dayAndMonth(lastDeliveryDate)), grams: need.pendingGrams },
     { label: text.reserve, grams: need.minimumGrams },
   ].filter(({ grams }) => grams > 0);
 

@@ -72,14 +72,14 @@ describe("a sheet that needs an explanation", () => {
       { ...orders, id: "b", letters: "E" },
     ];
     expect(ask(meaning(same)).options).toEqual([
-      "Orders for the March 10 bake, column C",
-      "Orders for the March 10 bake, column E",
+      "Orders for the night of March 10, column C",
+      "Orders for the night of March 10, column E",
       "Leave it out",
     ]);
     const other = [...same.slice(0, 1), { ...orders, id: "b", title: "Order", letters: "E" }];
     expect(ask(meaning(other), "pt-BR").options).toEqual([
-      "Pedidos da fornada de 10 de março, coluna “Quantity”",
-      "Pedidos da fornada de 10 de março, coluna “Order”",
+      "Pedidos da noite de 10 de março, coluna “Quantity”",
+      "Pedidos da noite de 10 de março, coluna “Order”",
       "Deixar de fora",
     ]);
   });
@@ -93,12 +93,12 @@ describe("a sheet that needs an explanation", () => {
       letters: "",
     }));
     expect(ask(meaning(inUnits)).options.slice(0, 2)).toEqual([
-      "Orders for the March 10 bake, in dozens",
-      "Orders for the March 10 bake, in units",
+      "Orders for the night of March 10, in dozens",
+      "Orders for the night of March 10, in units",
     ]);
     expect(ask(meaning(inUnits), "pt-BR").options.slice(0, 2)).toEqual([
-      "Pedidos da fornada de 10 de março, em dúzias",
-      "Pedidos da fornada de 10 de março, em unidades",
+      "Pedidos da noite de 10 de março, em dúzias",
+      "Pedidos da noite de 10 de março, em unidades",
     ]);
   });
 
@@ -121,23 +121,23 @@ describe("a sheet that needs an explanation", () => {
       "en",
       "orders",
       ["12/03/2027"],
-      "“Pedidos” says “12/03/2027”. Are these orders for the bake of Wednesday, March 10?",
+      "“Pedidos” says “12/03/2027”. Are these orders for the night of Wednesday, March 10?",
     ],
     [
       "en",
       "orders",
       ["10/03/2027", "2027-03-12"],
-      "“Pedidos” says “10/03/2027” and March 12. Are these orders for the bake of Wednesday, March 10?",
+      "“Pedidos” says “10/03/2027” and March 12. Are these orders for the night of Wednesday, March 10?",
     ],
-    ["en", "orders", ["2027-03-12"], "“Pedidos” says March 12. Are these orders for the bake of Wednesday, March 10?"],
+    ["en", "orders", ["2027-03-12"], "“Pedidos” says March 12. Are these orders for the night of Wednesday, March 10?"],
     [
       "pt-BR",
       "orders",
       ["12/03/2027"],
-      "“Pedidos” traz “12/03/2027”. Estes pedidos são da fornada de quarta-feira, 10 de março?",
+      "“Pedidos” traz “12/03/2027”. Estes pedidos são da noite de quarta-feira, 10 de março?",
     ],
-    ["en", "orders", ["Pedidos"], "Are the orders of “Pedidos” for the bake of Wednesday, March 10?"],
-    ["pt-BR", "orders", ["Pedidos"], "Os pedidos de “Pedidos” são da fornada de quarta-feira, 10 de março?"],
+    ["en", "orders", ["Pedidos"], "Are the orders of “Pedidos” for the night of Wednesday, March 10?"],
+    ["pt-BR", "orders", ["Pedidos"], "Os pedidos de “Pedidos” são da noite de quarta-feira, 10 de março?"],
     ["en", "plan", ["Next week"], "“Pedidos” says “Next week”. Is this the plan for the coming days?"],
     ["pt-BR", "plan", ["22/03/2027"], "“Pedidos” traz “22/03/2027”. Este é o plano dos próximos dias?"],
     ["en", "plan", ["Pedidos"], "Is “Pedidos” the plan for the coming days?"],
@@ -151,15 +151,15 @@ describe("a sheet that needs an explanation", () => {
     expect(ask(question, language).legend).toBe(legend);
   });
 
-  it("lists the names that are not on the site and asks whose breads are below them", () => {
+  it("lists the names that are not registered and asks whose breads are below them", () => {
     const question = (names: string[]): Question => ({ id: "one", type: "one-customer", customerId: "moon", names });
     expect(ask(question(["Confeitaria"]))).toEqual({
-      legend: "This name is not on the site. Are the breads below it for Moon Market?",
+      legend: "This name is not registered. Are the breads below it for Moon Market?",
       values: ["“Confeitaria”"],
       options: ["Yes", "No"],
     });
     expect(ask(question(["Confeitaria", "Lanches"]), "pt-BR")).toMatchObject({
-      legend: "Estes nomes não estão no site. Os pães abaixo deles são de Moon Market?",
+      legend: "Estes nomes não estão no cadastro. Os pães abaixo deles são de Moon Market?",
       values: ["“Confeitaria”", "“Lanches”"],
     });
   });
@@ -186,7 +186,7 @@ describe("values that need a confirmation", () => {
 
   it("lists the first five and counts the others", () => {
     expect(ask({ id: "values", type: "unusual-values", sheetName: "Preços", values: compared(7) })).toEqual({
-      legend: "7 numbers in “Preços” are very different from the ones on the site. Are they right?",
+      legend: "7 numbers in “Preços” are very different from the current ones. Are they right?",
       values: [
         "Wheat flour: from R$1.00 to R$10.00",
         "Wheat flour: from R$1.00 to R$10.01",
@@ -202,7 +202,7 @@ describe("values that need a confirmation", () => {
   it("lists the older values that a yes would bring back", () => {
     const values = [{ target: order, before: 2_000, after: 1_900 }];
     expect(ask({ id: "older-values", type: "older-values", values }, "pt-BR")).toMatchObject({
-      legend: "1 valor mudou no site depois que você baixou este arquivo. Voltar ao valor do arquivo?",
+      legend: "1 valor mudou aqui depois que você baixou este arquivo. Voltar ao valor do arquivo?",
       values: ["Moon, French roll: de 2.000 para 1.900"],
     });
   });
@@ -264,13 +264,13 @@ describe("sheets and columns that were not used", () => {
   it("are explained in plain words", () => {
     expect(notes([orders(["Código", "Obs."]), ...exported], 1)).toEqual([
       "Columns not used in “Pedidos”: Código, Obs.",
-      "“Receitas” was not used: the site does not import recipes. You can change their prices on the Recipes screen.",
-      "“Vendas” and “Perdas” were not used: the site does not import past production, sales, or stock movements.",
+      "“Receitas” was not used: recipes are not imported. You can change their prices in Breads and prices.",
+      "“Vendas” and “Perdas” were not used: past production, sales, and stock movements are not imported.",
       "1 hidden or filtered row or column was not read.",
     ]);
     expect(notes(exported, 0, "pt-BR")).toEqual([
-      "“Receitas” não foi usada: o site não importa receitas. Os preços delas você muda na tela Receitas.",
-      "“Vendas” e “Perdas” não foram usadas: o site não importa o histórico de produção, vendas e estoque.",
+      "“Receitas” não foi usada: receitas não são importadas. Os preços delas você muda em Pães e preços.",
+      "“Vendas” e “Perdas” não foram usadas: o histórico de produção, vendas e estoque não é importado.",
     ]);
   });
 

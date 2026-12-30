@@ -1,6 +1,6 @@
-import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { Button } from "./button";
+import { cn } from "./cn";
 
 type ShowAllButtonProps = { isOpen: boolean; label: string; onToggle: () => void; className?: string };
 

@@ -1,18 +1,26 @@
 import { useMutation } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "./button";
 
-type UndoNoticeProps = { text: string | null; onUndo: () => Promise<void>; onUndone: () => void };
+type UndoNoticeProps = {
+  text: string | null;
+  isReplaced?: boolean;
+  onUndo: () => Promise<void>;
+  onUndone: () => void;
+};
 
-export function UndoNotice({ text, onUndo, onUndone }: UndoNoticeProps) {
+export function UndoNotice({ text, isReplaced = false, onUndo, onUndone }: UndoNoticeProps) {
   const { messages } = useLocalization();
   const status = useRef<HTMLDivElement>(null);
+  const [wasUndone, setWasUndone] = useState(false);
+  if (wasUndone && (text || isReplaced)) setWasUndone(false);
   const undo = useMutation({
     mutationFn: onUndo,
     onSuccess: () => {
       onUndone();
+      setWasUndone(true);
       status.current?.focus();
     },
   });
@@ -27,6 +35,7 @@ export function UndoNotice({ text, onUndo, onUndone }: UndoNoticeProps) {
           </Button>
         </p>
       )}
+      {!text && wasUndone && <p className="px-1 font-medium sheet:px-0">{messages.undone}</p>}
     </div>
   );
 }

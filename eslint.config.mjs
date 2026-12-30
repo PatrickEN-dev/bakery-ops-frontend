@@ -2,7 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 
-const features = ["next-bake", "week", "inventory", "recipes", "day-close", "charts", "spreadsheets"];
+const features = ["home", "orders", "production", "next-nights", "inventory", "results", "breads", "spreadsheets"];
 const rawHtml = [
   "dangerouslySetInnerHTML",
   "innerHTML",

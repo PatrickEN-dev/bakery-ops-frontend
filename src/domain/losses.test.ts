@@ -41,6 +41,7 @@ describe("losses", () => {
       salesLossRate: 40 / 1_070,
       salesLossCents: 400,
       totalLossCents: 800,
+      unsoldRate: 70 / 1_100,
     });
   });
 
@@ -141,5 +142,6 @@ function daysOf(...losses: number[]): DailyLoss[] {
     salesLossRate: 0,
     salesLossCents: 0,
     totalLossCents,
+    unsoldRate: 0,
   }));
 }

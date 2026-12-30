@@ -1,5 +1,5 @@
 import { Button as BaseButton } from "@base-ui/react/button";
-import { cn } from "cn";
+import { cn } from "./cn";
 
 const solid =
   "inline-flex min-h-11 items-center justify-center rounded-control border px-4.5 text-center font-semibold transition-colors";

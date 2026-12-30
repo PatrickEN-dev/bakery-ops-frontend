@@ -3,23 +3,23 @@ import { Button } from "../button";
 import { QuestionDialog } from "../question-dialog";
 
 type UnsavedQuestionProps = {
-  title: string;
+  saveLabel: string;
   onSave: () => void;
   onDiscard: () => void;
   onKeepEditing: () => void;
 };
 
-export function UnsavedQuestion({ title, onSave, onDiscard, onKeepEditing }: UnsavedQuestionProps) {
+export function UnsavedQuestion({ saveLabel, onSave, onDiscard, onKeepEditing }: UnsavedQuestionProps) {
   const { unsaved } = useLocalization().messages;
   return (
-    <QuestionDialog title={unsaved.title} description={unsaved.description(title)} onCancel={onKeepEditing}>
+    <QuestionDialog title={unsaved.title} description={unsaved.description} onCancel={onKeepEditing}>
       <Button
         onClick={({ currentTarget }) => {
           currentTarget.closest("dialog")?.close();
           onSave();
         }}
       >
-        {unsaved.save}
+        {saveLabel}
       </Button>
       <Button variant="secondary" onClick={onDiscard}>
         {unsaved.discard}

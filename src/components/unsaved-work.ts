@@ -1,6 +1,6 @@
-const unsavedWork = new Set<"panel" | "day-close">();
+const unsavedWork = new Set<"panel" | "production">();
 
-export function markUnsaved(work: "panel" | "day-close", isUnsaved: boolean): void {
+export function markUnsaved(work: "panel" | "production", isUnsaved: boolean): void {
   if (isUnsaved) unsavedWork.add(work);
   else unsavedWork.delete(work);
   if (unsavedWork.size > 0) addEventListener("beforeunload", askBeforeUnloading);
@@ -9,7 +9,7 @@ export function markUnsaved(work: "panel" | "day-close", isUnsaved: boolean): vo
 
 export function forgetUnsavedWork(): void {
   markUnsaved("panel", false);
-  markUnsaved("day-close", false);
+  markUnsaved("production", false);
 }
 
 function askBeforeUnloading(event: BeforeUnloadEvent): void {

@@ -1,19 +1,18 @@
-import { cn } from "cn";
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocalization } from "@/i18n/localization-provider";
+import { cn } from "../cn";
 import { usePanel } from "./use-panel";
-
-const icons = { change: Pencil, see: ChevronRight };
 
 const layouts = {
   row: "sheet:px-5",
-  column: "sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 wide:p-5",
+  column:
+    "sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 sheet:@max-xl:px-2 wide:@min-xl:p-5",
 };
 
 type ItemRowProps = {
   item: string;
-  action: keyof typeof icons;
+  action: "change" | "see";
   layout?: keyof typeof layouts;
   className?: string;
   children: ReactNode;
@@ -33,15 +32,14 @@ export function ItemRow({ item, action, layout = "row", className, children }: I
     >
       <span className="sr-only">{messages.rowActions[action]} </span>
       <span className={cn("min-w-0 flex-1", className)}>{children}</span>
-      {layout === "row" && <RowIcon action={action} />}
+      {layout === "row" && <RowIcon />}
     </button>
   );
 }
 
-export function RowIcon({ action, className }: { action: keyof typeof icons; className?: string }) {
-  const Icon = icons[action];
+export function RowIcon({ className }: { className?: string }) {
   return (
-    <Icon
+    <ChevronRight
       aria-hidden="true"
       className={cn(
         "size-4.5 shrink-0 stroke-[1.75] text-soft group-hover/row:text-ink group-aria-expanded/row:text-accent",

@@ -30,6 +30,13 @@ export function recordsIn(history: readonly DeliveryRecord[], { lastDate, days }
   return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= lastDate);
 }
 
+export function recordsOfCustomer(history: readonly DeliveryRecord[], customerId: string): DeliveryRecord[] {
+  return history.map((record) => ({
+    ...record,
+    sales: record.sales.filter((sale) => sale.customerId === customerId),
+  }));
+}
+
 export function dispatchedUnits(record: DeliveryRecord): number {
   return record.sales.reduce((total, sale) => total + sale.dispatchedUnits, 0);
 }

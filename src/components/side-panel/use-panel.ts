@@ -1,4 +1,5 @@
 import { useSearchParams } from "next/navigation";
+import { addressWith, replaceAddress } from "../address";
 import { valueSeen, withChange, withValuesSeen, type PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 
@@ -52,21 +53,12 @@ export function panelTriggerId(item: string): string {
 }
 
 function showItem(item: string): void {
-  const { hasItem, url } = addressWith(item);
-  if (hasItem) history.replaceState({ isPanelOnTopOfScreen: history.state?.isPanelOnTopOfScreen }, "", url);
-  else history.pushState({ isPanelOnTopOfScreen: true }, "", url);
+  const isAnotherItemOpen = new URLSearchParams(location.search).has(ITEM_PARAMETER);
+  if (isAnotherItemOpen) replaceAddress({ [ITEM_PARAMETER]: item });
+  else history.pushState({ isPanelOnTopOfScreen: true }, "", addressWith({ [ITEM_PARAMETER]: item }));
 }
 
 function hideItem(): void {
   if (history.state?.isPanelOnTopOfScreen) history.back();
-  else history.replaceState(null, "", addressWith(null).url);
-}
-
-function addressWith(item: string | null): { hasItem: boolean; url: string } {
-  const parameters = new URLSearchParams(location.search);
-  const hasItem = parameters.has(ITEM_PARAMETER);
-  if (item === null) parameters.delete(ITEM_PARAMETER);
-  else parameters.set(ITEM_PARAMETER, item);
-  const search = parameters.size > 0 ? `?${parameters}` : "";
-  return { hasItem, url: `${location.pathname}${search}` };
+  else replaceAddress({ [ITEM_PARAMETER]: null });
 }

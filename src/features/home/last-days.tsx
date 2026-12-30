@@ -1,0 +1,95 @@
+import { useId } from "react";
+import { LineChart } from "@/components/charts/line-chart";
+import { cn } from "@/components/cn";
+import { Panel } from "@/components/panel";
+import { GuardedLink } from "@/components/side-panel/guarded-link";
+import { RowIcon } from "@/components/side-panel/item-row";
+import { DAYS_PER_WEEK, type IsoDate } from "@/domain/calendar";
+import { datesIn, lastClosedPeriod, type DeliveryRecord } from "@/domain/history";
+import { summarizeResults } from "@/domain/results";
+import { salesByDay } from "@/domain/sales";
+import { describeTrend } from "@/i18n/describe-trend";
+import { useLocalization } from "@/i18n/localization-provider";
+
+type LastDaysProps = { productionDate: IsoDate; history: DeliveryRecord[] };
+
+export function LastDays({ productionDate, history }: LastDaysProps) {
+  const localization = useLocalization();
+  const { language, messages, format } = localization;
+  const text = messages.home;
+  const { topics } = messages.results;
+  const headingId = useId();
+  const chartId = useId();
+  const period = lastClosedPeriod(productionDate, DAYS_PER_WEEK);
+  const [firstDate = period.lastDate] = datesIn(period);
+  const results = summarizeResults(history, period);
+  const days = salesByDay(history, period);
+  const { salesTrend, lossTrend } = results;
+
+  const figures = [
+    {
+      topic: "sales",
+      cents: results.salesCents,
+      detail: salesTrend && describeTrend(localization, salesTrend),
+      isWorse: results.hasSalesDrop,
+    },
+    {
+      topic: "margin",
+      cents: results.marginCents,
+      detail: text.marginShare(format.wholePercent(results.marginRate)),
+      isWorse: false,
+    },
+    {
+      topic: "losses",
+      cents: results.lossCents,
+      detail: lossTrend && describeTrend(localization, lossTrend),
+      isWorse: results.hasLossRise,
+    },
+  ] as const;
+
+  return (
+    <section aria-labelledby={headingId}>
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-4 px-1 sheet:mb-3 sheet:px-0">
+        <h2 id={headingId} className="text-section font-semibold">
+          {text.lastDays(DAYS_PER_WEEK)}
+        </h2>
+        <p className="text-soft max-sheet:text-small">
+          {messages.comparedPeriod(format.dateRange(firstDate, period.lastDate), DAYS_PER_WEEK)}
+        </p>
+      </div>
+      <div className="grid gap-3 sheet:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sheet:gap-4">
+        <ul className="grid divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+          {figures.map(({ topic, cents, detail, isWorse }) => (
+            <li key={topic} className="grid">
+              <GuardedLink
+                href={`/${language}/results?topic=${topic}&days=${DAYS_PER_WEEK}`}
+                className="group/row flex items-center gap-3 px-4 py-3 -outline-offset-2 transition-colors hover:bg-tint sheet:px-5"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-soft">{topics[topic]} </span>
+                  <span className="block text-title font-semibold">{format.wholePrice(cents)} </span>
+                  <span className={cn("block text-note", isWorse ? "font-medium text-alert" : "text-soft")}>
+                    {detail}
+                  </span>
+                </span>
+                <RowIcon />
+              </GuardedLink>
+            </li>
+          ))}
+        </ul>
+        <Panel aria-labelledby={chartId} className="flex flex-col px-4 pt-4 pb-3 sheet:px-6 sheet:pt-5">
+          <h3 id={chartId} className="mb-3 text-section font-semibold text-balance">
+            {salesTrend
+              ? messages.results.salesTrend(
+                  salesTrend.direction,
+                  format.wholePercent(Math.abs(salesTrend.rate)),
+                  DAYS_PER_WEEK,
+                )
+              : messages.results.dailySales}
+          </h3>
+          <LineChart days={days} name={messages.results.sold} nameBefore={messages.results.before(DAYS_PER_WEEK)} />
+        </Panel>
+      </div>
+    </section>
+  );
+}

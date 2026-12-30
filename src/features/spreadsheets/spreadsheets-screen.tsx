@@ -119,7 +119,7 @@ export function SpreadsheetsScreen() {
               ) : (
                 <Answer
                   titleRef={title}
-                  period={text.privacy}
+                  period={text.formats}
                   note={undone && undone.keptCount > 0 ? text.kept(undone.keptCount) : text.understands}
                 >
                   {undone ? text.wentBack(undone.count) : text.start}

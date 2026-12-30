@@ -1,5 +1,5 @@
 import type { IsoDate } from "./calendar";
-import { dispatchedUnits, soldUnits, type DeliveryRecord } from "./history";
+import { dispatchedUnits, recordsOfCustomer, soldUnits, type DeliveryRecord } from "./history";
 import { trendBetween, type Trend } from "./sales";
 import { shareOf } from "./share";
 
@@ -11,6 +11,7 @@ type LossSummary = {
   salesLossRate: number;
   salesLossCents: number;
   totalLossCents: number;
+  unsoldRate: number;
 };
 
 type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
@@ -24,6 +25,7 @@ type DecisiveDay = { deliveryDate: IsoDate; trendWithout: Trend };
 type LossChange = { trend: Trend; decisiveDay: DecisiveDay | null };
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
+  let produced = 0;
   let dispatched = 0;
   let sold = 0;
   let productionLossCents = 0;
@@ -31,6 +33,7 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
   for (const record of records) {
     const recordDispatched = dispatchedUnits(record);
     const recordSold = soldUnits(record);
+    produced += record.producedUnits;
     dispatched += recordDispatched;
     sold += recordSold;
     productionLossCents += (record.producedUnits - recordDispatched) * record.unitCostCents;
@@ -43,15 +46,12 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
     salesLossRate: shareOf(dispatched - sold, dispatched),
     salesLossCents,
     totalLossCents: productionLossCents + salesLossCents,
+    unsoldRate: shareOf(produced - sold, produced),
   };
 }
 
 export function customerLoss(records: readonly DeliveryRecord[], customerId: string): CustomerLoss {
-  const ownRecords = records.map((record) => ({
-    ...record,
-    sales: record.sales.filter((sale) => sale.customerId === customerId),
-  }));
-  const { salesLossRate, salesLossCents } = summarizeLosses(ownRecords);
+  const { salesLossRate, salesLossCents } = summarizeLosses(recordsOfCustomer(records, customerId));
   return { customerId, salesLossRate, salesLossCents };
 }
 

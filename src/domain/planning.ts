@@ -38,17 +38,21 @@ export function plannedKey({ deliveryDate, productId }: Pick<PlanAdjustment, "de
   return `${deliveryDate}/${productId}`;
 }
 
+export function usualDates(history: readonly DeliveryRecord[], deliveryDate: IsoDate): IsoDate[] {
+  return previousSameWeekdays(deliveryDate, HISTORY_WEEKS)
+    .filter((date) => !isHoliday(date) && history.some((record) => record.deliveryDate === date))
+    .slice(0, OCCURRENCES_IN_AVERAGE);
+}
+
 export function lastSalesOnSameWeekday(
   history: readonly DeliveryRecord[],
   productId: string,
   deliveryDate: IsoDate,
 ): number[] {
-  return previousSameWeekdays(deliveryDate, HISTORY_WEEKS)
-    .filter((date) => !isHoliday(date))
-    .flatMap((date) =>
-      history.filter((record) => record.deliveryDate === date && record.productId === productId).map(soldUnits),
-    )
-    .slice(0, OCCURRENCES_IN_AVERAGE);
+  const ownRecords = history.filter((record) => record.productId === productId);
+  return usualDates(ownRecords, deliveryDate).flatMap((date) =>
+    ownRecords.filter((record) => record.deliveryDate === date).map(soldUnits),
+  );
 }
 
 export function averageUnits(sales: readonly number[]): number {

@@ -15,5 +15,5 @@ export function useForecast() {
     history,
     adjustments,
   });
-  return { catalog, run, plannedDeliveries, stock };
+  return { catalog, run, plannedDeliveries, stock, history };
 }

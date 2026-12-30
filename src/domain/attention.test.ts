@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import { findAttention } from "./attention";
+import { addDays } from "./calendar";
+import type { Catalog } from "./catalog";
+import type { DeliveryRecord } from "./history";
+import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
+import type { Order, ProductionRun } from "./production-run";
+import type { OpenPurchase } from "./stock";
+
+const WEDNESDAY = "2026-08-12";
+const ORDINARY_WEEK_GRAMS = 1_000_000;
+
+const products = [
+  {
+    id: "roll",
+    name: "Roll",
+    bakedGrams: 50,
+    salePriceCents: 58,
+    orderStep: 10,
+    recipe: { yieldUnits: 1_000, waterGrams: 0, items: [{ ingredientId: "flour", grams: 35_000 }] },
+  },
+];
+const ingredients = [
+  {
+    id: "flour",
+    name: "Flour",
+    supplierId: "mill",
+    packKind: "sack" as const,
+    packGrams: 25_000,
+    packPriceCents: 8_750,
+  },
+];
+const customers = [
+  { id: "market", name: "Market", shortName: "Market", segment: "supermarket" as const },
+  { id: "school", name: "School", shortName: "School", segment: "institution" as const },
+];
+
+const order = (customerId: string, units: number): Order => ({
+  customerId,
+  productId: "roll",
+  units,
+  originalUnits: units,
+});
+const usualOrders = [order("market", 600), order("school", 400)];
+
+type Situation = {
+  catalog?: Pick<Catalog, "products" | "ingredients">;
+  sugarGrams?: number;
+  productionDate?: string;
+  orders?: Order[];
+  night?: (night: { productionDate: string; orders: Order[] }) => ProductionRun;
+  flourGrams?: number;
+  openPurchases?: OpenPurchase[];
+  adjustments?: PlanAdjustment[];
+};
+
+function attentionWhen({
+  catalog = { products, ingredients },
+  sugarGrams = 0,
+  productionDate = WEDNESDAY,
+  orders = usualOrders,
+  night = (open) => ({ ...open, stage: "open" }),
+  flourGrams = ORDINARY_WEEK_GRAMS,
+  openPurchases = [],
+  adjustments = [],
+}: Situation) {
+  const history = Array.from({ length: 56 }, (_, index): DeliveryRecord => ({
+    deliveryDate: addDays(productionDate, -index),
+    productId: "roll",
+    producedUnits: 1_000,
+    unitCostCents: 15,
+    salePriceCents: 58,
+    sales: usualOrders.map(({ customerId, units }) => ({ customerId, dispatchedUnits: units, soldUnits: units })),
+  }));
+  return findAttention({
+    catalog,
+    customers,
+    history,
+    run: night({ productionDate, orders }),
+    plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
+    stock: {
+      balances: [
+        { ingredientId: "flour", grams: flourGrams },
+        { ingredientId: "sugar", grams: sugarGrams },
+      ],
+      openPurchases,
+      movements: [],
+    },
+  });
+}
+
+const flourOnTheWay = (id: string, packs: number): OpenPurchase => ({
+  id,
+  supplierId: "mill",
+  placedAt: "2026-08-11T12:00:00Z",
+  items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
+});
+
+const closedWith = (market: number, school: number) => (open: { productionDate: string; orders: Order[] }) => ({
+  ...open,
+  stage: "dispatched" as const,
+  picked: [],
+  produced: [{ productId: "roll", units: market + school, unitCostCents: 15 }],
+  dispatched: [
+    { customerId: "market", productId: "roll", units: market },
+    { customerId: "school", productId: "roll", units: school },
+  ],
+});
+
+describe("findAttention", () => {
+  it("has nothing to say about an ordinary night", () => {
+    expect(attentionWhen({})).toEqual([]);
+    expect(attentionWhen({ night: closedWith(600, 400) })).toEqual([]);
+  });
+
+  it("names the customers that got less than they ordered, only after the night is closed", () => {
+    expect(attentionWhen({ night: closedWith(600, 370) })).toEqual([
+      { kind: "short-delivery", deliveries: [{ customerId: "school", missingUnits: 30, productIds: ["roll"] }] },
+    ]);
+  });
+
+  it("warns about stock that does not last the week, unless the night itself cannot start", () => {
+    expect(attentionWhen({ flourGrams: 100_000 })).toMatchObject([
+      { kind: "short-stock", needs: [{ ingredient: { id: "flour" } }] },
+    ]);
+    expect(attentionWhen({ flourGrams: 30_000 })).toEqual([]);
+  });
+
+  it("still warns about another ingredient when the night cannot start", () => {
+    const recipe = {
+      yieldUnits: 1_000,
+      waterGrams: 0,
+      items: [
+        { ingredientId: "flour", grams: 35_000 },
+        { ingredientId: "sugar", grams: 1_000 },
+      ],
+    };
+    const catalog = {
+      products: products.map((product) => ({ ...product, recipe })),
+      ingredients: ingredients.flatMap((flour) => [flour, { ...flour, id: "sugar", name: "Sugar" }]),
+    };
+    expect(attentionWhen({ catalog, flourGrams: 30_000, sugarGrams: 3_000 })).toMatchObject([
+      { kind: "short-stock", needs: [{ ingredient: { id: "sugar" } }] },
+    ]);
+  });
+
+  it("points out unusual orders while they can still change", () => {
+    const orders = [order("market", 600), order("school", 500)];
+    expect(attentionWhen({ orders })).toMatchObject([
+      { kind: "unusual-orders", orders: [{ customerId: "school", units: 500, usualUnits: 400 }] },
+    ]);
+    const picked = { stage: "picked" as const, picked: [] };
+    expect(attentionWhen({ orders, night: (open) => ({ ...open, ...picked }) })).toEqual([]);
+  });
+
+  it("asks to check the plan of a holiday or a payday that nobody changed", () => {
+    expect(attentionWhen({ productionDate: "2026-09-04" })).toEqual([
+      {
+        kind: "special-day",
+        occasion: "holiday",
+        deliveryDate: "2026-09-07",
+        productionDate: "2026-09-05",
+        units: 1_000,
+      },
+    ]);
+    expect(attentionWhen({ productionDate: "2026-08-04" })).toMatchObject([
+      { kind: "special-day", occasion: "payday", deliveryDate: "2026-08-06" },
+    ]);
+    const adjustments = [{ deliveryDate: "2026-09-07", productId: "roll", units: 1_000 }];
+    expect(attentionWhen({ productionDate: "2026-09-04", adjustments })).toEqual([]);
+  });
+
+  it("reminds of a purchase on the way only when the week depends on it", () => {
+    expect(attentionWhen({ openPurchases: [flourOnTheWay("spare", 2)] })).toEqual([]);
+    expect(attentionWhen({ flourGrams: 270_000, openPurchases: [flourOnTheWay("needed", 2)] })).toMatchObject([
+      { kind: "awaited-purchases", purchases: [[{ packs: 2, needWithout: { packsToBuy: 1 } }]] },
+    ]);
+  });
+
+  it("does not remind of two purchases when either one alone is enough", () => {
+    const openPurchases = [flourOnTheWay("first", 2), flourOnTheWay("second", 2)];
+    expect(attentionWhen({ flourGrams: 270_000, openPurchases })).toEqual([]);
+  });
+});

@@ -1,0 +1,52 @@
+import type { IsoDate } from "./calendar";
+import type { Customer } from "./catalog";
+import { dispatchedUnits, recordsOfCustomer, type DeliveryRecord } from "./history";
+import { averageUnits, usualDates } from "./planning";
+import { totalUnits, type Order } from "./production-run";
+import { trendBetween, type Trend } from "./sales";
+
+const UNUSUAL_RATE = 0.15;
+
+export type CustomerOrder = {
+  customerId: string;
+  units: number;
+  usualUnits: number | null;
+  difference: Trend | null;
+  isUnusual: boolean;
+};
+
+export function usualUnits(history: readonly DeliveryRecord[], deliveryDates: readonly IsoDate[]): number | null {
+  let units = 0;
+  for (const deliveryDate of deliveryDates) {
+    const dates = usualDates(history, deliveryDate);
+    if (dates.length === 0) return null;
+    units += averageUnits(
+      dates.map((date) =>
+        history
+          .filter((record) => record.deliveryDate === date)
+          .reduce((total, record) => total + dispatchedUnits(record), 0),
+      ),
+    );
+  }
+  return units;
+}
+
+export function ordersByCustomer(
+  orders: readonly Order[],
+  customers: readonly Customer[],
+  history: readonly DeliveryRecord[],
+  deliveryDates: readonly IsoDate[],
+): CustomerOrder[] {
+  return customers.map(({ id: customerId }) => {
+    const units = totalUnits(orders.filter((order) => order.customerId === customerId));
+    const usual = usualUnits(recordsOfCustomer(history, customerId), deliveryDates);
+    const difference = trendBetween(usual ?? 0, units);
+    return {
+      customerId,
+      units,
+      usualUnits: usual,
+      difference,
+      isUnusual: difference !== null && Math.abs(difference.rate) >= UNUSUAL_RATE,
+    };
+  });
+}

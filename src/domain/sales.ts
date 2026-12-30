@@ -1,26 +1,21 @@
-import { isHoliday, weekdayOf, type IsoDate } from "./calendar";
+import { addDays, type IsoDate } from "./calendar";
 import { findById, type Catalog, type Customer, type CustomerSegment } from "./catalog";
 import { ingredientCostCents } from "./costing";
-import { datesIn, recordsIn, soldUnits, type DeliveryRecord, type Period } from "./history";
+import { datesIn, recordsOfCustomer, soldUnits, type DeliveryRecord, type Period } from "./history";
 import { recipeConsumption } from "./production-run";
 import { shareOf } from "./share";
 
-const WEEKDAYS_FROM_MONDAY = [1, 2, 3, 4, 5, 6, 0];
 const LEVEL_CHANGE_RATE = 0.01;
 
 type Earnings = { salesCents: number; ingredientsCents: number; leftCents: number };
 
-export type DailySales = { deliveryDate: IsoDate; salesCents: number };
+export type DailySales = { deliveryDate: IsoDate; salesCents: number; salesCentsBefore: number };
 
 type ProductSales = { productId: string; units: number; salesCents: number; share: number };
 
 type CustomerSales = { customerId: string; salesCents: number; share: number };
 
 type SegmentSales = { segment: CustomerSegment; salesCents: number; share: number };
-
-export type WeekdaySales = { weekday: number; averageCents: number };
-
-type WeekdayContrast = { strongest: WeekdaySales; weakest: WeekdaySales; rate: number };
 
 type IngredientSpend = { ingredientId: string; costCents: number };
 
@@ -38,10 +33,12 @@ export function summarizeEarnings(records: readonly DeliveryRecord[]): Earnings 
 }
 
 export function salesByDay(history: readonly DeliveryRecord[], period: Period): DailySales[] {
-  const records = recordsIn(history, period);
+  const salesOn = (date: IsoDate) =>
+    summarizeEarnings(history.filter(({ deliveryDate }) => deliveryDate === date)).salesCents;
   return datesIn(period).map((deliveryDate) => ({
     deliveryDate,
-    salesCents: summarizeEarnings(records.filter((record) => record.deliveryDate === deliveryDate)).salesCents,
+    salesCents: salesOn(deliveryDate),
+    salesCentsBefore: salesOn(addDays(deliveryDate, -period.days)),
   }));
 }
 
@@ -62,10 +59,7 @@ export function salesByCustomer(records: readonly DeliveryRecord[], customers: r
   const { salesCents: totalCents } = summarizeEarnings(records);
   return customers
     .map(({ id: customerId }) => {
-      const salesCents = records.reduce((total, { sales, salePriceCents }) => {
-        const units = sales.find((sale) => sale.customerId === customerId)?.soldUnits ?? 0;
-        return total + units * salePriceCents;
-      }, 0);
+      const { salesCents } = summarizeEarnings(recordsOfCustomer(records, customerId));
       return { customerId, salesCents, share: shareOf(salesCents, totalCents) };
     })
     .toSorted((a, b) => b.salesCents - a.salesCents);
@@ -83,25 +77,6 @@ export function salesBySegment(records: readonly DeliveryRecord[], customers: re
     salesCents,
     share: shareOf(salesCents, totalCents),
   })).toSorted((a, b) => b.salesCents - a.salesCents);
-}
-
-export function averageSalesByWeekday(days: readonly DailySales[]): WeekdaySales[] {
-  const usualDays = days.filter(({ deliveryDate }) => !isHoliday(deliveryDate));
-  return WEEKDAYS_FROM_MONDAY.map((weekday) => {
-    const sameWeekday = usualDays.filter(({ deliveryDate }) => weekdayOf(deliveryDate) === weekday);
-    const totalCents = sameWeekday.reduce((total, { salesCents }) => total + salesCents, 0);
-    return { weekday, averageCents: shareOf(totalCents, sameWeekday.length) };
-  });
-}
-
-export function weekdayContrast(weekdays: readonly WeekdaySales[]): WeekdayContrast | null {
-  const sorted = weekdays
-    .filter(({ averageCents }) => averageCents > 0)
-    .toSorted((a, b) => b.averageCents - a.averageCents);
-  const strongest = sorted[0];
-  const weakest = sorted.at(-1);
-  if (!strongest || !weakest || strongest === weakest) return null;
-  return { strongest, weakest, rate: strongest.averageCents / weakest.averageCents - 1 };
 }
 
 export function ingredientSpending(

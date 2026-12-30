@@ -13,6 +13,7 @@ const FIRST_INGREDIENTS = 6;
 export function StockList({ needs }: { needs: IngredientNeed[] }) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
+  const inKilograms = (grams: number) => messages.kilograms(format.recipeKilograms(grams));
   const panel = usePanel();
   const [showsAll, setShowsAll] = useState(false);
   const shownNeeds = firstToRunOut(needs).slice(0, showsAll ? needs.length : FIRST_INGREDIENTS);
@@ -23,14 +24,18 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
       </h3>
       <ul className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
         {shownNeeds.map((need) => {
-          const { ingredient, packsToBuy, orderedGrams } = need;
+          const { ingredient, packsToBuy, balanceGrams, orderedGrams } = need;
           const coverage = stockCoverage(need);
           return (
             <li key={ingredient.id}>
-              <ItemRow item={ingredient.id} action="change" className="flex min-h-15 items-center gap-3">
+              <ItemRow item={ingredient.id} action="change" className="flex min-h-15 items-center gap-3 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{ingredient.name}</span>
-                  {orderedGrams > 0 && <span className="block text-note text-soft">{text.countingOnTheWay}</span>}
+                  <span className="block text-note text-soft">
+                    {orderedGrams > 0
+                      ? text.kilogramsOnTheWay(inKilograms(balanceGrams), inKilograms(orderedGrams))
+                      : text.kilogramsInStock(inKilograms(balanceGrams))}
+                  </span>
                 </span>
                 {packsToBuy > 0 && (
                   <span className="rounded-field bg-alert-pale px-2 py-1 text-note font-semibold text-alert">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bakeNights, heaviestNight, type BakeNight } from "./bake-nights";
+import { bakeNights, datesWithoutProduction, deliveryToCheck, heaviestNight, type BakeNight } from "./bake-nights";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
 
@@ -17,7 +17,7 @@ const delivery = (
 ): PlannedDelivery => ({
   deliveryDate,
   productionDate,
-  quantities: [{ productId: "roll", units, suggestedUnits: units, isAdjusted }],
+  quantities: [{ productId: "roll", units, suggestedUnits: isAdjusted ? units + 100 : units, isAdjusted }],
 });
 
 describe("bakeNights", () => {
@@ -40,16 +40,50 @@ describe("bakeNights", () => {
   });
 });
 
+const night = (productionDate: string, units = 100): BakeNight => ({
+  productionDate,
+  units,
+  deliveryDates: [],
+  deliveries: [],
+  isAdjusted: false,
+});
+
+it("does not call a confirmed average a change", () => {
+  const confirmed = { productId: "roll", units: 900, suggestedUnits: 900, isAdjusted: true };
+  const planned = [{ deliveryDate: "2026-08-14", productionDate: "2026-08-13", quantities: [confirmed] }];
+  const run: ProductionRun = { productionDate: "2026-08-12", stage: "open", orders: [] };
+  expect(bakeNights(run, planned)[1]).toMatchObject({ units: 900, isAdjusted: false });
+});
+
+describe("deliveryToCheck", () => {
+  const nightOf = (...deliveries: PlannedDelivery[]): BakeNight => ({ ...night("2026-09-05"), deliveries });
+
+  it("finds the holiday or payday that nobody changed or confirmed", () => {
+    const sunday = delivery("2026-09-06", "2026-09-05", 900);
+    expect(deliveryToCheck(nightOf(sunday, delivery("2026-09-07", "2026-09-05", 800)))?.deliveryDate).toBe(
+      "2026-09-07",
+    );
+    expect(deliveryToCheck(nightOf(sunday, delivery("2026-09-07", "2026-09-05", 800, true)))).toBeUndefined();
+    expect(deliveryToCheck(nightOf(sunday))).toBeUndefined();
+  });
+});
+
+describe("datesWithoutProduction", () => {
+  it("names the dates between two nights that bake nothing", () => {
+    const nights = [night("2026-12-24"), night("2026-12-26"), night("2026-12-28")];
+    expect(datesWithoutProduction(nights)).toEqual(["2026-12-25", "2026-12-27"]);
+    expect(datesWithoutProduction([night("2026-12-28"), night("2026-12-29")])).toEqual([]);
+    expect(datesWithoutProduction([])).toEqual([]);
+  });
+});
+
 describe("heaviestNight", () => {
-  const night = (productionDate: string, units: number): BakeNight => ({
-    productionDate,
-    units,
-    deliveryDates: [],
-    deliveries: [],
-    isAdjusted: false,
+  it("names the heaviest of two heavy nights when the others are light", () => {
+    const nights = [night("2026-12-31", 12_634), night("2027-01-02", 11_881), night("2027-01-04", 5_265)];
+    expect(heaviestNight(nights)?.productionDate).toBe("2026-12-31");
   });
 
-  it("names a night only when it clearly leads", () => {
+  it("names no night when they are all similar", () => {
     const usual = night("2026-08-12", 100);
     expect(heaviestNight([usual, night("2026-08-13", 115)])?.productionDate).toBe("2026-08-13");
     expect(heaviestNight([usual, night("2026-08-13", 114)])).toBeNull();

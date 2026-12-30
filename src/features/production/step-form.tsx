@@ -1,19 +1,16 @@
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/button";
+import { DifferenceQuestion, type Difference } from "@/components/difference-question";
 import { focusRefusedField } from "@/components/move-focus";
 import { Panel } from "@/components/panel";
-import { QuestionDialog } from "@/components/question-dialog";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { useLocalization } from "@/i18n/localization-provider";
-
-type StepDifference = { name: string; now: string; expected: string };
 
 type StepFormProps = {
   label: string;
   confirmLabel: string;
   effect: string;
   problem?: { text: string; show: () => void };
-  differences: StepDifference[];
+  differences: Difference[];
   isWaiting: boolean;
   onConfirm: () => void;
   children: ReactNode;
@@ -29,7 +26,6 @@ export function StepForm({
   onConfirm,
   children,
 }: StepFormProps) {
-  const { messages } = useLocalization();
   const panel = usePanel();
   const [isReviewing, setIsReviewing] = useState(false);
 
@@ -58,36 +54,16 @@ export function StepForm({
         </Panel>
       </form>
       {isReviewing && (
-        <QuestionDialog
-          title={messages.reviewTitle(differences.length)}
+        <DifferenceQuestion
           description={effect}
-          details={
-            <ul className="mt-3 divide-y divide-line-soft border-y border-line-soft">
-              {differences.map(({ name, now, expected }) => (
-                <li key={name} className="flex min-h-12 items-center justify-between gap-4">
-                  {name}
-                  <span className="text-right">
-                    <b>{now}</b>
-                    <span className="block text-note text-soft">{messages.previously(expected)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          }
-          onCancel={() => setIsReviewing(false)}
-        >
-          <Button
-            onClick={() => {
-              setIsReviewing(false);
-              onConfirm();
-            }}
-          >
-            {confirmLabel}
-          </Button>
-          <Button variant="secondary" onClick={() => setIsReviewing(false)}>
-            {messages.goBack}
-          </Button>
-        </QuestionDialog>
+          differences={differences}
+          confirmLabel={confirmLabel}
+          onConfirm={() => {
+            setIsReviewing(false);
+            onConfirm();
+          }}
+          onGoBack={() => setIsReviewing(false)}
+        />
       )}
     </>
   );

@@ -513,6 +513,31 @@ describe("a row of units below the titles", () => {
   });
 });
 
+describe("two columns that can be the quantity", () => {
+  it.each([
+    ["Customer,Product,Delivery date,Last order,This order\nArco do Vale,French roll,2027-03-11,1900,1700", "orders/4"],
+    ["Cliente;Produto;Entrega;Pedido anterior;Pedido atual\nArco do Vale;Pão francês;11/03/2027;1900;1700", "orders/4"],
+  ])("are the options of a question about orders", async (text, answer) => {
+    const { questions } = await planFor(text);
+    expect(questions).toMatchObject([{ type: "meaning", options: [{ letters: "D" }, { letters: "E" }] }]);
+    expect((await read(text, { [questions[0]?.id ?? ""]: answer })).changes).toEqual({
+      "orders/arco/french-roll": 1_700,
+    });
+  });
+
+  it("are the options of a question about a stock count, with the total", async () => {
+    const text = "Ingrediente;Câmara fria (kg);Depósito (kg);Total (kg)\nSal;20;30;50\nMargarina;40;50;90";
+    const { questions } = await planFor(text);
+    expect(questions).toMatchObject([
+      { type: "meaning", options: [{ letters: "B" }, { letters: "C" }, { letters: "D" }] },
+    ]);
+    expect((await read(text, { "meaning/file/1/0": "stock/3" })).changes).toEqual({
+      "stock/salt": 50_000,
+      "stock/margarine": 90_000,
+    });
+  });
+});
+
 describe("lists side by side", () => {
   it("are two tables when the title of the breads repeats without an empty column between", async () => {
     const text = lines(

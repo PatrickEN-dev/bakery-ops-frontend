@@ -94,7 +94,8 @@ function recognizeProducts(facts: Facts): Recognition {
     if (units.length > 0) return decide(layout, withUnitAbove(facts, each(kind, units)));
     const weights = measured(facts, "weight");
     if (weights.length === 0) {
-      const orders = only(measured(facts, "orderOrUnits", null));
+      const titled = measured(facts, "orderOrUnits");
+      const orders = titled.length > 0 ? titled : only(measured(facts, null));
       return ask(layout, withUnitAbove(facts, each(kind, [...orders, ...forecasts])));
     }
     return weights.every((column) => hasUnit(facts, column))
@@ -109,7 +110,7 @@ function recognizeProducts(facts: Facts): Recognition {
 }
 
 function recognizeIngredients(facts: Facts): Recognition {
-  const { table, layout } = facts;
+  const { table, vocabulary, layout } = facts;
   const balances = measured(facts, "balance");
   const quantities = measured(facts, "units", "packs");
   const prices = withUnitAbove(facts, each("pack-prices", measured(facts, "price", "cost")), "pack");
@@ -125,9 +126,13 @@ function recognizeIngredients(facts: Facts): Recognition {
   }
   if (measured(facts, "weight").length > 0) return { status: "export-only", kind: "recipes" };
   if (prices.length > 0) return choose(layout, prices);
-  const [untitled] = only(measured(facts, null, "total"));
-  if (!untitled) return { status: "incomplete", missing: "amount" };
-  return ask(layout, [...stock(untitled), ...(untitled.meaning === null ? each("pack-prices", [untitled]) : [])]);
+  const [unnamed, totals] = [measured(facts, null), measured(facts, "total")];
+  const [balance] = only(unnamed.length > 0 ? unnamed : totals);
+  if (!balance) {
+    const weighed = [...unnamed, ...totals].filter((column) => hasOwnUnit(table, column, vocabulary));
+    return ask(layout, weighed.flatMap(stock));
+  }
+  return ask(layout, [...stock(balance), ...(balance.meaning === null ? each("pack-prices", [balance]) : [])]);
 }
 
 function choose(layout: Layout, options: Meaning[]): Recognition {

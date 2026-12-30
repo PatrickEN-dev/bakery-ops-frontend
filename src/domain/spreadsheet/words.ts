@@ -36,6 +36,7 @@ export type SpreadsheetWords = {
   units: Record<UnitName, readonly string[]>;
   plainTitleWords: readonly string[];
   weekdays: readonly (readonly string[])[];
+  months: readonly (readonly string[])[];
   totals: readonly string[];
   fillers: readonly string[];
   shortForms: ReadonlyMap<string, string>;
@@ -47,6 +48,7 @@ const MARKS = /\p{M}/gu;
 const SEPARATORS = /[^\p{L}\p{N}$%]+/gu;
 const SIZE = /(?:(\d{1,4})\s*x\s*)?(\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|gr?|l|ml)\b/gi;
 const SHORTEST_WORD_WITH_SLIPS = 5;
+const SHORTEST_DAY_IN_A_TEXT = 5;
 
 export const MAX_NAME_LENGTH = 100;
 
@@ -148,6 +150,18 @@ export function unitIn(
 ): UnitName | null {
   const own = normalizeText(text).split(" ");
   return among.find((name) => units[name].some((word) => own.includes(word))) ?? null;
+}
+
+export function mentionsDay(text: string, { weekdays, months, fillers }: SpreadsheetWords): boolean {
+  const own = normalizeText(text)
+    .split(" ")
+    .filter((word) => !fillers.includes(word));
+  const isNumber = (word = "") => /^\d/.test(word);
+  return own.some(
+    (word, at) =>
+      (word.length >= SHORTEST_DAY_IN_A_TEXT && weekdays.some((names) => names.includes(word))) ||
+      (months.some((names) => names.includes(word)) && (isNumber(own[at - 1]) || isNumber(own[at + 1]))),
+  );
 }
 
 export function isTotal(text: string, { totals }: SpreadsheetWords): boolean {

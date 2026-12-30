@@ -12,8 +12,8 @@ export function QuestionField({ question, answer, onAnswer }: QuestionFieldProps
       <legend className="float-left mb-3 w-full font-medium">{legend}</legend>
       {values.length > 0 && (
         <ul id={valuesId} className="clear-both mb-3 grid gap-1 text-soft">
-          {values.map((value) => (
-            <li key={value}>{value}</li>
+          {values.map((value, index) => (
+            <li key={index}>{value}</li>
           ))}
         </ul>
       )}

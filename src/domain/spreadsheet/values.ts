@@ -1,4 +1,4 @@
-import { weekdayOf, type IsoDate } from "../calendar";
+import { addDays, DAYS_PER_WEEK, weekdayOf, type IsoDate } from "../calendar";
 import { textOf, type Cell } from "./sheet";
 import { cleanText, normalizeText, type SpreadsheetWords } from "./words";
 
@@ -73,7 +73,7 @@ export type DateOrder = (typeof DATE_ORDERS)[number];
 const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/;
 const SHORT_DATE = /\b(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?\b/;
 const TITLE_DATES =
-  /(?<![\d:])(?:(\d{1,2})\s*(a|à|até|to|-|–)\s*)?(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\4(?:\d{4}|\d{2})|\d{1,2}\/\d{1,2}|\d{2}[.-]\d{2})(?![\d:])/giu;
+  /(?<![\d:])(?:(\d{1,2})\s*(a|à|até|to|e|and|&|-|–)\s*)?(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\4(?:\d{4}|\d{2})|\d{1,2}\/\d{1,2}|\d{2}[.-]\d{2})(?![\d:])/giu;
 const MAYBE_A_PAGE = /^\d\/\d$/;
 
 export function readDate(cell: Cell | undefined, { weekdays }: SpreadsheetWords): DateReading | null {
@@ -143,6 +143,12 @@ export function isOneOf(reading: DateReading, dates: readonly IsoDate[]): boolea
   return dates.some((date) => fits(reading.dayFirst, date) || fits(reading.monthFirst, date));
 }
 
+export function mayBeOneOf(reading: DateReading, dates: readonly IsoDate[]): boolean {
+  return reading.kind === "weekday"
+    ? dates.some((date) => weekdayOf(date) === reading.weekday)
+    : isOneOf(reading, dates);
+}
+
 export type DateRange = { from: IsoDate; to: IsoDate };
 
 export function rangeOf([first, last, ...others]: readonly DateReading[], currentYear: string): DateRange | null {
@@ -156,6 +162,19 @@ export function rangeOf([first, last, ...others]: readonly DateReading[], curren
   });
   const [shortest] = ranges.toSorted((a, b) => lengthOf(a) - lengthOf(b));
   return shortest ?? null;
+}
+
+export function weeksFrom(dates: readonly DateReading[], currentYear: string): DateRange[] {
+  const range = rangeOf(dates, currentYear);
+  if (range) return [range];
+  return dates.flatMap((date) =>
+    DATE_ORDERS.flatMap((order): DateRange[] => {
+      const first = date.kind === "date" ? date[order] : null;
+      if (!first) return [];
+      const from = `${first.year || currentYear}-${first.monthAndDay}`;
+      return [{ from, to: addDays(from, DAYS_PER_WEEK - 1) }];
+    }),
+  );
 }
 
 function lengthOf({ from, to }: DateRange): number {

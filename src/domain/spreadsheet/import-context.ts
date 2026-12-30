@@ -10,6 +10,8 @@ export type ImportSource = SiteData & { catalogs: readonly Catalog[]; words: Spr
 
 export type ImportContext = SiteData & Vocabulary;
 
+export type ReadingContext = ImportContext & { isBakeStated: boolean };
+
 export function createImportContext({ catalogs, words, ...site }: ImportSource): ImportContext {
   return { ...site, words, meaningOf: createColumnReader(words), names: createNameMatchers(catalogs, words) };
 }

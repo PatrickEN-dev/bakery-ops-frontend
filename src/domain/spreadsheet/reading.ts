@@ -2,7 +2,7 @@ import type { IsoDate } from "../calendar";
 import { findById } from "../catalog";
 import { itemKindOf, type DataTarget } from "../data-change";
 import { createAmountReader, type UnclearAmount } from "./amount-reader";
-import type { ImportContext } from "./import-context";
+import type { ReadingContext } from "./import-context";
 import type { NameKind, NameMatchers } from "./names";
 import type { Answers, Question } from "./questions";
 import type { Layout, Meaning } from "./recognition";
@@ -39,7 +39,7 @@ export function readTable(
   table: Table,
   layout: Layout,
   meaning: Meaning,
-  context: ImportContext,
+  context: ReadingContext,
   answers: Answers,
 ): TableReading {
   const { names, current } = context;
@@ -57,6 +57,12 @@ export function readTable(
   };
   const readAmount = createAmountReader(table, layout, meaning, context.words);
   const readDay = createDayReader(table, layout, kind, context, ask);
+  const unknownNamesBelow = new Map(
+    [...Map.groupBy(table.sections, ({ customer }) => customer)].map(([customer, sections]) => {
+      const used = sections.filter(({ rows }) => rows.length > 0);
+      return [customer, [...new Set(used.flatMap(({ unknownName }) => unknownName ?? []))]];
+    }),
+  );
   const nameText = (nameKind: NameKind, { cells }: SheetRow, column: Column) => {
     const named = layout.names[nameKind];
     return cleanText(named ? textOf(cells[named.index]) : column.title);
@@ -73,10 +79,14 @@ export function readTable(
     return answer === "no" ? { failure: "refused-name", detail: text } : null;
   }
 
-  function readCustomer(row: SheetRow, column: Column, { customer }: Section): string | Failure | null {
+  function readCustomer(row: SheetRow, column: Column, { customer, unknownName }: Section): string | Failure | null {
     if (!layout.hasCustomerAbove) return readName("customer", nameText("customer", row, column));
-    if (!customer) return { failure: "missing-name", detail: "" };
-    return customer.id ?? { failure: "unknown-name", detail: customer.text };
+    const customerId = readName("customer", customer ?? "");
+    if (typeof customerId !== "string" || unknownName === null) return customerId;
+    const id = `one-customer/${table.id}/${customerId}`;
+    const answer = ask({ id, type: "one-customer", customerId, names: unknownNamesBelow.get(customer) ?? [] });
+    if (answer === "yes") return customerId;
+    return answer === "no" ? { failure: "unknown-name", detail: unknownName } : null;
   }
 
   function readTarget(itemId: string, row: SheetRow, column: Column, section: Section): Found | Failure | null {
@@ -85,12 +95,12 @@ export function readTable(
     if (kind === "sale-prices") return { target: { kind, productId: itemId }, deliveryDate: null };
     const found = readDay(row.cells, column, section);
     if (!found || "failure" in found) return found;
-    const deliveryDate = layout.across !== "date" && !layout.dates ? null : found.day;
+    const { day: deliveryDate, isWaiting } = found;
     if (kind === "plan")
       return deliveryDate === null ? null : { target: { kind, deliveryDate, productId: itemId }, deliveryDate };
     const customerId = readCustomer(row, column, section);
     if (typeof customerId !== "string") return customerId;
-    return { target: { kind, customerId, productId: itemId }, deliveryDate, isWaiting: found.isWaiting };
+    return { target: { kind, customerId, productId: itemId }, deliveryDate, isWaiting };
   }
 
   function readValue(
@@ -116,22 +126,10 @@ export function readTable(
     return options.find(({ mark }) => mark === answer)?.result ?? null;
   }
 
-  const hasValues = ({ cells }: SheetRow) => meaning.amounts.some(({ index }) => !isBlank(cells[index]));
-  const lastRow = table.rows.findLast(hasValues)?.number ?? 0;
-
-  function unknownHeadingIn(row: SheetRow): string | null {
-    const itemColumn = layout.names[itemKind];
-    if (!layout.hasCustomerAbove || !itemColumn || row.number > lastRow || hasValues(row)) return null;
-    const text = cleanText(textOf(row.cells[itemColumn.index]));
-    return text !== "" && names[itemKind](text).kind === "unknown" ? text : null;
-  }
-
   function readRow(row: SheetRow, section: Section) {
     const rowText = JSON.stringify(row.cells);
     const refuse = ({ failure, detail }: Failure) =>
       leftOut.push({ reason: failure, sheetName: table.sheetName, row: row.number, detail });
-    const heading = unknownHeadingIn(row);
-    if (heading) refuse({ failure: "unknown-name", detail: heading });
     for (const column of meaning.amounts) {
       if (isBlank(row.cells[column.index])) continue;
       const itemText = nameText(itemKind, row, column);

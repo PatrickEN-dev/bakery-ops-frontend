@@ -42,34 +42,36 @@ describe("one header above the orders of several customers", () => {
     );
   });
 
-  it.each([
-    ["a name that is not on the site", "Cliente: Mercado Novo"],
-    ["a name that is only similar", "Farol de Papeis"],
-  ])("leaves out the rows below %s", async (_, heading) => {
-    const plan = await planFor(form(heading));
+  it("leaves out the rows below a name that is not on the site", async () => {
+    const plan = await planFor(form("Cliente: Mercado Novo"));
     expect(newValues(plan)).toEqual(arco);
     expect(plan.leftOut).toMatchObject([
-      { reason: "unknown-name", row: 7, detail: heading },
-      { reason: "unknown-name", row: 8, detail: heading },
+      { reason: "unknown-name", row: 7, detail: "Mercado Novo" },
+      { reason: "unknown-name", row: 8, detail: "Mercado Novo" },
     ]);
   });
 
-  it("asks about the rows below another delivery day, and leaves them out after a no", async () => {
-    const text = form("Entrega: 12/03/2027");
-    const id = "which-bake/file/12/03/2027";
+  it("asks about a name that is only similar", async () => {
+    const text = form("Farol de Papeis");
+    const id = "name/customer/farol de papeis";
     expect(await read(text)).toEqual(expect.objectContaining({ changes: arco, questions: [id], leftOut: [] }));
+    expect((await read(text, { [id]: "yes" })).changes).toEqual({ ...arco, ...farol });
     expect(await read(text, { [id]: "no" })).toEqual(
       expect.objectContaining({
         changes: arco,
-        leftOut: ["other-bake 7", "other-bake 8"],
+        leftOut: ["refused-name 7", "refused-name 8"],
       }),
     );
   });
 
-  it("keeps the customer below a heading that is not a name, and lists the heading", async () => {
-    const plan = await planFor(`${form("Confeitaria")}\nObrigado pela preferência`);
-    expect(newValues(plan)).toMatchObject({ ...arco, "orders/arco/ciabatta": 80 });
-    expect(plan.leftOut).toMatchObject([{ reason: "unknown-name", row: 6, detail: "Confeitaria" }]);
+  it("leaves out the rows below another delivery day", async () => {
+    expect(await read(form("Entrega: 12/03/2027"))).toEqual(
+      expect.objectContaining({
+        changes: arco,
+        questions: [],
+        leftOut: ["other-bake 7", "other-bake 8"],
+      }),
+    );
   });
 
   it("reads names that stand alone in the column of the customers", async () => {
@@ -83,6 +85,18 @@ describe("one header above the orders of several customers", () => {
     expect(await read(text)).toEqual(
       expect.objectContaining(allApplied({ "orders/arco/french-roll": 1_700, "orders/farol/ciabatta": 80 })),
     );
+  });
+
+  it("imports nothing when a customer has a number among the breads", async () => {
+    const text = lines(
+      "Entrega 11/03/2027",
+      "Produto;Quantidade",
+      "Arco do Vale;",
+      "Pão francês;1700",
+      "Farol de Papel;20",
+      "Ciabatta;80",
+    );
+    expect(newValues(await planFor(text))).toEqual({});
   });
 
   it("does not take a customer without orders for the customer of the rows below", async () => {
@@ -208,7 +222,6 @@ describe("a title with the date of another day", () => {
 
   it.each([
     "Plano da semana de 12/03/2027 a 18/03/2027",
-    "Semana de 08 a 14/03",
     "Mês de 01/03/2027 a 31/03/2027",
     "Previsão emitida em 10/03/2027",
     "Plano da semana, página 1/2",
@@ -247,26 +260,22 @@ describe("a title with the date of another day", () => {
     );
   });
 
-  it("asks about orders of a whole week, even when this bake is inside it", async () => {
-    const title = "Pedidos de 08/03/2027 a 14/03/2027";
-    expect(await read(matrix(title))).toEqual(
-      expect.objectContaining({
-        changes: {},
-        questions: ["which-bake/file/08/03/2027 a 14/03/2027"],
-      }),
-    );
-  });
+  it.each(["08/03/2027 a 14/03/2027", "11/03/2027 a 17/03/2027"])(
+    "asks about orders of a whole week, even when this bake is inside it: %s",
+    async (week) => {
+      const plan = await planFor(matrix(`Pedidos de ${week}`));
+      expect(newValues(plan)).toEqual({});
+      expect(plan.questions).toMatchObject([{ id: `which-bake/file/${week}`, type: "which-bake" }]);
+    },
+  );
 
-  it("asks about each sheet that is named after another day, and only once about those without a day", async () => {
-    const source = await untouchedSource(WEDNESDAY_BAKE);
-    const names = ["11-03", "12-03", "13-03", "Loja 1", "Loja 2"];
-    const text = "Cliente;Produto;Quantidade\nArco do Vale;Pão francês;1700";
-    const sheets = (await Promise.all(names.map(() => sheetsIn(text)))).flat();
-    const { questions } = planWith(
-      sheets.map((sheet, index) => ({ ...sheet, name: names[index] ?? "" })),
-      source,
+  it("does not ask about an old date above orders that have their own dates", async () => {
+    const text = lines(
+      "Emitido em 05/01/2027",
+      "Cliente;Produto;Entrega;Quantidade",
+      "Arco do Vale;Pão francês;11/03/2027;1700",
     );
-    expect(questions.map(({ id }) => id)).toEqual(["which-bake/12-03/12-03", "which-bake/13-03/13-03", "which-bake"]);
+    expect(await read(text)).toEqual(expect.objectContaining(allApplied({ "orders/arco/french-roll": 1_700 })));
   });
 
   it("quotes every date of the titles, so that the date of the file does not pass for the delivery", async () => {
@@ -347,6 +356,39 @@ describe("an empty quantity beside two dates", () => {
     );
   });
 
+  it.each([
+    ["Cliente;Pão francês;Pão doce;Obs", "Farol de Papel;;;sem pedido"],
+    ["Cliente;Pão francês;Pão doce;Obs", "Farol de Papel;no order;;"],
+    [";Pão francês;Pão doce;Obs", "Farol de Papel;;;sem pedido"],
+  ])("does not stop a table with a note about it: %s / %s", async (header, withoutOrder) => {
+    const text = lines("Entrega 11/03/2027", header, "Arco do Vale;1700;150;", withoutOrder, "Lua de Quintal;800;110;");
+    expect(await read(text)).toEqual(
+      expect.objectContaining({
+        tables: ["recognized orders"],
+        changes: {
+          "orders/arco/french-roll": 1_700,
+          "orders/arco/sweet-bun": 150,
+          "orders/lua/french-roll": 800,
+          "orders/lua/sweet-bun": 110,
+        },
+        questions: [],
+      }),
+    );
+  });
+
+  it("does not stop a list with a note about it", async () => {
+    const text = lines(
+      "Entrega 11/03/2027",
+      "Cliente;Produto;Quantidade;Obs",
+      "Arco do Vale;Pão francês;1700;",
+      "Trilho Manso;Ciabatta;;confirmar pedido",
+      "Lua de Quintal;Pão francês;800;",
+    );
+    expect(await read(text)).toEqual(
+      expect.objectContaining(allApplied({ "orders/arco/french-roll": 1_700, "orders/lua/french-roll": 800 })),
+    );
+  });
+
   it("does not hide a new header that has dates below a date title", async () => {
     const text = lines(
       "Cliente;Produto;Entrega;Quantidade",
@@ -379,6 +421,12 @@ describe("a unit in the title above the orders", () => {
   it("does not ask when each number has its own unit, or when the title only names packs", async () => {
     const withUnits = lines("Pedidos em dúzias, entrega 11/03/2027", "Cliente;Ciabatta", "Lua de Quintal;8 dz");
     expect(await read(withUnits)).toEqual(expect.objectContaining(allApplied({ "orders/lua/ciabatta": 96 })));
+    const withColumn = lines(
+      "Pedidos em dúzias, entrega 11/03/2027",
+      "Cliente;Produto;Unidade;Quantidade",
+      "Lua de Quintal;Ciabatta;un;80",
+    );
+    expect(await read(withColumn)).toEqual(expect.objectContaining(allApplied({ "orders/lua/ciabatta": 80 })));
     expect((await read(text("Pedidos, caixa 3, entrega 11/03/2027"))).questions).toEqual([]);
   });
 });

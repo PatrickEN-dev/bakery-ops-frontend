@@ -1,7 +1,7 @@
 import { NAME_KINDS, type NameKind, type NameMatchers, type Vocabulary } from "./names";
-import { sectionsOf, type Section } from "./sections";
+import { customerIn, datesIn, labelIn, sectionsOf, type Heading, type Section } from "./sections";
 import { textOf, type Cell, type Sheet, type SheetRow } from "./sheet";
-import { hasAmount, isBlank, readDate, type DateReading } from "./values";
+import { hasAmount, isBlank, readDate, type DateReading, type StatedDates } from "./values";
 import { cleanText, isTotal, normalizeText, type ColumnMeaning, type SpreadsheetWords } from "./words";
 
 export type Column = {
@@ -22,6 +22,13 @@ export type Table = {
   rows: SheetRow[];
 };
 
+type Block = Pick<Table, "sheetName" | "titles"> & {
+  above: Heading;
+  header: SheetRow;
+  rowAbove?: SheetRow;
+  body: readonly SheetRow[];
+};
+
 type Header = { row: SheetRow; at: number };
 
 export const HEADING_KINDS = ["product", "customer", "date"] as const;
@@ -39,20 +46,44 @@ export function findTables(sheet: Sheet, vocabulary: Vocabulary): Table[] {
     const open = headers.at(-1)?.row;
     if (isHeader(row, vocabulary) && !(open && continues(row, open, vocabulary))) headers.push({ row, at });
   }
-  if (headers.length === 0) return withoutHeader(sheet.name, rows, vocabulary);
-  const titleStarts = headers.map(({ at }, index) => firstTitleRow(rows, at, headers[index - 1]?.at));
-  return headers.flatMap((header, index) => {
-    const body = rows.slice(header.at + 1, titleStarts[index + 1]);
-    const titles = rows.slice(titleStarts[index], header.at).flatMap(({ cells }) => filledCells(cells));
-    return columnGroups(header.row, body, vocabulary).map((columns) =>
-      createTable(sheet.name, header.row, titles, columns, body, vocabulary),
-    );
+  const nameCell = { kind: "text", text: sheet.name } as const;
+  const datesInName = datesIn([nameCell], vocabulary.words);
+  const headingAbove = (titles: readonly Cell[], dates: readonly StatedDates[]): Heading => ({
+    customer: customerIn([nameCell, ...titles], vocabulary),
+    unknownName: null,
+    dates: [...datesInName, ...dates],
   });
+  if (headers.length === 0) return withoutHeader(sheet.name, headingAbove([], []), rows, vocabulary);
+  const titleStarts = headers.map(({ at }, index) => firstTitleRow(rows, at, headers[index - 1]?.at, vocabulary));
+  const tables: Table[] = [];
+  for (const [index, { row: header, at }] of headers.entries()) {
+    const titles = rows.slice(titleStarts[index], at).flatMap(({ cells }) => filledCells(cells));
+    const ownDates = datesIn(titles, vocabulary.words);
+    const lastDates = tables.at(-1)?.sections.at(-1)?.dates ?? [];
+    const onlyNamesCustomers = titles.every((title) => customerIn([title], vocabulary) !== null);
+    const datesFromAbove = onlyNamesCustomers ? lastDates.filter((dates) => !datesInName.includes(dates)) : [];
+    const block: Block = {
+      sheetName: sheet.name,
+      titles,
+      above: headingAbove(titles, ownDates.length > 0 ? ownDates : datesFromAbove),
+      header,
+      rowAbove: rows[at - 1],
+      body: rows.slice(at + 1, titleStarts[index + 1]),
+    };
+    tables.push(...columnGroups(block, vocabulary).map((group) => createTable(block, group, vocabulary)));
+  }
+  return tables;
 }
 
-function firstTitleRow(rows: readonly SheetRow[], headerAt: number, previousHeaderAt: number | undefined): number {
+function firstTitleRow(
+  rows: readonly SheetRow[],
+  headerAt: number,
+  previousHeaderAt: number | undefined,
+  vocabulary: Vocabulary,
+): number {
   const isTitle = ({ cells }: SheetRow) => {
     const filled = filledCells(cells);
+    if (labelIn(textOf(filled[0]), vocabulary) === "customer") return true;
     return filled.length <= MOST_TITLE_CELLS && (previousHeaderAt === undefined || !filled.some(hasAmount));
   };
   const start = previousHeaderAt === undefined ? 0 : previousHeaderAt + 1;
@@ -64,18 +95,15 @@ function filledCells(cells: readonly (Cell | undefined)[]): Cell[] {
   return cells.flatMap((cell) => (cell === undefined || isBlank(cell) ? [] : cell));
 }
 
-function withoutHeader(sheetName: string, rows: SheetRow[], vocabulary: Vocabulary): Table[] {
+function withoutHeader(sheetName: string, above: Heading, rows: SheetRow[], vocabulary: Vocabulary): Table[] {
   const [first] = rows;
   if (!first) return [];
   const width = Math.max(...rows.map(({ cells }) => cells.length));
   const header: SheetRow = { number: first.number, cells: [] };
   return [
     createTable(
-      sheetName,
-      header,
-      [],
+      { sheetName, titles: [], above, header, body: rows },
       Array.from({ length: width }, (_, index) => index),
-      rows,
       vocabulary,
     ),
   ];
@@ -89,12 +117,17 @@ function isHeader({ cells }: SheetRow, vocabulary: Vocabulary): boolean {
   return meaningful >= LEAST_HEADER_CELLS && meaningful / filled.length >= LEAST_HEADER_SHARE;
 }
 
-function continues({ cells }: SheetRow, header: SheetRow, { words, meaningOf }: Vocabulary): boolean {
+function continues({ cells }: SheetRow, header: SheetRow, { words, meaningOf, names }: Vocabulary): boolean {
   const meanings = cells.map((cell) => meaningOf(textOf(cell)).meaning);
   if (NAME_KINDS.some((kind) => meanings.includes(kind))) return false;
-  return cells.some(
-    (cell, index) => readDate(cell, words)?.kind === "date" && meaningOf(textOf(header.cells[index])).meaning !== null,
-  );
+  return cells.some((cell, index) => {
+    const title = header.cells[index];
+    const { meaning } = meaningOf(textOf(title));
+    if (readDate(cell, words)?.kind === "date") return meaning !== null;
+    return NAME_KINDS.some(
+      (kind) => (meaning === kind || isBlank(title)) && names[kind](textOf(cell)).kind === "certain",
+    );
+  });
 }
 
 function isLabelAndValue(
@@ -125,7 +158,7 @@ function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, 
   return named + Math.max(...counts);
 }
 
-function columnGroups(header: SheetRow, body: readonly SheetRow[], { meaningOf }: Vocabulary): number[][] {
+function columnGroups({ header, body }: Block, { meaningOf }: Vocabulary): number[][] {
   const titles = header.cells.map((cell) => normalizeText(textOf(cell)));
   const namesRows = header.cells.map((cell) => NAME_KINDS.some((kind) => kind === meaningOf(textOf(cell)).meaning));
   const width = Math.max(header.cells.length, ...body.map(({ cells }) => cells.length));
@@ -153,18 +186,15 @@ function columnGroups(header: SheetRow, body: readonly SheetRow[], { meaningOf }
 }
 
 function createTable(
-  sheetName: string,
-  header: SheetRow,
-  titles: Cell[],
+  { sheetName, titles, above, header, rowAbove, body }: Block,
   indexes: readonly number[],
-  body: readonly SheetRow[],
   vocabulary: Vocabulary,
 ): Table {
   const { words, meaningOf } = vocabulary;
   const used = indexes.filter((index) => meaningOf(textOf(header.cells[index])).meaning !== "ignored");
   const sections = sectionsOf(
-    sheetName,
-    titles,
+    above,
+    header,
     body.filter(({ cells }) => !used.some((index) => isTotal(textOf(cells[index]), words))),
     indexes,
     vocabulary,
@@ -173,10 +203,12 @@ function createTable(
   const columns = indexes.map((index): Column => {
     const heading = header.cells[index];
     const title = cleanText(textOf(heading));
+    const dayAbove = rowAbove?.cells[index];
+    const isDated = readDate(heading, words)?.kind === "weekday" && readDate(dayAbove, words)?.kind === "date";
     return {
       index,
       title,
-      heading,
+      heading: isDated ? dayAbove : heading,
       ...meaningOf(title),
       amounts: rows.filter(({ cells }) => hasAmount(cells[index])).length,
     };

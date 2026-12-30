@@ -445,11 +445,15 @@ export const ptBR: Messages = {
       "unclear-columns": (sheet) => `O que há em “${sheet}”?`,
       "few-matches": (sheet) => `Poucos nomes ou números de “${sheet}” fazem sentido aqui. O que há nela?`,
       "other-date": (sheet) => `“${sheet}” tem a data de outro dia. Este é o estoque que você tem agora?`,
-      "which-bake": (date) => `O arquivo não diz de qual fornada são estes pedidos. São da fornada de ${date}?`,
+      "which-bake": (date) => `Alguns pedidos não dizem de qual fornada são. São da fornada de ${date}?`,
       "other-week": (sheet) => `“${sheet}” tem a data de outra semana. Este é o plano dos próximos dias?`,
       "stated-bake": (sheet, stated, bake) =>
         `“${sheet}” traz a data ${stated}. Estes pedidos são da fornada de ${bake}?`,
       "sheet-bake": (sheet, bake) => `Os pedidos de “${sheet}” são da fornada de ${bake}?`,
+      "one-customer": (customer, count) =>
+        count === 1
+          ? `Este nome não está no site. Os pães abaixo dele são de ${customer}?`
+          : `Estes nomes não estão no site. Os pães abaixo deles são de ${customer}?`,
       "untitled-columns": (sheet, columns, count) =>
         count === 1
           ? `A coluna ${columns} de “${sheet}” tem números, mas não tem título. Importar sem eles?`

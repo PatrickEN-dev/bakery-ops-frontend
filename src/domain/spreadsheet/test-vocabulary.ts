@@ -40,6 +40,7 @@ export const testWords: SpreadsheetWords = {
   },
   plainTitleWords: ["in", "new"],
   weekdays: [["sunday"], ["monday"], ["tuesday"], ["wednesday"], ["thursday"], ["friday", "sexta feira"], ["saturday"]],
+  months: [["march", "mar"]],
   totals: ["total", "grand total"],
   fillers: ["the", "of", "sack", "box"],
   shortForms: new Map([["choc", "chocolate"]]),

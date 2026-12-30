@@ -29,7 +29,7 @@ export type Layout = {
   units: Column | undefined;
 };
 
-type Recognition =
+export type Recognition =
   | { status: "unrelated" }
   | { status: "incomplete"; missing: MissingColumn }
   | { status: "export-only"; kind: ExportOnlyKind }
@@ -47,13 +47,14 @@ const LEAST_NAME_SHARE = 0.15;
 const UNITS_OF_MANY = ["dozen", "hundred", "thousand"] as const;
 
 export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
+  const isKnownCustomer = (text: string | null) => text !== null && vocabulary.names.customer(text).kind !== "unknown";
   const names = nameColumns(table, vocabulary);
   const { across, headings } = headingsAcross(table, vocabulary);
   const hasCustomerColumn = names.customer !== undefined || across === "customer";
   const hasProduct = names.product !== undefined || across === "product";
   const layout: Layout = {
     names,
-    hasCustomerAbove: !hasCustomerColumn && table.sections.some(({ customer }) => customer?.id),
+    hasCustomerAbove: !hasCustomerColumn && table.sections.some(({ customer }) => isKnownCustomer(customer)),
     across,
     dates: columnOf(table, "deliveryDate") ?? (columnOf(table, "bakeDate") ? undefined : columnOf(table, "anyDate")),
     bakeDates: columnOf(table, "bakeDate"),

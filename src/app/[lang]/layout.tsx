@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk } from "next/font/google";
+import { Host_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppProviders } from "@/components/app-providers";
@@ -9,11 +9,11 @@ import { isLanguage, LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
 import "../globals.css";
 
-const hankenGrotesk = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" });
+const hostGrotesk = Host_Grotesk({ subsets: ["latin"], variable: "--font-host" });
 
 export const ensureStatic = "navigation";
 
-export const viewport: Viewport = { themeColor: "#f2f4f5" };
+export const viewport: Viewport = { themeColor: "#eaf0f3" };
 
 export function generateStaticParams() {
   return LANGUAGES.map((lang) => ({ lang }));
@@ -31,7 +31,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!isLanguage(lang)) notFound();
   return (
-    <html lang={lang} className={hankenGrotesk.variable}>
+    <html lang={lang} className={hostGrotesk.variable}>
       <body>
         <a
           href="#content"

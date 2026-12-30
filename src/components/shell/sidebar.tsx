@@ -16,7 +16,7 @@ export function Sidebar() {
   const screens = useScreens();
   const firstOccasional = screens.find(({ isDaily }) => !isDaily);
   return (
-    <header className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-side px-1.5 py-4 sheet:flex wide:px-3 wide:pt-6">
+    <header className="sticky top-0 hidden h-dvh flex-col overflow-y-auto px-1.5 py-4 sheet:flex wide:px-3 wide:pt-6">
       <GuardedLink
         href={`/${language}`}
         aria-label={shell.home}

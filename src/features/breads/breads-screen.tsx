@@ -5,6 +5,7 @@ import { useState } from "react";
 import { catalogQuery, productionRunQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
 import { cn } from "@/components/cn";
+import { RowList } from "@/components/row-list";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
@@ -63,7 +64,7 @@ export function BreadsScreen() {
       }
     >
       <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
-      <ul aria-label={text.products} className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+      <RowList aria-label={text.products}>
         {idsAsOpened.map((id) => {
           const { name, salePriceCents } = findById(catalog.products, id);
           const { marginRate: rate, unitCostCents } = marginOf(id);
@@ -72,7 +73,7 @@ export function BreadsScreen() {
               <ItemRow
                 item={id}
                 action="change"
-                className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 sheet:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem]"
+                className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 py-2 sheet:gap-x-4 sheet:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem]"
               >
                 <span>
                   <span className="font-medium">{name}</span>
@@ -80,7 +81,7 @@ export function BreadsScreen() {
                 </span>
                 <span
                   aria-hidden="true"
-                  className="flex h-2 overflow-hidden rounded-mark bg-bar forced-color-adjust-none max-sheet:hidden forced-colors:bg-[GrayText]"
+                  className="flex h-2 overflow-hidden rounded-mark bg-side forced-color-adjust-none max-sheet:hidden forced-colors:bg-[GrayText]"
                 >
                   <span
                     className="bg-accent forced-colors:bg-[CanvasText]"
@@ -97,7 +98,7 @@ export function BreadsScreen() {
             </li>
           );
         })}
-      </ul>
+      </RowList>
       <p className="mt-3 px-1 text-soft sheet:px-0">{text.note}</p>
       <SpreadsheetLink>{text.importPrices}</SpreadsheetLink>
     </WorkArea>

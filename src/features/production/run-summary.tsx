@@ -26,7 +26,7 @@ export function RunSummary({ run, catalog }: RunSummaryProps) {
         {figures.map(({ label, value, note }) => (
           <div key={label}>
             <dt className="text-soft">{label}</dt>
-            <dd className="text-title font-semibold">{value}</dd>
+            <dd className="text-title">{value}</dd>
             {note && <dd className="mt-1 text-note text-soft">{note}</dd>}
           </div>
         ))}

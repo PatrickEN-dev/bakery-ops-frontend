@@ -27,7 +27,7 @@ export function DayPlot(props: DayPlotProps) {
   }
 
   return (
-    <div className="grid grow grid-cols-[3.25rem_minmax(0,1fr)] grid-rows-[1fr_auto] pt-2 text-note text-soft">
+    <div className="grid grow grid-cols-[3.75rem_minmax(0,1fr)] grid-rows-[1fr_auto] pt-2 text-note text-soft">
       <div aria-hidden="true" className="relative">
         {lines.map((value) => (
           <span key={value} className="absolute left-0 translate-y-1/2" style={bottomOf(value)}>

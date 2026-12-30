@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { cn } from "@/components/cn";
+import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
 import { findAttention } from "@/domain/attention";
@@ -42,7 +43,7 @@ export function AttentionList({ forecast, catalog, history }: AttentionListProps
       <h2 id={headingId} className="mb-2 px-1 text-section font-semibold sheet:mb-3 sheet:px-0">
         {text.attention}
       </h2>
-      <ul className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+      <RowList>
         {rows.map(({ fact, reason, page, item, isUrgent }) => (
           <li key={fact}>
             <GuardedLink
@@ -59,7 +60,7 @@ export function AttentionList({ forecast, catalog, history }: AttentionListProps
             </GuardedLink>
           </li>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

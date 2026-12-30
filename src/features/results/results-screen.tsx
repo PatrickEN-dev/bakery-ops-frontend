@@ -82,7 +82,7 @@ export function ResultsScreen() {
             <Tabs.Tab
               key={value}
               value={value}
-              className="flex min-w-0 flex-col rounded-control px-2 py-2 text-left text-small text-soft hover:text-ink data-active:bg-white data-active:text-ink data-active:shadow-raised sheet:px-5 sheet:py-3.5 sheet:text-body forced-colors:data-active:outline-2 forced-colors:data-active:-outline-offset-2 forced-colors:data-active:outline-[Highlight]"
+              className="flex min-w-0 flex-col rounded-control px-1.25 py-2 text-left text-small text-soft hover:text-ink data-active:bg-white data-active:text-ink data-active:shadow-raised sheet:px-5 sheet:py-3.5 sheet:text-body forced-colors:data-active:outline-2 forced-colors:data-active:-outline-offset-2 forced-colors:data-active:outline-[Highlight]"
             >
               <span>{text.topics[value]}</span>
               <b className="text-body whitespace-nowrap text-ink sheet:hidden">{format.shortPrice(cents)}</b>

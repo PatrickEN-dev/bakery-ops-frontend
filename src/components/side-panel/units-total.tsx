@@ -4,7 +4,7 @@ export function UnitsTotal({ units, previousUnits = units }: { units: number; pr
   const { messages, format } = useLocalization();
   return (
     <p className="flex items-baseline gap-3 border-b border-line-soft pb-3">
-      <span role="status" className="text-total font-semibold">
+      <span role="status" className="text-total">
         {format.units(units)}
       </span>
       <span className="text-soft">

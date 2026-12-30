@@ -24,19 +24,19 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 
 ## Screens
 
-| Screen       | The question it answers | What can be done there                                                                                     |
-| ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Next bake    | How much do we bake?    | Change the orders by bread or by customer                                                                  |
-| Day close    | What is the next step?  | Pick the ingredients, count what was baked, check what leaves, and correct the last step                   |
-| Week         | Which night is heavy?   | Plan the next nights over the average of the last 4 sales of the same weekday                              |
-| Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                                 |
-| Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                                       |
-| Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, pies, dots and a heat map |
-| Spreadsheets | What changed in Excel?  | Bring in orders, plan, stock and prices; take all the data out                                             |
+| Screen       | The question it answers | What can be done there                                                                          |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Next bake    | How much do we bake?    | Change the orders by bread or by customer                                                       |
+| Day close    | What is the next step?  | Pick the ingredients, count what was baked, check what ships, and correct the last step         |
+| Week         | Which night is busiest? | Plan the next nights over the average of the last 4 sales of the same weekday                   |
+| Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                      |
+| Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                            |
+| Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, a pie and dots |
+| Spreadsheets | What changed in Excel?  | Bring in orders, plan, stock and prices; take all the data out                                  |
 
 <table>
   <tr>
-    <td width="74%"><img src="docs/images/charts.png" alt="Charts: sales of the last 28 days against the 28 before, by type of customer, by weekday and by bread"></td>
+    <td width="74%"><img src="docs/images/charts.png" alt="Charts: sales of the last 28 days against the 28 before, by bread, by type of customer, by customer and by weekday"></td>
     <td rowspan="2"><img src="docs/images/next-bake-phone.png" alt="Next bake on a phone: the total to bake, the next step and one line for each bread"></td>
   </tr>
   <tr>

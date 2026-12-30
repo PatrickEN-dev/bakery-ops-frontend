@@ -1,10 +1,20 @@
+import type { IsoDate } from "@/domain/calendar";
 import type { Ingredient } from "@/domain/catalog";
 import type { SuggestedPurchase } from "@/domain/purchasing";
 import { describeDeadline } from "./describe-deadline";
 import type { Localization } from "./localization";
 
-export function ingredientsInSentence({ format }: Localization, ingredients: readonly Ingredient[]): string {
-  return format.list(ingredients.map(({ name }) => name.toLowerCase()));
+export function describeShortNight(
+  localization: Localization,
+  ingredients: readonly Ingredient[],
+  productionDate: IsoDate,
+): string {
+  const { messages, format } = localization;
+  return messages.cannotStart(
+    ingredients.length,
+    ingredientsInSentence(localization, ingredients),
+    format.weekdayInSentence(productionDate),
+  );
 }
 
 export function packsInSentence(
@@ -49,6 +59,10 @@ export function describeCausedPurchases(
   const sentences = [missing, messages.hasToBuy(packs, describeDeadline(localization, first))];
   if (first.isLate) sentences.push(messages.tooLateFor(format.weekdayInSentence(first.neededOn)));
   return sentences.join(" ");
+}
+
+function ingredientsInSentence({ format }: Localization, ingredients: readonly Ingredient[]): string {
+  return format.list(ingredients.map(({ name }) => name.toLowerCase()));
 }
 
 function ingredientsOf(purchases: readonly SuggestedPurchase[]): Ingredient[] {

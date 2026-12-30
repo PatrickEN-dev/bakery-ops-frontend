@@ -4,7 +4,15 @@ import type { Customer } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { nightPath, type RecipeDifference } from "./night-path";
 import { quantitiesBeyond, type ProductQuantity } from "./production-run";
-import { ingredientNeeds, missingToPick, suggestPurchases, type Forecast, type SuggestedPurchase } from "./purchasing";
+import {
+  ingredientNeeds,
+  lateArrivals,
+  missingToPick,
+  suggestPurchases,
+  type Forecast,
+  type LateArrival,
+  type SuggestedPurchase,
+} from "./purchasing";
 import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
 
 type ShortDelivery = { customerId: string; missing: ProductQuantity[] };
@@ -12,6 +20,7 @@ type ShortDelivery = { customerId: string; missing: ProductQuantity[] };
 type AttentionItem =
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
   | { kind: "above-recipe"; difference: RecipeDifference }
+  | ({ kind: "late-arrival" } & LateArrival)
   | { kind: "short-stock"; purchases: SuggestedPurchase[]; mostUrgent: SuggestedPurchase }
   | { kind: "unusual-orders"; orders: CustomerOrder[]; holiday?: IsoDate }
   | {
@@ -55,9 +64,10 @@ function shortStock(input: AttentionInput): AttentionItem[] {
   const needs = ingredientNeeds(input).filter(
     ({ ingredient }) => !missingTonight.some(({ id }) => id === ingredient.id),
   );
+  const late = lateArrivals(needs, input.run).map((arrival) => ({ kind: "late-arrival" as const, ...arrival }));
   const purchases = suggestPurchases(needs, input);
   const [mostUrgent] = purchases;
-  return mostUrgent ? [{ kind: "short-stock", purchases, mostUrgent }] : [];
+  return mostUrgent ? [...late, { kind: "short-stock", purchases, mostUrgent }] : late;
 }
 
 function unusualOrders({ run, customers, history }: AttentionInput): AttentionItem[] {

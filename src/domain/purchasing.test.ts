@@ -7,6 +7,7 @@ import {
   firstToRunOut,
   ingredientNeeds,
   isOnlyForSpecialOrders,
+  lateArrivals,
   missingToPick,
   neededDays,
   needWithBalance,
@@ -380,6 +381,44 @@ describe("firstToRunOut", () => {
     const onlyForTheParty = { ...flourNeed({ balanceGrams: 0 }), ingredient: chicken, nights, minimumGrams: 0 };
     expect(shelfDays(onlyForTheParty)).toBeNull();
     expect(firstToRunOut([flourForTuesday, onlyForTheParty])).toEqual([onlyForTheParty, flourForTuesday]);
+  });
+});
+
+describe("lateArrivals", () => {
+  const THURSDAY = "2026-08-13";
+  const FRIDAY = "2026-08-14";
+  const tonight = { productionDate: WEDNESDAY };
+  const arriving = (on: IsoDate, balanceGrams = GRAMS_OF_A_DELIVERY, packs = 20) =>
+    flourNeed({ balanceGrams, arrivals: [{ on, packs }] });
+
+  it("names the first night that what was bought does not reach", () => {
+    expect(lateArrivals([arriving(FRIDAY)], tonight)).toEqual([{ productionDate: THURSDAY, ingredients: [flour] }]);
+    expect(lateArrivals([arriving(THURSDAY)], tonight)).toEqual([]);
+  });
+
+  it("leaves to the purchases what still has to be bought", () => {
+    expect(lateArrivals([arriving(FRIDAY, GRAMS_OF_A_DELIVERY, 1)], tonight)).toEqual([]);
+  });
+
+  it("leaves tonight to the picking, which knows the exact amounts", () => {
+    const enoughForTonight = { balanceGrams: 35_040, units: 1_001 };
+    const need = (on: IsoDate) => flourNeed({ ...enoughForTonight, arrivals: [{ on, packs: 20 }] });
+    expect(missingToPick(flourForecast(enoughForTonight))).toEqual([]);
+    expect(lateArrivals([need(THURSDAY)], tonight)).toEqual([]);
+    expect(lateArrivals([need(FRIDAY)], tonight)).toMatchObject([{ productionDate: THURSDAY }]);
+  });
+
+  it("puts together the ingredients of the same night, and the first night first", () => {
+    const named = (id: string, need: IngredientNeed) => ({ ...need, ingredient: { ...flour, id } });
+    const needs = [
+      named("sugar", arriving("2026-08-17", 2 * GRAMS_OF_A_DELIVERY)),
+      named("salt", arriving(FRIDAY)),
+      named("yeast", arriving(FRIDAY)),
+    ];
+    expect(lateArrivals(needs, tonight)).toMatchObject([
+      { productionDate: THURSDAY, ingredients: [{ id: "salt" }, { id: "yeast" }] },
+      { productionDate: FRIDAY, ingredients: [{ id: "sugar" }] },
+    ]);
   });
 });
 

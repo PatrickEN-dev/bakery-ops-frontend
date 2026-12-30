@@ -163,6 +163,23 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     link: "/inventory",
   },
   {
+    name: "a purchase that arrives after the night that needs it",
+    item: {
+      kind: "late-arrival",
+      productionDate: "2026-08-13",
+      ingredients: ["Salt", "Sugar"].map((name) => needToBuy(name, 0).ingredient),
+    },
+    en: [
+      "Not enough salt and sugar for Thursday night",
+      "What is missing is on the way. The night can only start when it arrives.",
+    ],
+    pt: [
+      "Faltam salt e sugar para a noite de quinta",
+      "O que falta já está a caminho. A noite só começa quando chegar.",
+    ],
+    link: "/inventory",
+  },
+  {
     name: "an order above the usual",
     item: { kind: "unusual-orders", orders: [order("moon", 1_374, 1_182)] },
     en: ["Moon Market ordered 16% more than usual", "1,374 breads. The usual for Thursday is 1,182."],

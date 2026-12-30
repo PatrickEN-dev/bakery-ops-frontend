@@ -3,7 +3,14 @@ import { addDays, firstProductionDateFrom, lastOrderDate, type IsoDate } from ".
 import { findById, usesIngredient, type Catalog, type Ingredient, type Product, type Supplier } from "./catalog";
 import { ingredientCostCents } from "./costing";
 import { PLANNED_DELIVERY_DAYS } from "./planning";
-import { gramsOf, pickingList, recipeConsumption, roundUpToScale, totalGrams } from "./production-run";
+import {
+  gramsOf,
+  pickingList,
+  recipeConsumption,
+  roundUpToScale,
+  totalGrams,
+  type ProductionRun,
+} from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import { arrivalsOf, type Arrival, type Stock } from "./stock";
 import { CENTS_PER_REAL, toWholeReais } from "./units";
@@ -39,6 +46,8 @@ export type SuggestedPurchase = {
   isDueToday: boolean;
   isLate: boolean;
 };
+
+export type LateArrival = { productionDate: IsoDate; ingredients: Ingredient[] };
 
 type WeekValue = { neededCents: number; coveredCents: number };
 
@@ -181,6 +190,21 @@ export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[
       shortOn(a).localeCompare(shortOn(b)) ||
       daysLeft(a) - daysLeft(b),
   );
+}
+
+export function lateArrivals(
+  needs: readonly IngredientNeed[],
+  { productionDate: tonight }: Pick<ProductionRun, "productionDate">,
+): LateArrival[] {
+  const late = needs.flatMap((need) => {
+    const productionDate = shortNights(need).find((night) => night > tonight);
+    return productionDate && need.packsToBuy === 0 ? [{ productionDate, ingredient: need.ingredient }] : [];
+  });
+  const nights = [...new Set(late.map(({ productionDate }) => productionDate))].toSorted();
+  return nights.map((night) => ({
+    productionDate: night,
+    ingredients: late.filter(({ productionDate }) => productionDate === night).map(({ ingredient }) => ingredient),
+  }));
 }
 
 export function suggestPurchases(

@@ -13,7 +13,7 @@ import {
 import { missingToPick, type Forecast } from "@/domain/purchasing";
 import { trendBetween } from "@/domain/sales";
 import { usualUnits } from "@/domain/usual-orders";
-import { ingredientsInSentence } from "@/i18n/describe-purchase";
+import { describeShortNight } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import type { Localization } from "@/i18n/localization";
 
@@ -66,11 +66,7 @@ export function describeNight(localization: Localization, { forecast, customers,
       const missing = missingToPick(forecast);
       if (missing.length === 0) return { title: describeToMake(), note: describeOrders() };
       return {
-        title: messages.cannotStart(
-          missing.length,
-          ingredientsInSentence(localization, missing),
-          format.weekdayInSentence(run.productionDate),
-        ),
+        title: describeShortNight(localization, missing, run.productionDate),
         note: text.stockIsShort(describe(run.orders)),
       };
     }

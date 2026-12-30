@@ -27,6 +27,32 @@ test("a purchase is made, undone and made again", async ({ page }) => {
   await expect(receive).toHaveCount(1);
 });
 
+test("a purchase that arrives after the night that needs it keeps its warning until it arrives", async ({ page }) => {
+  const shortNight = page.getByRole("heading", { name: "Not enough salt for Thursday night", level: 2 });
+  const bought = page.getByRole("button", { name: "I bought it" });
+  await page.goto("/en/inventory");
+  await page.getByRole("button", { name: /^See the other/ }).click();
+  await countStock(page, "Salt", "5");
+  await answerCountQuestion(page, "Yes, it is 5 kg");
+  await expect(page.getByText("It can no longer arrive before Thursday night.")).toBeVisible();
+  await bought.first().press("Enter");
+  await expect(shortNight).toBeFocused();
+  await bought.press("Enter");
+  await expect(bought).toHaveCount(0);
+  await expect(shortNight).toBeVisible();
+  await expect(
+    page.getByText("What is missing is on the way. The night can only start when it arrives."),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("link", { name: /^Not enough salt for Thursday night/ }).click();
+  const arrival = await openArrival(page, "salt");
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
+});
+
 test("an order is copied as a text to send", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/en/inventory");

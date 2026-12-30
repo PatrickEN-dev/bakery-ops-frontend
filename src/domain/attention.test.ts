@@ -93,11 +93,11 @@ function attentionWhen({
   });
 }
 
-const flourOnTheWay = (packs: number): OpenPurchase => ({
+const flourOnTheWay = (packs: number, expectedOn = "2026-08-13"): OpenPurchase => ({
   id: "purchase-1",
   supplierId: "mill",
   placedAt: "2026-08-11T12:00:00Z",
-  expectedOn: "2026-08-13",
+  expectedOn,
   isRest: false,
   items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
 });
@@ -143,6 +143,14 @@ describe("findAttention", () => {
       { kind: "short-stock", purchases: [{ needs: [{ ingredient: { id: "flour" } }] }] },
     ]);
     expect(attentionWhen({ flourGrams: 30_000 })).toEqual([]);
+  });
+
+  it("keeps warning when what was bought arrives after the night that needs it", () => {
+    const openPurchases = [flourOnTheWay(20, "2026-08-14")];
+    expect(attentionWhen({ flourGrams: 50_000, openPurchases })).toMatchObject([
+      { kind: "late-arrival", productionDate: "2026-08-13", ingredients: [{ id: "flour" }] },
+    ]);
+    expect(attentionWhen({ flourGrams: 30_000, openPurchases })).toEqual([]);
   });
 
   it("still warns about another ingredient when the night cannot start", () => {

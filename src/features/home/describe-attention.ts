@@ -4,7 +4,7 @@ import { totalUnits, type ProductQuantity } from "@/domain/production-run";
 import { isOnlyForSpecialOrders, neededDays, shelfDays } from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
 import { describePacks } from "@/i18n/describe-packs";
-import { describeSuggestedPurchases } from "@/i18n/describe-purchase";
+import { describeShortNight, describeSuggestedPurchases } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe } from "@/i18n/describe-recipe-difference";
 import type { Localization } from "@/i18n/localization";
@@ -52,6 +52,13 @@ export function describeAttention(
       const { fact, worth } = describeAboveRecipe(localization, attention.difference, catalog.ingredients);
       return { fact, reason: worth, page: "/production" };
     }
+    case "late-arrival":
+      return {
+        fact: describeShortNight(localization, attention.ingredients, attention.productionDate),
+        reason: messages.inventory.waitingForPurchase,
+        page: "/inventory",
+        isUrgent: true,
+      };
     case "short-stock": {
       const { purchases, mostUrgent } = attention;
       return {

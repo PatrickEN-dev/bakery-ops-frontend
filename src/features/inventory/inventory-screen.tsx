@@ -12,10 +12,10 @@ import { WorkArea } from "@/components/work-area";
 import { addDays } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
-import { ingredientNeeds, missingToPick, suggestPurchases, weekValue } from "@/domain/purchasing";
+import { ingredientNeeds, lateArrivals, missingToPick, suggestPurchases, weekValue } from "@/domain/purchasing";
 import { canUndoReceipt } from "@/domain/receiving";
 import type { OpenPurchase } from "@/domain/stock";
-import { describeSuggestedPurchases, ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
+import { describeShortNight, describeSuggestedPurchases, packsInSentence } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ArrivalEditor } from "./arrival-editor";
 import { describeReceipt } from "./describe-arrival";
@@ -52,15 +52,18 @@ export function InventoryScreen() {
     const note =
       purchases.length > 0 ? text.weekIsShort(needed, format.wholePrice(coveredCents)) : text.weekIsCovered(needed);
     if (missingTonight.length > 0) {
-      const title = messages.cannotStart(
-        missingTonight.length,
-        ingredientsInSentence(localization, missingTonight),
-        format.weekdayInSentence(run.productionDate),
-      );
       const isOnTheWay = missingTonight.every(
         ({ id }) => needs.find(({ ingredient }) => ingredient.id === id)?.packsToBuy === 0,
       );
-      return { title, note: isOnTheWay ? text.waitingForPurchase : note };
+      return {
+        title: describeShortNight(localization, missingTonight, run.productionDate),
+        note: isOnTheWay ? text.waitingForPurchase : note,
+      };
+    }
+    const [late] = lateArrivals(needs, run);
+    if (late) {
+      const title = describeShortNight(localization, late.ingredients, late.productionDate);
+      return { title, note: text.waitingForPurchase };
     }
     if (purchases.length > 0) return { title: describeSuggestedPurchases(localization, purchases), note };
     return { title: text.nothingToBuy, note };

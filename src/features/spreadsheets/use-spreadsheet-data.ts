@@ -1,5 +1,12 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
-import { catalogQuery, historyQuery, planAdjustmentsQuery, productionRunQuery, stockQuery } from "@/api/queries";
+import {
+  catalogQuery,
+  historyQuery,
+  planAdjustmentsQuery,
+  productionRunQuery,
+  specialOrdersQuery,
+  stockQuery,
+} from "@/api/queries";
 import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { CurrentData } from "@/domain/data-change";
 import { planDeliveriesAfterRun } from "@/domain/planning";
@@ -13,17 +20,25 @@ type SpreadsheetData = { catalog: Catalog; current: CurrentData; exportData: Exp
 
 export function useSpreadsheetData(): SpreadsheetData {
   const localization = useLocalization();
-  const [english, portuguese, { data: run }, { data: planAdjustments }, { data: stock }, { data: history }] =
-    useSuspenseQueries({
-      queries: [
-        catalogQuery("en"),
-        catalogQuery("pt-BR"),
-        productionRunQuery,
-        planAdjustmentsQuery,
-        stockQuery,
-        historyQuery,
-      ],
-    });
+  const [
+    english,
+    portuguese,
+    { data: run },
+    { data: planAdjustments },
+    { data: specialOrders },
+    { data: stock },
+    { data: history },
+  ] = useSuspenseQueries({
+    queries: [
+      catalogQuery("en"),
+      catalogQuery("pt-BR"),
+      productionRunQuery,
+      planAdjustmentsQuery,
+      specialOrdersQuery,
+      stockQuery,
+      historyQuery,
+    ],
+  });
   const catalog = localization.language === "en" ? english.data : portuguese.data;
   const plannedDeliveries = planDeliveriesAfterRun({
     productionDate: run.productionDate,
@@ -39,6 +54,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       catalog,
       run,
       plannedDeliveries,
+      specialOrders,
       stock,
       history,
       describePack: (ingredient: Ingredient) => describePacks(localization, ingredient, 1),

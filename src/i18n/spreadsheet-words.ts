@@ -98,6 +98,8 @@ export const spreadsheetWords: SpreadsheetWords = {
       "%",
     ],
     history: [
+      "unidades da encomenda",
+      "special order units",
       "movimentacao",
       "movement",
       "producao realizada",

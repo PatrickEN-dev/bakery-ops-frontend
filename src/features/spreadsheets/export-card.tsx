@@ -31,7 +31,7 @@ export function ExportCard({ data, titleRef }: ExportCardProps) {
       const titles = {
         ...text.workbook,
         movements: messages.inventory.kinds,
-        specialOrders: messages.segments["special-order"],
+        pastSpecialOrders: messages.segments["special-order"],
       };
       const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
       const file = await writeXlsx(kinds.length > 0 ? [...contents, exportedValues(data, kinds)] : contents);

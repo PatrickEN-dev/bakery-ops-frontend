@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isBread } from "@/domain/catalog";
+import { addDays } from "@/domain/calendar";
+import { isBread, isRegular } from "@/domain/catalog";
 import { targetKey, type DataTarget } from "@/domain/data-change";
 import { summarizeEarnings } from "@/domain/sales";
 import { EDITABLE_SHEETS } from "@/domain/spreadsheet/export-sheets";
+import type { ImportSource } from "@/domain/spreadsheet/import-context";
 import { EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
 import { LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
@@ -10,6 +12,11 @@ import { exportedFile, newValues, openBakery, planFor, planWith, summaryOf } fro
 import { setValues } from "./test-changes";
 
 const { workbook } = localizationFor("pt-BR").messages.spreadsheets;
+
+const regularOrders = ({ catalogs, current }: ImportSource) => {
+  const regularIds = catalogs.flatMap(({ customers }) => customers.filter(isRegular).map(({ id }) => id));
+  return current.run.orders.filter(({ customerId }) => regularIds.includes(customerId));
+};
 
 async function bakeryWithExtremeValues(date: string) {
   const { api, read } = openBakery(date);
@@ -59,7 +66,7 @@ describe("an export that nobody edited", () => {
     const { exportData, source } = await read(language);
     const file = await exportedFile(exportData, language);
     const valueCount =
-      source.current.run.orders.length +
+      regularOrders(source).length +
       source.plannedDeliveries.flatMap(({ quantities }) => quantities).length +
       2 * source.current.catalog.ingredients.length +
       source.current.catalog.products.length;
@@ -70,6 +77,22 @@ describe("an export that nobody edited", () => {
     }
   });
 
+  it("changes and asks nothing when a regular customer also has a special order for the night", async () => {
+    const { api, read } = openBakery();
+    const { productionDate } = (await read()).source.current.run;
+    const [regular] = (await read()).exportData.catalog.customers;
+    const after = {
+      id: "breakfast",
+      customerName: regular?.name ?? "",
+      deliveryDate: addDays(productionDate, 1),
+      items: [{ productId: "brigadeiro", units: 200 }],
+    };
+    await api.saveSpecialOrder({ productionDate, before: null, after });
+    const { exportData, source } = await read();
+    const plan = planWith(await exportedFile(exportData, "pt-BR"), source);
+    expect(summaryOf(plan)).toEqual(expect.objectContaining({ changes: {}, questions: [], leftOut: [] }));
+  });
+
   it("recognises every sheet, also the ones that are not imported", async () => {
     const { exportData, source } = await openBakery().read();
     expect(summaryOf(planWith(await exportedFile(exportData, "pt-BR"), source)).tables).toEqual([
@@ -78,6 +101,7 @@ describe("an export that nobody edited", () => {
       "recognized stock",
       "recognized pack-prices",
       "recognized sale-prices",
+      "export-only history",
       "export-only purchases",
       "export-only recipes",
       "export-only history",
@@ -212,7 +236,7 @@ describe("an old export", () => {
     expect(plan.changes).toEqual([]);
     expect(plan.questions.map(({ type }) => type)).toEqual(["older-values"]);
     const orders = plan.leftOut.filter(({ sheetName }) => sheetName === workbook.sheets.orders);
-    expect(orders).toHaveLength(source.current.run.orders.length);
+    expect(orders).toHaveLength(regularOrders(source).length);
     expect(new Set(plan.leftOut.map(({ reason }) => reason))).toEqual(new Set(["other-bake", "other-week"]));
   });
 
@@ -264,6 +288,22 @@ describe("the plan sheet", () => {
   });
 });
 
+describe("the sheet of special orders", () => {
+  it("has a row for each product, in the order of the deliveries, with its units and its value", async () => {
+    const { exportData } = await openBakery().read();
+    const [sheet] = await exportedFile(exportData, "pt-BR", ["special-orders"]);
+    const [header, ...rows] = (sheet?.rows ?? []).map(({ cells }) => cells);
+    expect(header?.map(textOf)).toEqual(["Entrega", "Cliente", "Produto", "Unidades da encomenda", "Valor, R$"]);
+    const contentOf = (cell?: Cell) => (cell?.kind === "number" ? cell.number : textOf(cell));
+    expect(rows.map((cells) => cells.slice(1).map(contentOf))).toEqual([
+      ["Escola Pé de Amora", "Pizza de mussarela", 40, 880],
+      ["Marta Luneta", "Coxinha de frango", 1_000, 1_100],
+      ["Buffet Lanterna de Vidro", "Brigadeiro", 500, 650],
+      ["Buffet Lanterna de Vidro", "Pizza de mussarela", 30, 660],
+    ]);
+  });
+});
+
 describe("the sales sheet", () => {
   it("has the units and the reais of each sale, and adds up to the sales of the site", async () => {
     const { exportData } = await openBakery().read();
@@ -283,9 +323,8 @@ describe("the sales sheet", () => {
     const { exportData } = await openBakery().read(language);
     const [sales] = await exportedFile(exportData, language, ["sales"]);
     const customers = new Set(sales?.rows.slice(1).map(({ cells }) => textOf(cells[1])));
-    expect([...customers].toSorted()).toEqual(
-      [...exportData.catalog.customers.map((customer) => customer.name), name].toSorted(),
-    );
+    const regular = exportData.catalog.customers.filter(isRegular);
+    expect([...customers].toSorted()).toEqual([...regular.map((customer) => customer.name), name].toSorted());
   });
 });
 

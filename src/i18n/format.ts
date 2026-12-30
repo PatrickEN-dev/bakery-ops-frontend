@@ -1,10 +1,11 @@
-import type { IsoDate } from "@/domain/calendar";
+import { addDays, type IsoDate } from "@/domain/calendar";
 import type { Language } from "./languages";
 
 const LOCALES: Record<Language, string> = { en: "en-US", "pt-BR": "pt-BR" };
 const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 const GRAMS_PER_KILOGRAM = 1_000;
 const CENTS_PER_REAL = 100;
+const ANY_SUNDAY = "2026-01-04";
 const MINUS_SIGN = "\u2212";
 
 export type Format = ReturnType<typeof createFormat>;
@@ -44,7 +45,9 @@ export function createFormat(language: Language) {
     timeZone: BAKERY_TIME_ZONE,
   });
 
-  const weekday = calendarDate({ weekday: "long" });
+  const longWeekday = calendarDate({ weekday: "long" });
+  const shortWeekday = calendarDate({ weekday: "short" });
+  const weekdayName = (date: IsoDate) => capitalize(longWeekday(date).replace("-feira", ""));
   return {
     units: decimal(0),
     batches: twoDecimals,
@@ -58,13 +61,22 @@ export function createFormat(language: Language) {
     priceInput: (cents: number) => twoDecimals(cents / CENTS_PER_REAL),
     unitCost: (cents: number) => unitCost(cents / CENTS_PER_REAL),
     percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    wholePercent: number({ style: "percent", maximumFractionDigits: 0 }),
+    times: oneDecimal,
     list: (items: string[]) => list.format(items),
     fullDate: calendarDate({ weekday: "long", day: "numeric", month: "long" }),
+    dayAndMonth: calendarDate({ day: "numeric", month: "long" }),
     shortDate: calendarDate({ day: "numeric", month: "short" }),
-    weekday: (date: IsoDate) => capitalize(weekday(date).replace("-feira", "")),
+    weekday: weekdayName,
+    shortWeekday: (weekday: number) => shortWeekday(dateOfWeekday(weekday)).replace(".", ""),
+    weekdayName: (weekday: number) => weekdayName(dateOfWeekday(weekday)),
     weekdayAndDate: calendarDate({ weekday: "short", day: "numeric", month: "short" }),
     moment: (isoTimestamp: string) => moment.format(new Date(isoTimestamp)),
   };
+}
+
+function dateOfWeekday(weekday: number): IsoDate {
+  return addDays(ANY_SUNDAY, weekday);
 }
 
 function capitalize(text: string): string {

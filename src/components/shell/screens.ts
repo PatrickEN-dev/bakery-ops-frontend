@@ -1,9 +1,9 @@
 import {
   CalendarDays,
+  ChartColumn,
   ClipboardCheck,
   NotebookText,
   Package,
-  TrendingDown,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -11,11 +11,11 @@ import { CroissantIcon } from "./croissant-icon";
 
 const SCREENS = [
   { path: "", name: "nextBake", icon: CroissantIcon, isTab: true },
-  { path: "/week", name: "week", icon: CalendarDays, isTab: true },
+  { path: "/week", name: "week", icon: CalendarDays, isTab: false },
+  { path: "/day-close", name: "dayClose", icon: ClipboardCheck, isTab: true },
   { path: "/inventory", name: "inventory", icon: Package, isTab: true },
   { path: "/recipes", name: "recipes", icon: NotebookText, isTab: false },
-  { path: "/day-close", name: "dayClose", icon: ClipboardCheck, isTab: true },
-  { path: "/losses", name: "losses", icon: TrendingDown, isTab: false },
+  { path: "/charts", name: "charts", icon: ChartColumn, isTab: true },
 ] as const;
 
 export function useScreens() {

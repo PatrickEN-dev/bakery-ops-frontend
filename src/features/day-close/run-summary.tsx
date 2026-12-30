@@ -18,9 +18,9 @@ export function RunSummary({ run, catalog, headingRef }: RunSummaryProps) {
   const { lostUnits, lossCents, lossRate } = summarizeRunLosses(run.produced, run.dispatched);
   const ratio = pickingYield(run.picked, run.produced, catalog);
   const figures = [
-    [messages.losses.productionLoss, messages.unitCount(lostUnits, format.units(lostUnits))],
+    [text.productionLoss, messages.unitCount(lostUnits, format.units(lostUnits))],
     [text.lostShare, format.percent(lossRate)],
-    [messages.losses.value, format.price(lossCents)],
+    [text.lossValue, format.price(lossCents)],
     ...(ratio === null ? [] : [[text.yield, format.percent(ratio)]]),
   ];
   return (
@@ -44,7 +44,7 @@ export function RunSummary({ run, catalog, headingRef }: RunSummaryProps) {
       {ratio !== null && (
         <p className="max-w-170 text-soft">{text.yieldExplanation(format.percent(ratio))}</p>
       )}
-      <Link href={`/${language}/losses`} className={`${buttonStyles.primary} mt-5`}>
+      <Link href={`/${language}/charts?topic=losses`} className={`${buttonStyles.primary} mt-5`}>
         {text.seeLosses}
       </Link>
       <p className="mt-4 text-note text-soft">{text.startAgain}</p>

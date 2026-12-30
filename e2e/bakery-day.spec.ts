@@ -49,7 +49,8 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(page.getByRole("definition").filter({ hasText: "10 units" })).toBeVisible();
 
   await page.getByRole("link", { name: "See losses" }).press("Enter");
-  await expect(page.getByText("is already closed with a loss of 10 units")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Losses" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("The bake of Wednesday, August 12 closed with a loss of")).toBeVisible();
 
   await page.getByRole("link", { name: "Next bake", exact: true }).press("Enter");
   await expect(page.getByText("Picking is confirmed, so these orders are locked.")).toBeVisible();
@@ -149,14 +150,14 @@ test("an address in an unknown language leads to a page that helps", async ({ pa
 });
 
 test("a number still being typed is saved when the screen is left through the history", async ({ page }) => {
-  await page.goto("/en/losses");
+  await page.goto("/en/charts");
   await page.getByRole("link", { name: "Next bake", exact: true }).click();
   await expandOnPhone(page, "Ciabatta");
   const order = page.getByLabel("Ciabatta, Hotel Farol de Papel", { exact: true });
   await order.focus();
   await order.pressSequentially("77");
   await page.goBack();
-  await expect(page).toHaveURL(/\/losses$/);
+  await expect(page).toHaveURL(/\/charts$/);
   await page.goForward();
   await page.reload();
   await expandOnPhone(page, "Ciabatta");
@@ -181,7 +182,7 @@ test("a double click places one purchase, not two", async ({ page }) => {
 });
 
 test("a change made in one window appears in the other", async ({ page, context }) => {
-  await page.goto("/en/losses");
+  await page.goto("/en/charts");
   const other = await context.newPage();
   await other.clock.setFixedTime(new Date("2026-08-12T12:00:00-03:00"));
   await other.goto("/en/day-close");

@@ -6,6 +6,7 @@ import {
   ingredientSpending,
   salesByDay,
   salesBySegment,
+  strongestWeekday,
   summarizeEarnings,
   trendBetween,
   weekdayAverages,
@@ -102,6 +103,12 @@ describe("sales", () => {
   it("leaves holidays out of the weekday averages", () => {
     const holiday = records.map((record) => ({ ...record, deliveryDate: "2026-09-07" }));
     expect(weekdayAverages(holiday, "roll").every(({ units }) => units === 0)).toBe(true);
+  });
+
+  it("finds the weekday on which most products sell best", () => {
+    const profile = weekdayAverages(records, "roll");
+    expect(strongestWeekday([profile, profile, []])).toEqual({ weekday: 1, productCount: 2 });
+    expect(strongestWeekday([weekdayAverages([], "roll")])).toBeNull();
   });
 
   it("orders the ingredients by what was spent on them", () => {

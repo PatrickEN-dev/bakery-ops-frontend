@@ -1,5 +1,6 @@
 import type { ApiErrorCode } from "@/api/api-error";
 import type { CustomerSegment, PackKind } from "@/domain/catalog";
+import type { Trend } from "@/domain/sales";
 import type { StockMovement } from "@/domain/stock";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
@@ -53,7 +54,7 @@ export const en = {
     inventory: "Inventory",
     recipes: "Recipes",
     dayClose: "Day close",
-    losses: "Losses",
+    charts: "Charts",
   },
   shell: {
     home: "Next bake, home",
@@ -232,32 +233,68 @@ export const en = {
     yield: "Yield",
     yieldExplanation: (pickingYield: string) =>
       `Yield of ${pickingYield}: what the recipes ask for this production, compared with what was picked.`,
+    productionLoss: "Production loss",
+    lossValue: "Value",
     seeLosses: "See losses",
     startAgain: "To close the day again, use Restore initial data, in the menu.",
   },
-  losses: {
-    period: (first: string, last: string) => `Deliveries from ${first} to ${last}`,
-    total: "Total",
-    productionLoss: "Production loss",
-    productionLossMeaning: "baked and not dispatched",
-    salesLoss: "Sales loss",
-    salesLossMeaning: "dispatched and not sold",
-    worstDay: "Worst day",
-    worstDayReading: (date: string, total: string) => `Worst day, ${date}: ${total}`,
-    showTable: "See the 28 days as a table",
-    dailyLabel: "Losses by delivery day",
+  charts: {
+    period: (first: string, last: string) => `${first} to ${last}`,
+    periodLabel: "Period",
+    days: (days: number) => `${days} days`,
+    salesTopic: "Sales",
+    earningsTopic: "What is left",
+    lossesTopic: "Losses",
+    trend: (direction: Trend["direction"], rate: string) =>
+      ({ up: `${rate} more than before`, down: `${rate} less than before`, level: "Same as before" })[direction],
+    shareOfSales: (share: string) => `${share} of sales`,
+    showTable: "See as a table",
     day: "Day",
-    byProductTitle: "By product",
-    byCustomerTitle: "By customer",
     product: "Product",
     customer: "Customer",
-    production: "Production",
-    ofProduced: "% of produced",
-    sales: "Sales",
-    ofDispatched: "% of dispatched",
-    value: "Value",
-    currentRun: (date: string, units: string, value: string) =>
-      `The bake of ${date} is already closed with a loss of ${units}, worth ${value}. It enters this report after the delivery.`,
+    ingredient: "Ingredient",
+    now: "Now",
+    before: (days: number) => `${days} days before`,
+    sold: "Sold",
+    cost: "Cost",
+    share: "Share",
+    margin: "Margin",
+    left: "Left",
+    lost: "Lost",
+    ingredients: "Ingredients",
+    lostInTheBakery: "Left in the bakery",
+    leftWithCustomers: "Left with customers",
+    dailySales: "Sales by day",
+    salesTrend: (direction: Trend["direction"], rate: string, days: number) =>
+      ({
+        up: `Sales are ${rate} above the ${days} days before`,
+        down: `Sales are ${rate} below the ${days} days before`,
+        level: `Sales are the same as in the ${days} days before`,
+      })[direction],
+    dailySalesNote: "What was sold on each day.",
+    largestSegment: (segment: string, share: string) => `${segment} buy ${share}`,
+    bestCustomer: (customer: string, share: string) => `${customer} alone buys ${share}.`,
+    weekdaySales: "Sales by weekday",
+    strongestWeekday: (weekday: string, productCount: number, products: number) =>
+      `${weekday} is the best day for ${productCount} of the ${products} products`,
+    weekdaySalesNote: "Average units sold. The darker, the stronger the day for that product.",
+    bestProduct: (product: string) => `${product} leaves the most money`,
+    earningsNote: "What is left of the sales after paying for the ingredients. Labour, energy and delivery are not included.",
+    largestIngredient: (ingredient: string, share: string) => `${ingredient} takes ${share} of the ingredient money`,
+    spendingNote: "At today's prices.",
+    others: (count: number) => `${count} others`,
+    lowestMargin: (product: string, rate: string) => `${product} earns the least: ${rate} of the price is left`,
+    marginNote: "Higher: more is left of each sale. Further right: it sells more.",
+    currentRun: (date: string, value: string) =>
+      `The bake of ${date} closed with a loss of ${value}. It enters these charts after the delivery.`,
+    worstDay: (date: string, times: string) => `${date} lost ${times} times an average day`,
+    evenLosses: "Losses were similar every day",
+    dailyLossNote: "The cost of the bread that was baked and not sold.",
+    mostLostProduct: (product: string) => `${product} is lost the most`,
+    productLossNote: "Cost of what was lost, in the bakery and with customers.",
+    mostLeftCustomer: (customer: string) => `${customer} is left with the most bread`,
+    customerLossNote: "Share of what was delivered and not sold.",
+    average: (rate: string) => `average ${rate}`,
   },
 };
 

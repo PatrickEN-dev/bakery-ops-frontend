@@ -17,6 +17,8 @@ export type SegmentSales = { segment: CustomerSegment; salesCents: number; share
 
 export type WeekdayAverage = { weekday: number; units: number; ratioToAverage: number };
 
+export type StrongestWeekday = { weekday: number; productCount: number };
+
 export type IngredientSpend = { ingredientId: string; costCents: number };
 
 export type Trend = { direction: "up" | "down" | "level"; rate: number };
@@ -80,6 +82,18 @@ export function weekdayAverages(records: readonly DeliveryRecord[], productId: s
     ...average,
     ratioToAverage: shareOf(average.units * WEEKDAYS_FROM_MONDAY.length, weekUnits),
   }));
+}
+
+export function strongestWeekday(products: readonly WeekdayAverage[][]): StrongestWeekday | null {
+  const productCounts = new Map<number, number>();
+  for (const averages of products) {
+    const [best] = averages.toSorted((a, b) => b.units - a.units);
+    if (best && best.units > 0) productCounts.set(best.weekday, (productCounts.get(best.weekday) ?? 0) + 1);
+  }
+  const [strongest] = Array.from(productCounts, ([weekday, productCount]) => ({ weekday, productCount })).toSorted(
+    (a, b) => b.productCount - a.productCount,
+  );
+  return strongest ?? null;
 }
 
 export function ingredientSpending(

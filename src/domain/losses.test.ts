@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeliveryRecord } from "./history";
-import { customerLoss, lossesByDay, summarizeLosses } from "./losses";
+import { customerLoss, lossesByDay, summarizeLosses, worstLossDay } from "./losses";
 
 const records: DeliveryRecord[] = [
   {
@@ -64,5 +64,16 @@ describe("losses", () => {
       { deliveryDate: "2026-08-11", productionLossCents: 200, salesLossCents: 0, totalLossCents: 200 },
       { deliveryDate: "2026-08-12", productionLossCents: 200, salesLossCents: 400, totalLossCents: 600 },
     ]);
+  });
+
+  it("compares the worst day with the average day", () => {
+    const uneven = records.map((record, index) => ({ ...record, unitCostCents: index === 0 ? 30 : 10 }));
+    const days = lossesByDay(uneven);
+    const [first = 0, second = 0] = days.map(({ totalLossCents }) => totalLossCents);
+    expect(worstLossDay(days)).toMatchObject({
+      deliveryDate: "2026-08-12",
+      timesTheAverage: second / ((first + second) / 2),
+    });
+    expect(worstLossDay([])).toBeNull();
   });
 });

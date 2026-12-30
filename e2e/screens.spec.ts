@@ -7,13 +7,13 @@ const screens = [
   { path: "/en/inventory", title: "Inventory", content: "Wheat flour" },
   { path: "/en/recipes", title: "Recipes", content: "French roll" },
   { path: "/en/day-close", title: "Day close", content: "Wheat flour" },
-  { path: "/en/losses", title: "Losses", content: "French roll" },
+  { path: "/en/charts", title: "Charts", content: "French roll" },
   { path: "/pt-BR", title: "Próxima fornada", content: "Pão francês" },
   { path: "/pt-BR/week", title: "Semana", content: "Pão francês" },
   { path: "/pt-BR/inventory", title: "Estoque", content: "Farinha de trigo" },
   { path: "/pt-BR/recipes", title: "Receitas", content: "Pão francês" },
   { path: "/pt-BR/day-close", title: "Fechamento", content: "Farinha de trigo" },
-  { path: "/pt-BR/losses", title: "Perdas", content: "Pão francês" },
+  { path: "/pt-BR/charts", title: "Gráficos", content: "Pão francês" },
 ];
 
 for (const { path, title, content } of screens) {

@@ -2,6 +2,7 @@
 
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
+import { ScreenIntro } from "@/components/screen";
 import { lossesByDay, recordsInLossReport, summarizeLosses } from "@/domain/losses";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -20,7 +21,7 @@ export function LossesScreen() {
 
   return (
     <>
-      <div className="mb-3 max-w-200 px-4 text-soft sheet:mb-4 sheet:px-0">
+      <ScreenIntro>
         <p>
           {text.period(
             format.fullDate(days[0]?.deliveryDate ?? run.productionDate),
@@ -36,7 +37,7 @@ export function LossesScreen() {
             )}
           </p>
         )}
-      </div>
+      </ScreenIntro>
       <div className="grid items-start gap-4 sheet:gap-6 desk:grid-cols-[7fr_6fr]">
         <div className="min-w-0 desk:col-span-2">
           <DailyLossChart days={days} summary={summarizeLosses(records)} />

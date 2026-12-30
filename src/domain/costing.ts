@@ -10,6 +10,8 @@ export type RecipeCost = {
   unitCostCents: number;
 };
 
+export type RawMaterialMargin = { marginCents: number; marginRate: number };
+
 export function ingredientCostCents(ingredient: Ingredient, grams: number): number {
   return (ingredient.packPriceCents * grams) / ingredient.packGrams;
 }
@@ -23,6 +25,8 @@ export function recipeCost(product: Product, ingredients: readonly Ingredient[])
   return { lines, batchCostCents, unitCostCents: batchCostCents / product.recipe.yieldUnits };
 }
 
-export function rawMaterialMargin(salePriceCents: number, unitCostCents: number): number | null {
-  return salePriceCents > 0 ? (salePriceCents - unitCostCents) / salePriceCents : null;
+export function rawMaterialMargin(salePriceCents: number, unitCostCents: number): RawMaterialMargin | null {
+  if (salePriceCents <= 0) return null;
+  const marginCents = salePriceCents - unitCostCents;
+  return { marginCents, marginRate: marginCents / salePriceCents };
 }

@@ -6,6 +6,7 @@ import { Panel } from "@/components/panel";
 import { findById, type Catalog } from "@/domain/catalog";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
 import type { OpenPurchase } from "@/domain/stock";
+import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type PurchasePanelProps = {
@@ -15,7 +16,8 @@ type PurchasePanelProps = {
 };
 
 export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelProps) {
-  const { messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.inventory;
   const onTheWayHeading = useRef<HTMLHeadingElement>(null);
   const focusOnTheWay = () => onTheWayHeading.current?.focus();
@@ -31,14 +33,6 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
       ),
     }))
     .filter((suggestion) => suggestion.needs.length > 0);
-
-  const describePacks = (ingredientId: string, packs: number) => {
-    const { packKind, packGrams } = findById(catalog.ingredients, ingredientId);
-    return messages.packSize(
-      messages.packs(packKind, packs, format.units(packs)),
-      format.recipeKilograms(packGrams),
-    );
-  };
 
   return (
     <Panel
@@ -59,7 +53,7 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
                   <span>
                     {need.ingredient.name}
                     <small className="block text-note text-soft">
-                      {describePacks(need.ingredient.id, need.packsToBuy)}
+                      {describePacks(localization, need.ingredient, need.packsToBuy)}
                     </small>
                   </span>
                   {format.price(purchaseCostCents([need]))}
@@ -99,12 +93,17 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
             <div key={purchase.id} className="mt-3">
               <h3 className="font-semibold">{supplier.name}</h3>
               <ul>
-                {purchase.items.map(({ ingredientId, packs }) => (
-                  <li key={ingredientId} className="mt-1">
-                    {findById(catalog.ingredients, ingredientId).name}
-                    <small className="block text-note text-soft">{describePacks(ingredientId, packs)}</small>
-                  </li>
-                ))}
+                {purchase.items.map(({ ingredientId, packs }) => {
+                  const ingredient = findById(catalog.ingredients, ingredientId);
+                  return (
+                    <li key={ingredientId} className="mt-1">
+                      {ingredient.name}
+                      <small className="block text-note text-soft">
+                        {describePacks(localization, ingredient, packs)}
+                      </small>
+                    </li>
+                  );
+                })}
               </ul>
               <div className="mt-3 flex items-center justify-between gap-3">
                 <p className="text-note text-soft">{text.placedAt(format.moment(purchase.placedAt))}</p>

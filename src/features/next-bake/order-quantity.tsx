@@ -39,7 +39,6 @@ export function OrderQuantity({ row, customer, look, isOpen, onChange }: OrderQu
       blankWhenZero
       isEdited={order.units !== order.originalUnits}
       onCommit={(units) => onChange(order, units)}
-      className={look === "box" ? "w-28" : undefined}
     />
   );
 }

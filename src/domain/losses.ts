@@ -14,11 +14,7 @@ export type LossSummary = {
 
 export type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
 
-export type DailyLoss = {
-  deliveryDate: IsoDate;
-  productionLossCents: number;
-  salesLossCents: number;
-};
+export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
 
 export function recordsInLossReport(
   history: readonly DeliveryRecord[],
@@ -66,10 +62,8 @@ export function customerLoss(records: readonly DeliveryRecord[], customerId: str
 
 export function lossesByDay(records: readonly DeliveryRecord[]): DailyLoss[] {
   const deliveryDates = [...new Set(records.map(({ deliveryDate }) => deliveryDate))].toSorted();
-  return deliveryDates.map((deliveryDate) => {
-    const { productionLossCents, salesLossCents } = summarizeLosses(
-      records.filter((record) => record.deliveryDate === deliveryDate),
-    );
-    return { deliveryDate, productionLossCents, salesLossCents };
-  });
+  return deliveryDates.map((deliveryDate) => ({
+    deliveryDate,
+    ...summarizeLosses(records.filter((record) => record.deliveryDate === deliveryDate)),
+  }));
 }

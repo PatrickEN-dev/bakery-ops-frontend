@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Panel } from "@/components/panel";
+import { ShareBar } from "@/components/share-bar";
 import type { Customer, Product } from "@/domain/catalog";
 import type { DeliveryRecord } from "@/domain/history";
 import { customerLoss, summarizeLosses } from "@/domain/losses";
@@ -86,7 +87,7 @@ function LossTable({ id, title, subject, rates, children }: LossTableProps) {
       </h2>
       <table aria-labelledby={id} className="data-table">
         <thead>
-          <tr className="*:h-12!">
+          <tr className="*:h-12">
             <th scope="col">{subject}</th>
             {rates.map(([name, share]) => (
               <th key={name} scope="col">
@@ -108,12 +109,7 @@ function ValueCell({ cents, largestCents }: { cents: number; largestCents: numbe
   return (
     <td className="whitespace-nowrap">
       <span className="flex items-center justify-end gap-3">
-        <span aria-hidden="true" className="w-14 max-sheet:hidden">
-          <span
-            className="block h-1.5 min-w-px rounded-mark bg-bar forced-color-adjust-none"
-            style={{ width: `${shareOf(cents, largestCents) * 100}%` }}
-          />
-        </span>
+        <ShareBar share={shareOf(cents, largestCents)} />
         <span className="min-w-18">{format.price(cents)}</span>
       </span>
     </td>

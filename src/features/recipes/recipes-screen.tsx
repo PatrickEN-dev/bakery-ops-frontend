@@ -6,7 +6,8 @@ import { catalogQuery } from "@/api/queries";
 import { Disclosure } from "@/components/disclosure";
 import { Panel } from "@/components/panel";
 import { useSheetLayout } from "@/components/use-sheet-layout";
-import { rawMaterialMargin, recipeCost } from "@/domain/costing";
+import { ScreenIntro } from "@/components/screen";
+import { rawMaterialMargin, recipeCost, type RawMaterialMargin } from "@/domain/costing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { RecipeDetail, type PricedRecipe } from "./recipe-detail";
 
@@ -20,7 +21,7 @@ export function RecipesScreen() {
   });
   return (
     <>
-      <p className="mb-3 px-4 text-soft sheet:mb-4 sheet:px-0">{messages.recipes.note}</p>
+      <ScreenIntro>{messages.recipes.note}</ScreenIntro>
       {isSheetLayout ? <RecipeBook recipes={recipes} /> : <RecipeList recipes={recipes} />}
     </>
   );
@@ -47,7 +48,7 @@ function RecipeBook({ recipes }: { recipes: PricedRecipe[] }) {
                 type="button"
                 aria-current={recipe.product.id === selectedId}
                 onClick={() => setSelectedId(recipe.product.id)}
-                className="grid w-full grid-cols-[1fr_auto] gap-x-4 rounded-control border border-transparent px-3 py-1.5 text-left font-semibold -outline-offset-2 hover:bg-tint aria-[current=true]:bg-band forced-colors:aria-[current=true]:border-[Highlight]"
+                className="grid w-full grid-cols-[1fr_auto] gap-x-4 rounded-control px-3 py-1.5 text-left font-semibold -outline-offset-2 hover:bg-tint aria-[current=true]:bg-band forced-colors:aria-[current=true]:outline-2 forced-colors:aria-[current=true]:outline-[Highlight]"
               >
                 {recipe.product.name}
                 <span className="text-right">
@@ -94,9 +95,9 @@ function RecipeList({ recipes }: { recipes: PricedRecipe[] }) {
   );
 }
 
-function Margin({ value }: { value: number | null }) {
+function Margin({ value }: { value: RawMaterialMargin | null }) {
   const { messages, format } = useLocalization();
-  return value === null ? messages.recipes.noMargin : format.percent(value);
+  return value === null ? messages.recipes.noMargin : format.percent(value.marginRate);
 }
 
 function PriceAndCost({ recipe: { product, cost } }: { recipe: PricedRecipe }) {

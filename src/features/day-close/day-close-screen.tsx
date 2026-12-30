@@ -3,6 +3,7 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { catalogQuery, productionRunQuery, stockQuery } from "@/api/queries";
+import { ScreenIntro } from "@/components/screen";
 import { pickingYield, totalGrams, totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { DispatchForm } from "./dispatch-form";
@@ -56,9 +57,9 @@ export function DayCloseScreen() {
 
   return (
     <>
-      <p className="mb-3 px-4 text-soft sheet:mb-4 sheet:px-0">
+      <ScreenIntro>
         {text.period(format.fullDate(run.productionDate))}
-      </p>
+      </ScreenIntro>
       <div className="items-start gap-5 wide:grid wide:grid-cols-[13.5rem_minmax(0,1fr)] desk:grid-cols-[17.75rem_minmax(0,1fr)] desk:gap-7">
         <StepList steps={steps} headingRef={currentHeading} />
         {run.stage === "open" && <PickingForm run={run} catalog={catalog} balances={stock.balances} />}

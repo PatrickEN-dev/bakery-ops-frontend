@@ -4,6 +4,7 @@ import { useMutation, useSuspenseQueries } from "@tanstack/react-query";
 import { bakeryApi } from "@/api/client";
 import { catalogQuery, historyQuery, planAdjustmentsQuery, productionRunQuery } from "@/api/queries";
 import { useSheetLayout } from "@/components/use-sheet-layout";
+import { ScreenIntro } from "@/components/screen";
 import { addDays, coveredDeliveries } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { planDeliveriesAfterRun, PLANNED_DELIVERY_DAYS } from "@/domain/planning";
@@ -46,12 +47,12 @@ export function WeekScreen() {
 
   return (
     <>
-      <p className="mb-3 px-4 text-soft sheet:mb-4 sheet:px-0">
+      <ScreenIntro>
         {messages.week.period(
           format.fullDate(addDays(productionDate, 1)),
           format.fullDate(addDays(productionDate, PLANNED_DELIVERY_DAYS)),
         )}
-      </p>
+      </ScreenIntro>
       {isSheetLayout ? <WeekSheet {...view} /> : <WeekList {...view} />}
     </>
   );

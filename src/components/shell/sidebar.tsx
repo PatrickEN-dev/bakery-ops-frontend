@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLocalization } from "@/i18n/localization-provider";
+import { buttonStyles } from "../button";
 import { BrandSymbol } from "../brand-symbol";
 import { LanguageSwitch } from "./language-switch";
 import { RestoreDemo } from "./restore-demo";
@@ -26,7 +27,7 @@ export function Sidebar() {
             key={path}
             href={`/${language}${path}`}
             aria-current={isCurrent ? "page" : undefined}
-            className="group flex h-13 flex-col items-center justify-center gap-[3px] rounded-control border border-transparent text-tab font-medium text-nav -outline-offset-2 transition-colors hover:bg-side-hover hover:text-ink aria-[current]:bg-white aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-raised wide:h-9 wide:flex-row wide:justify-start wide:gap-2.5 wide:px-2.5 wide:text-body forced-colors:aria-[current]:border-[Highlight]"
+            className="group flex h-13 flex-col items-center justify-center gap-[3px] rounded-control text-tab font-medium text-nav -outline-offset-2 transition-colors hover:bg-side-hover hover:text-ink aria-[current]:bg-white aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-raised wide:h-9 wide:flex-row wide:justify-start wide:gap-2.5 wide:px-2.5 wide:text-body forced-colors:aria-[current]:outline-2 forced-colors:aria-[current]:-outline-offset-2 forced-colors:aria-[current]:outline-[Highlight]"
           >
             <Icon aria-hidden="true" className="size-4.5 stroke-[1.75] group-aria-[current]:text-accent" />
             {title}
@@ -36,7 +37,7 @@ export function Sidebar() {
       <div className="mt-auto grid grid-cols-1 justify-items-center gap-1 px-0.5 pt-6 text-center text-tab text-soft wide:justify-items-start wide:px-2.5 wide:text-left wide:text-note">
         <p className="hidden wide:block">{shell.notice}</p>
         <RestoreDemo className="text-inherit whitespace-normal" />
-        <a href={SOURCE_CODE_URL} className="inline-flex min-h-6 items-center font-medium underline">
+        <a href={SOURCE_CODE_URL} className={`${buttonStyles.link} text-inherit`}>
           {shell.sourceCode}
         </a>
         <LanguageSwitch className="mt-1 w-full wide:mt-2" />

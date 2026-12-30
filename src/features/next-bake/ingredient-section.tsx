@@ -3,10 +3,12 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/button";
 import { Panel } from "@/components/panel";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
+import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export function IngredientSection({ needs }: { needs: IngredientNeed[] }) {
-  const { language, messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { language, messages, format } = localization;
   const text = messages.nextBake;
   const short = needs.filter(({ packsToBuy }) => packsToBuy > 0);
   const covered = needs.filter(({ packsToBuy }) => packsToBuy === 0);
@@ -70,11 +72,7 @@ export function IngredientSection({ needs }: { needs: IngredientNeed[] }) {
                 </td>
                 <td className="text-soft max-sheet:hidden">{format.kilograms(need.minimumGrams)}</td>
                 <td className="align-start sheet:pl-6 wide:pl-10">
-                  {isShort &&
-                    messages.packSize(
-                      messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)),
-                      format.recipeKilograms(ingredient.packGrams),
-                    )}
+                  {isShort && describePacks(localization, ingredient, packsToBuy)}
                 </td>
               </tr>
             );

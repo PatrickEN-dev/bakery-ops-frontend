@@ -1,16 +1,16 @@
 import {
   CalendarDays,
   ClipboardCheck,
-  Croissant,
   NotebookText,
   Package,
   TrendingDown,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocalization } from "@/i18n/localization-provider";
+import { CroissantIcon } from "./croissant-icon";
 
 const SCREENS = [
-  { path: "", name: "nextBake", icon: Croissant, isTab: true },
+  { path: "", name: "nextBake", icon: CroissantIcon, isTab: true },
   { path: "/week", name: "week", icon: CalendarDays, isTab: true },
   { path: "/inventory", name: "inventory", icon: Package, isTab: true },
   { path: "/recipes", name: "recipes", icon: NotebookText, isTab: false },

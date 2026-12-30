@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BatchMarks } from "@/components/marks";
 import { Panel } from "@/components/panel";
-import { ProductSheet, resultText } from "@/components/product-sheet";
+import { ProductSheet, totalTextStyle } from "@/components/product-sheet";
 import type { IsoDate } from "@/domain/calendar";
 import { totalUnits, unitsOf } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -25,7 +25,7 @@ export function WeekSheet({
     ?.cells.find(({ productId }) => productId === selected?.productId);
   const bakeDates = [...new Set(days.map((day) => day.productionDate))];
   const columnCount = runQuantities.length + 2;
-  const figure = resultText(runQuantities);
+  const figure = totalTextStyle(runQuantities);
   const bake = (date: IsoDate) => (
     <>
       {text.bakeOf} <b className="font-medium text-ink">{format.weekdayAndDate(date)}</b>
@@ -73,7 +73,7 @@ export function WeekSheet({
             {days
               .filter((day) => day.productionDate === bakeDate)
               .map(({ deliveryDate, cells }) => (
-                <tr key={deliveryDate} className="entry-row *:h-13!">
+                <tr key={deliveryDate} className="entry-row *:h-13">
                   <th scope="row" className="leading-4.5">
                     {format.weekday(deliveryDate)}
                     <small className="block text-note font-normal text-soft">

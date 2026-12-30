@@ -40,7 +40,7 @@ export function MovementTable({ catalog, movements }: MovementTableProps) {
             <th scope="col" className="align-start max-sheet:hidden">
               {text.kind}
             </th>
-            <th scope="col" className="align-start">
+            <th scope="col" className="align-start max-sheet:pl-4">
               {text.item}
             </th>
             <th scope="col">{text.quantity}</th>
@@ -52,10 +52,10 @@ export function MovementTable({ catalog, movements }: MovementTableProps) {
             const { item, quantity } = describe(movement);
             const moment = format.moment(movement.occurredAt);
             return (
-              <tr key={movement.id} className="max-sheet:*:h-14!">
+              <tr key={movement.id} className="max-sheet:*:h-14">
                 <td className="whitespace-nowrap text-soft max-sheet:hidden">{moment}</td>
                 <td className="align-start max-sheet:hidden">{text.kinds[movement.kind]}</td>
-                <td className="align-start max-sheet:pl-4!">
+                <td className="align-start max-sheet:pl-4">
                   {item}
                   <small className="block text-note text-soft sheet:hidden">
                     {text.kinds[movement.kind]}, {moment}

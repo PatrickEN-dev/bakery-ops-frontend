@@ -10,7 +10,7 @@ export function StockTable({ needs }: { needs: IngredientNeed[] }) {
   const shortFirst = needs.toSorted((a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0));
   return (
     <Panel>
-      <table aria-label={text.tableLabel} className="data-table">
+      <table aria-label={text.tableLabel} className="data-table sheet:[&_tr>:not(:first-child)]:pl-1.5 sheet:max-wide:[&_tr>:not(:last-child)]:pr-2">
         <thead>
           <tr>
             <th scope="col">{text.ingredient}</th>
@@ -24,7 +24,7 @@ export function StockTable({ needs }: { needs: IngredientNeed[] }) {
             <th scope="col" className="max-sheet:hidden">
               {text.stillToBake}
             </th>
-            <th scope="col" className="max-sheet:pr-4!">
+            <th scope="col" className="max-sheet:pr-4">
               {text.left}
             </th>
             <th scope="col" className="max-sheet:hidden">
@@ -36,7 +36,7 @@ export function StockTable({ needs }: { needs: IngredientNeed[] }) {
           {shortFirst.map((need) => {
             const isShort = need.packsToBuy > 0;
             return (
-              <tr key={need.ingredient.id} className={cn("max-sheet:*:py-2.5!", isShort && "is-short")}>
+              <tr key={need.ingredient.id} className={cn("max-sheet:*:py-2.5 sheet:whitespace-nowrap", isShort && "is-short")}>
                 <th scope="row">
                   {need.ingredient.name}
                   <Coverage need={need} className="mt-1.5 sheet:hidden" />
@@ -49,7 +49,7 @@ export function StockTable({ needs }: { needs: IngredientNeed[] }) {
                   {need.orderedGrams > 0 && format.kilograms(need.orderedGrams)}
                 </td>
                 <td className="max-sheet:hidden">{format.kilograms(need.pendingGrams)}</td>
-                <td className={cn("max-sheet:pr-4!", isShort && "font-semibold text-alert")}>
+                <td className={cn("max-sheet:pr-4", isShort && "font-semibold text-alert")}>
                   {format.kilograms(need.projectedGrams)}
                 </td>
                 <td className="text-soft max-sheet:hidden">{format.kilograms(need.minimumGrams)}</td>
@@ -72,7 +72,7 @@ function Coverage({ need, className }: { need: IngredientNeed; className?: strin
     <div className={cn("flex items-center gap-x-2.5 gap-y-1 font-normal max-sheet:flex-wrap", className)}>
       <DayMarks days={coveredDays} neededDays={neededDays} isShort={isShort} />
       {isShort ? (
-        <strong className="whitespace-nowrap text-alert max-sheet:text-note">
+        <strong className="whitespace-nowrap text-alert max-sheet:text-note sheet:whitespace-normal">
           {messages.inventory.shortBy(format.missingKilograms(need.missingGrams))}
         </strong>
       ) : (

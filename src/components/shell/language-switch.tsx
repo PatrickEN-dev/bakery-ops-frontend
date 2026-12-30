@@ -18,7 +18,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
           href={`/${language}${path}`}
           lang={language}
           aria-current={language === currentLanguage ? "true" : undefined}
-          className="grid h-7 place-items-center rounded-field border border-transparent font-medium text-nav hover:text-ink aria-[current]:bg-white aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-raised max-sheet:h-10 max-sheet:text-body forced-colors:aria-[current]:border-[Highlight]"
+          className="grid h-7 place-items-center rounded-field font-medium text-nav hover:text-ink aria-[current]:bg-white aria-[current]:font-semibold aria-[current]:text-ink aria-[current]:shadow-raised max-sheet:h-10 max-sheet:text-body forced-colors:aria-[current]:outline-2 forced-colors:aria-[current]:-outline-offset-2 forced-colors:aria-[current]:outline-[Highlight]"
         >
           {LANGUAGE_NAMES[language]}
         </Link>

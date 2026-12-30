@@ -15,7 +15,7 @@ export function WeekList({ productionDate, runDeliveries, runQuantities, days, o
   const bake = (date: IsoDate) => `${text.bakeOf} ${format.weekdayAndDate(date)}`;
   return (
     <>
-      <p className="mb-3 px-4 text-soft">{text.instruction}</p>
+      <p className="mb-3 px-4 text-soft">{text.phoneInstruction}</p>
       <Panel aria-label={text.tableLabel}>
         <Disclosure
           title={format.list(runDeliveries.map(format.weekdayAndDate))}

@@ -1,6 +1,6 @@
 import { BatchMarks } from "@/components/marks";
 import { Panel } from "@/components/panel";
-import { ProductSheet, resultText } from "@/components/product-sheet";
+import { ProductSheet, totalTextStyle } from "@/components/product-sheet";
 import { groupBySegment } from "@/domain/catalog";
 import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -9,7 +9,7 @@ import { BatchCount, OrderQuantity, ProductDetail, type OrderRow, type OrderView
 export function OrderSheet({ rows, customers, isOpen, onChange }: OrderViewProps) {
   const { messages, format } = useLocalization();
   const text = messages.nextBake;
-  const figure = resultText(rows);
+  const figure = totalTextStyle(rows);
   return (
     <Panel>
       <ProductSheet

@@ -31,10 +31,10 @@ describe("recipeCost", () => {
 
 describe("rawMaterialMargin", () => {
   it.each([
-    [50, 12.5, 0.75],
-    [10, 12.5, -0.25],
+    [50, 12.5, { marginCents: 37.5, marginRate: 0.75 }],
+    [10, 12.5, { marginCents: -2.5, marginRate: -0.25 }],
     [0, 12.5, null],
-  ])("for a price of %d and a cost of %d is %s", (salePriceCents, unitCostCents, margin) => {
-    expect(rawMaterialMargin(salePriceCents, unitCostCents)).toBe(margin);
+  ])("for a price of %d and a cost of %d is %o", (salePriceCents, unitCostCents, margin) => {
+    expect(rawMaterialMargin(salePriceCents, unitCostCents)).toEqual(margin);
   });
 });

@@ -37,7 +37,6 @@ export function DispatchQuantity({ row, customer, look, onDispatch }: DispatchQu
       maximum={MAX_UNITS}
       isEdited={units !== order.units}
       onCommit={(typed) => onDispatch(order, typed)}
-      className={look === "box" ? "w-28" : undefined}
     />
   );
 }

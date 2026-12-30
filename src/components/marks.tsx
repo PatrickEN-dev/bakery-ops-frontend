@@ -11,11 +11,11 @@ const batchLooks = {
 type BatchMarksProps = { batches: number; look?: keyof typeof batchLooks; className?: string };
 
 export function BatchMarks({ batches, look = "current", className }: BatchMarksProps) {
-  if (batches > MAX_BATCH_MARKS) return null;
   const { track, fill } = batchLooks[look];
+  const markCount = batches > MAX_BATCH_MARKS ? 0 : Math.ceil(batches);
   return (
     <span aria-hidden="true" className={cn("flex h-2 gap-0.5", className)}>
-      {Array.from({ length: Math.ceil(batches) }, (_, index) => (
+      {Array.from({ length: markCount }, (_, index) => (
         <Mark
           key={index}
           filled={batches - index}
@@ -35,6 +35,7 @@ export function DayMarks({ days, neededDays, isShort }: DayMarksProps) {
     <span
       aria-hidden="true"
       className="relative flex h-3 shrink-0 gap-0.5 [--mark:0.5rem] sheet:h-3.5 sheet:w-[calc(14*(var(--mark)+0.125rem))] sheet:[--mark:0.4375rem] wide:[--mark:0.5625rem]"
+      style={{ minWidth: `calc(${neededDays} * (var(--mark) + 0.125rem) + 0.125rem)` }}
     >
       {Array.from({ length: Math.ceil(shownDays) }, (_, day) => (
         <Mark

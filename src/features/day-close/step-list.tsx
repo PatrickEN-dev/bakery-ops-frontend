@@ -50,7 +50,7 @@ export function StepList({ steps, headingRef }: StepListProps) {
               >
                 {title}
               </h2>
-              <p className={cn(!isDone && "text-soft")}>
+              <p className={cn(!isDone && "text-soft", !isDone && !isCurrent && "max-sheet:hidden")}>
                 {isCurrent ? instruction : (result ?? messages.dayClose.waiting)}
               </p>
             </div>

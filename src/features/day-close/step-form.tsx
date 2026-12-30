@@ -31,7 +31,7 @@ export function StepForm({ label, problem, confirmLabel, isSaving, onConfirm, ch
       </div>
       <Panel>
         {children}
-        <div className="sticky bottom-[calc(3.8125rem+max(0rem,env(safe-area-inset-bottom)))] z-3 grid border-t border-line bg-white px-4 py-2.5 sheet:bottom-0 sheet:justify-items-end sheet:rounded-b-panel sheet:py-3">
+        <div className="sticky bottom-tab-bar z-3 grid border-t border-line bg-white px-4 py-2.5 sheet:bottom-0 sheet:justify-items-end sheet:rounded-b-panel sheet:py-3">
           <Button type="submit" focusableWhenDisabled disabled={problem !== undefined || isSaving}>
             {confirmLabel}
           </Button>

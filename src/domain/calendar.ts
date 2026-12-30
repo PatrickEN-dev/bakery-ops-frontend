@@ -46,8 +46,8 @@ export function firstProductionDateFrom(date: IsoDate): IsoDate {
   return hasProduction(date) ? date : firstProductionDateFrom(addDays(date, 1));
 }
 
-export function previousProductionDate(deliveryDate: IsoDate): IsoDate {
-  const previousDate = addDays(deliveryDate, -1);
+export function previousProductionDate(date: IsoDate): IsoDate {
+  const previousDate = addDays(date, -1);
   return hasProduction(previousDate) ? previousDate : previousProductionDate(previousDate);
 }
 

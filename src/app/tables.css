@@ -26,6 +26,7 @@
 
     thead th {
       height: 2rem;
+      padding-block: 0.375rem;
       border-block: 1px solid var(--color-line-soft);
       border-bottom-color: var(--color-line);
       background: var(--color-tint);
@@ -161,7 +162,7 @@
   @container sheet (width >= 52rem) {
     .product-sheet {
       .customer-column {
-        width: 11.5rem;
+        width: clamp(9.5rem, 18cqi, 11.5rem);
       }
 
       .total-column {

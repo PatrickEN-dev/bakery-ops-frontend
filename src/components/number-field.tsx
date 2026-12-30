@@ -114,6 +114,7 @@ export function NumberField({
     <span
       className={cn(
         "relative block focus-within:z-6",
+        look === "box" && "w-28",
         look !== "box" &&
           isEdited &&
           "after:pointer-events-none after:absolute after:top-0 after:right-0 after:border-[3.5px] after:border-transparent after:border-t-ink after:border-r-ink",
@@ -138,7 +139,7 @@ export function NumberField({
         onBlur={() => void commit()}
         onKeyDown={handleKeyDown}
         className={cn(
-          "w-full text-right outline-none focus:outline-2 focus:outline-accent",
+          "w-full text-right focus:outline-2 focus:outline-accent",
           looks[look],
           isEdited && "border-butter-edge bg-butter font-semibold",
           isRefused && "bg-white outline-2 outline-alert focus:outline-alert",
@@ -148,7 +149,10 @@ export function NumberField({
         <span
           id={problemId}
           role="alert"
-          className="pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint"
+          className={cn(
+            "pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint",
+            look !== "box" && "[td:nth-child(2)_&]:right-auto [td:nth-child(2)_&]:left-0",
+          )}
         >
           {problem}
         </span>

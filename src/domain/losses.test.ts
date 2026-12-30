@@ -73,9 +73,9 @@ describe("losses", () => {
   });
 
   it("orders days from the oldest to the newest", () => {
-    expect(lossesByDay(records)).toEqual([
-      { deliveryDate: "2026-08-11", productionLossCents: 200, salesLossCents: 0 },
-      { deliveryDate: "2026-08-12", productionLossCents: 200, salesLossCents: 400 },
+    expect(lossesByDay(records)).toMatchObject([
+      { deliveryDate: "2026-08-11", productionLossCents: 200, salesLossCents: 0, totalLossCents: 200 },
+      { deliveryDate: "2026-08-12", productionLossCents: 200, salesLossCents: 400, totalLossCents: 600 },
     ]);
   });
 });

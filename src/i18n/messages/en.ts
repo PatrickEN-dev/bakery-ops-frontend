@@ -115,7 +115,6 @@ export const en = {
   week: {
     period: (first: string, last: string) => `Deliveries from ${first} to ${last}`,
     tableLabel: "Planned units by product and delivery day",
-    product: "Product",
     bakeOf: "Bake on",
     holiday: "Holiday",
     payday: "Pay day",
@@ -125,6 +124,8 @@ export const en = {
     quantityLabel: (product: string, date: string) => `${product}, ${date}`,
     instruction:
       "The next bake comes from the orders. The other days start at the average sold. Select one to see where it came from, type over it, or clear it to go back to the average.",
+    phoneInstruction:
+      "The next bake comes from the orders. The other days start at the average sold: type over it, or clear it to go back.",
     average: "It starts at the average of the last 4 sales on the same weekday, holidays left out.",
     useAverage: "Go back to the average",
     useAverageLabel: (quantity: string) => `Go back to the average: ${quantity}`,

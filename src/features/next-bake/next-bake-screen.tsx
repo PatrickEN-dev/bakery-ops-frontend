@@ -45,12 +45,17 @@ export function NextBakeScreen() {
   return (
     <>
       <div className="mb-3 contents sheet:mb-4 sheet:flex sheet:items-end sheet:justify-between sheet:gap-8">
-        <p className="px-4 text-soft max-sheet:pb-3 sheet:w-72 sheet:shrink-0 sheet:px-0 wide:w-auto">
-          {text.bake} <b className="font-medium text-ink">{onDay(run.productionDate)}</b>. {text.deliver}{" "}
-          <b className="font-medium text-ink">
-            {format.list(coveredDeliveries(run.productionDate).map(onDay))}
-          </b>
-          .
+        <p className="px-4 text-soft max-sheet:pb-3 sheet:w-72 sheet:shrink-0 sheet:px-0 desk:w-auto">
+          <span className="max-desk:block">
+            {text.bake} <b className="font-medium text-ink">{onDay(run.productionDate)}</b>.
+          </span>{" "}
+          <span className="max-desk:block">
+            {text.deliver}{" "}
+            <b className="font-medium text-ink">
+              {format.list(coveredDeliveries(run.productionDate).map(onDay))}
+            </b>
+            .
+          </span>
         </p>
         <OrderNotice needs={needs} isOpen={isOpen} hasEdits={hasEdits} />
       </div>

@@ -7,8 +7,9 @@ import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { PlannedCell, WeekViewProps } from "./week-view";
 
-type PlannedFieldProps = Pick<WeekViewProps, "onPlan" | "onSelect"> & {
+type PlannedFieldProps = Pick<WeekViewProps, "onPlan"> & {
   cell: PlannedCell;
+  onSelect?: (cell: PlannedCell) => void;
   look: "box" | "tallCell";
 };
 
@@ -36,7 +37,6 @@ export function PlannedField({ cell, look, onPlan, onSelect }: PlannedFieldProps
       onCommit={(typedUnits) => onPlan(cell, typedUnits)}
       onClear={() => onPlan(cell, null)}
       onSelect={() => onSelect?.(cell)}
-      className={look === "box" ? "w-28" : undefined}
     />
   );
 

@@ -4,7 +4,7 @@ import { bakeryApi } from "@/api/client";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import type { Catalog } from "@/domain/catalog";
 import {
-  totalUnits,
+  dispatchBalance,
   unitsOf,
   type CustomerQuantity,
   type ProducedQuantity,
@@ -35,18 +35,18 @@ export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
     order,
     units: typedUnits[orderKey(order)] ?? order.units,
   }));
-  const rows = catalog.products.map((product) => {
-    const productDeliveries = deliveries.filter(({ order }) => order.productId === product.id);
-    const producedUnits = unitsOf(produced, product.id);
-    const dispatchedUnits = totalUnits(productDeliveries);
-    return {
-      product,
-      deliveries: productDeliveries.filter(({ order }) => order.units > 0),
-      producedUnits,
-      dispatchedUnits,
-      balance: producedUnits - dispatchedUnits,
-    };
-  });
+  const dispatched = deliveries.map(({ order: { customerId, productId }, units }) => ({
+    customerId,
+    productId,
+    units,
+  }));
+  const rows = catalog.products.map((product) => ({
+    product,
+    deliveries: deliveries.filter(({ order }) => order.productId === product.id && order.units > 0),
+    producedUnits: unitsOf(produced, product.id),
+    dispatchedUnits: unitsOf(dispatched, product.id),
+    balance: dispatchBalance(produced, dispatched, product.id),
+  }));
   const short = rows.filter(({ balance }) => balance < 0);
   const view: DispatchViewProps = {
     rows,
@@ -61,23 +61,16 @@ export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
         short.length > 0
           ? text.notEnoughProduced(
               format.list(
-                short.map(({ product, balance }) => text.missingUnits(product.name, messages.unitCount(-balance, format.units(-balance)))),
+                short.map(({ product, balance }) =>
+                  text.missingUnits(product.name, messages.unitCount(-balance, format.units(-balance))),
+                ),
               ),
             )
           : undefined
       }
       confirmLabel={text.confirmDispatch}
       isSaving={confirmDispatch.isPending}
-      onConfirm={() =>
-        confirmDispatch.mutate({
-          productionDate: run.productionDate,
-          dispatched: deliveries.map(({ order: { customerId, productId }, units }) => ({
-            customerId,
-            productId,
-            units,
-          })),
-        })
-      }
+      onConfirm={() => confirmDispatch.mutate({ productionDate: run.productionDate, dispatched })}
     >
       {isSheetLayout ? <DispatchSheet {...view} /> : <DispatchList {...view} />}
     </StepForm>

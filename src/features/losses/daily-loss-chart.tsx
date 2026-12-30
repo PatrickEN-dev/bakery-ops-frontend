@@ -4,13 +4,12 @@ import { useState, type ReactNode } from "react";
 import { Panel } from "@/components/panel";
 import { weekdayOf } from "@/domain/calendar";
 import type { DailyLoss, LossSummary } from "@/domain/losses";
+import { shareOf } from "@/domain/share";
 import { useLocalization } from "@/i18n/localization-provider";
 
 const MONDAY = 1;
 const AXIS_STEPS_CENTS = [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000];
-const MAX_AXIS_LINES = 4;
-
-const totalCents = (day: DailyLoss) => day.productionLossCents + day.salesLossCents;
+const MAX_AXIS_STEPS = 4;
 
 const productionFill =
   "bg-loss-production forced-color-adjust-none forced-colors:bg-[CanvasText]";
@@ -57,27 +56,22 @@ function Figure({ label, swatch, value }: { label: string; swatch?: string; valu
 
 function Plot({ days }: { days: DailyLoss[] }) {
   const { messages, format } = useLocalization();
-  const text = messages.losses;
   const [pointedDay, setPointedDay] = useState<DailyLoss | null>(null);
-  const worstDay = days.toSorted((a, b) => totalCents(b) - totalCents(a))[0];
+  const worstDay = days.toSorted((a, b) => b.totalLossCents - a.totalLossCents)[0];
   if (!worstDay) return null;
 
-  const highestCents = totalCents(worstDay);
-  const step =
-    AXIS_STEPS_CENTS.find((candidate) => highestCents / candidate <= MAX_AXIS_LINES) ?? highestCents;
-  const lineCount = Math.max(1, Math.ceil(highestCents / step));
-  const topCents = lineCount * step;
-  const share = (cents: number) => `${(cents / topCents) * 100}%`;
-  const lines = Array.from({ length: lineCount + 1 }, (_, line) => line * step);
-
+  const lines = axisLines(worstDay.totalLossCents);
+  const topCents = lines.at(-1) ?? worstDay.totalLossCents;
+  const heightOf = (cents: number) => `${shareOf(cents, topCents) * 100}%`;
   const readDay = pointedDay ?? worstDay;
-  const readIndex = days.indexOf(readDay);
-  const isInFirstThird = readIndex < days.length / 3;
 
   return (
     <>
       <p className="sr-only">
-        {text.worstDayReading(format.fullDate(worstDay.deliveryDate), format.price(highestCents))}
+        {messages.losses.worstDayReading(
+          format.fullDate(worstDay.deliveryDate),
+          format.price(worstDay.totalLossCents),
+        )}
       </p>
       <div
         aria-hidden="true"
@@ -85,7 +79,7 @@ function Plot({ days }: { days: DailyLoss[] }) {
       >
         <div className="relative h-50 sheet:h-63">
           {lines.map((cents) => (
-            <span key={cents} className="absolute right-2.5 translate-y-1/2" style={{ bottom: share(cents) }}>
+            <span key={cents} className="absolute right-2.5 translate-y-1/2" style={{ bottom: heightOf(cents) }}>
               {format.wholePrice(cents)}
             </span>
           ))}
@@ -95,7 +89,7 @@ function Plot({ days }: { days: DailyLoss[] }) {
             <span
               key={cents}
               className={cn("absolute inset-x-0 h-px", cents === 0 ? "bg-field" : "bg-line-soft")}
-              style={{ bottom: share(cents) }}
+              style={{ bottom: heightOf(cents) }}
             />
           ))}
           <div className="absolute inset-0 flex">
@@ -110,67 +104,103 @@ function Plot({ days }: { days: DailyLoss[] }) {
               >
                 <span
                   className={cn("w-[70%] rounded-t-[3px] sheet:w-[62%]", salesFill)}
-                  style={{ height: share(day.salesLossCents) }}
+                  style={{ height: heightOf(day.salesLossCents) }}
                 />
                 <span
                   className={cn("w-[70%] sheet:w-[62%]", productionFill)}
-                  style={{ height: share(day.productionLossCents) }}
+                  style={{ height: heightOf(day.productionLossCents) }}
                 />
               </div>
             ))}
           </div>
-          <div
-            className={cn(
-              "pointer-events-none absolute w-max translate-y-1/2 rounded-control bg-white/90 px-2 py-1 text-small text-ink",
-              !isInFirstThird && "text-right",
-            )}
-            style={{
-              bottom: share(totalCents(readDay)),
-              [isInFirstThird ? "left" : "right"]: `${
-                ((isInFirstThird ? readIndex + 1 : days.length - readIndex) / days.length) * 100
-              }%`,
-            }}
-          >
-            <b className="block">{pointedDay ? format.weekdayAndDate(pointedDay.deliveryDate) : text.worstDay}</b>
-            {pointedDay ? (
-              <>
-                {text.production} {format.price(pointedDay.productionLossCents)}
-                <br />
-                {text.sales} {format.price(pointedDay.salesLossCents)}
-              </>
-            ) : (
-              <>
-                {format.weekdayAndDate(worstDay.deliveryDate)}
-                <br />
-                {format.price(highestCents)}
-              </>
-            )}
-          </div>
+          <DayReading
+            day={readDay}
+            isWorstDay={!pointedDay}
+            position={days.indexOf(readDay)}
+            dayCount={days.length}
+            bottom={heightOf(readDay.totalLossCents)}
+          />
         </div>
-        <div className="relative col-start-2 h-6">
-          {days.map(({ deliveryDate }, index) => {
-            const isMonday = weekdayOf(deliveryDate) === MONDAY;
-            const isNearTheEnd = index >= days.length - 2;
-            const isEverySecondWeek = Math.floor((days.length - index) / 7) % 2 === 1;
-            return (
-              isMonday && (
-                <span
-                  key={deliveryDate}
-                  className={cn(
-                    "absolute top-2 whitespace-nowrap",
-                    !isNearTheEnd && "-translate-x-1/2",
-                    isEverySecondWeek && "max-sheet:hidden",
-                  )}
-                  style={isNearTheEnd ? { right: 0 } : { left: `${((index + 0.5) / days.length) * 100}%` }}
-                >
-                  {format.shortDate(deliveryDate)}
-                </span>
-              )
-            );
-          })}
-        </div>
+        <DateAxis days={days} />
       </div>
     </>
+  );
+}
+
+function axisLines(highestCents: number): number[] {
+  const step =
+    AXIS_STEPS_CENTS.find((candidate) => highestCents / candidate <= MAX_AXIS_STEPS) ?? highestCents;
+  const stepCount = Math.max(1, Math.ceil(highestCents / step));
+  return Array.from({ length: stepCount + 1 }, (_, index) => index * step);
+}
+
+type DayReadingProps = {
+  day: DailyLoss;
+  isWorstDay: boolean;
+  position: number;
+  dayCount: number;
+  bottom: string;
+};
+
+function DayReading({ day, isWorstDay, position, dayCount, bottom }: DayReadingProps) {
+  const { messages, format } = useLocalization();
+  const text = messages.losses;
+  const date = format.weekdayAndDate(day.deliveryDate);
+  const [title, ...details] = isWorstDay
+    ? [text.worstDay, date, format.price(day.totalLossCents)]
+    : [
+        date,
+        `${text.production} ${format.price(day.productionLossCents)}`,
+        `${text.sales} ${format.price(day.salesLossCents)}`,
+      ];
+  const isInFirstThird = position < dayCount / 3;
+  const side = isInFirstThird
+    ? { left: `${((position + 1) / dayCount) * 100}%` }
+    : { right: `${((dayCount - position) / dayCount) * 100}%` };
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute w-max translate-y-1/2 rounded-control px-2 py-1 text-small text-ink",
+        isWorstDay ? "bg-white/90" : "bg-white shadow-hint",
+        !isInFirstThird && "text-right",
+      )}
+      style={{ bottom, ...side }}
+    >
+      <b className="block first-letter:uppercase">{title}</b>
+      {details.map((detail) => (
+        <span key={detail} className="block first-letter:uppercase">
+          {detail}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function DateAxis({ days }: { days: DailyLoss[] }) {
+  const { format } = useLocalization();
+  const labels = days
+    .map(({ deliveryDate }, index) => ({ deliveryDate, index, daysToTheEnd: days.length - index }))
+    .filter(({ deliveryDate }) => weekdayOf(deliveryDate) === MONDAY);
+  return (
+    <div className="relative col-start-2 h-6">
+      {labels.map(({ deliveryDate, index, daysToTheEnd }) => {
+        const wouldLeaveThePlot = daysToTheEnd <= 2;
+        const isEverySecondWeek = Math.floor(daysToTheEnd / 7) % 2 === 1;
+        return (
+          <span
+            key={deliveryDate}
+            className={cn(
+              "absolute top-2 whitespace-nowrap",
+              !wouldLeaveThePlot && "-translate-x-1/2",
+              isEverySecondWeek && "max-sheet:hidden",
+            )}
+            style={wouldLeaveThePlot ? { right: 0 } : { left: `${((index + 0.5) / days.length) * 100}%` }}
+          >
+            {format.shortDate(deliveryDate)}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 

@@ -27,10 +27,10 @@ export function ProductSheet({
         {totalLabel && <col className="total-column" />}
       </colgroup>
       <thead>
-        <tr className="text-note *:h-14 *:align-bottom roomy:text-small">
+        <tr className="text-note *:h-16 *:align-bottom roomy:text-small">
           <td />
           {columns.map(({ product, detail }) => (
-            <th key={product.id} scope="col" className="leading-[1.0625rem] font-semibold">
+            <th key={product.id} scope="col" className="pl-1 leading-[1.0625rem] font-semibold">
               {product.name}
               {detail && <small className="block text-note font-normal text-soft">{detail}</small>}
             </th>
@@ -51,7 +51,7 @@ export function ProductSheet({
 
 const LONGEST_FULL_SIZE_UNITS = 99_999;
 
-export function resultText(productTotals: { units: number }[]): string {
+export function totalTextStyle(productTotals: { units: number }[]): string {
   return productTotals.some(({ units }) => units > LONGEST_FULL_SIZE_UNITS)
     ? "text-note font-semibold roomy:text-section"
     : "text-figure font-semibold roomy:text-result";

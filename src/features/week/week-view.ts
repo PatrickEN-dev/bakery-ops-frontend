@@ -18,5 +18,4 @@ export type WeekViewProps = {
   runQuantities: RunQuantity[];
   days: PlannedDay[];
   onPlan: (cell: PlannedCell, units: number | null) => Promise<void>;
-  onSelect?: (cell: PlannedCell) => void;
 };

@@ -22,7 +22,7 @@ export function ErrorToastProvider({ children }: { children: ReactNode }) {
       <Toast.Portal>
         <Toast.Viewport
           aria-label={messages.shell.notifications}
-          className="fixed inset-x-3 bottom-[4.75rem] z-30 grid gap-2 sheet:right-6 sheet:bottom-6 sheet:left-auto sheet:w-95"
+          className="fixed inset-x-3 bottom-[calc(var(--spacing-tab-bar)+0.75rem)] z-30 grid gap-2 sheet:right-6 sheet:bottom-6 sheet:left-auto sheet:w-95"
         >
           <ErrorToastList />
         </Toast.Viewport>
@@ -42,7 +42,7 @@ function ErrorToastList() {
     >
       <Toast.Content className="flex items-start justify-between gap-4 px-4 py-3.5">
         <Toast.Description>{messages.errors[toast.data?.code ?? "unexpected"]}</Toast.Description>
-        <Toast.Close className="min-h-6 font-medium underline underline-offset-3 focus-visible:outline-white">
+        <Toast.Close className="font-medium underline max-sheet:-my-3 max-sheet:min-h-11 sheet:min-h-6 underline-offset-3 focus-visible:outline-white">
           {messages.shell.close}
         </Toast.Close>
       </Toast.Content>

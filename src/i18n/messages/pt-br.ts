@@ -111,7 +111,6 @@ export const ptBR: Messages = {
   week: {
     period: (first, last) => `Entregas de ${first} a ${last}`,
     tableLabel: "Unidades planejadas por produto e dia de entrega",
-    product: "Produto",
     bakeOf: "Fornada de",
     holiday: "Feriado",
     payday: "Dia de pagamento",
@@ -121,6 +120,8 @@ export const ptBR: Messages = {
     quantityLabel: (product, date) => `${product}, ${date}`,
     instruction:
       "Os números da próxima fornada vêm dos pedidos. Os outros dias começam pela média vendida. Selecione um para ver de onde ele veio, digite por cima ou apague para voltar à média.",
+    phoneInstruction:
+      "A próxima fornada vem dos pedidos. Os outros dias começam pela média vendida: digite por cima ou apague para voltar.",
     average: "Começa pela média das últimas 4 vendas no mesmo dia da semana, sem feriados.",
     useAverage: "Voltar para a média",
     useAverageLabel: (quantity) => `Voltar para a média: ${quantity}`,

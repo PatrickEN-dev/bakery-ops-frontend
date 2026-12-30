@@ -3,6 +3,7 @@ import { ApiError } from "@/api/api-error";
 import { bakeryDateOf, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
 import { applyChanges } from "./apply-changes";
 import { buildCatalog } from "./catalog-data";
+import { changeCatalog } from "./change-catalog";
 import { buildHistory } from "./demand";
 import { balancesOf, type DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
@@ -45,7 +46,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
       return () => removeEventListener("storage", notify);
     },
 
-    getCatalog: async (language) => buildCatalog(language, read().priceChanges),
+    getCatalog: async (language) => buildCatalog(language, read().catalogItems),
     getProductionRun: async () => read().run,
     getPlanAdjustments: async () => read().planAdjustments,
     getStock: async () => {
@@ -59,6 +60,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
+    changeCatalog: async (command) => update((state) => changeCatalog(state, command)),
     placePurchase: async (command) => {
       const purchaseId = purchases.nextPurchaseId(read());
       update((state) => purchases.placePurchase(state, command, timestamp()));

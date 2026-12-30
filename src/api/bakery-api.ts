@@ -1,5 +1,6 @@
 import type { IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
+import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
 import type { DeliveryRecord } from "@/domain/history";
 import type { PlanAdjustment } from "@/domain/planning";
@@ -10,6 +11,7 @@ import type { Language } from "@/i18n/languages";
 type RunCommand = { productionDate: IsoDate };
 
 export type ApplyChanges = RunCommand & { changes: DataChange[] };
+export type ChangeCatalog = RunCommand & CatalogChange & { language: Language };
 export type PlacePurchase = { supplierId: string; items: PurchaseItem[] };
 export type ReceivePurchase = { purchaseId: string; items: PurchaseItem[] };
 export type ConfirmPicking = RunCommand & { picked: IngredientQuantity[] };
@@ -27,6 +29,7 @@ export interface BakeryApi {
   getHistory(): Promise<DeliveryRecord[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
+  changeCatalog(command: ChangeCatalog): Promise<void>;
   placePurchase(command: PlacePurchase): Promise<string>;
   receivePurchase(command: ReceivePurchase): Promise<void>;
   cancelPurchase(purchaseId: string): Promise<void>;

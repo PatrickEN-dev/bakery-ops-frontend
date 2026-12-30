@@ -22,6 +22,7 @@ import {
   requireCurrentRun,
   requireEachOnce,
   requireWholeNumber,
+  withEveryOrder,
   type ConfirmedStage,
   type DemoState,
   type NewMovement,
@@ -104,7 +105,7 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   const corrections = state.movements.filter(({ id }) => undoneIds.includes(id)).map(reversed);
   return {
     ...state,
-    run: withoutLastStep(state.run),
+    run: withEveryOrder(withoutLastStep(state.run), currentCatalog(state)),
     movements: appendMovements(state, corrections, occurredAt),
   };
 }

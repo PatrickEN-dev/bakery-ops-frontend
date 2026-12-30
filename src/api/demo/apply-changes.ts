@@ -63,20 +63,17 @@ function setPlan(state: DemoState, changes: readonly DataChange[]): DemoState {
 }
 
 function setPrices(state: DemoState, changes: readonly DataChange[]): DemoState {
-  const packPrices = changes.flatMap(({ target, to }) =>
-    target.kind === "pack-prices" && to !== null ? [[target.ingredientId, to]] : [],
-  );
-  const salePrices = changes.flatMap(({ target, to }) =>
-    target.kind === "sale-prices" && to !== null ? [[target.productId, to]] : [],
-  );
-  const { packPricesCents, salePricesCents } = state.priceChanges;
-  return {
-    ...state,
-    priceChanges: {
-      packPricesCents: { ...packPricesCents, ...Object.fromEntries(packPrices) },
-      salePricesCents: { ...salePricesCents, ...Object.fromEntries(salePrices) },
-    },
-  };
+  const prices = new Map(changes.map(({ target, to }) => [targetKey(target), to]));
+  const products = state.catalogItems.products.map((product) => ({
+    ...product,
+    salePriceCents: prices.get(targetKey({ kind: "sale-prices", productId: product.id })) ?? product.salePriceCents,
+  }));
+  const ingredients = state.catalogItems.ingredients.map((ingredient) => ({
+    ...ingredient,
+    packPriceCents:
+      prices.get(targetKey({ kind: "pack-prices", ingredientId: ingredient.id })) ?? ingredient.packPriceCents,
+  }));
+  return { ...state, catalogItems: { products, ingredients } };
 }
 
 function countStock(state: DemoState, changes: readonly DataChange[], occurredAt: string): DemoState {

@@ -33,6 +33,12 @@ export type Product = {
   recipe: Recipe;
 };
 
+export const NEW_PRODUCT_ORDER_STEPS: Record<ProductKind, number> = { bread: 10, pizza: 5, savory: 50, sweet: 50 };
+
+export function usesIngredient({ recipe }: Pick<Product, "recipe">, ingredientId: string): boolean {
+  return recipe.items.some((item) => item.ingredientId === ingredientId);
+}
+
 export type RegularSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
 
 export type CustomerSegment = RegularSegment | "special-order";

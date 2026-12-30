@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient, Product } from "./catalog";
-import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "./costing";
+import { doughGramsPerUnit, leastProfitableFirst, rawMaterialMargin, recipeCost } from "./costing";
 
 const flour: Ingredient = {
   id: "flour",
@@ -28,6 +28,12 @@ describe("recipeCost", () => {
       batchCostCents: 17_500,
       unitCostCents: 12.5,
     });
+  });
+});
+
+describe("doughGramsPerUnit", () => {
+  it("shares the ingredients and the water among the units", () => {
+    expect(doughGramsPerUnit({ ...roll.recipe, yieldUnits: 1_000 })).toBe(81);
   });
 });
 

@@ -1,4 +1,4 @@
-import { findById, type Catalog, type Ingredient, type Product } from "./catalog";
+import { findById, type Catalog, type Ingredient, type Product, type Recipe } from "./catalog";
 
 export const MAX_PRICE_CENTS = 9_999_999;
 
@@ -23,6 +23,10 @@ export function recipeCost(product: Product, ingredients: readonly Ingredient[])
   });
   const batchCostCents = lines.reduce((total, line) => total + line.costCents, 0);
   return { lines, batchCostCents, unitCostCents: batchCostCents / product.recipe.yieldUnits };
+}
+
+export function doughGramsPerUnit({ items, waterGrams, yieldUnits }: Recipe): number {
+  return items.reduce((total, { grams }) => total + grams, waterGrams) / yieldUnits;
 }
 
 export function rawMaterialMargin(salePriceCents: number, unitCostCents: number): RawMaterialMargin {

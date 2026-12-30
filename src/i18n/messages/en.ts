@@ -42,6 +42,9 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "insufficient-stock": "There is not enough of an ingredient in stock for this picking.",
   "dispatch-exceeds-production": "More units are being dispatched than were produced.",
   "purchase-not-found": "This purchase was already received or canceled.",
+  "name-taken": "Something here already has this name, so nothing was saved. Choose another name.",
+  "item-in-use": "This is already in use, so it was not deleted.",
+  "incomplete-item": "Something is not filled in yet, so nothing was saved.",
   "storage-unavailable": "This browser does not allow saving, so the change was lost.",
   unexpected: "Something went wrong and the change was not saved. Try again.",
 };

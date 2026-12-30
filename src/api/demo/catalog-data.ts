@@ -1,14 +1,11 @@
 import type { Catalog, Customer, Ingredient, Product, RegularSegment, Supplier } from "@/domain/catalog";
 import type { Language } from "@/i18n/languages";
 
-type LocalizedName = Record<Language, string>;
+export type LocalizedName = Record<Language, string>;
 export type RegularCustomer = Customer & { segment: RegularSegment };
 type Localized<Item extends { name: string }> = Omit<Item, "name"> & { name: LocalizedName };
 
-export type PriceChanges = {
-  packPricesCents: Record<string, number>;
-  salePricesCents: Record<string, number>;
-};
+export type CatalogItems = { products: Localized<Product>[]; ingredients: Localized<Ingredient>[] };
 
 const SUPPLIERS: Supplier[] = [
   { id: "mill", name: "Moinho Espiga de Vidro" },
@@ -384,21 +381,13 @@ export const REGULAR_CUSTOMERS: RegularCustomer[] = [
   { id: "relogio", name: "Café Relógio de Açúcar", shortName: "Relógio de Açúcar", segment: "hospitality" },
 ];
 
-const NO_PRICE_CHANGES: PriceChanges = { packPricesCents: {}, salePricesCents: {} };
+export const INITIAL_ITEMS: CatalogItems = { products: PRODUCTS, ingredients: INGREDIENTS };
 
-export function buildCatalog(language: Language, changes: PriceChanges = NO_PRICE_CHANGES): Catalog {
+export function buildCatalog(language: Language, { products, ingredients } = INITIAL_ITEMS): Catalog {
   return {
     suppliers: SUPPLIERS,
     customers: REGULAR_CUSTOMERS,
-    ingredients: INGREDIENTS.map((ingredient) => ({
-      ...ingredient,
-      name: ingredient.name[language],
-      packPriceCents: changes.packPricesCents[ingredient.id] ?? ingredient.packPriceCents,
-    })),
-    products: PRODUCTS.map((product) => ({
-      ...product,
-      name: product.name[language],
-      salePriceCents: changes.salePricesCents[product.id] ?? product.salePriceCents,
-    })),
+    ingredients: ingredients.map((ingredient) => ({ ...ingredient, name: ingredient.name[language] })),
+    products: products.map((product) => ({ ...product, name: product.name[language] })),
   };
 }

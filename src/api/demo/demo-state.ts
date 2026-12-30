@@ -1,14 +1,15 @@
 import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import type { PlanAdjustment } from "@/domain/planning";
-import type { IngredientQuantity, ProductionRun } from "@/domain/production-run";
+import type { Catalog } from "@/domain/catalog";
+import type { IngredientQuantity, Order, ProductionRun } from "@/domain/production-run";
 import type { IngredientMovement, OpenPurchase, ProductMovement, StockMovement } from "@/domain/stock";
-import { buildCatalog, type PriceChanges } from "./catalog-data";
+import { buildCatalog, type CatalogItems } from "./catalog-data";
 
 export type DemoState = {
   run: ProductionRun;
   planAdjustments: PlanAdjustment[];
-  priceChanges: PriceChanges;
+  catalogItems: CatalogItems;
   openingBalances: IngredientQuantity[];
   openPurchases: OpenPurchase[];
   cancelledPurchases: OpenPurchase[];
@@ -32,8 +33,24 @@ export function balancesOf({ openingBalances, movements }: DemoState): Ingredien
   }));
 }
 
-export function currentCatalog(state: DemoState) {
-  return buildCatalog("en", state.priceChanges);
+export function currentCatalog({ catalogItems }: DemoState): Catalog {
+  return buildCatalog("en", catalogItems);
+}
+
+export function withEveryOrder(run: ProductionRun, { products, customers }: Catalog): ProductionRun {
+  if (run.stage !== "open") return run;
+  const orders = products.flatMap(({ id: productId }) =>
+    customers.map(
+      ({ id: customerId }): Order =>
+        run.orders.find((order) => order.productId === productId && order.customerId === customerId) ?? {
+          customerId,
+          productId,
+          units: 0,
+          originalUnits: 0,
+        },
+    ),
+  );
+  return { ...run, orders };
 }
 
 export function idsOf(items: { id: string }[]): string[] {

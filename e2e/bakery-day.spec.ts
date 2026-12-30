@@ -79,6 +79,7 @@ test("a corrected picking keeps the bread that was already counted", async ({ pa
   const correct = page.getByRole("button", { name: "Correct" });
   const rolls = page.getByLabel("French roll baked", { exact: true });
   await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
   await type(rolls, "3860");
   await page.getByRole("button", { name: "Confirm production" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm production" }).click();
@@ -135,6 +136,7 @@ test("a price changes what is left and can be undone", async ({ page }) => {
 
 test("unsaved work is never lost without a question", async ({ page }) => {
   await page.goto("/en/charts");
+  await page.getByRole("heading", { level: 2 }).first().waitFor();
   await page.getByRole("link", { name: "Next bake", exact: true }).click();
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });

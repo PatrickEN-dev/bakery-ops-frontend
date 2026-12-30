@@ -456,7 +456,7 @@ describe("files that the site does not import", () => {
       "Data;Histórico;Valor\n10/03/2027;PIX Supermercado Arco do Vale;1200,00\n11/03/2027;Mercado Lua de Quintal;830,00",
       { tables: ["unrelated"] },
     ],
-    ["a football table", "Time;Pontos;Jogos;Gols\nFlamengo;55;28;44\nBahia;47;28;36", { tables: ["unrelated"] }],
+    ["a football table", "Time;Pontos;Jogos;Gols\nTime Azul;55;28;44\nTime Verde;47;28;36", { tables: ["unrelated"] }],
     ["school grades", "Aluno;Português;Matemática;Média\nAna;7,5;8;7,75\nBruno;6;5,5;5,75", { tables: ["unrelated"] }],
     [
       "the stock of a hardware store",

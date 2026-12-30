@@ -85,8 +85,10 @@ test("a day is not closed while the panel shows a refused number", async ({ page
 
 test("a refused count is neither recorded nor dropped in silence", async ({ page }) => {
   await page.goto("/en");
+  await expect(row(page, "French roll")).toBeVisible();
   await screenLink(page, "Day close").click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
   const baked = page.getByLabel("French roll baked", { exact: true });
   await baked.focus();
   await baked.pressSequentially("3.500");
@@ -163,6 +165,7 @@ test("a day is not closed while a changed number waits in the panel", async ({ p
 
 test("leaving with the back button twice does not lock the menu", async ({ page }) => {
   await page.goto("/en");
+  await expect(row(page, "French roll")).toBeVisible();
   await openMenuOnPhone(page);
   await screenLink(page, "Week").click();
   const editor = await openEditor(page, "Saturday");
@@ -268,6 +271,7 @@ test("the initial data comes back without a second question", async ({ page }) =
 test("what was baked is not mistaken for what was ordered", async ({ page }) => {
   await page.goto("/en/day-close");
   await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
   await type(page.getByLabel("French roll baked", { exact: true }), "3000");
   await page.getByRole("button", { name: "Confirm production" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm production" }).click();

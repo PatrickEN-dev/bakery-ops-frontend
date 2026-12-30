@@ -1,11 +1,11 @@
 import { bakeryApi } from "@/api/client";
 import { cn } from "@/components/cn";
-import { NumberField } from "@/components/number-field";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { SavedChange } from "@/components/saved-change-notice";
 import type { IsoDate } from "@/domain/calendar";
-import { findById, type Catalog, type Product } from "@/domain/catalog";
+import { findById, usesIngredient, type Catalog, type Product } from "@/domain/catalog";
 import { MAX_PRICE_CENTS, rawMaterialMargin, recipeCost } from "@/domain/costing";
 import type { DataChange } from "@/domain/data-change";
 import { describePacks } from "@/i18n/describe-packs";
@@ -33,9 +33,7 @@ export function BreadEditor({ product, catalog, productionDate, onSaved }: Bread
   const { marginCents } = rawMaterialMargin(salePriceCents, cost.unitCostCents);
   const changedIngredients = catalog.ingredients.filter(({ id }) => id in changes);
   const otherProducts = catalog.products.filter(
-    ({ id, recipe }) =>
-      id !== product.id &&
-      recipe.items.some(({ ingredientId }) => changedIngredients.some((one) => one.id === ingredientId)),
+    (other) => other.id !== product.id && changedIngredients.some(({ id }) => usesIngredient(other, id)),
   );
 
   const savedPrices = Object.fromEntries([
@@ -68,12 +66,15 @@ export function BreadEditor({ product, catalog, productionDate, onSaved }: Bread
       savedValues={savedPrices}
       onSave={save}
     >
-      <PriceRow
+      <NumberRow
+        kind="cents"
         name={text.salePrice}
         note={text.perUnit}
         label={text.salePriceLabel(product.name)}
-        cents={salePriceCents}
-        savedCents={product.salePriceCents}
+        value={salePriceCents}
+        savedValue={product.salePriceCents}
+        savedText={format.priceInput(product.salePriceCents)}
+        maximum={MAX_PRICE_CENTS}
         onChange={(cents, isRefused) => change(product.id, cents, product.salePriceCents, isRefused)}
       />
       <p role="status" className="border-y border-line-soft py-3">
@@ -90,13 +91,16 @@ export function BreadEditor({ product, catalog, productionDate, onSaved }: Bread
           const savedCents = findById(catalog.ingredients, ingredient.id).packPriceCents;
           return (
             <li key={ingredient.id}>
-              <PriceRow
+              <NumberRow
+                kind="cents"
                 name={ingredient.name}
                 note={text.amountAndCost(format.recipeKilograms(grams), format.price(costCents))}
                 hint={pack}
                 label={text.packPriceLabel(ingredient.name, pack)}
-                cents={ingredient.packPriceCents}
-                savedCents={savedCents}
+                value={ingredient.packPriceCents}
+                savedValue={savedCents}
+                savedText={format.priceInput(savedCents)}
+                maximum={MAX_PRICE_CENTS}
                 onChange={(cents, isRefused) => change(ingredient.id, cents, savedCents, isRefused)}
               />
             </li>
@@ -108,42 +112,5 @@ export function BreadEditor({ product, catalog, productionDate, onSaved }: Bread
         </li>
       </ul>
     </EditorPanel>
-  );
-}
-
-type PriceRowProps = {
-  name: string;
-  note: string;
-  hint?: string;
-  label: string;
-  cents: number;
-  savedCents: number;
-  onChange: (cents: number, isRefused?: boolean) => void;
-};
-
-function PriceRow({ name, note, hint, label, cents, savedCents, onChange }: PriceRowProps) {
-  const { messages, format } = useLocalization();
-  const isEdited = cents !== savedCents;
-  return (
-    <div className="makes-room-for-problem flex items-start justify-between gap-4 py-3">
-      <p className="pt-0.5">
-        <span className="font-medium">{name}</span>
-        <span className="block text-note text-soft">{note}</span>
-      </p>
-      <div className="w-32 shrink-0">
-        <NumberField
-          kind="cents"
-          label={label}
-          value={cents}
-          maximum={MAX_PRICE_CENTS}
-          isEdited={isEdited}
-          onChange={onChange}
-        />
-        <p className="mt-1 text-right text-note text-soft empty:hidden">
-          {hint}
-          {isEdited && <span className="block">{messages.previously(format.priceInput(savedCents))}</span>}
-        </p>
-      </div>
-    </div>
   );
 }

@@ -1,7 +1,9 @@
 import { expect, test } from "./fixtures";
 import {
+  answerCountQuestion,
   changeOrder,
   confirmStep,
+  countStock,
   openEditor,
   openMenuOnPhone,
   openOrdersByBread,
@@ -228,9 +230,8 @@ test("a customer can be removed from a bread and brought back before saving", as
 
 test("a counted stock is corrected and a canceled purchase comes back", async ({ page }) => {
   await page.goto("/en/inventory");
-  const editor = await openEditor(page, "Wheat flour");
-  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "100");
-  await editor.getByRole("button", { name: "Save count" }).click();
+  await countStock(page, "Wheat flour", "100");
+  await answerCountQuestion(page, "Yes, it is 100 kg");
   await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
@@ -263,10 +264,7 @@ test("a new purchase takes away the offer to bring back the canceled one", async
 test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await page.goto("/en/inventory");
   const undo = page.getByRole("button", { name: "Undo" });
-  const editor = await openEditor(page, "Wheat flour");
-  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "800");
-  await expect(editor.getByText("Missing")).toBeVisible();
-  await editor.getByRole("button", { name: "Save count" }).click();
+  await countStock(page, "Wheat flour", "800");
   await expect(undo).toBeVisible();
   const placeFlour = page.getByRole("button", { name: /^Record purchase from/ });
   const receiveFlour = page.getByRole("button", { name: /^Receive .* of wheat flour$/i });

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { choose, openEditor, row, showOrdersByBread, type } from "./steps";
+import { answerCountQuestion, choose, countStock, openEditor, row, showOrdersByBread, type } from "./steps";
 
 test("the home screen shows the night, what needs attention and the last days", async ({ page }) => {
   await page.goto("/en");
@@ -52,9 +52,8 @@ test("the home screen follows the night step by step", async ({ page }) => {
 
 test("a night without enough stock leads to the inventory", async ({ page }) => {
   await page.goto("/en/inventory");
-  const editor = await openEditor(page, "Wheat flour");
-  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "100");
-  await editor.getByRole("button", { name: "Save count" }).click();
+  await countStock(page, "Wheat flour", "100");
+  await answerCountQuestion(page, "Yes, it is 100 kg");
   await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeVisible();
@@ -65,9 +64,8 @@ test("a night without enough stock leads to the inventory", async ({ page }) => 
   await expect(page.getByText("What is missing is on the way.")).toBeVisible();
 
   await page.getByRole("button", { name: /^See the other/ }).click();
-  await openEditor(page, "Sugar");
-  await type(page.getByLabel("Sugar in stock, in kilograms"), "20");
-  await page.getByRole("button", { name: "Save count" }).click();
+  await countStock(page, "Sugar", "20");
+  await answerCountQuestion(page, "Yes, it is 20 kg");
   await expect(page.getByRole("button", { name: /^Record purchase from/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeVisible();
 });

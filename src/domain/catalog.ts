@@ -28,6 +28,10 @@ export type Product = {
   recipe: Recipe;
 };
 
+export function usesIngredient({ recipe }: Product, ingredientId: string): boolean {
+  return recipe.items.some((item) => item.ingredientId === ingredientId);
+}
+
 export type CustomerSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
 
 export type Customer = {

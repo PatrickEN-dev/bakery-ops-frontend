@@ -1,10 +1,10 @@
 import { isPriceKind, targetKey } from "../data-change";
+import { isUnusualChange, timesApart } from "../unusual-change";
 import type { ComparedValue, Question } from "./questions";
 import type { Comparison } from "./site-comparison";
 
 type Doubt = [targetKey: string, question: Question];
 
-const UNUSUAL_RATIO = 3;
 const UNUSUAL_QUANTITY_RATIO = 10;
 const LEAST_COMPARED_VALUES = 3;
 
@@ -21,7 +21,7 @@ export function doubtsAbout(compared: readonly Comparison[]): Map<string, Questi
 function unusualValues(table: readonly Comparison[]): Doubt[] {
   const measured = table.filter(({ value, shownFrom }) => value > 0 && shownFrom > 0);
   const unusual = measured
-    .filter((comparison) => ratioOf(comparison) >= UNUSUAL_RATIO)
+    .filter(({ value, shownFrom }) => isUnusualChange(shownFrom, value))
     .toSorted((a, b) => ratioOf(b) - ratioOf(a));
   const isMostlyUnusual = measured.length >= LEAST_COMPARED_VALUES && unusual.length * 2 > measured.length;
   const [worst] = unusual;
@@ -47,5 +47,5 @@ function comparedValue({ target, shownFrom, value }: Comparison): ComparedValue 
 }
 
 function ratioOf({ value, shownFrom }: Comparison): number {
-  return Math.max(value, shownFrom) / Math.min(value, shownFrom);
+  return timesApart(shownFrom, value);
 }

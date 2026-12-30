@@ -27,7 +27,7 @@ import { PurchaseEditor } from "./purchase-editor";
 import { StockList } from "./stock-list";
 
 type Notice =
-  | { kind: "counted"; change: SavedChange }
+  | { kind: "saved"; change: SavedChange }
   | { kind: "placed"; purchaseId: string }
   | { kind: "cancelled"; purchaseId: string }
   | { kind: "received" };
@@ -121,7 +121,7 @@ export function InventoryScreen() {
           key={item}
           savedNeed={need}
           forecast={forecast}
-          onSaved={(change) => setNotice({ kind: "counted", change })}
+          onSaved={(change) => setNotice({ kind: "saved", change })}
         />
       );
     return item === panelItems.movements && <MovementsPanel catalog={catalog} movements={stock.movements} />;
@@ -160,7 +160,7 @@ export function InventoryScreen() {
             />
           )}
           <SavedChangeNotice
-            change={notice?.kind === "counted" ? notice.change : null}
+            change={notice?.kind === "saved" ? notice.change : null}
             isReplaced={notice !== null}
             onUndone={() => setNotice(null)}
           />

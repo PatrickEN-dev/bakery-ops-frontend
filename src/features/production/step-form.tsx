@@ -30,7 +30,6 @@ export function StepForm({
   children,
 }: StepFormProps) {
   const { messages } = useLocalization();
-  const text = messages.production;
   const panel = usePanel();
   const [isReviewing, setIsReviewing] = useState(false);
 
@@ -60,7 +59,7 @@ export function StepForm({
       </form>
       {isReviewing && (
         <QuestionDialog
-          title={text.reviewTitle(differences.length)}
+          title={messages.reviewTitle(differences.length)}
           description={effect}
           details={
             <ul className="mt-3 divide-y divide-line-soft border-y border-line-soft">
@@ -86,7 +85,7 @@ export function StepForm({
             {confirmLabel}
           </Button>
           <Button variant="secondary" onClick={() => setIsReviewing(false)}>
-            {text.goBack}
+            {messages.goBack}
           </Button>
         </QuestionDialog>
       )}

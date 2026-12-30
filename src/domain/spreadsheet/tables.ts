@@ -31,6 +31,8 @@ type Block = Pick<Table, "sheetName" | "titles"> & {
   body: readonly SheetRow[];
 };
 
+type ColumnGroup = { own: number[]; shared: number[] };
+
 type Header = { row: SheetRow; at: number };
 
 export const HEADING_KINDS = ["product", "customer", "date"] as const;
@@ -108,7 +110,7 @@ function withoutHeader(sheetName: string, above: Heading, rows: SheetRow[], voca
   return [
     createTable(
       { sheetName, titles: [], above, header, body: rows },
-      Array.from({ length: width }, (_, index) => index),
+      { own: Array.from({ length: width }, (_, index) => index), shared: [] },
       vocabulary,
     ),
   ];
@@ -170,11 +172,12 @@ function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, 
   return named + Math.max(...counts);
 }
 
-function columnGroups({ header, body }: Block, { meaningOf }: Vocabulary): number[][] {
+function columnGroups({ header, body }: Block, { meaningOf }: Vocabulary): ColumnGroup[] {
   const titles = header.cells.map((cell) => normalizeText(textOf(cell)));
   const namesRows = header.cells.map((cell) => NAME_KINDS.some((kind) => kind === meaningOf(textOf(cell)).meaning));
   const width = Math.max(header.cells.length, ...body.map(({ cells }) => cells.length));
-  const groups: number[][] = [[]];
+  let group: ColumnGroup = { own: [], shared: [] };
+  const groups = [group];
   let isAfterGap = false;
   for (let index = 0; index < width; index += 1) {
     if ([header, ...body].every(({ cells }) => isBlank(cells[index]))) {
@@ -182,27 +185,35 @@ function columnGroups({ header, body }: Block, { meaningOf }: Vocabulary): numbe
       continue;
     }
     if (isAfterGap || namesRows[index]) {
-      const group = groups.at(-1) ?? [];
-      const titlesBefore = new Set(group.map((before) => titles[before]));
+      const { own, shared } = group;
+      const titlesBefore = new Set(own.map((before) => titles[before]));
       const isRepeated = (title: string) => title !== "" && titlesBefore.has(title);
       const isNextList = isAfterGap
         ? titles.slice(index).some(isRepeated)
         : titles.slice(index, index + 2).every(isRepeated) &&
-          body.some(({ cells }) => group.some((before) => hasAmount(cells[before])));
-      if (isNextList) groups.push([]);
+          body.some(({ cells }) => own.some((before) => hasAmount(cells[before])));
+      if (isNextList) {
+        const beforeTheList = own.slice(
+          0,
+          own.findIndex((before) => titles[before] === titles[index]),
+        );
+        group = { own: [], shared: isAfterGap ? [] : [...shared, ...beforeTheList] };
+        groups.push(group);
+      }
     }
-    groups.at(-1)?.push(index);
+    group.own.push(index);
     isAfterGap = false;
   }
-  return groups.filter(({ length }) => length > 1);
+  return groups.filter(({ own }) => own.length > 1);
 }
 
 function createTable(
   { sheetName, titles, above, header, rowAbove, units, body }: Block,
-  indexes: readonly number[],
+  { own, shared }: ColumnGroup,
   vocabulary: Vocabulary,
 ): Table {
   const { words, meaningOf } = vocabulary;
+  const indexes = [...shared, ...own];
   const used = indexes.filter((index) => meaningOf(textOf(header.cells[index])).meaning !== "ignored");
   const sections = sectionsOf(
     above,
@@ -227,7 +238,7 @@ function createTable(
     };
   });
   return {
-    id: `${sheetName}/${header.number}/${indexes[0] ?? 0}`,
+    id: `${sheetName}/${header.number}/${own[0] ?? 0}`,
     sheetName,
     titles,
     columns: columns.filter(({ meaning }) => meaning !== "personal"),

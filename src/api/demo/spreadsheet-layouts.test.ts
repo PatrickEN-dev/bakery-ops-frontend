@@ -577,6 +577,43 @@ describe("lists side by side", () => {
     );
   });
 
+  it("share the customer and the delivery that stand before them", async () => {
+    const text = lines(
+      "Cliente;Entrega;Produto;Quantidade;Produto;Quantidade;Produto;Quantidade",
+      "Arco do Vale;11/03/2027;Pão francês;1700;Pão doce;150;Ciabatta;80",
+    );
+    expect(await read(text)).toEqual(
+      expect.objectContaining({
+        tables: ["recognized orders", "recognized orders", "recognized orders"],
+        ...allApplied({
+          "orders/arco/french-roll": 1_700,
+          "orders/arco/sweet-bun": 150,
+          "orders/arco/ciabatta": 80,
+        }),
+      }),
+    );
+  });
+
+  it("ask apart when they share the customer", async () => {
+    const text = lines(
+      "Pedidos em dúzias, entrega 11/03/2027",
+      "Cliente;Produto;Quantidade;Produto;Quantidade",
+      "Lua de Quintal;Ciabatta;8;Pão doce;10",
+    );
+    expect((await read(text)).questions).toEqual(["meaning/file/2/0", "meaning/file/2/3"]);
+  });
+
+  it("do not share the customer across an empty column", async () => {
+    const text = lines(
+      "Entrega 11/03/2027",
+      "Cliente;Produto;Quantidade;;Produto;Preço de venda",
+      "Lua de Quintal;Ciabatta;80;;Pão doce;0,80",
+    );
+    expect(await read(text)).toEqual(
+      expect.objectContaining(allApplied({ "orders/lua/ciabatta": 80, "sale-prices/sweet-bun": 80 })),
+    );
+  });
+
   it("refuses the same bread twice in a row, also when both numbers are equal", async () => {
     const text = lines(
       "Entrega 11/03/2027",

@@ -61,6 +61,11 @@ describe("the review of a file", () => {
     ]);
   });
 
+  it("does not list a column that is empty, or that only had the customers above their breads", async () => {
+    const text = "Cliente;Produto;Entrega;Quantidade;Obs.\nArco do Vale;;;;\n;Pão francês;11/03;1850;";
+    expect((await planFor(text)).tables).toMatchObject([{ status: "recognized", unusedColumns: [] }]);
+  });
+
   it("lists the sheets that were not used and counts the hidden rows of the ones that were", async () => {
     const [orders] = await sheetsIn(`${DATED_HEADER}\n11/03;Arco do Vale;Pão francês;1850`, "Pedidos.csv");
     const [payroll] = await sheetsIn("Funcionário;Salário\nPessoa A;2300", "Folha.csv");

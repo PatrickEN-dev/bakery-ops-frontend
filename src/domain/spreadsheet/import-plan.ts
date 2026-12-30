@@ -156,8 +156,7 @@ function withoutRepeats(questions: readonly Question[]): Question[] {
 function unusedColumns({ columns, rows }: Table, layout: Layout, { amounts }: Meaning): UnusedColumn[] {
   const used = [...Object.values(layout.names), layout.dates, layout.bakeDates, layout.units, ...amounts];
   return columns
-    .filter((column) => !used.includes(column))
-    .filter(({ title, index }) => title !== "" || rows.some(({ cells }) => !isBlank(cells[index])))
+    .filter((column) => !used.includes(column) && rows.some(({ cells }) => !isBlank(cells[column.index])))
     .map(({ title, index }) => ({ title, letters: columnLetters(index) }));
 }
 

@@ -11,10 +11,12 @@ export type IngredientNeed = {
   runGrams: number;
   pendingGrams: number;
   minimumGrams: number;
-  projectedGrams: number;
+  spareGrams: number;
   missingGrams: number;
   packsToBuy: number;
 };
+
+type IngredientDemand = Omit<IngredientNeed, "availableGrams" | "spareGrams" | "missingGrams" | "packsToBuy">;
 
 const PLANNING_PRECISION_GRAMS = 100;
 const ROUNDING_DAYS = 0.1;
@@ -39,24 +41,27 @@ export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: Fore
     const windowGrams = runGrams + roundForPlanning(gramsOf(plannedConsumption, ingredient.id));
     const minimumGrams = roundForPlanning(windowGrams / PLANNED_DELIVERY_DAYS);
     const pendingGrams = run.stage === "open" ? windowGrams : windowGrams - runGrams;
-    const balanceGrams = roundDownForPlanning(gramsOf(stock.balances, ingredient.id));
-    const incomingGrams = orderedGrams(stock.openPurchases, ingredient);
-    const availableGrams = balanceGrams + incomingGrams;
-    const projectedGrams = availableGrams - pendingGrams;
-    const missingGrams = Math.max(0, minimumGrams - projectedGrams);
-    return {
+    return needFrom({
       ingredient,
-      balanceGrams,
-      orderedGrams: incomingGrams,
-      availableGrams,
+      balanceGrams: roundDownForPlanning(gramsOf(stock.balances, ingredient.id)),
+      orderedGrams: orderedGrams(stock.openPurchases, ingredient),
       runGrams,
       pendingGrams,
       minimumGrams,
-      projectedGrams,
-      missingGrams,
-      packsToBuy: Math.ceil(missingGrams / ingredient.packGrams),
-    };
+    });
   });
+}
+
+export function needWithBalance(need: IngredientNeed, balanceGrams: number): IngredientNeed {
+  return needFrom({ ...need, balanceGrams: roundDownForPlanning(balanceGrams) });
+}
+
+function needFrom(demand: IngredientDemand): IngredientNeed {
+  const availableGrams = demand.balanceGrams + demand.orderedGrams;
+  const spareGrams = availableGrams - demand.pendingGrams - demand.minimumGrams;
+  const missingGrams = Math.max(0, -spareGrams);
+  const packsToBuy = Math.ceil(missingGrams / demand.ingredient.packGrams);
+  return { ...demand, availableGrams, spareGrams, missingGrams, packsToBuy };
 }
 
 function roundForPlanning(grams: number): number {
@@ -81,12 +86,10 @@ export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[
   return needs.toSorted((a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) || daysLeft(a) - daysLeft(b));
 }
 
-export function purchasesCausedBy(
-  before: readonly IngredientNeed[],
-  after: readonly IngredientNeed[],
-): IngredientNeed[] {
-  return after.filter(({ ingredient, packsToBuy }) => {
-    const previous = before.find((need) => need.ingredient.id === ingredient.id);
+export function purchasesCausedBy(before: Forecast, after: Forecast): IngredientNeed[] {
+  const needsBefore = ingredientNeeds(before);
+  return ingredientNeeds(after).filter(({ ingredient, packsToBuy }) => {
+    const previous = needsBefore.find((need) => need.ingredient.id === ingredient.id);
     return packsToBuy > (previous?.packsToBuy ?? 0);
   });
 }

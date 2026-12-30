@@ -1,10 +1,9 @@
 import { cn } from "cn";
 import type { PointerEvent, ReactNode } from "react";
-import { weekdayOf, type IsoDate } from "@/domain/calendar";
+import { DAYS_PER_WEEK, weekdayOf, type IsoDate } from "@/domain/calendar";
 import { useLocalization } from "@/i18n/localization-provider";
 
 const MONDAY = 1;
-const DAYS_PER_WEEK = 7;
 
 type DayPlotProps = {
   dates: IsoDate[];

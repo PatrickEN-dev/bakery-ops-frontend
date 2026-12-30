@@ -9,6 +9,8 @@ test("a number field explains what it refuses and keeps the saved value", async 
   await type(order, "12.5");
   await expect(page.getByText("Type a whole number up to 99,999.")).toBeVisible();
   await expect(order).toHaveAttribute("aria-invalid", "true");
+  await editor.getByLabel("Lua de Quintal, French roll", { exact: true }).focus();
+  await expect(page.getByText("Type a whole number up to 99,999.")).toBeInViewport();
   await editor.getByRole("button", { name: "Save orders" }).click();
   await expect(order).toBeFocused();
   await order.press("Escape");

@@ -1,8 +1,7 @@
-import { addDays, type IsoDate } from "@/domain/calendar";
+import { addDays, BAKERY_TIME_ZONE, bakeryDateOf, type IsoDate } from "@/domain/calendar";
 import type { Language } from "./languages";
 
 const LOCALES: Record<Language, string> = { en: "en-US", "pt-BR": "pt-BR" };
-const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 const GRAMS_PER_KILOGRAM = 1_000;
 const CENTS_PER_REAL = 100;
 const ANY_SUNDAY = "2026-01-04";
@@ -25,9 +24,10 @@ export function createFormat(language: Language) {
       minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
     });
+  const withFirstAsOrdinal = (text: string) => (language === "pt-BR" ? text.replace(/\b1 de /g, "1º de ") : text);
   const calendarDate = (options: Intl.DateTimeFormatOptions) => {
     const formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
-    return (date: IsoDate) => formatter.format(new Date(`${date}T00:00:00Z`));
+    return (date: IsoDate) => withFirstAsOrdinal(formatter.format(new Date(`${date}T00:00:00Z`)));
   };
 
   const oneDecimal = decimal(1);
@@ -45,7 +45,6 @@ export function createFormat(language: Language) {
     timeZone: BAKERY_TIME_ZONE,
   });
 
-  const bakeryDate = new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE });
   const dateRange = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
   const atMidnight = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
 
@@ -66,10 +65,10 @@ export function createFormat(language: Language) {
     shortPrice: (cents: number) => shortPrice(cents / CENTS_PER_REAL),
     percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     wholePercent: number({ style: "percent", maximumFractionDigits: 0 }),
-    times: oneDecimal,
     list: (items: string[]) => list.format(items),
     fullDate: calendarDate({ weekday: "long", day: "numeric", month: "long" }),
-    dateRange: (first: IsoDate, last: IsoDate) => dateRange.formatRange(atMidnight(first), atMidnight(last)),
+    dateRange: (first: IsoDate, last: IsoDate) =>
+      withFirstAsOrdinal(dateRange.formatRange(atMidnight(first), atMidnight(last))),
     dayAndMonth: calendarDate({ day: "numeric", month: "long" }),
     shortDate: calendarDate({ day: "numeric", month: "short" }),
     weekday: weekdayName,
@@ -77,8 +76,8 @@ export function createFormat(language: Language) {
     shortWeekday: (weekday: number) => shortWeekday(dateOfWeekday(weekday)).replace(".", ""),
     weekdayName: (weekday: number) => weekdayName(dateOfWeekday(weekday)),
     weekdayAndDate: calendarDate({ weekday: "short", day: "numeric", month: "short" }),
-    moment: (isoTimestamp: string) => moment.format(new Date(isoTimestamp)),
-    bakeryDate: (isoTimestamp: string): IsoDate => bakeryDate.format(new Date(isoTimestamp)),
+    moment: (isoTimestamp: string) => withFirstAsOrdinal(moment.format(new Date(isoTimestamp))),
+    bakeryDate: (isoTimestamp: string): IsoDate => bakeryDateOf(new Date(isoTimestamp)),
   };
 }
 

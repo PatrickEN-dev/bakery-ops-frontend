@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ConfirmPicking } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import type { Catalog } from "@/domain/catalog";
 import { gramsOf, pickingList, type IngredientQuantity, type ProductionRun } from "@/domain/production-run";
@@ -12,22 +13,19 @@ type PickingFormProps = {
   run: ProductionRun;
   catalog: Catalog;
   balances: IngredientQuantity[];
-  startingFrom: IngredientQuantity[];
+  counted: Record<string, number>;
   onConfirmed: () => void;
 };
 
-export function PickingForm({ run, catalog, balances, startingFrom, onConfirmed }: PickingFormProps) {
+export function PickingForm({ run, catalog, balances, counted, onConfirmed }: PickingFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
   const expected = pickingList(run.orders, catalog);
-  const [typedGrams, setTypedGrams] = useState<Record<string, number>>(() =>
-    Object.fromEntries(
-      startingFrom
-        .filter(({ ingredientId, grams }) => grams !== gramsOf(expected, ingredientId))
-        .map(({ ingredientId, grams }) => [ingredientId, grams]),
-    ),
-  );
-  const confirmPicking = useMutation({ mutationFn: bakeryApi.confirmPicking, onSuccess: onConfirmed });
+  const [typedGrams, setTypedGrams] = useState(counted);
+  const confirmPicking = useMutation({
+    mutationFn: (command: ConfirmPicking) => bakeryApi.confirmPicking(command),
+    onSuccess: onConfirmed,
+  });
 
   const rows = catalog.ingredients.map(({ id, name }) => {
     const expectedGrams = gramsOf(expected, id);
@@ -37,7 +35,7 @@ export function PickingForm({ run, catalog, balances, startingFrom, onConfirmed 
   });
   const short = rows.filter(({ isShort }) => isShort);
   const [firstShort] = short;
-  const kilograms = (grams: number) => messages.inventory.kilograms(format.scaleKilograms(grams));
+  const kilograms = (grams: number) => messages.kilograms(format.scaleKilograms(grams));
 
   return (
     <StepForm

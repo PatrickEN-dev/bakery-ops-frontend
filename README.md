@@ -24,19 +24,19 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 
 ## Screens
 
-| Screen       | The question it answers | What can be done there                                                                                     |
-| ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Next bake    | How much do we bake?    | Change the orders by bread or by customer                                                                  |
-| Day close    | What is the next step?  | Pick the ingredients, count what was baked, check what leaves, and correct the last step                   |
-| Week         | Which night is heavy?   | Plan the next nights over the average of the last 4 sales of the same weekday                              |
-| Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                                 |
-| Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                                       |
-| Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, pies, dots and a heat map |
-| Spreadsheets | What changed in Excel?  | Bring in orders, plan, stock and prices; take all the data out                                             |
+| Screen       | The question it answers | What can be done there                                                                          |
+| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Next bake    | How much do we bake?    | Change the orders by bread or by customer                                                       |
+| Day close    | What is the next step?  | Pick the ingredients, count what was baked, check what ships, and correct the last step         |
+| Week         | Which night is busiest? | Plan the next nights over the average of the last 4 sales of the same weekday                   |
+| Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                      |
+| Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                            |
+| Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, a pie and dots |
+| Spreadsheets | What changed in Excel?  | Bring in orders, plan, stock and prices; take all the data out                                  |
 
 <table>
   <tr>
-    <td width="74%"><img src="docs/images/charts.png" alt="Charts: sales of the last 28 days against the 28 before, by type of customer, by weekday and by bread"></td>
+    <td width="74%"><img src="docs/images/charts.png" alt="Charts: sales of the last 28 days against the 28 before, by bread, by type of customer, by customer and by weekday"></td>
     <td rowspan="2"><img src="docs/images/next-bake-phone.png" alt="Next bake on a phone: the total to bake, the next step and one line for each bread"></td>
   </tr>
   <tr>
@@ -50,7 +50,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 - **At most one green card**: the next thing to do.
 - **A row is a button.** The pencil opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
 - **Chart titles say what the chart shows**, such as "Saturday sells 41% more than Tuesday". Each chart also opens as a table, and its days can be read with the arrow keys.
-- Every field and button works with the keyboard, colour is never the only signal, and the layout holds from 320 to 1920 px.
+- Every field and button works with the keyboard, color is never the only signal, and the layout holds from 320 to 1920 px.
 
 ## Spreadsheets
 
@@ -88,6 +88,7 @@ flowchart LR
 
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
+- **Every correction is one command**, `applyChanges`. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
@@ -113,12 +114,14 @@ In place:
 - **Commands.** The API refuses items and dates that do not exist, and lists with a missing or repeated row. A refused command changes nothing.
 - **Dependencies.** Install scripts never run, and a new version waits seven days (with npm 11.10 or newer). For an urgent fix, use `npm install <package>@<version> --min-release-age=0`. The CI pins every action by commit and checks signatures and known vulnerabilities.
 
+A flood of requests from many computers (DDoS) can only be absorbed by the hosting or its CDN, not by this code. SQL injection has no place to happen until there is a database, and rule 1 below is what prevents it then.
+
 Deliberately not in place: a login, because the data is fictional; and a policy that refuses inline scripts, because static pages need them. Never keep a token in the browser storage: any script of the page can read it.
 
 The checks in the browser prevent mistakes, not attacks, so the C# API must:
 
-1. Use parameterised queries only, and take column names from a fixed list.
-2. Authorise every command on the server, never in `src/proxy.ts`.
+1. Use parameterized queries only, and take column names from a fixed list.
+2. Authorize every command on the server, never in `src/proxy.ts`.
 3. Limit how many requests each user can send, and how large they can be.
 4. Repeat every check of items, ranges and dates, and answer with error codes, without internal details.
 
@@ -131,10 +134,10 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 | Next.js 16 with Cache Components, every page static     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                     |
 | TanStack Query over a typed interface                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                   |
 | Invalidate everything after a change                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read               |
-| Base UI for the button, input, dialog and notifications | A styled component library   | Keyboard and focus behaviour come tested; the look stays ours                                                 |
+| Base UI for the button, input, dialog and notifications | A styled component library   | Keyboard and focus behavior come tested; the look stays ours                                                  |
 | Charts in HTML, CSS and SVG                             | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency     |
 | Own reader and writer for `.xlsx` and `.csv`            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy |
-| Recognise a file by the names it contains               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
+| Recognize a file by the names it contains               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
 | Lucide for the few icons                                | Drawing them by hand         | Only the icons in use reach the browser                                                                       |
 | Two typed objects for the languages                     | An i18n library              | Two languages, no translators, and the compiler checks the texts                                              |
 | TypeScript 6                                            | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                  |
@@ -159,7 +162,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 
 ## Known limits
 
-- The data lives in one browser. Clearing the site data, or opening it on another production day, starts the demonstration again.
+- The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
 - Numbers typed in Day close are kept only when the step is confirmed.
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells, and it does not see a unit that exists only in the number format of a cell.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.

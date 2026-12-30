@@ -1,5 +1,6 @@
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
+import { UnitsTotal } from "@/components/side-panel/units-total";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -28,12 +29,7 @@ export function DispatchEditor({ title, lines, nameOf, producedUnits, onSaved }:
       warning={missing > 0 ? text.missingUnits(messages.unitCount(missing, format.units(missing))) : undefined}
       onSave={async () => onSaved(Object.fromEntries(lines.map((line) => [line.key, unitsOf(line)])))}
     >
-      <p className="flex items-baseline gap-3 border-b border-line-soft pb-3">
-        <span role="status" className="text-total font-semibold">
-          {format.units(total)}
-        </span>
-        <span className="text-soft">{messages.units(total)}</span>
-      </p>
+      <UnitsTotal units={total} />
       <ul>
         {lines
           .filter(({ order }) => order.units > 0)

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BakeryApi } from "@/api/bakery-api";
-import { currentValue, undoOf, type CurrentData, type DataChange, type DataTarget } from "@/domain/data-change";
-import { pickingList } from "@/domain/production-run";
+import { currentValue, undoOf, type CurrentData, type DataChange } from "@/domain/data-change";
+import { gramsOf, pickingList } from "@/domain/production-run";
 import { createDemoApi } from "./demo-api";
+import { changesTo, setValues, type WantedValue } from "./test-changes";
 
 const productionDate = "2026-08-12";
 let api: BakeryApi;
@@ -26,7 +27,7 @@ async function read(): Promise<CurrentData> {
   return { catalog, run, planAdjustments, balances };
 }
 
-const targets: [DataTarget, number][] = [
+const targets: WantedValue[] = [
   [{ kind: "orders", customerId: "arco", productId: "french-roll" }, 1_234],
   [{ kind: "plan", deliveryDate: "2026-08-14", productId: "ciabatta" }, 0],
   [{ kind: "stock", ingredientId: "salt" }, 12_340],
@@ -34,10 +35,7 @@ const targets: [DataTarget, number][] = [
   [{ kind: "sale-prices", productId: "ciabatta" }, 101],
 ];
 
-async function changes(): Promise<DataChange[]> {
-  const data = await read();
-  return targets.map(([target, to]) => ({ target, from: currentValue(data, target) ?? null, to }));
-}
+const changes = () => changesTo(api, targets);
 
 describe("applyChanges", () => {
   it("applies every kind with one save, and undo restores the data", async () => {
@@ -97,11 +95,11 @@ describe("applyChanges", () => {
     await api.applyChanges({ productionDate, changes: applied });
     const { run, catalog, balances } = await read();
     const needed = pickingList(run.orders, catalog);
-    const enough = balances.map(({ ingredientId, grams }) => ({
-      ingredientId,
-      grams: Math.max(grams, needed.find((item) => item.ingredientId === ingredientId)?.grams ?? 0),
-    }));
-    await api.countStock({ counts: enough });
+    const enough = balances.map(({ ingredientId, grams }): WantedValue => [
+      { kind: "stock", ingredientId },
+      Math.max(grams, gramsOf(needed, ingredientId)),
+    ]);
+    await setValues(api, ...enough);
     await api.confirmPicking({ productionDate, picked: needed });
     const { changes: back, keptCount } = undoOf(applied, await read());
     expect(back.map(({ target }) => target.kind)).toEqual(["plan", "pack-prices", "sale-prices"]);

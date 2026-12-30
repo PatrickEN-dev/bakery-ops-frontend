@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ConfirmProduction } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import type { Catalog } from "@/domain/catalog";
-import { MAX_PRODUCED_UNITS, unitsOf, type ProductionRun, type ProductQuantity } from "@/domain/production-run";
+import { MAX_PRODUCED_UNITS, unitsOf, type ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CountRow } from "./count-row";
 import { StepForm } from "./step-form";
@@ -10,21 +11,18 @@ import { StepForm } from "./step-form";
 type ProductionFormProps = {
   run: ProductionRun;
   catalog: Catalog;
-  startingFrom: ProductQuantity[];
+  counted: Record<string, number>;
   onConfirmed: () => void;
 };
 
-export function ProductionForm({ run, catalog, startingFrom, onConfirmed }: ProductionFormProps) {
+export function ProductionForm({ run, catalog, counted, onConfirmed }: ProductionFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
-  const [typedUnits, setTypedUnits] = useState<Record<string, number>>(() =>
-    Object.fromEntries(
-      startingFrom
-        .filter(({ productId, units }) => units !== unitsOf(run.orders, productId))
-        .map(({ productId, units }) => [productId, units]),
-    ),
-  );
-  const confirmProduction = useMutation({ mutationFn: bakeryApi.confirmProduction, onSuccess: onConfirmed });
+  const [typedUnits, setTypedUnits] = useState(counted);
+  const confirmProduction = useMutation({
+    mutationFn: (command: ConfirmProduction) => bakeryApi.confirmProduction(command),
+    onSuccess: onConfirmed,
+  });
 
   const rows = catalog.products.map(({ id, name }) => {
     const orderedUnits = unitsOf(run.orders, id);

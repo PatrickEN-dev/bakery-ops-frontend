@@ -10,7 +10,6 @@
   --color-band: #eaf3ee;
   --color-line: #dce3e6;
   --color-line-soft: #ebeff1;
-  --color-line-band: #cadbd2;
   --color-field: #7f8f97;
   --color-ink: #15232d;
   --color-soft: #4d5f69;
@@ -32,11 +31,6 @@
   --color-chart-sky: #3b97d9;
   --color-chart-context: #7f95a0;
   --color-chart-pointed: #edf2f3;
-  --color-heat-1: #f1f7f4;
-  --color-heat-2: #d5e8dd;
-  --color-heat-3: #aed3bf;
-  --color-heat-4: #7db898;
-  --color-heat-5: #0b7549;
   --color-disabled: #dfe5e8;
   --color-disabled-ink: #55666f;
 
@@ -104,6 +98,12 @@
       opacity: 0;
       transform: translateY(4px);
     }
+  }
+}
+
+@utility makes-room-for-problem {
+  &:has(input[aria-invalid="true"]) {
+    padding-bottom: 4.25rem;
   }
 }
 

@@ -39,17 +39,15 @@ export function NextStep({ run, needs }: NextStepProps) {
 
   const isEnoughForThisBake = short.every(({ balanceGrams, runGrams }) => balanceGrams >= runGrams);
   const coverage = short.length === 1 ? stockCoverage(firstShort) : null;
+  const describeShortage = () => {
+    if (!isEnoughForThisBake) return text.notEnoughForThisBake;
+    return coverage ? messages.lasts(coverage.lastingDays, coverage.neededDays) : text.shortThisWeek;
+  };
   return (
     <>
       <ActionCard
         title={messages.isMissing(short.length, ingredientsInSentence(localization, short))}
-        description={
-          isEnoughForThisBake
-            ? coverage
-              ? messages.lasts(coverage.lastingDays, coverage.neededDays)
-              : text.shortThisWeek
-            : text.notEnoughForThisBake
-        }
+        description={describeShortage()}
       >
         <GuardedLink href={`/${language}/inventory`} className={buttonStyles.onAction}>
           {text.seePurchase}

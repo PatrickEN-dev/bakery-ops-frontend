@@ -103,7 +103,7 @@ export function NumberField({
   }
 
   return (
-    <span className={cn("group/field relative block focus-within:z-6", className)}>
+    <span className={cn("relative block focus-within:z-6", className)}>
       <input
         ref={input}
         type="text"
@@ -136,7 +136,7 @@ export function NumberField({
       {isRefused && (
         <span
           role="alert"
-          className="pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint not-group-focus-within/field:opacity-0"
+          className="pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint"
         >
           <span className="sr-only">{label}: </span>
           <span id={problemId}>{messages.numberProblems[kind](format[formatter](maximum))}</span>

@@ -6,12 +6,12 @@ import { openEditor, type } from "./steps";
 const screens = [
   { path: "/en", title: "Next bake", answer: "Bake 6,972 units" },
   { path: "/en/day-close", title: "Day close", answer: "Pick the ingredients" },
-  { path: "/en/week", title: "Week", answer: "Saturday is the heaviest night" },
+  { path: "/en/week", title: "Week", answer: "Saturday is the busiest night" },
   { path: "/en/inventory", title: "Inventory", answer: "Nothing to buy" },
   { path: "/en/recipes", title: "Recipes", answer: "Cheese bread earns the least" },
   { path: "/en/charts", title: "Charts", answer: "Sales are almost the same as in the 28 days before" },
   { path: "/en/spreadsheets", title: "Spreadsheets", answer: "Import a spreadsheet" },
-  { path: "/pt-BR", title: "Próxima fornada", answer: "Assar 6.972 unidades" },
+  { path: "/pt-BR", title: "Fornada", answer: "Assar 6.972 unidades" },
   { path: "/pt-BR/day-close", title: "Fechamento", answer: "Separar os ingredientes" },
   { path: "/pt-BR/week", title: "Semana", answer: "Sábado é a noite mais pesada" },
   { path: "/pt-BR/inventory", title: "Estoque", answer: "Nada para comprar" },
@@ -29,6 +29,7 @@ async function expectNoSidewaysScroll(page: Page) {
 }
 
 async function expectAccessible(page: Page) {
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map(({ finished }) => finished)));
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
 }

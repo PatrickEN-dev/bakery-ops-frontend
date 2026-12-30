@@ -4,15 +4,13 @@ import { useRef } from "react";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "./button";
 
-export type UndoableChange = { text: string; undo: () => Promise<void> };
+type UndoNoticeProps = { text: string | null; onUndo: () => Promise<void>; onUndone: () => void };
 
-type UndoNoticeProps = { change: UndoableChange | null; onUndone: () => void };
-
-export function UndoNotice({ change, onUndone }: UndoNoticeProps) {
+export function UndoNotice({ text, onUndo, onUndone }: UndoNoticeProps) {
   const { messages } = useLocalization();
   const status = useRef<HTMLDivElement>(null);
   const undo = useMutation({
-    mutationFn: async () => change?.undo(),
+    mutationFn: onUndo,
     onSuccess: () => {
       onUndone();
       status.current?.focus();
@@ -20,10 +18,10 @@ export function UndoNotice({ change, onUndone }: UndoNoticeProps) {
   });
   return (
     <div ref={status} role="status" tabIndex={-1} className="outline-none">
-      {change && (
+      {text && (
         <p className="flex animate-appear flex-wrap items-center gap-x-4 px-1 font-medium sheet:px-0">
-          {change.text}
-          <Button variant="quiet" onClick={() => undo.mutate()}>
+          {text}
+          <Button variant="quiet" focusableWhenDisabled disabled={undo.isPending} onClick={() => undo.mutate()}>
             <Undo2 aria-hidden="true" className="size-4" />
             {messages.undo}
           </Button>

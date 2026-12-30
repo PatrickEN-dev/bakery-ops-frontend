@@ -10,7 +10,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 type NightChartProps = { nights: BakeNight[]; heaviest: BakeNight | null };
 
 const nightLayout =
-  "grid min-h-19 flex-1 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:h-full sheet:grid-cols-[1fr_auto] sheet:grid-rows-[1fr_auto] sheet:gap-x-0 sheet:gap-y-3";
+  "grid min-h-19 flex-1 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:row-span-2 sheet:grid-cols-[minmax(0,1fr)_auto] sheet:grid-rows-subgrid sheet:content-stretch sheet:items-stretch sheet:gap-x-0 sheet:gap-y-3";
 
 export function NightChart({ nights, heaviest }: NightChartProps) {
   const { language, messages } = useLocalization();
@@ -18,12 +18,12 @@ export function NightChart({ nights, heaviest }: NightChartProps) {
   return (
     <ul
       aria-label={messages.week.nights}
-      className="divide-line-soft overflow-hidden rounded-panel bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:divide-x"
+      className="@container divide-line-soft overflow-hidden rounded-panel bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:grid-rows-[1fr_auto] sheet:divide-x"
     >
       {nights.map((night) => {
         const content = <Night night={night} share={night.units / largest} isHeaviest={night === heaviest} />;
         return (
-          <li key={night.productionDate} className="min-w-0">
+          <li key={night.productionDate} className="min-w-0 sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid">
             {night.deliveries.length > 0 ? (
               <ItemRow item={night.productionDate} action="change" layout="column" className={nightLayout}>
                 {content}
@@ -31,7 +31,7 @@ export function NightChart({ nights, heaviest }: NightChartProps) {
             ) : (
               <GuardedLink
                 href={`/${language}`}
-                className="group/row flex h-full w-full items-center px-4 -outline-offset-2 transition-colors hover:bg-tint sheet:p-4 wide:p-5"
+                className="group/row flex w-full items-center px-4 -outline-offset-2 transition-colors hover:bg-tint sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 wide:p-5"
               >
                 <span className="sr-only">{messages.week.seeOrders} </span>
                 <span className={nightLayout}>{content}</span>
@@ -59,7 +59,7 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
         <span className="text-note text-soft sheet:block">{format.shortDate(night.productionDate)}</span>
         {flag && <span className="text-note font-medium max-sheet:ml-2 sheet:block">{flag}</span>}
         {night.isAdjusted && (
-          <span className="rounded-field bg-butter px-1.5 py-0.5 text-note max-sheet:ml-2 sheet:mt-1 sheet:inline-block">
+          <span className="rounded-field bg-butter px-1.5 py-0.5 text-note max-sheet:ml-2 sheet:mt-1 sheet:inline-block sheet:whitespace-normal">
             {messages.week.adjusted}
           </span>
         )}
@@ -67,7 +67,7 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
       <span className="text-right text-result font-semibold sheet:hidden">{format.units(night.units)}</span>
       <RowIcon
         action={night.deliveries.length > 0 ? "change" : "see"}
-        className="max-sheet:row-span-2 max-sheet:self-center sheet:order-2 sheet:self-start"
+        className="max-sheet:row-span-2 max-sheet:self-center sheet:order-2 sheet:self-start sheet:@max-3xl:hidden"
       />
       <span className="col-span-2 max-sheet:h-2.5 sheet:flex sheet:h-full sheet:min-h-0 sheet:flex-col sheet:justify-end">
         <span className="mb-1.5 text-figure font-semibold max-sheet:hidden wide:text-result">
@@ -89,7 +89,7 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
               )}
               style={{ flexGrow: totalUnits(quantities), flexBasis: 0 }}
             >
-              <span className="leading-tight max-sheet:hidden">
+              <span className="leading-tight max-sheet:hidden sheet:@max-xl:sr-only">
                 {messages.week.forDay(format.weekdayInSentence(deliveryDate))}{" "}
                 <span className="block">{format.units(totalUnits(quantities))}</span>
               </span>

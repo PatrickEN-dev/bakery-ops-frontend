@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { coveredDeliveries, firstProductionDateFrom, isPayday, previousProductionDate } from "./calendar";
+import { bakeryDateOf, coveredDeliveries, firstProductionDateFrom, isPayday, previousProductionDate } from "./calendar";
+
+describe("bakeryDateOf", () => {
+  it("uses the clock of the bakery, wherever the browser is", () => {
+    expect(bakeryDateOf(new Date("2026-08-13T02:59:00Z"))).toBe("2026-08-12");
+    expect(bakeryDateOf(new Date("2026-08-13T03:00:00Z"))).toBe("2026-08-13");
+  });
+});
 
 describe("coveredDeliveries", () => {
   it.each([

@@ -19,7 +19,7 @@ export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
       ...("ingredientId" in movement
         ? {
             name: findById(catalog.ingredients, movement.ingredientId).name,
-            quantity: text.kilograms(format.kilograms(movement.grams)),
+            quantity: messages.kilograms(format.kilograms(movement.grams)),
           }
         : {
             name: findById(catalog.products, movement.productId).name,

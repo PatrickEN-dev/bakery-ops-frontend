@@ -7,8 +7,11 @@ import { catalogQuery, productionRunQuery, stockQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { WorkArea } from "@/components/work-area";
-import { orderKey, type ProductionRun } from "@/domain/production-run";
+import type { Catalog } from "@/domain/catalog";
+import type { ProductionRun } from "@/domain/production-run";
+import type { Stock } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
+import { countedIn, type CountedNumbers } from "./counted-numbers";
 import { DispatchEditor } from "./dispatch-editor";
 import { DispatchForm } from "./dispatch-form";
 import { dispatchLines, type DispatchedUnits } from "./dispatch-lines";
@@ -17,34 +20,45 @@ import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
 import { RunSummary } from "./run-summary";
 
-const STAGES: ProductionRun["stage"][] = ["open", "picked", "produced"];
+const STEPS: ProductionRun["stage"][] = ["open", "picked", "produced"];
+const STAGE_BEFORE = { open: null, picked: "open", produced: "picked", dispatched: "produced" } as const;
+
+type ReopenedStage = (typeof STAGE_BEFORE)[ProductionRun["stage"]];
 
 export function DayCloseScreen() {
-  const { language, messages, format } = useLocalization();
-  const text = messages.dayClose;
-  const { item } = usePanel();
+  const { language } = useLocalization();
   const [{ data: catalog }, { data: run }, { data: stock }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, stockQuery],
   });
+  return <DaySteps key={run.productionDate} catalog={catalog} run={run} stock={stock} />;
+}
+
+function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRun; stock: Stock }) {
+  const { messages, format } = useLocalization();
+  const text = messages.dayClose;
+  const { item } = usePanel();
   const title = useRef<HTMLHeadingElement>(null);
-  const [reopenedRun, setReopenedRun] = useState<ProductionRun | null>(null);
-  const [changedUnits, setChangedUnits] = useState<DispatchedUnits>({});
-  const goToTheStep = () => title.current?.focus();
+  const [counted, setCounted] = useState<CountedNumbers>({ picked: {}, produced: {}, dispatched: {} });
+  const [reopenedStage, setReopenedStage] = useState<ReopenedStage>(null);
   const reopen = useMutation({
     mutationFn: ({ productionDate }: ProductionRun) => bakeryApi.reopenLastStep({ productionDate }),
     onSuccess: (_, closedRun) => {
-      setReopenedRun(closedRun);
-      setChangedUnits(
-        closedRun.stage === "dispatched"
-          ? Object.fromEntries(closedRun.dispatched.map((quantity) => [orderKey(quantity), quantity.units]))
-          : {},
-      );
-      goToTheStep();
+      setCounted((current) => ({ ...current, ...countedIn(closedRun, catalog) }));
+      goToTheStep(STAGE_BEFORE[closedRun.stage]);
     },
   });
 
+  function goToTheStep(reopened: ReopenedStage) {
+    setReopenedStage(reopened);
+    title.current?.focus();
+  }
+
+  const goToTheNextStep = () => goToTheStep(null);
+  const saveDispatched = (units: DispatchedUnits) =>
+    setCounted({ ...counted, dispatched: { ...counted.dispatched, ...units } });
+
   const date = format.fullDate(run.productionDate);
-  const lines = dispatchLines(run.orders, catalog, changedUnits);
+  const lines = dispatchLines(run.orders, catalog, counted.dispatched);
   const openedCustomer = catalog.customers.find(({ id }) => id === item);
   const openedProduct = catalog.products.find(({ id }) => id === item);
 
@@ -53,8 +67,8 @@ export function DayCloseScreen() {
       answer={
         <Answer
           titleRef={title}
-          period={run.stage === "dispatched" ? date : text.periodAndStep(date, STAGES.indexOf(run.stage) + 1)}
-          note={text.notes[run.stage]}
+          period={run.stage === "dispatched" ? date : text.periodAndStep(date, STEPS.indexOf(run.stage) + 1)}
+          note={run.stage === reopenedStage ? text.reopenedNotes[reopenedStage] : text.notes[run.stage]}
         >
           {text.tasks[run.stage]}
         </Answer>
@@ -67,7 +81,7 @@ export function DayCloseScreen() {
             title={openedCustomer.shortName}
             lines={lines.filter(({ order }) => order.customerId === openedCustomer.id)}
             nameOf={({ product }) => product.name}
-            onSaved={(units) => setChangedUnits({ ...changedUnits, ...units })}
+            onSaved={saveDispatched}
           />
         ) : (
           openedProduct && (
@@ -77,7 +91,7 @@ export function DayCloseScreen() {
               lines={lines.filter(({ order }) => order.productId === openedProduct.id)}
               nameOf={({ customer }) => customer.shortName}
               producedUnits={run.produced.find(({ productId }) => productId === openedProduct.id)?.units}
-              onSaved={(units) => setChangedUnits({ ...changedUnits, ...units })}
+              onSaved={saveDispatched}
             />
           )
         ))
@@ -89,17 +103,12 @@ export function DayCloseScreen() {
           run={run}
           catalog={catalog}
           balances={stock.balances}
-          startingFrom={reopenedRun?.stage === "picked" ? reopenedRun.picked : []}
-          onConfirmed={goToTheStep}
+          counted={counted.picked}
+          onConfirmed={goToTheNextStep}
         />
       )}
       {run.stage === "picked" && (
-        <ProductionForm
-          run={run}
-          catalog={catalog}
-          startingFrom={reopenedRun?.stage === "produced" ? reopenedRun.produced : []}
-          onConfirmed={goToTheStep}
-        />
+        <ProductionForm run={run} catalog={catalog} counted={counted.produced} onConfirmed={goToTheNextStep} />
       )}
       {run.stage === "produced" && (
         <DispatchForm
@@ -107,7 +116,7 @@ export function DayCloseScreen() {
           produced={run.produced}
           catalog={catalog}
           lines={lines}
-          onConfirmed={goToTheStep}
+          onConfirmed={goToTheNextStep}
         />
       )}
       {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} />}

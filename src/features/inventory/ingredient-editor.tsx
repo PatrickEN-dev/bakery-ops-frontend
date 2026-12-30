@@ -4,30 +4,36 @@ import { bakeryApi } from "@/api/client";
 import { NumberField } from "@/components/number-field";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { UndoableChange } from "@/components/undo-notice";
+import type { SavedChange } from "@/components/saved-change-notice";
+import type { DataChange } from "@/domain/data-change";
 import { gramsOf } from "@/domain/production-run";
-import type { IngredientNeed } from "@/domain/purchasing";
-import { MAX_STOCK_GRAMS, type Stock } from "@/domain/stock";
+import { needWithBalance, type Forecast, type IngredientNeed } from "@/domain/purchasing";
+import { MAX_STOCK_GRAMS } from "@/domain/stock";
+import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
 const LATEST_MOVEMENTS = 4;
 
 type IngredientEditorProps = {
-  need: IngredientNeed;
-  stock: Stock;
-  onSaved: (change: UndoableChange) => void;
+  savedNeed: IngredientNeed;
+  forecast: Forecast;
+  onSaved: (change: SavedChange) => void;
 };
 
-export function IngredientEditor({ need, stock, onSaved }: IngredientEditorProps) {
-  const { messages, format } = useLocalization();
+export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEditorProps) {
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.inventory;
   const { changes, change } = usePanel();
   const hintId = useId();
-  const { id, name } = need.ingredient;
+  const { run, stock } = forecast;
+  const { ingredient } = savedNeed;
+  const { id, name } = ingredient;
   const balanceGrams = gramsOf(stock.balances, id);
   const countedGrams = changes[id] ?? balanceGrams;
+  const need = needWithBalance(savedNeed, countedGrams);
   const movements = stock.movements.filter((movement) => "ingredientId" in movement && movement.ingredientId === id);
-  const kilograms = (grams: number) => text.kilograms(format.kilograms(grams));
+  const kilograms = (grams: number) => messages.kilograms(format.kilograms(grams));
   const isShort = need.packsToBuy > 0;
   const lines = [
     { label: text.onTheWay, grams: need.orderedGrams },
@@ -36,16 +42,14 @@ export function IngredientEditor({ need, stock, onSaved }: IngredientEditorProps
   ].filter(({ grams }) => grams > 0);
 
   async function save() {
-    await bakeryApi.countStock({ counts: [{ ingredientId: id, grams: countedGrams }] });
-    onSaved({
-      text: text.counted(name),
-      undo: () => bakeryApi.countStock({ counts: [{ ingredientId: id, grams: balanceGrams }] }),
-    });
+    const count: DataChange = { target: { kind: "stock", ingredientId: id }, from: balanceGrams, to: countedGrams };
+    await bakeryApi.applyChanges({ productionDate: run.productionDate, changes: [count] });
+    onSaved({ text: text.counted(name), changes: [count] });
   }
 
   return (
     <EditorPanel title={name} saveLabel={text.saveCount} onSave={save}>
-      <div className="flex items-center justify-between gap-4 pb-4">
+      <div className="makes-room-for-problem flex items-center justify-between gap-4 pb-4">
         <p>
           <span className="font-semibold">{text.inStock}</span>
           <span id={hintId} className="block text-note text-soft">
@@ -72,7 +76,13 @@ export function IngredientEditor({ need, stock, onSaved }: IngredientEditorProps
         ))}
         <div className={cn("flex min-h-12 items-center justify-between gap-4 font-semibold", isShort && "text-alert")}>
           <dt>{isShort ? text.missing : text.spare}</dt>
-          <dd>{kilograms(isShort ? need.missingGrams : need.projectedGrams - need.minimumGrams)}</dd>
+          <dd>{kilograms(isShort ? need.missingGrams : need.spareGrams)}</dd>
+        </div>
+        <div className="flex min-h-12 items-center justify-between gap-4 text-soft">
+          <dt>{text.price}</dt>
+          <dd className="text-right">
+            {text.packAndPrice(describePacks(localization, ingredient, 1), format.price(ingredient.packPriceCents))}
+          </dd>
         </div>
       </dl>
       {movements.length > 0 && (

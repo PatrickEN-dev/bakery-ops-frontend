@@ -1,6 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { addressWith, replaceAddress } from "../address";
-import { valueSeen, withChange, withValuesSeen, type PanelValues } from "./panel-draft";
+import { NO_ENTRIES, valueSeen, withChange, withEntriesSeen, withText, type PanelEntries } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 
 const ITEM_PARAMETER = "item";
@@ -12,7 +12,9 @@ export function usePanel() {
 
   return {
     item,
-    changes: draft?.changes ?? {},
+    changes: draft?.changes ?? NO_ENTRIES.changes,
+    texts: draft?.texts ?? NO_ENTRIES.texts,
+    seen: draft?.seen ?? NO_ENTRIES,
     hasChanges: draft !== null,
     isLeaving: draft !== null && (draft.item !== requestedItem || departure !== null),
 
@@ -28,10 +30,14 @@ export function usePanel() {
       if (item !== null) setDraft((current) => withChange(current, { item, key, value, savedValue, isRefused }));
     },
 
+    changeText(key: string, value: string, savedValue: string) {
+      if (item !== null) setDraft((current) => withText(current, { item, key, value, savedValue }));
+    },
+
     valueSeen: (key: string, savedValue: number | null) => valueSeen(draft, key, savedValue),
 
-    seeValues(savedValues: PanelValues) {
-      setDraft((current) => current && withValuesSeen(current, savedValues));
+    seeEntries(saved: PanelEntries) {
+      setDraft((current) => current && withEntriesSeen(current, saved));
     },
 
     keepEditing() {

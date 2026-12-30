@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { valueSeen, withChange, withValuesSeen } from "./panel-draft";
+import { valueSeen, withChange, withEntriesSeen, withText } from "./panel-draft";
 
 const roll = { item: "roll", key: "arco", savedValue: 100 };
 
@@ -10,7 +10,12 @@ describe("withChange", () => {
     const second = withChange(first, { ...roll, key: "lua", value: null });
     expect(second).toMatchObject({ item: "roll", changes: { arco: 150, lua: null } });
     const third = withChange(second, { ...roll, value: 100 });
-    expect(third).toEqual({ item: "roll", changes: { lua: null }, seen: { lua: 100 } });
+    expect(third).toEqual({
+      item: "roll",
+      changes: { lua: null },
+      texts: {},
+      seen: { changes: { lua: 100 }, texts: {} },
+    });
     expect(withChange(third, { ...roll, key: "lua", value: 100 })).toBeNull();
   });
 
@@ -21,12 +26,27 @@ describe("withChange", () => {
   });
 });
 
-describe("withValuesSeen", () => {
+describe("withText", () => {
+  const name = { item: "roll", key: "name", savedValue: "French roll" };
+
+  it("keeps a text beside the numbers until it goes back to the saved one", () => {
+    const typed = withText(withChange(null, { ...roll, value: 150 }), { ...name, value: "Roll" });
+    expect(typed).toMatchObject({ changes: { arco: 150 }, texts: { name: "Roll" } });
+    const typedAgain = withText(typed, { ...name, value: "Rolls", savedValue: "Bun" });
+    expect(typedAgain?.seen.texts).toEqual({ name: "French roll" });
+    const onlyNumber = withText(typed, { ...name, value: "French roll" });
+    expect(onlyNumber).toMatchObject({ changes: { arco: 150 }, texts: {} });
+    expect(onlyNumber && withChange(onlyNumber, { ...roll, value: 100 })).toBeNull();
+  });
+});
+
+describe("withEntriesSeen", () => {
   it("compares the next save with what was there when the last one was refused", () => {
     const typed = withChange(null, { ...roll, value: 150 });
-    const refused = typed && withValuesSeen(typed, { arco: 300, lua: 7 });
-    expect(refused?.changes).toEqual({ arco: 150 });
-    expect(refused?.seen).toEqual({ arco: 300 });
+    const renamed = withText(typed, { item: "roll", key: "name", value: "Roll", savedValue: "French roll" });
+    const refused = renamed && withEntriesSeen(renamed, { changes: { arco: 300, lua: 7 }, texts: { name: "Bun" } });
+    expect(refused).toMatchObject({ changes: { arco: 150 }, texts: { name: "Roll" } });
+    expect(refused?.seen).toEqual({ changes: { arco: 300 }, texts: { name: "Bun" } });
     expect(valueSeen(refused, "arco", 400)).toBe(300);
   });
 });

@@ -101,7 +101,7 @@ test("a figure of the last days opens the same figure in the results", async ({ 
 test("a holiday leaves the home screen once its plan is confirmed", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-04T12:00:00-03:00"));
   await page.goto("/en");
-  const holiday = page.getByRole("link", { name: /^Monday is a holiday/ });
+  const holiday = page.getByRole("link", { name: /^Monday, September 7, is a holiday/ });
   await holiday.click();
   const editor = page.getByRole("dialog");
   await expect(editor.getByRole("radio", { name: "For Monday" })).toBeChecked();
@@ -124,6 +124,13 @@ test("a holiday leaves the home screen once its plan is confirmed", async ({ pag
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(holiday).toHaveCount(0);
+});
+
+test("a holiday is announced while there is still time to buy for it", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-22T12:00:00-03:00"));
+  await page.goto("/en");
+  await page.getByRole("link", { name: /^Friday, December 25, is a holiday/ }).click();
+  await expect(page.getByRole("dialog", { name: "Thursday, December 24" })).toBeVisible();
 });
 
 test("a holiday explains the orders of its eve and the sales of the days after it", async ({ page }) => {

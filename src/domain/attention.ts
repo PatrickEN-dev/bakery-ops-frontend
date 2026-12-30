@@ -1,4 +1,4 @@
-import { bakeNights, deliveryToCheck } from "./bake-nights";
+import { needsCheck } from "./bake-nights";
 import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
 import type { Customer, Ingredient } from "./catalog";
 import type { DeliveryRecord } from "./history";
@@ -68,12 +68,14 @@ function unusualOrders({ run, customers, history }: AttentionInput): AttentionIt
   return orders.length > 0 ? [{ kind: "unusual-orders", orders, holiday }] : [];
 }
 
-function specialDay({ run, plannedDeliveries }: AttentionInput): AttentionItem[] {
-  const [, nextNight] = bakeNights(run, plannedDeliveries);
-  const special = nextNight && deliveryToCheck(nextNight);
+function specialDay({ plannedDeliveries }: AttentionInput): AttentionItem[] {
+  const [nextDelivery] = plannedDeliveries;
+  const toCheck = plannedDeliveries.filter(needsCheck);
+  const holiday = toCheck.find(({ deliveryDate }) => isHoliday(deliveryDate));
+  const special = holiday ?? toCheck.find(({ productionDate }) => productionDate === nextDelivery?.productionDate);
   if (!special) return [];
   const { deliveryDate, productionDate, quantities } = special;
-  const occasion = isHoliday(deliveryDate) ? "holiday" : "payday";
+  const occasion = holiday ? "holiday" : "payday";
   return [{ kind: "special-day", occasion, deliveryDate, productionDate, units: totalUnits(quantities) }];
 }
 

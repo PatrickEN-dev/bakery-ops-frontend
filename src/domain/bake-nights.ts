@@ -36,10 +36,8 @@ export function bakeNights(run: ProductionRun, plannedDeliveries: readonly Plann
   ];
 }
 
-export function deliveryToCheck({ deliveries }: BakeNight): PlannedDelivery | undefined {
-  return deliveries.find(
-    ({ deliveryDate, quantities }) => isSpecialDay(deliveryDate) && !quantities.some(({ isAdjusted }) => isAdjusted),
-  );
+export function needsCheck({ deliveryDate, quantities }: PlannedDelivery): boolean {
+  return isSpecialDay(deliveryDate) && !quantities.every(({ isAdjusted }) => isAdjusted);
 }
 
 export function datesWithoutProduction(nights: readonly BakeNight[]): IsoDate[] {

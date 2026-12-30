@@ -90,7 +90,7 @@ export function describeAttention(
       const { occasion, deliveryDate, productionDate, units } = attention;
       const weekday = format.weekday(deliveryDate);
       return {
-        fact: occasion === "holiday" ? text.holiday(weekday) : text.payday(weekday),
+        fact: occasion === "holiday" ? text.holiday(weekday, format.dayAndMonth(deliveryDate)) : text.payday(weekday),
         reason:
           occasion === "holiday"
             ? text.holidayPlan(describeUnits(localization, units))

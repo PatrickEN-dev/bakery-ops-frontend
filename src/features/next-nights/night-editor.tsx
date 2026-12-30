@@ -9,7 +9,7 @@ import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UnitsTotal } from "@/components/side-panel/units-total";
 import type { SavedChange } from "@/components/saved-change-notice";
-import { deliveryToCheck, type BakeNight } from "@/domain/bake-nights";
+import { needsCheck, type BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, isSpecialDay, type IsoDate } from "@/domain/calendar";
 import { findById, type Product } from "@/domain/catalog";
 import type { DataChange } from "@/domain/data-change";
@@ -35,7 +35,7 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
   const [openedDate, setOpenedDate] = useState(night.deliveryDates.find(isSpecialDay) ?? night.deliveryDates[0]);
   const delivery = night.deliveries.find(({ deliveryDate }) => deliveryDate === openedDate) ?? night.deliveries[0];
 
-  const deliveryToConfirm = deliveryToCheck(night);
+  const deliveryToConfirm = night.deliveries.find(needsCheck);
   const savedAdjustment = ({ units, isAdjusted }: PlannedQuantity) => (isAdjusted ? units : null);
   const valueToSave = (quantity: PlannedQuantity, units: number) =>
     units === quantity.suggestedUnits && savedAdjustment(quantity) !== units ? null : units;

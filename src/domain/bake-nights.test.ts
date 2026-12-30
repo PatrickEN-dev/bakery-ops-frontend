@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bakeNights, datesWithoutProduction, deliveryToCheck, heaviestNight, type BakeNight } from "./bake-nights";
+import { bakeNights, datesWithoutProduction, heaviestNight, needsCheck, type BakeNight } from "./bake-nights";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
 
@@ -55,16 +55,19 @@ it("does not call a confirmed average a change", () => {
   expect(bakeNights(run, planned)[1]).toMatchObject({ units: 900, isAdjusted: false });
 });
 
-describe("deliveryToCheck", () => {
-  const nightOf = (...deliveries: PlannedDelivery[]): BakeNight => ({ ...night("2026-09-05"), deliveries });
+describe("needsCheck", () => {
+  const holiday = delivery("2026-09-07", "2026-09-05", 800);
+  const confirmedHoliday = delivery("2026-09-07", "2026-09-05", 800, true);
 
-  it("finds the holiday or payday that nobody changed or confirmed", () => {
-    const sunday = delivery("2026-09-06", "2026-09-05", 900);
-    expect(deliveryToCheck(nightOf(sunday, delivery("2026-09-07", "2026-09-05", 800)))?.deliveryDate).toBe(
-      "2026-09-07",
-    );
-    expect(deliveryToCheck(nightOf(sunday, delivery("2026-09-07", "2026-09-05", 800, true)))).toBeUndefined();
-    expect(deliveryToCheck(nightOf(sunday))).toBeUndefined();
+  it("asks for the plan of a holiday or a payday, not of an ordinary day", () => {
+    expect(needsCheck(holiday)).toBe(true);
+    expect(needsCheck(delivery("2026-08-06", "2026-08-05", 900))).toBe(true);
+    expect(needsCheck(delivery("2026-09-06", "2026-09-05", 900))).toBe(false);
+  });
+
+  it("is satisfied only when every bread was changed or confirmed", () => {
+    expect(needsCheck(confirmedHoliday)).toBe(false);
+    expect(needsCheck({ ...holiday, quantities: [...confirmedHoliday.quantities, ...holiday.quantities] })).toBe(true);
   });
 });
 

@@ -142,8 +142,8 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
   {
     name: "a holiday",
     item: specialDay("holiday"),
-    en: ["Monday is a holiday", "5,346 units are planned, the usual average. Check the plan."],
-    pt: ["Segunda é feriado", "Estão previstos 5.346 pães, a média de sempre. Confira o plano."],
+    en: ["Monday, September 7, is a holiday", "5,346 units are planned, the usual average. Check the plan."],
+    pt: ["Segunda, 7 de setembro, é feriado", "Estão previstos 5.346 pães, a média de sempre. Confira o plano."],
     link: "/production/next-nights?item=2026-09-05",
   },
   {

@@ -168,21 +168,31 @@ describe("findAttention", () => {
     expect(attentionWhen({ orders, night: (open) => ({ ...open, ...picked }) })).toEqual([]);
   });
 
-  it("asks to check the plan of a holiday or a payday that nobody changed", () => {
-    expect(attentionWhen({ productionDate: "2026-09-04" })).toEqual([
-      {
-        kind: "special-day",
-        occasion: "holiday",
-        deliveryDate: "2026-09-07",
-        productionDate: "2026-09-05",
-        units: 1_000,
-      },
+  it("asks to check the plan of a holiday as soon as it enters the week, until it is confirmed", () => {
+    const holiday = { kind: "special-day", occasion: "holiday", deliveryDate: "2026-09-07" };
+    expect(attentionWhen({ productionDate: "2026-08-28" })).toEqual([]);
+    expect(attentionWhen({ productionDate: "2026-08-31" })).toEqual([
+      { ...holiday, productionDate: "2026-09-05", units: 1_000 },
     ]);
+    expect(attentionWhen({ productionDate: "2026-09-04" })).toMatchObject([holiday]);
+    const adjustments = [{ deliveryDate: "2026-09-07", productId: "roll", units: 1_000 }];
+    expect(attentionWhen({ productionDate: "2026-09-04", adjustments })).toEqual([]);
+  });
+
+  it("asks to check the plan of a payday only on the night before it is baked", () => {
+    expect(attentionWhen({ productionDate: "2026-08-03" })).toEqual([]);
     expect(attentionWhen({ productionDate: "2026-08-04" })).toMatchObject([
       { kind: "special-day", occasion: "payday", deliveryDate: "2026-08-06" },
     ]);
+  });
+
+  it("shows a holiday before a payday, because there is still time to buy for it", () => {
+    const thursday = { productionDate: "2026-09-03" };
+    expect(attentionWhen(thursday)).toMatchObject([{ occasion: "holiday", deliveryDate: "2026-09-07" }]);
     const adjustments = [{ deliveryDate: "2026-09-07", productId: "roll", units: 1_000 }];
-    expect(attentionWhen({ productionDate: "2026-09-04", adjustments })).toEqual([]);
+    expect(attentionWhen({ ...thursday, adjustments })).toMatchObject([
+      { occasion: "payday", deliveryDate: "2026-09-05" },
+    ]);
   });
 
   it("reminds of a purchase on the way only when the week depends on it", () => {

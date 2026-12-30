@@ -160,6 +160,36 @@ test("a question without an answer is told after applying", async ({ page }) => 
   await expect(page.getByText(/Siabatta.* the same as Ciabatta\?/)).toBeVisible();
 });
 
+test("long names from the file never make a small phone scroll sideways", async ({ page }) => {
+  const longName = "ExportacaoPedidosClientes20270310120000.csv";
+  const longTitles = [
+    "Cliente;Produto;Entrega;Quantidade;ObservacoesDoClienteSobreAEntrega_2026",
+    "Arco do Vale;Pão francês;13/08/2026;2100;",
+    "Farol de Papel;Siabattaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa;13/08/2026;77;",
+    "Farol de Papel;Siabatta;13/08/2026;77;",
+  ].join("\n");
+  const expectToFit = () =>
+    expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+      .toBe(0);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/pt-BR/spreadsheets");
+
+  await choose(page, fileOf(longName, ""));
+  await expect(page.getByRole("alert").filter({ hasText: longName.slice(0, 20) })).toBeVisible();
+  await expectToFit();
+
+  await choose(page, fileOf(longName, longTitles));
+  await expect(answerOf(page)).toHaveText("1 mudança para conferir");
+  await expect(page.getByRole("group", { name: /Siabatta/ })).toBeVisible();
+  for (const summary of await page.locator("summary").all()) await summary.click();
+  await expectToFit();
+
+  await page.getByRole("button", { name: "Aplicar 1 mudança" }).click();
+  await expect(answerOf(page)).toHaveText("1 mudança aplicada");
+  await expectToFit();
+});
+
 test("a long list opens and closes with one button", async ({ page }) => {
   const customers = ["Arco do Vale", "Lua de Quintal", "Farol de Papel"];
   const breads = ["Pão de forma", "Ciabatta", "Pão doce", "Pão de queijo"];

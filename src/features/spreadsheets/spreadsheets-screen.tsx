@@ -84,7 +84,7 @@ export function SpreadsheetsScreen() {
   const undone = state.step === "undone" ? state : null;
   const openDialog = () => input.current?.click();
   return (
-    <>
+    <div className="wrap-anywhere">
       <FileInput ref={input} onChoose={(files) => void read(files)} />
       {state.step === "review" ? (
         <ImportReview
@@ -143,6 +143,6 @@ export function SpreadsheetsScreen() {
           cards={exportCard}
         />
       )}
-    </>
+    </div>
   );
 }

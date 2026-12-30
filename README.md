@@ -84,10 +84,30 @@ ESLint enforces these directions, so a wrong import fails lint, and the CI, inst
 ### Connecting the C# API
 
 1. Implement `BakeryApi` over HTTP, turning error responses into [`ApiError`](src/api/api-error.ts) codes.
-2. Return it from [`src/api/client.ts`](src/api/client.ts), the only place that names the demo implementation for the screens.
+2. Return it from [`src/api/client.ts`](src/api/client.ts), the only place that names the demo implementation for the screens. If the API has another address, add it to `connect-src` in [`next.config.ts`](next.config.ts), or the browser will refuse the requests.
 3. Remove what only a demonstration needs: _Restore initial data_ in [`shell/restore-demo.tsx`](src/components/shell/restore-demo.tsx) and in the error page, and the query options for offline data in [`app-providers.tsx`](src/components/app-providers.tsx), where retries should be turned on.
 
 The screens and the queries stay as they are. One cost to accept knowingly: the server will need its own version of the recipe consumption to validate picking, so that rule will exist in both places.
+
+## Security
+
+In place:
+
+- **Headers**, in the production build. The browser only loads files from this site, and no other site can show the app inside a frame. A `<style>` or a `style` attribute in the server HTML breaks this policy: change the component, not the policy.
+- **Addresses.** Every unknown address answers with the same stored 404 page, so invented addresses cannot fill the server.
+- **Commands.** The API refuses items and dates that do not exist, and lists with a missing or repeated row. A refused command changes nothing.
+- **Dependencies.** Install scripts never run, and a new version waits seven days (with npm 11.10 or newer). For an urgent fix, use `npm install <package>@<version> --min-release-age=0`. The CI pins every action by commit and checks signatures and known vulnerabilities.
+
+Deliberately not in place: a login, because the data is fictional; and a policy that refuses inline scripts, because static pages need them. Never keep a token in the browser storage: any script of the page can read it.
+
+The checks in the browser prevent mistakes, not attacks, so the C# API must:
+
+1. Use parameterised queries only, and take column names from a fixed list.
+2. Authorise every command on the server, never in `src/proxy.ts`.
+3. Limit how many requests each user can send, and how large they can be.
+4. Repeat every check of items, ranges and dates, and answer with error codes, without internal details.
+
+[`SECURITY.md`](SECURITY.md) explains how to report a vulnerability.
 
 ## Decisions
 
@@ -116,7 +136,7 @@ npm run dev
 | ------------------ | ------------------------------------------------------------------------------ |
 | `npm test`         | Rules and demo API, including every day of a year                              |
 | `npm run build`    | Production build                                                               |
-| `npm run test:e2e` | A whole bakery day with the keyboard, and accessibility checks on every screen, at 1440 and 360 px |
+| `npm run test:e2e` | A whole bakery day with the keyboard, and accessibility and security checks on every screen, at 1440 and 360 px |
 | `npm run check`    | Lint, types, tests and build                                                   |
 
 The browser tests use the production build: run `npm run build` and, the first time, `npx playwright install chromium webkit` before them.

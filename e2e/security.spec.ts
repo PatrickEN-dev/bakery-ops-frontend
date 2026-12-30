@@ -18,6 +18,22 @@ for (const [stored, addresses] of Object.entries(unknownAddresses)) {
   });
 }
 
+test("every answer carries the security headers", async ({ request }) => {
+  for (const address of ["/", "/en", "/en/week", "/en/a-1", "/icon.svg"]) {
+    const headers = (await request.get(address, { maxRedirects: 0 })).headers();
+    expect(headers["content-security-policy"], address).toContain("default-src 'none'");
+    expect(headers["content-security-policy"], address).toContain("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"], address).toBe("nosniff");
+    expect(headers["referrer-policy"], address).toBe("no-referrer");
+    expect(headers["x-powered-by"], address).toBeUndefined();
+  }
+});
+
+test("the image optimiser is off", async ({ request }) => {
+  const response = await request.get("/_next/image?url=%2Ficon.svg&w=640&q=75");
+  expect(response.status()).toBe(404);
+});
+
 for (const home of ["/en", "/pt-BR"]) {
   test(`every screen in the navigation of ${home} opens without a console message`, async ({ page }) => {
     await page.goto(home);

@@ -3,6 +3,7 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 
 const features = ["next-bake", "week", "inventory", "recipes", "day-close", "charts"];
+const rawHtml = ["dangerouslySetInnerHTML", "innerHTML", "outerHTML", "insertAdjacentHTML", "setHTMLUnsafe", "srcDoc"];
 const demoApiConsumers = ["src/api/client.ts", "src/app/[[]lang[]]/error.tsx", "src/components/shell/restore-demo.tsx"];
 
 export default defineConfig([
@@ -13,6 +14,10 @@ export default defineConfig([
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
+      "no-restricted-syntax": [
+        "error",
+        { selector: `[name=/^(${rawHtml.join("|")})$/]`, message: "Render text with React, never raw HTML." },
+      ],
       "import/no-restricted-paths": [
         "error",
         {

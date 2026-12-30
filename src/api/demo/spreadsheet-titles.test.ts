@@ -950,6 +950,51 @@ describe("orders with a number and a date of their own", () => {
       { changes: { "orders/arco/ciabatta": 20 }, leftOut: ["other-bake 6"] },
     ],
     [
+      "the day of the title when the date is the one of the order",
+      lines(
+        "Entrega 11/03/2027",
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale;Pedido 1001 de 09/03/2027 - entrega 08:00",
+        "Ciabatta;20",
+      ),
+      WEDNESDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 20 } },
+    ],
+    ...[
+      "Pedidos 1002 a 1010 - entrega 12/03/2027",
+      "Pedidos da tarde - entrega 12/03/2027",
+      "Entrega sexta 12/03/2027 - 06:30",
+    ].map((heading): [string, string, IsoDate, Outcome] => [
+      `the day of the heading for all its customers, ${heading}`,
+      lines(
+        "Entrega 11/03/2027",
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale",
+        "Ciabatta;20",
+        heading,
+        "Cliente: Lua de Quintal",
+        "Ciabatta;30",
+        "Cliente: Trilho Manso",
+        "Ciabatta;40",
+      ),
+      WEDNESDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 20 }, questions: ["stated-day/orders/file/11/03/2027/12/03/2027"] },
+    ]),
+    [
+      "the day of the title after a note below an order",
+      lines(
+        "Entrega 12/03/2027",
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale;Pedido 1001 - entrega 11/03/2027",
+        "Ciabatta;20",
+        "Impresso em 10/03/2027",
+        "Cliente: Lua de Quintal",
+        "Ciabatta;30",
+      ),
+      WEDNESDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 20 }, questions: ["stated-day/orders/file/12/03/2027"] },
+    ],
+    [
       "the day of the route for all its customers",
       lines(
         "Entrega 11/03/2027",
@@ -1002,8 +1047,14 @@ describe("a period or a competitor in a title", () => {
     ["Tabela válida até 31/12", prices, { changes: priced }],
     ["Prices valid until 4/3/2027", prices, { changes: priced }],
     ["Prices valid until 3/4/2026", prices, asksAboutPrices],
-    ["Contagem 10/03/2027;Rua 13 de Maio, 45", count, { changes: counted }],
     ["Contagem 10/03/2027;Padaria Nove de Julho", count, { changes: counted }],
+    ["Contagem 10/03/2027;Estoque Rio de Janeiro", count, { changes: counted }],
+    [
+      "Contagem semana passada - Rua das Flores",
+      count,
+      { questions: ["stated-day/stock/file/Contagem semana passada - Rua das Flores"] },
+    ],
+    ["Preços válidos até a próxima tabela;Data: 15/02/2027", prices, { changes: priced }],
     ["Contagem semana 10/2027", count, { changes: counted }],
     ["Contagem 10/03/2027;Inventário nº 12/2027", count, { changes: counted }],
     ["Contagem 10/03/2027;Checked by: April", count, { changes: counted }],
@@ -1088,6 +1139,14 @@ describe("a size, a count or a total beside a name", () => {
       "the average beside the number",
       lines("Entrega 11/03/2027", "Cliente;Produto;Média semanal;Quantidade", "Arco do Vale;Pão francês;1700;1800"),
       { changes: { "orders/arco/french-roll": 1_800 } },
+    ],
+    [
+      "the average beside the breads",
+      lines("Entrega 11/03/2027", "Cliente;Pão francês;Pão doce;Média semanal", "Arco do Vale;1700;200;1500"),
+      {
+        changes: { "orders/arco/french-roll": 1_700, "orders/arco/sweet-bun": 200 },
+        leftOut: ["unknown-name 3"],
+      },
     ],
     [
       "the unit of each bread of a table across",

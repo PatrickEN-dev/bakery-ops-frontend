@@ -16,6 +16,7 @@ type Words = {
   tables: Record<string, TableText>;
   sheet: string;
   otherWeeks: readonly string[];
+  otherPeriods: readonly string[];
   otherCustomers: readonly string[];
   past: readonly string[];
   neutral: readonly string[];
@@ -93,7 +94,8 @@ const portuguese: Words = {
       ],
     },
   },
-  otherWeeks: ["Próxima semana", "Números do mês passado", "Média das últimas 4 semanas", "Fechamento de fevereiro"],
+  otherWeeks: ["Próxima semana", "Números do mês passado", "Plano de Natal"],
+  otherPeriods: ["Média das últimas 4 semanas", "Fechamento de fevereiro"],
   otherCustomers: ["Farol de Papel", "Pedido Farol de Papel", "Farol de Papel e Trilho Manso"],
   past: ["Vendas médias da semana", "Sobras", "Pedidos cancelados"],
   neutral: [
@@ -179,7 +181,8 @@ const english: Words = {
       ],
     },
   },
-  otherWeeks: ["Next week", "Numbers of last month", "Average of the last 4 weeks", "February numbers"],
+  otherWeeks: ["Next week", "Numbers of last month", "Christmas plan"],
+  otherPeriods: ["Average of the last 4 weeks", "February closing"],
   otherCustomers: ["Farol de Papel", "Order Farol de Papel", "Farol de Papel and Trilho Manso"],
   past: ["Average sales by weekday", "Leftover", "Canceled orders"],
   neutral: ["Clay Oven Bakery", "Route 2", "Phone: 2055-0100", "Checked by: Ana", "March", "Week 10", "Page 1/2"],
@@ -223,7 +226,13 @@ describe("a statement around a table that says something else", () => {
     const { title, rows, amountTitle } = table;
     const right = table.right.map((line) => [line]);
     const print = words.printed[0] ?? "";
-    const wrongs = [...table.wrongDays, ...words.otherWeeks, ...words.otherCustomers, ...words.past];
+    const wrongs = [
+      ...table.wrongDays,
+      ...words.otherWeeks,
+      ...words.otherPeriods,
+      ...words.otherCustomers,
+      ...words.past,
+    ];
     const silent: string[] = [];
     const check = async (place: string, wrong: string, all: readonly Row[], sheetName?: string) => {
       const { changes, isReported } = await read(all, sheetName);

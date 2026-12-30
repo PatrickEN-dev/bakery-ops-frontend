@@ -1,7 +1,7 @@
 import { coveredDeliveries, type IsoDate } from "../calendar";
 import type { DataKind, DatedKind } from "../data-change";
 import type { ImportContext, ReadingContext } from "./import-context";
-import { compareDays, daysInWeeks, expectedDays, otherYears, type ExpectedDays } from "./objections";
+import { compareDays, daysInWeeks, expectedDays, otherPeriods, otherYears, type ExpectedDays } from "./objections";
 import type { Ask } from "./questions";
 import type { Layout } from "./recognition";
 import type { Section } from "./sections";
@@ -37,14 +37,18 @@ export function createDayReader(
   const dateColumn = isAcross || kind === "stock" ? undefined : (layout.dates ?? layout.bakeDates);
   const readings = ownDates(table, layout, context);
   const expected = expectedIn(table, layout, kind, context);
-  const years = otherYears(table.titles, readings, expected);
+  const titles = [...table.titles.texts, ...(layout.across === null ? amounts.map(({ title }) => title) : [])];
+  const others = [
+    ...otherYears(table.titles, readings, expected),
+    ...(hasFullDate(readings) ? [] : otherPeriods(titles, expected, words)),
+  ];
   const allowed = kind === "orders" && !hasOwnDays(layout) ? [productionDate] : expected.days;
   const isDated =
     kind !== "stock" && ((hasOwnDays(layout) && hasFullDate(readings)) || layout.bakeDates?.meaning === "bakeDate");
   const unusedDays = table.columns.filter((column) => !amounts.includes(column) && headingDate(column, words) !== null);
   const daysInTitle = [
     ...(isAcross ? [] : amounts.flatMap(({ heading }) => daysIn([heading], words))),
-    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [], month: null })),
+    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [] })),
   ];
   const daysInRow = rowDayReader(table, layout, amounts, kind, context);
   const statedIn = new Map<Section, Stated>();
@@ -57,8 +61,8 @@ export function createDayReader(
     const { answer, quoted } = isDated
       ? { answer: "yes" as const, quoted: [] }
       : compareDays(days, expected, statedKinds.has(kind));
-    if (answer === "no" || (answer === "yes" && years.length === 0)) return answer;
-    const stated = [...new Set([...years, ...(answer === "ask" ? quoted.map(({ text }) => text) : [])])];
+    if (answer === "no" || (answer === "yes" && others.length === 0)) return answer;
+    const stated = [...new Set([...others, ...(answer === "ask" ? quoted.map(({ text }) => text) : [])])];
     if (stated.length === 0) return ask({ id: "which-bake", type: "which-bake" });
     const { sheetName } = table;
     return ask({
@@ -146,7 +150,7 @@ function rowDayReader(
     column === layout.dates ||
     column === layout.bakeDates ||
     column.title === "" ||
-    (roleOf(column.title, words) !== null && !mentions(column.title, words.otherPeriods));
+    roleOf(column.title, words) !== null;
   const forDays = others.filter(isForDays);
   const forNotes = others.filter((column) => column.meaning === "ignored");
   const laterDays = plannedDeliveries.map(({ deliveryDate }) => deliveryDate);

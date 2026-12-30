@@ -1,6 +1,6 @@
 import type { Vocabulary } from "./names";
 import { textOf, type Cell, type SheetRow } from "./sheet";
-import { customerIn, daysIn, type StatedDay } from "./statements";
+import { cannotVouch, customerIn, daysIn, type StatedDay } from "./statements";
 import { isBlank } from "./values";
 
 export type TitleRow = { cells: { index: number; cell: Cell }[]; days: StatedDay[]; namesCustomer: boolean };
@@ -33,10 +33,10 @@ export function titlesOver(
   const days = parts.flatMap((part) => part.days);
   const customerAt = rows.findIndex(({ namesCustomer }) => namesCustomer);
   const beside = parts[customerAt];
-  const hasDays = days.some(({ month }) => month === null);
-  const daysOfAll = hasDays
-    ? parts.slice(0, customerAt === -1 ? undefined : customerAt).flatMap((part) => part.days)
-    : [...above.daysOfAll];
+  const daysOfAll =
+    days.length > 0
+      ? parts.slice(0, customerAt === -1 ? undefined : customerAt).flatMap((part) => part.days)
+      : [...above.daysOfAll];
   const onlyNamesCustomers = cells.every((cell) => customerIn([cell], vocabulary) !== null);
   const daysAbove = above.lastDays.map((day) =>
     cells.length === 0 || (onlyNamesCustomers && daysOfAll.includes(day)) ? day : cannotVouch(day),
@@ -45,11 +45,7 @@ export function titlesOver(
   return {
     texts: withName.map(textOf),
     customer: customerIn(withName, vocabulary) ?? (beside ? textOf(beside.own[0]) : null),
-    days: [...sheetName.days, ...days, ...(hasDays ? [] : daysAbove)],
+    days: [...sheetName.days, ...(days.length > 0 ? days : daysAbove)],
     daysOfAll,
   };
-}
-
-function cannotVouch(day: StatedDay): StatedDay {
-  return { ...day, canVouch: false };
 }

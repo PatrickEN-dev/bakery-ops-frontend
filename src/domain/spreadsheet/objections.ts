@@ -9,12 +9,13 @@ import {
 import { isPriceKind, type DatedKind } from "../data-change";
 import type { ImportContext } from "./import-context";
 import type { Layout, Meaning } from "./recognition";
-import { pastIn, type StatedDay } from "./statements";
+import { pastIn, roleOf, type StatedDay } from "./statements";
 import { distinctTexts, type Table } from "./tables";
 import type { Titles } from "./titles";
 import {
   DATE_ORDERS,
   dateOrderOf,
+  datesInText,
   dayNear,
   mayBeOneOf,
   rangeOf,
@@ -22,7 +23,7 @@ import {
   type DateRange,
   type DateReading,
 } from "./values";
-import { mentions } from "./words";
+import { mentions, monthNamedIn, normalizeText, type SpreadsheetWords } from "./words";
 
 export type ExpectedDays = {
   kind: DatedKind;
@@ -33,9 +34,10 @@ export type ExpectedDays = {
   productionDate: IsoDate;
 };
 
-type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees" | "neutral";
+type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees";
 
 const FIRST_DAYS_OF_A_WEEK = [0, 1];
+const MONTH_AND_YEAR = /(?<![\d/.-]|\bn[o°]?\.?\s*)(0?[1-9]|1[0-2])[/-]20\d{2}(?![/.-]?\d)/i;
 const LONE_YEAR = /(?<!\d|\d[/.-]\d{1,2}[/.-])20\d{2}(?![/.-]?\d)/g;
 
 export function expectedDays(
@@ -67,9 +69,7 @@ export function compareDays(
   isStatedElsewhere = false,
 ): { answer: "yes" | "no" | "ask"; isVouched: boolean; quoted: StatedDay[] } {
   const order = expected.order ?? dateOrderOf(stated.flatMap(({ dates }) => dates));
-  const judged = stated
-    .map((day) => ({ day, verdict: verdictOn(day, expected, order) }))
-    .filter(({ verdict }) => verdict !== "neutral");
+  const judged = stated.map((day) => ({ day, verdict: verdictOn(day, expected, order) }));
   const isVouched = judged.some(({ day, verdict }) => verdict === "agrees" && day.canVouch);
   const told = judged.filter(({ day }) => day.role !== "writtenOn" && !isLastDayToOrder(day, expected, order));
   const isObjection = ({ verdict }: { verdict: Verdict }) => verdict === "unclear" || verdict === "disagrees";
@@ -112,6 +112,27 @@ export function otherYears(
   return isKnown ? [] : stated.map(({ text }) => text);
 }
 
+export function otherPeriods(
+  titles: readonly string[],
+  { kind, productionDate, days }: ExpectedDays,
+  words: SpreadsheetWords,
+): string[] {
+  const expected = [productionDate, ...days].map((day) => Number(day.slice(5, 7)));
+  const titlesOfData = [...words.orderTitles, ...words.planTitles, ...words.monthlyTitles];
+  return titles.filter((text) => {
+    if (mentions(text, words.averages)) return true;
+    const named = monthNamedIn(text, words);
+    if (named) {
+      const role = roleOf(named.lead, words);
+      const isAboutData = named.isAlone || mentions(text, titlesOfData);
+      const isBesidePeriod = role === "lastDay" || (role === "writtenOn" && kind !== "stock");
+      return isAboutData && !isBesidePeriod && !expected.includes(named.month);
+    }
+    const [, month] = (kind === "stock" && !mentions(text, words.dayRoles.week) && MONTH_AND_YEAR.exec(text)) || [];
+    return month !== undefined && !expected.includes(Number(month));
+  });
+}
+
 function yearsOf(readings: readonly (DateReading | null)[]): string[] {
   return readings.flatMap(
     (reading) => (reading?.kind === "date" && (reading.dayFirst ?? reading.monthFirst)?.year) || [],
@@ -136,11 +157,6 @@ function verdictAs(day: StatedDay, expected: ExpectedDays, order: DateOrder): Ve
   const { kind, days, hasWeekdays, productionDate } = expected;
   const [first, ...others] = day.dates;
   if (day.role === "today") return "possible";
-  if (day.month !== null) {
-    const isThisMonth = [productionDate, ...days].some((date) => Number(date.slice(5, 7)) === day.month);
-    const mayBeANumber = kind !== "stock" && day.role === null;
-    return isThisMonth || mayBeANumber ? "neutral" : "disagrees";
-  }
   if (!first) return "unclear";
   if (first.kind === "weekday") {
     if (hasWeekdays || day.dates.some((date) => mayBeOneOf(date, days))) return "possible";
@@ -193,12 +209,11 @@ export function otherSubjects(
   { kind, amounts }: Meaning,
   { names, customersIn, words, current }: ImportContext,
 ): string[] {
-  const { texts: titles, days } = table.titles;
+  const { texts: titles } = table.titles;
   if (isPriceKind(kind))
-    return [
-      ...titles.filter((text) => mentions(text, words.otherPrices)),
-      ...days.filter((day) => hasEnded(day, current.run.productionDate)).map(({ text }) => text),
-    ];
+    return titles.filter(
+      (text) => mentions(text, words.otherPrices) || hasEnded(text, current.run.productionDate, words),
+    );
   const pastTitles = [
     ...table.pastTitles,
     ...pastIn(
@@ -227,10 +242,13 @@ export function otherSubjects(
   return [...pastTitles, ...titles.filter(isOrder)];
 }
 
-function hasEnded({ dates, role }: StatedDay, productionDate: IsoDate): boolean {
-  const last = dates.at(-1);
-  if (!last || yearsOf([last]).length === 0 || (role !== "lastDay" && dates.length === 1)) return false;
-  const order = dateOrderOf(dates);
-  const days = (order ? [order] : DATE_ORDERS).flatMap((one) => dayNear(last, one, productionDate) ?? []);
-  return days.every((day) => day < productionDate);
+function hasEnded(title: string, productionDate: IsoDate, words: SpreadsheetWords): boolean {
+  return datesInText(title, words).some(({ lead, dates }) => {
+    const last = dates.at(-1);
+    const isLastDay = words.dayRoles.lastDay.some((phrase) => ` ${normalizeText(lead)}`.endsWith(` ${phrase}`));
+    if (!last || yearsOf([last]).length === 0 || (dates.length === 1 && !isLastDay)) return false;
+    const order = dateOrderOf(dates);
+    const days = (order ? [order] : DATE_ORDERS).flatMap((one) => dayNear(last, one, productionDate) ?? []);
+    return days.every((day) => day < productionDate);
+  });
 }

@@ -41,15 +41,15 @@ export type SpreadsheetWords = {
   plainTitleWords: readonly string[];
   weekdays: readonly (readonly string[])[];
   months: readonly (readonly string[])[];
-  spelledDays: readonly string[];
-  streets: readonly string[];
   otherPeriods: readonly string[];
   dayRoles: Record<DayRole, readonly string[]>;
   orderTitles: readonly string[];
   planTitles: readonly string[];
   otherTitles: readonly string[];
+  averages: readonly string[];
+  monthlyTitles: readonly string[];
+  placePrefixes: readonly string[];
   otherPrices: readonly string[];
-  personLabels: readonly string[];
   totals: readonly string[];
   fillers: readonly string[];
   shortForms: ReadonlyMap<string, string>;
@@ -194,19 +194,22 @@ export function weekdaysIn(text: string, { weekdays }: SpreadsheetWords): number
   return weekdays.flatMap((names, weekday) => (mentions(text, names.filter(isLong)) ? weekday : []));
 }
 
-export function monthsIn(
+export function monthNamedIn(
   text: string,
-  { months, spelledDays, fillers }: SpreadsheetWords,
-): { lead: string; months: number[] } {
-  const own = cleanText(text)
-    .toLowerCase()
-    .split(/[^\p{L}]+/u);
+  { months, placePrefixes, fillers }: SpreadsheetWords,
+): { month: number; lead: string; isAlone: boolean } | null {
+  const own = (
+    cleanText(text)
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? []
+  ).filter((word) => !fillers.includes(word));
   const found = own.flatMap((word, at) => {
-    const month = word.length < SHORTEST_MONTH_IN_A_TEXT ? -1 : months.findIndex((names) => names.includes(word));
-    const wordBefore = own.slice(0, at).findLast((one) => !fillers.includes(one)) ?? "";
-    return month === -1 || spelledDays.includes(wordBefore) ? [] : { at, month: month + 1 };
+    const month = word.length < SHORTEST_MONTH_IN_A_TEXT ? 0 : months.findIndex((names) => names.includes(word)) + 1;
+    return month === 0 || placePrefixes.includes(own[at - 1] ?? "") ? [] : { month, at };
   });
-  return { lead: own.slice(0, found[0]?.at ?? 0).join(" "), months: found.map(({ month }) => month) };
+  const [named, ...others] = found;
+  if (!named || others.length > 0) return null;
+  return { month: named.month, lead: own.slice(0, named.at).join(" "), isAlone: own.length === 1 };
 }
 
 export function withoutTotal(text: string, { totals }: SpreadsheetWords): string {

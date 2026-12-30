@@ -1,10 +1,11 @@
 import type { Vocabulary } from "./names";
 import { textOf, type Cell, type SheetRow } from "./sheet";
 import {
+  cannotVouch,
   customerIn,
   daysIn,
   isHeadingLabel,
-  isNumberedOrder,
+  isNumberedDelivery,
   isPlainHeading,
   knownCustomerIn,
   labelIn,
@@ -12,7 +13,7 @@ import {
   type StatedDay,
 } from "./statements";
 import { hasAmount, isBlank, readDate } from "./values";
-import { cleanText, mentions } from "./words";
+import { cleanText } from "./words";
 
 type Heading = { customer: string | null; unknownName: string | null; days: StatedDay[] };
 
@@ -67,16 +68,17 @@ export function sectionsOf(
       const ownDays = daysIn(own, words);
       const texts = own.filter((cell) => statesDate(cell, words)).map(textOf);
       const unclear = texts.filter((one) => !isPlainHeading(one, vocabulary));
-      const isNumbered = unclear.length > 0 && unclear.every((one) => isNumberedOrder(one, vocabulary));
-      const isNote = (unclear.length > 0 && !isNumbered) || ownDays.some(({ month }) => month !== null);
-      const startsOrder = customerIn(own, vocabulary) !== null || mentions(text, words.orderTitles);
-      const daysBefore = orders.length > 0 && startsOrder ? daysAbove : days;
-      if (isNote) {
-        const withNotes = [...daysBefore, ...ownDays.map((day) => ({ ...day, canVouch: false }))];
-        return { ...who, daysAbove: startsOrder ? daysAbove : withNotes, days: withNotes, rows: [] };
+      const isForOne = customerIn(own, vocabulary) !== null;
+      const isOrder = isForOne && unclear.length > 0 && unclear.every((one) => isNumberedDelivery(one, words));
+      const unused = orders.length > 0 ? [] : days.filter((day) => !daysAbove.includes(day)).map(cannotVouch);
+      const daysBefore = isForOne ? [...daysAbove, ...unused] : days;
+      if (unclear.length > 0 && !isOrder) {
+        const notes = ownDays.map(cannotVouch);
+        const daysForAll = isForOne ? daysAbove : [...daysAbove, ...notes];
+        return { ...who, daysAbove: daysForAll, days: [...daysBefore, ...notes], rows: [] };
       }
       if (ownDays.length === 0) return { ...who, daysAbove, days: daysBefore, rows: [] };
-      return { ...who, daysAbove: isNumbered ? daysAbove : ownDays, days: ownDays, rows: [] };
+      return { ...who, daysAbove: isOrder ? daysAbove : ownDays, days: ownDays, rows: [] };
     };
 
     const startsDay = statesDate(cells[first], words) && !namesDays(first);

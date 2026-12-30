@@ -646,6 +646,7 @@ export const ptBR: Messages = {
         salePrice: "Preço de venda, R$",
         weightGrams: "Peso, g",
         packs: "Embalagens",
+        expectedOn: "Previsto para",
         yieldUnits: "Rendimento, unidades",
         recipeKilograms: "Quantidade, kg",
         produced: "Produzido",

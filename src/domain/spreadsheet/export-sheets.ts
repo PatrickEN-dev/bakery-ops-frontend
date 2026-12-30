@@ -36,6 +36,7 @@ type ColumnTitle =
   | "salePrice"
   | "weightGrams"
   | "packs"
+  | "expectedOn"
   | "yieldUnits"
   | "recipeKilograms"
   | "produced"
@@ -162,14 +163,16 @@ function purchasesTable({ catalog, stock, dateOf }: ExportData, { columns }: Exp
       column(columns.ingredient, "text"),
       column(columns.packs, "whole"),
       column(columns.packPrice, "money"),
+      column(columns.expectedOn, "date"),
     ],
-    rows: stock.openPurchases.flatMap(({ placedAt, supplierId, items }) =>
+    rows: stock.openPurchases.flatMap(({ placedAt, expectedOn, supplierId, items }) =>
       items.map(({ ingredientId, packs, packPriceCents }) => [
         dateOf(placedAt),
         nameIn(catalog.suppliers, supplierId),
         nameIn(catalog.ingredients, ingredientId),
         packs,
         packPriceCents / CENTS_PER_REAL,
+        expectedOn,
       ]),
     ),
   };

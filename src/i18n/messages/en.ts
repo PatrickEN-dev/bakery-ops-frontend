@@ -671,6 +671,7 @@ export const en = {
         salePrice: "Sale price, R$",
         weightGrams: "Weight, g",
         packs: "Packs",
+        expectedOn: "Expected on",
         yieldUnits: "Yield, units",
         recipeKilograms: "Amount, kg",
         produced: "Produced",

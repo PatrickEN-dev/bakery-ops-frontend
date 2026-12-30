@@ -84,6 +84,8 @@ export const spreadsheetWords: SpreadsheetWords = {
       "notes",
       "data do pedido",
       "order date",
+      "previsto para",
+      "expected on",
       "validade",
       "expiry",
       "counted on",

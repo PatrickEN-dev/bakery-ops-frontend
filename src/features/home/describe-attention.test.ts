@@ -1,26 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { findAttention } from "@/domain/attention";
-import type { Catalog, Ingredient } from "@/domain/catalog";
-import type { IngredientNeed } from "@/domain/purchasing";
+import type { Catalog } from "@/domain/catalog";
+import type { IngredientNeed, SuggestedPurchase } from "@/domain/purchasing";
+import { needToBuy } from "@/domain/test-need";
 import { localizationFor } from "@/i18n/localization";
 import { describeAttention } from "./describe-attention";
 
 type AttentionItem = ReturnType<typeof findAttention>[number];
 
-const ingredient = (id: string, name: string): Ingredient => ({
-  id,
-  name,
-  supplierId: "mill",
-  packKind: "sack",
-  packGrams: 25_000,
-  packPriceCents: 8_750,
-});
-const flour = ingredient("flour", "Flour");
-const sugar = ingredient("sugar", "Sugar");
+const mill = { id: "mill", name: "Mill", leadDays: 2 };
 
 const catalog: Catalog = {
-  ingredients: [flour, sugar],
-  suppliers: [{ id: "mill", name: "Mill" }],
+  ingredients: [],
+  suppliers: [mill],
   customers: [
     { id: "moon", name: "Moon Market", shortName: "Moon", segment: "supermarket" },
     { id: "sun", name: "Sun School", shortName: "Sun", segment: "institution" },
@@ -37,17 +29,15 @@ const catalog: Catalog = {
   ],
 };
 
-const need = (of: Ingredient): IngredientNeed => ({
-  ingredient: of,
+const lastingSixDays = (name: string): IngredientNeed => ({
+  ...needToBuy(name, 1),
   balanceGrams: 60_000,
-  orderedGrams: 0,
-  availableGrams: 60_000,
-  runGrams: 10_000,
+  nights: ["2026-08-12", "2026-08-13", "2026-08-14", "2026-08-15", "2026-08-17", "2026-08-18"].map((productionDate) => {
+    const deliveryDays = productionDate === "2026-08-15" ? 2 : 1;
+    return { productionDate, deliveryDays, grams: deliveryDays * 10_000 };
+  }),
   pendingGrams: 70_000,
   minimumGrams: 10_000,
-  spareGrams: -20_000,
-  missingGrams: 20_000,
-  packsToBuy: 1,
 });
 
 const order = (customerId: string, units: number, usualUnits: number): CustomerOrderItem => ({
@@ -66,7 +56,19 @@ const specialDay = (occasion: "holiday" | "payday"): AttentionItem => ({
   productionDate: "2026-09-05",
   units: 5_346,
 });
-const awaited = (of: Ingredient, packs: number) => ({ ingredient: of, packs, needWithout: need(of) });
+const shortStock = (ingredients: string[], deadline: Partial<SuggestedPurchase> = {}): AttentionItem => {
+  const purchase = {
+    supplier: mill,
+    needs: ingredients.map(lastingSixDays),
+    neededOn: "2026-08-18",
+    orderBy: "2026-08-15",
+    isDueToday: false,
+    isLate: false,
+    ...deadline,
+  };
+  return { kind: "short-stock", purchases: [purchase], mostUrgent: purchase };
+};
+const dueToday = { orderBy: "2026-08-12", isDueToday: true };
 
 const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [string, string]; link: string }[] = [
   {
@@ -88,16 +90,30 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
   },
   {
     name: "one ingredient that does not last",
-    item: { kind: "short-stock", needs: [need(flour)] },
-    en: ["Not enough flour", "Lasts 6 days and has to last 8."],
-    pt: ["Falta flour", "Dura 6 dias e precisa durar 8."],
+    item: shortStock(["Flour"]),
+    en: ["Buy flour", "Lasts 6 days and has to last 8. Buy by Saturday."],
+    pt: ["Comprar flour", "Dura 6 dias e precisa durar 8. Compre até sábado."],
     link: "/inventory",
   },
   {
     name: "two ingredients that do not last",
-    item: { kind: "short-stock", needs: [need(flour), need(sugar)] },
-    en: ["Not enough flour and sugar", "What is in stock does not cover the week."],
-    pt: ["Faltam flour e sugar", "O que tem no estoque não cobre a semana."],
+    item: shortStock(["Flour", "Sugar"]),
+    en: ["Buy flour and sugar", "The first deadline is Saturday, August 15."],
+    pt: ["Comprar flour e sugar", "O primeiro prazo é sábado, 15 de agosto."],
+    link: "/inventory",
+  },
+  {
+    name: "one ingredient that has to be bought today",
+    item: shortStock(["Flour"], dueToday),
+    en: ["Buy flour", "Lasts 6 days and has to last 8. Buy today."],
+    pt: ["Comprar flour", "Dura 6 dias e precisa durar 8. Compre hoje."],
+    link: "/inventory",
+  },
+  {
+    name: "several ingredients, the first of them to be bought today",
+    item: shortStock(["Flour", "Sugar", "Salt"], dueToday),
+    en: ["Buy 3 ingredients", "The first deadline is today."],
+    pt: ["Comprar 3 ingredientes", "O primeiro prazo é hoje."],
     link: "/inventory",
   },
   {
@@ -153,20 +169,6 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     pt: ["Segunda é dia de pagamento", "Estão previstos 5.346 pães, a média de sempre. Pode vender mais."],
     link: "/production/next-nights?item=2026-09-05",
   },
-  {
-    name: "one purchase on the way",
-    item: { kind: "awaited-purchases", purchases: [[awaited(flour, 2)]] },
-    en: ["2 sacks of flour on the way", "Without it, the stock lasts 6 days and has to last 8."],
-    pt: ["2 sacos de flour a caminho", "Sem isso, o estoque dura 6 dias e precisa durar 8."],
-    link: "/inventory",
-  },
-  {
-    name: "two purchases on the way",
-    item: { kind: "awaited-purchases", purchases: [[awaited(flour, 2)], [awaited(sugar, 1)]] },
-    en: ["2 purchases on the way", "Without this, the stock does not cover the week."],
-    pt: ["2 compras a caminho", "Sem isso, o estoque não cobre a semana."],
-    link: "/inventory",
-  },
 ];
 
 describe.each(cases)("$name", ({ item, en, pt, link }) => {
@@ -177,5 +179,15 @@ describe.each(cases)("$name", ({ item, en, pt, link }) => {
     const row = describeAttention(localizationFor(language), item, catalog, deliveryDays);
     expect([row.fact, row.reason]).toEqual([fact, reason]);
     expect(row.item ? `${row.page}?item=${row.item}` : row.page).toBe(link);
+  });
+});
+
+describe("the mark of urgency", () => {
+  it.each([
+    ["is shown when the purchase has to be made today", dueToday, true],
+    ["is not shown while there is time to buy", {}, false],
+  ])("%s", (_, deadline, isUrgent) => {
+    const row = describeAttention(localizationFor("en"), shortStock(["Flour"], deadline), catalog, "Thursday");
+    expect(row.isUrgent).toBe(isUrgent);
   });
 });

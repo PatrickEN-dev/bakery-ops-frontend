@@ -1,3 +1,4 @@
+import type { IsoDate } from "./calendar";
 import type { Ingredient } from "./catalog";
 import type { IngredientQuantity } from "./production-run";
 import { GRAMS_PER_KILOGRAM } from "./units";
@@ -33,8 +34,11 @@ export type OpenPurchase = {
   id: string;
   supplierId: string;
   placedAt: string;
+  expectedOn: IsoDate;
   items: OrderedItem[];
 };
+
+export type Arrival = { on: IsoDate; grams: number };
 
 export type Stock = {
   balances: IngredientQuantity[];
@@ -44,11 +48,12 @@ export type Stock = {
 
 type CountDoubt = { packsIfCountedInPacks: number | null };
 
-export function orderedGrams(openPurchases: readonly OpenPurchase[], ingredient: Ingredient): number {
-  return openPurchases
-    .flatMap(({ items }) => items)
-    .filter(({ ingredientId }) => ingredientId === ingredient.id)
-    .reduce((total, { packs }) => total + packs * ingredient.packGrams, 0);
+export function arrivalsOf(openPurchases: readonly OpenPurchase[], { id, packGrams }: Ingredient): Arrival[] {
+  return openPurchases.flatMap(({ expectedOn, items }) =>
+    items
+      .filter(({ ingredientId }) => ingredientId === id)
+      .map(({ packs }) => ({ on: expectedOn, grams: packs * packGrams })),
+  );
 }
 
 export function doubtAboutCount(

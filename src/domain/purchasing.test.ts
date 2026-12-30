@@ -1,185 +1,263 @@
 import { describe, expect, it } from "vitest";
+import { addDays, previousProductionDate, type IsoDate } from "./calendar";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
 import {
   firstToRunOut,
   ingredientNeeds,
   missingToPick,
+  neededDays,
   needWithBalance,
   purchaseCostCents,
   purchasesCausedBy,
-  stockCoverage,
+  shelfDays,
+  suggestPurchases,
+  weekValue,
   type Forecast,
   type IngredientNeed,
 } from "./purchasing";
 
+const WEDNESDAY = "2026-08-12";
+const GRAMS_OF_A_DELIVERY = 35_000;
+const PACK_GRAMS = 25_000;
+
+const flour = {
+  id: "flour",
+  name: "Flour",
+  supplierId: "mill",
+  packKind: "sack" as const,
+  packGrams: PACK_GRAMS,
+  packPriceCents: 8_750,
+};
+const roll = {
+  id: "roll",
+  name: "Roll",
+  bakedGrams: 50,
+  salePriceCents: 58,
+  orderStep: 10,
+  recipe: { yieldUnits: 1_000, waterGrams: 0, items: [{ ingredientId: "flour", grams: GRAMS_OF_A_DELIVERY }] },
+};
 const catalog = {
-  ingredients: [
-    {
-      id: "flour",
-      name: "Flour",
-      supplierId: "mill",
-      packKind: "sack" as const,
-      packGrams: 25_000,
-      packPriceCents: 8_750,
-    },
+  suppliers: [
+    { id: "mill", name: "Mill", leadDays: 2 },
+    { id: "neighbour", name: "Neighbour", leadDays: 1 },
   ],
-  products: [
-    {
-      id: "roll",
-      name: "Roll",
-      bakedGrams: 50,
-      salePriceCents: 58,
-      orderStep: 10,
-      recipe: { yieldUnits: 1_000, waterGrams: 0, items: [{ ingredientId: "flour", grams: 35_000 }] },
-    },
-  ],
+  ingredients: [flour],
+  products: [roll],
 };
 
-const openRun: ProductionRun = {
-  productionDate: "2026-08-12",
-  stage: "open",
-  orders: [{ customerId: "a", productId: "roll", units: 1_000, originalUnits: 1_000 }],
+const plannedDeliveriesAfter = (productionDate: IsoDate): PlannedDelivery[] =>
+  [2, 3, 4, 5, 6, 7].map((days) => {
+    const deliveryDate = addDays(productionDate, days);
+    return {
+      deliveryDate,
+      productionDate: previousProductionDate(deliveryDate),
+      quantities: [{ productId: "roll", units: 1_000, suggestedUnits: 1_000, isAdjusted: false }],
+    };
+  });
+
+type Situation = {
+  balanceGrams: number;
+  arrivals?: { on: IsoDate; packs: number }[];
+  productionDate?: IsoDate;
+  stage?: "open" | "picked";
+  units?: number;
 };
 
-const plannedDeliveries: PlannedDelivery[] = [
-  {
-    deliveryDate: "2026-08-14",
-    productionDate: "2026-08-13",
-    quantities: [{ productId: "roll", units: 6_000, suggestedUnits: 6_000, isAdjusted: false }],
-  },
-];
-
-function flourForecast(balanceGrams: number, packsOnTheWay = 0, run = openRun): Forecast {
+function flourForecast({
+  balanceGrams,
+  arrivals = [],
+  productionDate = WEDNESDAY,
+  stage = "open",
+  units = 1_000,
+}: Situation): Forecast {
+  const orders = [{ customerId: "a", productId: "roll", units, originalUnits: units }];
+  const run: ProductionRun =
+    stage === "open" ? { productionDate, orders, stage } : { productionDate, orders, stage, picked: [] };
   return {
     catalog,
     run,
-    plannedDeliveries,
+    plannedDeliveries: plannedDeliveriesAfter(productionDate),
     stock: {
       balances: [{ ingredientId: "flour", grams: balanceGrams }],
-      openPurchases:
-        packsOnTheWay > 0
-          ? [
-              {
-                id: "purchase-1",
-                supplierId: "mill",
-                placedAt: "2026-08-12T10:00:00Z",
-                items: [{ ingredientId: "flour", packs: packsOnTheWay, packPriceCents: 8_750 }],
-              },
-            ]
-          : [],
+      openPurchases: arrivals.map(({ on, packs }) => ({
+        id: `purchase-${on}`,
+        supplierId: "mill",
+        placedAt: "2026-08-12T10:00:00Z",
+        expectedOn: on,
+        items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
+      })),
       movements: [],
     },
   };
 }
 
-function flourNeed(balanceGrams: number, packsOnTheWay = 0, run = openRun) {
-  const [need] = ingredientNeeds(flourForecast(balanceGrams, packsOnTheWay, run));
+function flourNeed(situation: Situation): IngredientNeed {
+  const [need] = ingredientNeeds(flourForecast(situation));
+  if (!need) throw new Error("The forecast has no flour");
   return need;
 }
 
+function flourPurchase(situation: Situation) {
+  const forecast = flourForecast(situation);
+  const [purchase] = suggestPurchases(ingredientNeeds(forecast), forecast);
+  return purchase;
+}
+
 describe("ingredientNeeds", () => {
-  it("asks for the window plus one average day", () => {
-    expect(flourNeed(280_000)).toMatchObject({
-      runGrams: 35_000,
-      pendingGrams: 245_000,
-      minimumGrams: 35_000,
-      spareGrams: 0,
+  it("asks for every night of the week plus one average day", () => {
+    const need = flourNeed({ balanceGrams: 280_000 });
+    expect(need).toMatchObject({ pendingGrams: 245_000, minimumGrams: 35_000, spareGrams: 0, packsToBuy: 0 });
+    expect(need.nights).toEqual([
+      { productionDate: "2026-08-12", deliveryDays: 1, grams: 35_000 },
+      { productionDate: "2026-08-13", deliveryDays: 1, grams: 35_000 },
+      { productionDate: "2026-08-14", deliveryDays: 1, grams: 35_000 },
+      { productionDate: "2026-08-15", deliveryDays: 2, grams: 70_000 },
+      { productionDate: "2026-08-17", deliveryDays: 1, grams: 35_000 },
+      { productionDate: "2026-08-18", deliveryDays: 1, grams: 35_000 },
+    ]);
+  });
+
+  it("rounds the smallest shortage up to a whole pack", () => {
+    expect(flourNeed({ balanceGrams: 279_999 })).toMatchObject({ missingGrams: 100, packsToBuy: 1 });
+  });
+
+  it("plans in steps of 100 g, so the numbers on the screen add up", () => {
+    expect(flourNeed({ balanceGrams: 283_337 })).toMatchObject({ balanceGrams: 283_300, spareGrams: 3_300 });
+    const odd = flourNeed({ balanceGrams: 283_337, units: 1_001 });
+    expect(odd).toMatchObject({ pendingGrams: 245_000, minimumGrams: 35_000 });
+  });
+
+  it("stops asking once the purchase is on the way", () => {
+    expect(flourNeed({ balanceGrams: 230_000 }).packsToBuy).toBe(2);
+    expect(flourNeed({ balanceGrams: 230_000, arrivals: [{ on: "2026-08-14", packs: 2 }] })).toMatchObject({
+      orderedGrams: 50_000,
+      availableGrams: 280_000,
+      missingGrams: 0,
       packsToBuy: 0,
     });
   });
 
-  it("rounds the smallest shortage up to a whole pack", () => {
-    expect(flourNeed(279_999)).toMatchObject({ missingGrams: 100, packsToBuy: 1 });
-  });
-
-  it("plans in steps of 100 g, so the columns on the screen add up", () => {
-    const need = flourNeed(283_337);
-    expect(need?.pendingGrams).toBe(245_000);
-    expect(need).toMatchObject({ balanceGrams: 283_300, spareGrams: 3_300 });
-    const oddRun = { ...openRun, orders: [{ customerId: "a", productId: "roll", units: 1_001, originalUnits: 1_001 }] };
-    expect(flourNeed(283_337, 0, oddRun)).toMatchObject({ runGrams: 35_000, minimumGrams: 35_000 });
-  });
-
-  it("needs seven delivery days plus the minimum before picking", () => {
-    const need = flourNeed(140_000);
-    expect(need && stockCoverage(need)).toEqual({ lastingDays: 4, neededDays: 8 });
-  });
-
-  it("stops asking once the purchase is on the way", () => {
-    expect(flourNeed(230_000)?.packsToBuy).toBe(2);
-    expect(flourNeed(230_000, 2)).toMatchObject({ availableGrams: 280_000, missingGrams: 0, packsToBuy: 0 });
-  });
-
-  it("does not count the current run twice after picking", () => {
-    const pickedGrams = 35_000;
-    const pickedRun: ProductionRun = {
-      ...openRun,
-      stage: "picked",
-      picked: [{ ingredientId: "flour", grams: pickedGrams }],
-    };
-    const before = flourNeed(260_000);
-    const after = flourNeed(260_000 - pickedGrams, 0, pickedRun);
-    expect(after?.packsToBuy).toBe(before?.packsToBuy);
-    expect(after?.spareGrams).toBe(before?.spareGrams);
-  });
-});
-
-describe("purchaseCostCents", () => {
-  it("adds the price of the packs to buy", () => {
-    const needs = [flourNeed(230_000), flourNeed(400_000)].filter((need) => need !== undefined);
-    expect(purchaseCostCents(needs)).toBe(2 * 8_750);
+  it("does not count the night of today twice after picking", () => {
+    const before = flourNeed({ balanceGrams: 260_000 });
+    const after = flourNeed({ balanceGrams: 260_000 - GRAMS_OF_A_DELIVERY, stage: "picked" });
+    expect(after.nights).toEqual(before.nights.slice(1));
+    expect(after.packsToBuy).toBe(before.packsToBuy);
+    expect(after.spareGrams).toBe(before.spareGrams);
   });
 });
 
 describe("needWithBalance", () => {
   it("gives the need that a new count would give", () => {
-    const need = flourNeed(230_000, 1);
-    for (const countedGrams of [0, 199_999, 254_950, 400_000]) {
-      expect(need && needWithBalance(need, countedGrams)).toEqual(flourNeed(countedGrams, 1));
+    const arrivals = [{ on: "2026-08-14", packs: 1 }];
+    const need = flourNeed({ balanceGrams: 230_000, arrivals });
+    for (const balanceGrams of [0, 199_999, 254_950, 400_000]) {
+      expect(needWithBalance(need, balanceGrams)).toEqual(flourNeed({ balanceGrams, arrivals }));
     }
   });
 });
 
-describe("stockCoverage", () => {
-  it("never says a short ingredient lasts as long as it is needed", () => {
-    for (let balanceGrams = 200_000; balanceGrams < 280_000; balanceGrams += 700) {
-      const need = flourNeed(balanceGrams);
-      const coverage = need && stockCoverage(need);
-      expect(need?.packsToBuy).toBeGreaterThan(0);
-      expect(coverage?.lastingDays).toBeLessThan(coverage?.neededDays ?? 0);
-    }
+describe("shelfDays", () => {
+  it.each([
+    ["nothing", 0, 0],
+    ["almost one night", 34_900, 0],
+    ["three nights", 105_000, 3],
+    ["almost the night of Saturday, which bakes for Sunday and Monday", 174_900, 3],
+    ["the night of Saturday", 175_000, 5],
+    ["every night of the week", 245_000, 7],
+    ["the reserve too", 280_000, 8],
+    ["two days more than the week", 315_000, 9],
+  ])("with %s on the shelf", (_, balanceGrams, days) => {
+    expect(shelfDays(flourNeed({ balanceGrams }))).toBe(days);
   });
 
-  it("does not round a day that is almost covered up to the day that is needed", () => {
-    const need = flourNeed(200_000);
-    const almostCovered = need && { ...need, pendingGrams: 70_300, minimumGrams: 10_000, availableGrams: 80_200 };
-    expect(almostCovered && stockCoverage(almostCovered)).toEqual({ lastingDays: 7, neededDays: 8 });
+  it("does not count what is on the way", () => {
+    const arrivals = [{ on: WEDNESDAY, packs: 20 }];
+    expect(shelfDays(flourNeed({ balanceGrams: 105_000, arrivals }))).toBe(3);
+  });
+
+  it("has no answer for an ingredient that the week does not use", () => {
+    const forecast = flourForecast({ balanceGrams: 0 });
+    const needs = ingredientNeeds({
+      ...forecast,
+      catalog: { ...catalog, ingredients: [flour, { ...flour, id: "rye" }] },
+    });
+    expect(needs.map(shelfDays)).toEqual([0, null]);
+  });
+
+  it("reaches the days that are needed exactly when nothing has to be bought", () => {
+    for (const stage of ["open", "picked"] as const) {
+      for (const packsOnTheWay of [0, 3]) {
+        for (let balanceGrams = 100_000; balanceGrams <= 320_000; balanceGrams += 700) {
+          const need = flourNeed({ balanceGrams, stage, arrivals: [{ on: WEDNESDAY, packs: packsOnTheWay }] });
+          const days = shelfDays(needWithBalance(need, need.availableGrams)) ?? 0;
+          const situation = `${stage}, ${balanceGrams} g and ${packsOnTheWay} packs`;
+          expect(days >= neededDays(need), situation).toBe(need.packsToBuy === 0);
+        }
+      }
+    }
   });
 });
 
-describe("comparing needs", () => {
-  const need = (id: string, availableGrams: number, minimumGrams: number, packsToBuy = 0): IngredientNeed => ({
-    ingredient: { id, name: id, supplierId: "mill", packKind: "sack", packGrams: 1_000, packPriceCents: 100 },
-    balanceGrams: availableGrams,
-    orderedGrams: 0,
-    availableGrams,
-    runGrams: 0,
-    pendingGrams: 0,
-    minimumGrams,
-    spareGrams: availableGrams - minimumGrams,
-    missingGrams: packsToBuy * 1_000,
-    packsToBuy,
+describe("suggestPurchases", () => {
+  it("has nothing to suggest when the week is covered", () => {
+    expect(flourPurchase({ balanceGrams: 280_000 })).toBeUndefined();
   });
 
-  it("puts what has to be bought first, then what ends first, and unused ingredients last", () => {
-    const needs = [need("unused", 0, 0), need("long", 90, 10), need("short", 95, 10, 1), need("soon", 50, 10)];
-    expect(firstToRunOut(needs).map(({ ingredient }) => ingredient.id)).toEqual(["short", "soon", "long", "unused"]);
+  it.each([
+    ["the night of Monday, across a Sunday", 175_000, "2026-08-17", "2026-08-14"],
+    ["the night of Tuesday", 210_000, "2026-08-18", "2026-08-15"],
+    ["only the reserve, after the last night", 245_000, "2026-08-19", "2026-08-17"],
+  ])("gives the last day to buy for %s", (_, balanceGrams, neededOn, orderBy) => {
+    expect(flourPurchase({ balanceGrams })).toMatchObject({ neededOn, orderBy, isDueToday: false, isLate: false });
   });
 
+  it("is due today when tomorrow is too late", () => {
+    const purchase = flourPurchase({ balanceGrams: 70_000 });
+    expect(purchase).toMatchObject({ neededOn: "2026-08-14", orderBy: WEDNESDAY, isDueToday: true, isLate: false });
+  });
+
+  it("is late when it can no longer arrive before the night, and the last day is today", () => {
+    const purchase = flourPurchase({ balanceGrams: 35_000 });
+    expect(purchase).toMatchObject({ neededOn: "2026-08-13", orderBy: WEDNESDAY, isDueToday: true, isLate: true });
+  });
+
+  it("does not count December 25 and January 1 as days of the supplier", () => {
+    const christmas = flourPurchase({ balanceGrams: 175_000, productionDate: "2026-12-21" });
+    expect(christmas).toMatchObject({ neededOn: "2026-12-26", orderBy: "2026-12-23" });
+    const newYear = flourPurchase({ balanceGrams: 175_000, productionDate: "2026-12-28" });
+    expect(newYear).toMatchObject({ neededOn: "2027-01-02", orderBy: "2026-12-30" });
+  });
+
+  it.each([
+    ["on the day of the night", "2026-08-13", "2026-08-14"],
+    ["after the night", "2026-08-14", "2026-08-13"],
+    ["before today, because it is late", "2026-08-11", "2026-08-14"],
+  ])("counts a purchase that arrives %s", (_, on, neededOn) => {
+    expect(flourPurchase({ balanceGrams: 35_000, arrivals: [{ on, packs: 2 }] })).toMatchObject({ neededOn });
+  });
+
+  it("makes one purchase for each supplier, for the earliest night, and puts the first deadline at the top", () => {
+    const fromNeighbour = (need: IngredientNeed) => ({ ...need, ingredient: { ...flour, supplierId: "neighbour" } });
+    const forTuesday = flourNeed({ balanceGrams: 210_000 });
+    const forMonday = flourNeed({ balanceGrams: 175_000 });
+    const forFriday = fromNeighbour(flourNeed({ balanceGrams: 70_000 }));
+    const covered = flourNeed({ balanceGrams: 280_000 });
+    const forecast = flourForecast({ balanceGrams: 0 });
+    expect(suggestPurchases([covered, forTuesday, forMonday, forFriday], forecast)).toMatchObject([
+      { supplier: { id: "neighbour" }, needs: [forFriday], neededOn: "2026-08-14", orderBy: "2026-08-13" },
+      { supplier: { id: "mill" }, needs: [forTuesday, forMonday], neededOn: "2026-08-17", orderBy: "2026-08-14" },
+    ]);
+  });
+});
+
+describe("purchasesCausedBy", () => {
   it("keeps only the purchases that a change causes or increases", () => {
     const packsCaused = (gramsBefore: number, gramsAfter: number) =>
-      purchasesCausedBy(flourForecast(gramsBefore), flourForecast(gramsAfter)).map(({ packsToBuy }) => packsToBuy);
+      purchasesCausedBy(
+        flourForecast({ balanceGrams: gramsBefore }),
+        flourForecast({ balanceGrams: gramsAfter }),
+      ).flatMap(({ needs }) => needs.map(({ packsToBuy }) => packsToBuy));
     expect(packsCaused(280_000, 270_000)).toEqual([1]);
     expect(packsCaused(270_000, 240_000)).toEqual([2]);
     expect(packsCaused(270_000, 260_000)).toEqual([]);
@@ -187,33 +265,59 @@ describe("comparing needs", () => {
   });
 });
 
-describe("missingToPick", () => {
-  const GRAMS_OF_THE_NIGHT = 35_000;
+describe("what a purchase and the week cost", () => {
+  const needing = (packsNeeded: number, packsAvailable: number): IngredientNeed => {
+    const need = flourNeed({ balanceGrams: packsAvailable * PACK_GRAMS });
+    return { ...need, nights: [], pendingGrams: packsNeeded * PACK_GRAMS, minimumGrams: 0 };
+  };
 
-  it("names an ingredient only when the stock does not cover the picking of the night", () => {
-    expect(missingToPick(flourForecast(GRAMS_OF_THE_NIGHT))).toEqual([]);
-    expect(missingToPick(flourForecast(GRAMS_OF_THE_NIGHT - 1))).toMatchObject([{ id: "flour" }]);
+  it("adds the price of the packs to buy", () => {
+    const needs = [flourNeed({ balanceGrams: 230_000 }), flourNeed({ balanceGrams: 400_000 })];
+    expect(purchaseCostCents(needs)).toBe(2 * 8_750);
   });
 
-  it("ignores what is on the way, which cannot be picked yet", () => {
-    expect(missingToPick(flourForecast(0, 100))).toMatchObject([{ id: "flour" }]);
+  it("does not let what is left of one ingredient pay for what is missing of another", () => {
+    expect(weekValue([needing(4, 40), needing(4, 2)])).toEqual({ neededCents: 70_000, coveredCents: 52_500 });
   });
 
-  it("has nothing to name once the ingredients were picked", () => {
-    expect(missingToPick(flourForecast(0, 0, { ...openRun, stage: "picked", picked: [] }))).toEqual([]);
+  it("covers the whole value when nothing is missing, counting what is on the way", () => {
+    const covered = flourNeed({ balanceGrams: 230_000, arrivals: [{ on: "2026-08-14", packs: 2 }] });
+    expect(weekValue([covered])).toEqual({ neededCents: 98_000, coveredCents: 98_000 });
+  });
+
+  it("never hides a small shortage by rounding to whole reais", () => {
+    const { neededCents, coveredCents } = weekValue([flourNeed({ balanceGrams: 279_900 })]);
+    expect(neededCents).toBe(98_000);
+    expect(coveredCents).toBe(97_900);
   });
 });
 
-describe("stockCoverage with enough stock", () => {
-  it("never lasts less than needed when nothing has to be bought, before and after the picking", () => {
-    const picked: ProductionRun = { ...openRun, stage: "picked", picked: [] };
-    for (const run of [openRun, picked]) {
-      for (let grams = 200_000; grams <= 320_000; grams += 1_000) {
-        const [need] = ingredientNeeds(flourForecast(grams, 0, run));
-        const coverage = need ? stockCoverage(need) : null;
-        const lastsEnough = (coverage?.lastingDays ?? 0) >= (coverage?.neededDays ?? 0);
-        expect(lastsEnough, `${run.stage}, ${grams} g`).toBe(need?.packsToBuy === 0);
-      }
-    }
+describe("firstToRunOut", () => {
+  it("puts what has to be bought first, then what ends first, and unused ingredients last", () => {
+    const named = (id: string, need: IngredientNeed): IngredientNeed => ({ ...need, ingredient: { ...flour, id } });
+    const covered = [{ on: WEDNESDAY, packs: 20 }];
+    const needs = [
+      named("unused", { ...flourNeed({ balanceGrams: 0 }), nights: [], minimumGrams: 0, packsToBuy: 0 }),
+      named("long", flourNeed({ balanceGrams: 400_000 })),
+      named("short", flourNeed({ balanceGrams: 210_000 })),
+      named("soon", flourNeed({ balanceGrams: 105_000, arrivals: covered })),
+    ];
+    expect(firstToRunOut(needs).map(({ ingredient }) => ingredient.id)).toEqual(["short", "soon", "long", "unused"]);
+  });
+});
+
+describe("missingToPick", () => {
+  it("names an ingredient only when the stock does not cover the picking of the night", () => {
+    expect(missingToPick(flourForecast({ balanceGrams: GRAMS_OF_A_DELIVERY }))).toEqual([]);
+    expect(missingToPick(flourForecast({ balanceGrams: GRAMS_OF_A_DELIVERY - 1 }))).toMatchObject([{ id: "flour" }]);
+  });
+
+  it("ignores what is on the way, which cannot be picked yet", () => {
+    const arrivals = [{ on: WEDNESDAY, packs: 100 }];
+    expect(missingToPick(flourForecast({ balanceGrams: 0, arrivals }))).toMatchObject([{ id: "flour" }]);
+  });
+
+  it("has nothing to name once the ingredients were picked", () => {
+    expect(missingToPick(flourForecast({ balanceGrams: 0, stage: "picked" }))).toEqual([]);
   });
 });

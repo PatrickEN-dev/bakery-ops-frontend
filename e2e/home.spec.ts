@@ -6,21 +6,23 @@ test("the home screen shows the night, what needs attention and the last days", 
   await expect(page.getByText("For 8 customers. 8% more than usual for Thursday.")).toBeVisible();
   const steps = page.getByRole("list", { name: "Steps of the night" });
   await expect(steps.getByRole("listitem")).toHaveText([/^Pick the ingredients/, /To do$/, /To do$/]);
-  const attention = page.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
-  await expect(attention).toHaveCount(1);
-  await expect(attention).toContainText("2 boxes of fresh yeast on the way");
-  await expect(attention).toContainText("Without it, the stock lasts 6 days and has to last 8.");
+  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
   const lastDays = page.getByRole("region", { name: "Last 7 days" });
   await expect(lastDays.getByRole("link")).toHaveCount(3);
   await expect(lastDays.getByRole("heading", { level: 3 })).toHaveText(/^Sales are \d+% below the 7 days before$/);
 });
 
 test("an exception leaves the home screen once it is solved", async ({ page }) => {
-  await page.goto("/en");
-  await page.getByRole("link", { name: /^2 boxes of fresh yeast on the way/ }).click();
-  await page.getByRole("button", { name: /^Receive/ }).click();
-  await page.getByRole("button", { name: "Confirm arrival" }).click();
-  await expect(page.getByText("Purchase received.")).toBeVisible();
+  await page.goto("/en/inventory");
+  await countStock(page, "Wheat flour", "1300");
+  await expect(page.getByText("Saved: Wheat flour.")).toBeVisible();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  const attention = page.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
+  await expect(attention).toHaveCount(1);
+  await expect(attention).toContainText("Lasts 5 days and has to last 8. Buy by Friday.");
+  await attention.getByRole("link", { name: /^Buy wheat flour/ }).click();
+  await page.getByRole("button", { name: "I bought it" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeFocused();
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
 });
@@ -51,23 +53,25 @@ test("the home screen follows the night step by step", async ({ page }) => {
 });
 
 test("a night without enough stock leads to the inventory", async ({ page }) => {
+  const cannotStart = page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" });
   await page.goto("/en/inventory");
   await countStock(page, "Wheat flour", "100");
   await answerCountQuestion(page, "Yes, it is 100 kg");
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
+  await expect(cannotStart).toBeVisible();
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(cannotStart).toBeVisible();
   await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toHaveCount(0);
   await page.getByRole("link", { name: "See inventory" }).click();
-  await page.getByRole("button", { name: /^Record purchase from/ }).click();
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeFocused();
+  await page.getByRole("button", { name: "I bought it" }).click();
+  await expect(cannotStart).toBeFocused();
   await expect(page.getByText("What is missing is on the way.")).toBeVisible();
 
   await page.getByRole("button", { name: /^See the other/ }).click();
   await countStock(page, "Sugar", "20");
   await answerCountQuestion(page, "Yes, it is 20 kg");
-  await expect(page.getByRole("button", { name: /^Record purchase from/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "I bought it" })).toBeVisible();
+  await expect(cannotStart).toBeVisible();
 });
 
 test("an unusual order is pointed out and opens the customer", async ({ page }) => {

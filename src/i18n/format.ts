@@ -47,9 +47,11 @@ export function createFormat(language: Language) {
   const dateRange = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
   const atMidnight = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
 
+  const fullDate = calendarDate({ weekday: "long", day: "numeric", month: "long" });
   const longWeekday = calendarDate({ weekday: "long" });
   const shortWeekday = calendarDate({ weekday: "short" });
-  const weekdayInSentence = (date: IsoDate) => longWeekday(date).replace("-feira", "");
+  const withShortWeekday = (text: string) => text.replace("-feira", "");
+  const weekdayInSentence = (date: IsoDate) => withShortWeekday(longWeekday(date));
   return {
     units: decimal(0),
     plainNumber: upToThreeDecimals,
@@ -67,7 +69,8 @@ export function createFormat(language: Language) {
     percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     wholePercent: number({ style: "percent", maximumFractionDigits: 0 }),
     list: (items: string[]) => list.format(items),
-    fullDate: calendarDate({ weekday: "long", day: "numeric", month: "long" }),
+    fullDate,
+    dateInSentence: (date: IsoDate) => withShortWeekday(fullDate(date)),
     dateRange: (first: IsoDate, last: IsoDate) =>
       withFirstAsOrdinal(dateRange.formatRange(atMidnight(first), atMidnight(last))),
     dayAndMonth: calendarDate({ day: "numeric", month: "long" }),

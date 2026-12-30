@@ -21,6 +21,7 @@ const dispatched = [
 
 const forecastOf = (run: ProductionRun, flourGrams: number): Forecast => ({
   catalog: {
+    suppliers: [{ id: "mill", name: "Mill", leadDays: 2 }],
     products: [
       {
         id: "roll",

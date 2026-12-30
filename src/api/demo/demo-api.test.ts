@@ -321,6 +321,18 @@ describe("demo commands", () => {
     expect(ids).not.toContain(purchaseId);
   });
 
+  it("opens with a purchase that arrives on the day of the visit", async () => {
+    const { openPurchases } = await api.getStock();
+    expect(openPurchases).toMatchObject([{ supplierId: "yeast-maker", expectedOn: WEDNESDAY }]);
+  });
+
+  it("writes down when a purchase arrives, by the days that the supplier takes", async () => {
+    await api.placePurchase({ supplierId: "mill", items: [{ ingredientId: "wheat-flour", packs: 1 }] });
+    await api.placePurchase({ supplierId: "yeast-maker", items: [{ ingredientId: "fresh-yeast", packs: 1 }] });
+    const placed = (await api.getStock()).openPurchases.slice(-2);
+    expect(placed.map(({ expectedOn }) => expectedOn)).toEqual(["2026-08-14", "2026-08-13"]);
+  });
+
   it("cancels a purchase and brings it back", async () => {
     const { openPurchases } = await api.getStock();
     const purchaseId = openPurchases[0]?.id ?? "";
@@ -496,7 +508,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":2}', '{"version":1,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":3}', '{"version":2,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

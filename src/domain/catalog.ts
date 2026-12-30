@@ -1,4 +1,4 @@
-export type Supplier = { id: string; name: string };
+export type Supplier = { id: string; name: string; leadDays: number };
 
 export type PackKind = "sack" | "box" | "pail" | "pack";
 

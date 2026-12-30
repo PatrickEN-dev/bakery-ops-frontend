@@ -26,9 +26,9 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(row(page, "French roll")).toBeFocused();
 
   await page.getByRole("link", { name: "Home", exact: true }).press("Enter");
-  await page.getByRole("link", { name: /^Not enough wheat flour/ }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
-  await page.getByRole("button", { name: "Record purchase from Moinho Espiga de Vidro" }).press("Enter");
+  await page.getByRole("link", { name: /^Buy wheat flour/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Buy wheat flour", level: 2 })).toBeVisible();
+  await page.getByRole("button", { name: "I bought it" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeFocused();
   await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).press("Enter");
   await page.getByRole("button", { name: "Confirm arrival" }).press("Enter");
@@ -232,7 +232,7 @@ test("a counted stock is corrected and a canceled purchase comes back", async ({
   await page.goto("/en/inventory");
   await countStock(page, "Wheat flour", "100");
   await answerCountQuestion(page, "Yes, it is 100 kg");
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
   const undone = page.getByText("Change undone.");
@@ -256,7 +256,7 @@ test("a new purchase takes away the offer to bring back the canceled one", async
   await page.goto("/en/inventory");
   await page.getByRole("button", { name: /^Cancel the purchase of/ }).click();
   await expect(page.getByText("Purchase canceled.")).toBeVisible();
-  await page.getByRole("button", { name: /^Record purchase from/ }).click();
+  await page.getByRole("button", { name: "I bought it" }).click();
   await expect(page.getByRole("button", { name: /^Receive/ })).toHaveCount(1);
   await expect(page.getByText("Purchase canceled.")).toHaveCount(0);
 });
@@ -266,7 +266,7 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
   const undo = page.getByRole("button", { name: "Undo" });
   await countStock(page, "Wheat flour", "800");
   await expect(undo).toBeVisible();
-  const placeFlour = page.getByRole("button", { name: /^Record purchase from/ });
+  const placeFlour = page.getByRole("button", { name: "I bought it" });
   const receiveFlour = page.getByRole("button", { name: /^Receive .* of wheat flour$/i });
   await placeFlour.click();
   await expect(page.getByText(/^Purchase noted: \d+ sacks of wheat flour\./)).toBeVisible();
@@ -307,7 +307,7 @@ test("a double click records one purchase, not two", async ({ page }) => {
   await changeOrder(page, "French roll", "Arco do Vale", "9000");
   await changeOrder(page, "Cheese bread", "Arco do Vale", "9000");
   await page.getByRole("link", { name: "Inventory" }).click();
-  const place = page.getByRole("button", { name: /^Record purchase from/ });
+  const place = page.getByRole("button", { name: "I bought it" });
   const receive = page.getByRole("button", { name: /^Receive/ });
   await expect(receive).toHaveCount(1);
   const suppliers = await place.count();
@@ -321,7 +321,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
   await openOrdersByBread(page);
   await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
-    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":2}');
+    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":3}');
     const state = { run: { productionDate: "2026-08-12" } };
     localStorage.setItem("bakery-ops-demo", JSON.stringify({ version, state }));
   });

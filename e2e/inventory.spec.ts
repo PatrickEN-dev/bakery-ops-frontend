@@ -4,6 +4,26 @@ import { answerCountQuestion, countStock, openEditor, row, type } from "./steps"
 const FLOUR_COUNT = "Wheat flour in stock, in kilograms";
 const FLOUR_PRICE = "Price of a 25 kg sack, R$";
 
+test("a purchase is made, undone and made again", async ({ page }) => {
+  await page.goto("/en/inventory");
+  await expect(row(page, "Fresh yeast")).toContainText("6 days");
+  await countStock(page, "Wheat flour", "1300");
+  const buy = page.getByRole("region", { name: "Buy by Friday, August 14 Moinho Espiga de Vidro" });
+  const answer = page.getByRole("main").getByRole("heading", { level: 2 }).first();
+  const receive = page.getByRole("button", { name: /^Receive .* of wheat flour$/i });
+  await expect(answer).toHaveText("Buy wheat flour");
+  await buy.getByRole("button", { name: "I bought it" }).press("Enter");
+  await expect(answer).toHaveText("Nothing to buy");
+  await expect(answer).toBeFocused();
+  await expect(page.getByText("Arrives on Friday, August 14")).toBeVisible();
+
+  await page.getByRole("button", { name: "Undo" }).press("Enter");
+  await expect(receive).toHaveCount(0);
+  await expect(row(page, "Wheat flour")).toContainText("1,300 kg in stock");
+  await buy.getByRole("button", { name: "I bought it" }).press("Enter");
+  await expect(receive).toHaveCount(1);
+});
+
 test("a count typed in sacks is asked about and saved in kilograms", async ({ page }) => {
   await page.goto("/en/inventory");
   const editor = await openEditor(page, "Wheat flour");

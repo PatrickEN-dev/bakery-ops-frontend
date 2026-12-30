@@ -134,10 +134,10 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 | Next.js 16 with Cache Components, every page static     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                     |
 | TanStack Query over a typed interface                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                   |
 | Invalidate everything after a change                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read               |
-| Base UI for the button, input, dialog and notifications | A styled component library   | Keyboard and focus behavior come tested; the look stays ours                                                 |
+| Base UI for the button, input, dialog and notifications | A styled component library   | Keyboard and focus behavior come tested; the look stays ours                                                  |
 | Charts in HTML, CSS and SVG                             | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency     |
 | Own reader and writer for `.xlsx` and `.csv`            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy |
-| Recognise a file by the names it contains               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
+| Recognize a file by the names it contains               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
 | Lucide for the few icons                                | Drawing them by hand         | Only the icons in use reach the browser                                                                       |
 | Two typed objects for the languages                     | An i18n library              | Two languages, no translators, and the compiler checks the texts                                              |
 | TypeScript 6                                            | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                  |

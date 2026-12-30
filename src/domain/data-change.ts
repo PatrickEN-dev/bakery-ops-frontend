@@ -23,7 +23,7 @@ export type CurrentData = {
   catalog: Pick<Catalog, "products" | "ingredients">;
 };
 
-export type UndoPlan = { changes: DataChange[]; keptCount: number };
+type UndoPlan = { changes: DataChange[]; keptCount: number };
 
 export function itemKindOf(kind: DataKind): "product" | "ingredient" {
   return kind === "stock" || kind === "pack-prices" ? "ingredient" : "product";

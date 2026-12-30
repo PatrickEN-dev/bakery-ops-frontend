@@ -11,7 +11,7 @@ export type Ingredient = {
   packPriceCents: number;
 };
 
-export type RecipeItem = { ingredientId: string; grams: number };
+type RecipeItem = { ingredientId: string; grams: number };
 
 export type Recipe = {
   yieldUnits: number;

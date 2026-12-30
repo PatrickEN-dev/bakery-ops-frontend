@@ -6,22 +6,22 @@ import { shareOf } from "./share";
 const EXTRAORDINARY_TIMES = 2;
 const EVEN_DAYS_TIMES = 1.25;
 
-export type LossSummary = {
+type LossSummary = {
   productionLossCents: number;
   salesLossRate: number;
   salesLossCents: number;
   totalLossCents: number;
 };
 
-export type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
+type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
 
 export type ProductLoss = LossSummary & { productId: string };
 
 export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
 
-export type DecisiveDay = { deliveryDate: IsoDate; trendWithout: Trend };
+type DecisiveDay = { deliveryDate: IsoDate; trendWithout: Trend };
 
-export type LossChange = { trend: Trend; decisiveDay: DecisiveDay | null };
+type LossChange = { trend: Trend; decisiveDay: DecisiveDay | null };
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
   let dispatched = 0;

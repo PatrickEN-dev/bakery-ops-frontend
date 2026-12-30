@@ -8,21 +8,21 @@ import { shareOf } from "./share";
 const WEEKDAYS_FROM_MONDAY = [1, 2, 3, 4, 5, 6, 0];
 const LEVEL_CHANGE_RATE = 0.01;
 
-export type Earnings = { salesCents: number; ingredientsCents: number; leftCents: number };
+type Earnings = { salesCents: number; ingredientsCents: number; leftCents: number };
 
 export type DailySales = { deliveryDate: IsoDate; salesCents: number };
 
-export type ProductSales = { productId: string; units: number; salesCents: number; share: number };
+type ProductSales = { productId: string; units: number; salesCents: number; share: number };
 
-export type CustomerSales = { customerId: string; salesCents: number; share: number };
+type CustomerSales = { customerId: string; salesCents: number; share: number };
 
-export type SegmentSales = { segment: CustomerSegment; salesCents: number; share: number };
+type SegmentSales = { segment: CustomerSegment; salesCents: number; share: number };
 
 export type WeekdaySales = { weekday: number; averageCents: number };
 
-export type WeekdayContrast = { strongest: WeekdaySales; weakest: WeekdaySales; rate: number };
+type WeekdayContrast = { strongest: WeekdaySales; weakest: WeekdaySales; rate: number };
 
-export type IngredientSpend = { ingredientId: string; costCents: number };
+type IngredientSpend = { ingredientId: string; costCents: number };
 
 export type Trend = { direction: "up" | "down" | "level"; rate: number };
 

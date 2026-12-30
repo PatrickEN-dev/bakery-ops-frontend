@@ -25,7 +25,7 @@ export type StockMovement = IngredientMovement | ProductMovement;
 
 export type PurchaseItem = { ingredientId: string; packs: number };
 
-export type OrderedItem = PurchaseItem & { packPriceCents: number };
+type OrderedItem = PurchaseItem & { packPriceCents: number };
 
 export type OpenPurchase = {
   id: string;

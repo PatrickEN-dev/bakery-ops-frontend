@@ -21,7 +21,7 @@ type IngredientDemand = Omit<IngredientNeed, "availableGrams" | "spareGrams" | "
 const PLANNING_PRECISION_GRAMS = 100;
 const ROUNDING_DAYS = 0.1;
 
-export type StockCoverage = { lastingDays: number; neededDays: number };
+type StockCoverage = { lastingDays: number; neededDays: number };
 
 export type Forecast = {
   catalog: Pick<Catalog, "products" | "ingredients">;

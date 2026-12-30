@@ -2,15 +2,15 @@ import { findById, type Catalog, type Ingredient, type Product } from "./catalog
 
 export const MAX_PRICE_CENTS = 9_999_999;
 
-export type RecipeCostLine = { ingredient: Ingredient; grams: number; costCents: number };
+type RecipeCostLine = { ingredient: Ingredient; grams: number; costCents: number };
 
-export type RecipeCost = {
+type RecipeCost = {
   lines: RecipeCostLine[];
   batchCostCents: number;
   unitCostCents: number;
 };
 
-export type RawMaterialMargin = { marginCents: number; marginRate: number };
+type RawMaterialMargin = { marginCents: number; marginRate: number };
 
 export function ingredientCostCents(ingredient: Ingredient, grams: number): number {
   return (ingredient.packPriceCents * grams) / ingredient.packGrams;

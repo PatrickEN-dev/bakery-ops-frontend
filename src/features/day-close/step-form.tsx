@@ -6,7 +6,7 @@ import { QuestionDialog } from "@/components/question-dialog";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { useLocalization } from "@/i18n/localization-provider";
 
-export type StepDifference = { name: string; now: string; expected: string };
+type StepDifference = { name: string; now: string; expected: string };
 
 type StepFormProps = {
   label: string;

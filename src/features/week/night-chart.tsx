@@ -58,9 +58,7 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
       <span className="sheet:order-1 sheet:whitespace-nowrap">
         <span className="font-semibold">{format.weekday(night.productionDate)}</span>{" "}
         <span className="text-note text-soft sheet:block">{format.shortDate(night.productionDate)}</span>
-        {flag && (
-          <span className="text-note font-medium max-sheet:ml-2 sheet:block sheet:whitespace-normal">{flag}</span>
-        )}
+        {flag && <span className="block text-note font-medium whitespace-normal">{flag}</span>}
         {night.isAdjusted && (
           <span className="rounded-field bg-butter px-1.5 py-0.5 text-note max-sheet:ml-2 sheet:mt-1 sheet:inline-block sheet:whitespace-normal">
             {messages.week.adjusted}

@@ -30,9 +30,9 @@ export const MAX_PRODUCED_UNITS = 999_999;
 export const SCALE_PRECISION_GRAMS = 10;
 const FLOATING_POINT_DIGITS = 6;
 
-export type RunLoss = ProductQuantity & { lossCents: number };
+type RunLoss = ProductQuantity & { lossCents: number };
 
-export type RunLossSummary = { lostUnits: number; lossCents: number; lossRate: number };
+type RunLossSummary = { lostUnits: number; lossCents: number; lossRate: number };
 
 export function orderKey({ customerId, productId }: Pick<CustomerQuantity, "customerId" | "productId">): string {
   return `${customerId}/${productId}`;

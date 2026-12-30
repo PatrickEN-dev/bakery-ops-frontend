@@ -57,6 +57,7 @@ The last two sit below a line in the menu, because nobody opens them every day.
 - **At most one green block**: the next thing to do.
 - **A row is a button.** It opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
 - **Chart titles say what the chart shows**, such as "French roll leads, with 37% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
+- **Movement is short and says what changed.** Cards and rows arrive in less than half a second each time a screen opens, a saved row lights up, and nothing moves for people who asked their system for less motion.
 - Every field and button works with the keyboard, color is never the only signal, and the layout holds from 320 to 1920 px.
 
 ## Spreadsheets
@@ -154,6 +155,7 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 | Invalidate everything after a change                                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read                                |
 | Base UI for the button, tabs, notifications and the dialogs of the menu | A styled component library   | Keyboard and focus behavior come tested; the look stays ours. The editors and their questions use the browser's own `<dialog>` |
 | Charts in HTML, CSS and SVG                                             | A chart library              | Four simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency                     |
+| Movement in CSS, with one component that knows when a screen opens      | An animation library         | Everything can be read and clicked from the first frame, and no inline style breaks the security policy                        |
 | Own reader and writer for `.xlsx` and `.csv`                            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy                  |
 | Recognize a file by the names it contains                               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt                          |
 | Lucide for the few icons                                                | Drawing them by hand         | Only the icons in use reach the browser                                                                                        |

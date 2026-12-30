@@ -4,6 +4,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
+import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
@@ -74,7 +75,7 @@ export function ResultsScreen() {
       </div>
       <Tabs.List
         aria-label={messages.screens.results}
-        className="mb-3 grid grid-cols-3 rounded-panel bg-side p-1 sheet:mb-4"
+        className="glides mb-3 grid grid-cols-3 rounded-panel bg-side p-1 sheet:mb-4"
       >
         {TOPICS.map((value) => {
           const { cents, detail, isWorse } = totals[value];
@@ -82,7 +83,7 @@ export function ResultsScreen() {
             <Tabs.Tab
               key={value}
               value={value}
-              className="flex min-w-0 flex-col rounded-control px-2 py-2 text-left text-small text-soft hover:text-ink data-active:bg-white data-active:text-ink data-active:shadow-raised sheet:px-5 sheet:py-3.5 sheet:text-body forced-colors:data-active:outline-2 forced-colors:data-active:-outline-offset-2 forced-colors:data-active:outline-[Highlight]"
+              className="flex min-w-0 flex-col rounded-control px-1.25 py-2 text-left text-small text-soft hover:text-ink data-active:text-ink sheet:px-5 sheet:py-3.5 sheet:text-body forced-colors:data-active:outline-2 forced-colors:data-active:-outline-offset-2 forced-colors:data-active:outline-[Highlight]"
             >
               <span>{text.topics[value]}</span>
               <b className="text-body whitespace-nowrap text-ink sheet:hidden">{format.shortPrice(cents)}</b>
@@ -95,10 +96,14 @@ export function ResultsScreen() {
         })}
       </Tabs.List>
       <Tabs.Panel value="sales">
-        <SalesCharts {...chartsProps} key={days} />
+        <Arrival key={days}>
+          <SalesCharts {...chartsProps} />
+        </Arrival>
       </Tabs.Panel>
       <Tabs.Panel value="margin">
-        <MarginCharts {...chartsProps} />
+        <Arrival key={days}>
+          <MarginCharts {...chartsProps} />
+        </Arrival>
       </Tabs.Panel>
       <Tabs.Panel value="losses">
         {closedRunLoss && closedRunLoss.lossCents > 0 && (
@@ -110,7 +115,9 @@ export function ResultsScreen() {
             )}
           </p>
         )}
-        <LossCharts {...chartsProps} key={days} />
+        <Arrival key={days}>
+          <LossCharts {...chartsProps} />
+        </Arrival>
       </Tabs.Panel>
       <div className="mt-2">
         <SpreadsheetLink leadsToDownload>{text.downloadData}</SpreadsheetLink>

@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { RowList } from "@/components/row-list";
 import type { Catalog } from "@/domain/catalog";
 import { targetKey, type DataKind } from "@/domain/data-change";
 import { isNewValue, type PreviewChange } from "@/domain/spreadsheet/import-plan";
@@ -17,7 +18,7 @@ export function ChangeList({ kind, changes, catalog }: ChangeListProps) {
     <TitledSection title={text.workbook.sheets[kind]}>
       <LongList items={changes}>
         {(shown) => (
-          <ul className="divide-y divide-line-soft rounded-panel bg-white px-4 sheet:px-5">
+          <RowList className="px-4 sheet:px-5">
             {shown.map((change) => {
               const { target, shownFrom, to, otherName } = change;
               const before = isNewValue(change) ? text.newValue : describeValue(localization, kind, shownFrom);
@@ -37,7 +38,7 @@ export function ChangeList({ kind, changes, catalog }: ChangeListProps) {
                 </li>
               );
             })}
-          </ul>
+          </RowList>
         )}
       </LongList>
     </TitledSection>

@@ -2,6 +2,7 @@ import { useId } from "react";
 import { LineChart } from "@/components/charts/line-chart";
 import { cn } from "@/components/cn";
 import { Panel } from "@/components/panel";
+import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
 import { DAYS_PER_WEEK, type IsoDate } from "@/domain/calendar";
@@ -56,7 +57,7 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
         <p className="text-soft max-sheet:text-small">{describeComparedPeriod(localization, period)}</p>
       </div>
       <div className="grid gap-3 sheet:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sheet:gap-4">
-        <ul className="grid divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+        <RowList className="wait-2 grid">
           {figures.map(({ topic, cents, detail, isWorse }) => (
             <li key={topic} className="grid">
               <GuardedLink
@@ -65,7 +66,7 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-soft">{topics[topic]} </span>
-                  <span className="block text-title font-semibold">{format.wholePrice(cents)} </span>
+                  <span className="block text-title">{format.wholePrice(cents)} </span>
                   <span className={cn("block text-note", isWorse ? "font-medium text-alert" : "text-soft")}>
                     {detail}
                   </span>
@@ -74,8 +75,8 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
               </GuardedLink>
             </li>
           ))}
-        </ul>
-        <Panel aria-labelledby={chartId} className="flex flex-col px-4 pt-4 pb-3 sheet:px-6 sheet:pt-5">
+        </RowList>
+        <Panel aria-labelledby={chartId} className="wait-3 flex flex-col px-4 pt-4 pb-3 sheet:px-6 sheet:pt-5">
           <h3 id={chartId} className="mb-3 text-section font-semibold text-balance">
             {salesTrend
               ? messages.results.salesTrend(

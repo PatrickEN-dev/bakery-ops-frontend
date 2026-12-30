@@ -23,7 +23,7 @@ export function TabBar() {
   return (
     <nav
       aria-label={shell.mainNavigation}
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-white px-1 pt-1 pb-1 sheet:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-transparent bg-white px-1 pt-1 pb-1 shadow-bar sheet:hidden"
     >
       {tabs.map(({ path, title, icon: Icon, isCurrent }) => (
         <GuardedLink

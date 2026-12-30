@@ -36,7 +36,7 @@ export function PurchaseEditor({ purchase, onPlaced }: PurchaseEditorProps) {
       savesUnchanged
       onSave={place}
     >
-      <p role="status" className="border-b border-line-soft pb-3 text-total font-semibold">
+      <p role="status" className="border-b border-line-soft pb-3 text-total">
         {format.price(purchaseCostCents(chosen))}
       </p>
       <ul>

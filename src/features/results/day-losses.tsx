@@ -12,7 +12,7 @@ export function DayLosses({ date, records, products }: DayLossesProps) {
   return (
     <SidePanel isModal title={format.fullDate(date)} description={text.dayLossNote}>
       <PanelBody isReadOnly>
-        <p className="border-b border-line-soft pb-3 text-total font-semibold">
+        <p className="border-b border-line-soft pb-3 text-total">
           {format.price(summarizeLosses(records).totalLossCents)}
         </p>
         <ul className="divide-y divide-line-soft">

@@ -25,7 +25,7 @@ export function NightProgress({ forecast }: { forecast: Forecast }) {
   return (
     <ol
       aria-label={messages.production.steps}
-      className="grid divide-line-soft overflow-hidden rounded-panel bg-white max-sheet:divide-y sheet:grid-cols-3 sheet:divide-x"
+      className="card lands grid divide-line-soft overflow-hidden bg-white max-sheet:divide-y sheet:grid-cols-3 sheet:divide-x"
     >
       {nightSteps(run.stage).map(({ step, state }, index) => {
         const name = messages.production.tasks[step];

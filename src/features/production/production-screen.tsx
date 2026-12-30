@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { catalogQuery, productionRunQuery, stockQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
+import { Arrival } from "@/components/arrival";
 import { focusRefusedField } from "@/components/move-focus";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { markUnsaved } from "@/components/unsaved-work";
@@ -138,38 +139,40 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
         ))
       }
     >
-      {run.stage === "open" && (
-        <PickingForm
-          run={run}
-          catalog={catalog}
-          balances={stock.balances}
-          counted={counted.picked}
-          isNewStep={isNewStep}
-          onCounted={(picked) => keepCounts(productionDate, { picked })}
-          onConfirmed={() => finish("picked")}
-        />
-      )}
-      {run.stage === "picked" && (
-        <ProductionForm
-          run={run}
-          catalog={catalog}
-          counted={counted.produced}
-          isNewStep={isNewStep}
-          onCounted={(produced) => keepCounts(productionDate, { produced })}
-          onConfirmed={() => finish("produced")}
-        />
-      )}
-      {run.stage === "produced" && (
-        <DispatchForm
-          productionDate={productionDate}
-          produced={run.produced}
-          catalog={catalog}
-          lines={lines}
-          isNewStep={isNewStep}
-          onConfirmed={() => finish("dispatched")}
-        />
-      )}
-      {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} />}
+      <Arrival key={run.stage}>
+        {run.stage === "open" && (
+          <PickingForm
+            run={run}
+            catalog={catalog}
+            balances={stock.balances}
+            counted={counted.picked}
+            isNewStep={isNewStep}
+            onCounted={(picked) => keepCounts(productionDate, { picked })}
+            onConfirmed={() => finish("picked")}
+          />
+        )}
+        {run.stage === "picked" && (
+          <ProductionForm
+            run={run}
+            catalog={catalog}
+            counted={counted.produced}
+            isNewStep={isNewStep}
+            onCounted={(produced) => keepCounts(productionDate, { produced })}
+            onConfirmed={() => finish("produced")}
+          />
+        )}
+        {run.stage === "produced" && (
+          <DispatchForm
+            productionDate={productionDate}
+            produced={run.produced}
+            catalog={catalog}
+            lines={lines}
+            isNewStep={isNewStep}
+            onConfirmed={() => finish("dispatched")}
+          />
+        )}
+        {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} />}
+      </Arrival>
     </WorkArea>
   );
 }

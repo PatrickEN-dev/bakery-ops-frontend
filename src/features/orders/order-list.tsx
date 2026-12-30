@@ -1,4 +1,5 @@
 import { cn } from "@/components/cn";
+import { RowList } from "@/components/row-list";
 import { ItemRow } from "@/components/side-panel/item-row";
 import type { ProductionRun } from "@/domain/production-run";
 import type { CustomerOrder } from "@/domain/usual-orders";
@@ -12,7 +13,7 @@ export function OrderList({ label, groups, customers, run }: OrderListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   return (
-    <ul aria-label={label} className="@container divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+    <RowList aria-label={label} className="@container">
       {groups.map((group) => {
         const { id, name, detail, units, originalUnits } = group;
         const shippedChange = describeShippedChange(localization, run, group);
@@ -23,7 +24,7 @@ export function OrderList({ label, groups, customers, run }: OrderListProps) {
               item={id}
               action={run.stage === "open" ? "change" : "see"}
               className={cn(
-                "grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2 @min-[34rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6rem]",
+                "grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 py-2 sheet:gap-x-4 @min-[34rem]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6rem]",
                 customer && "@min-[54rem]:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,1fr)_6rem]",
               )}
             >
@@ -50,7 +51,7 @@ export function OrderList({ label, groups, customers, run }: OrderListProps) {
           </li>
         );
       })}
-    </ul>
+    </RowList>
   );
 }
 

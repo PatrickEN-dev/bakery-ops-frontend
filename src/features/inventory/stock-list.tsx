@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
+import { RowList } from "@/components/row-list";
 import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -23,7 +24,7 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
       <h3 id="runs-out-first" className="mb-2 px-1 text-section font-semibold sheet:mb-3 sheet:px-0">
         {text.runsOutFirst}
       </h3>
-      <ul className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+      <RowList>
         {shownNeeds.map((need) => {
           const { ingredient, packsToBuy, balanceGrams, orderedGrams } = need;
           const days = shelfDays(need);
@@ -61,7 +62,7 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
             </li>
           );
         })}
-      </ul>
+      </RowList>
       <div className="mt-1 flex flex-wrap justify-between gap-x-6 px-1 sheet:px-5">
         <ShowAllButton
           isOpen={showsAll}

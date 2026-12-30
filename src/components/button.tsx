@@ -2,7 +2,7 @@ import { Button as BaseButton } from "@base-ui/react/button";
 import { cn } from "./cn";
 
 const solid =
-  "inline-flex min-h-11 items-center justify-center rounded-control border px-4.5 text-center font-semibold transition-colors";
+  "inline-flex min-h-11 items-center justify-center rounded-control border px-4.5 text-center font-semibold transition duration-120 motion-safe:active:not-data-disabled:translate-y-px";
 const disabled =
   "data-disabled:cursor-not-allowed data-disabled:border-transparent data-disabled:bg-disabled data-disabled:text-disabled-ink forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]";
 

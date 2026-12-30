@@ -24,7 +24,7 @@ export function OnTheWay({ productionDate, purchases, describe }: OnTheWayProps)
     return expectedOn < productionDate ? text.wasDue(onDay) : text.arrives(onDay);
   };
   return (
-    <section aria-labelledby={headingId} className="rounded-panel bg-white p-4 sheet:p-6">
+    <section aria-labelledby={headingId} className="card lands bg-white p-4 sheet:p-6">
       <h3 id={headingId} className="text-section font-semibold">
         {text.onTheWay}
       </h3>

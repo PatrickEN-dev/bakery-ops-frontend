@@ -36,7 +36,7 @@ export function WhatToBake({ orders, products }: WhatToBakeProps) {
 
   if (!isSheetLayout) {
     return (
-      <details className="group rounded-panel bg-white">
+      <details className="card lands group bg-white">
         <summary className="flex min-h-12 items-center justify-between gap-4 rounded-panel px-4 font-medium -outline-offset-2">
           {text.whatToBakeUnits(total)}
           <ChevronDown aria-hidden="true" className="size-4.5 text-soft transition-transform group-open:rotate-180" />

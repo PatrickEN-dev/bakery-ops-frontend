@@ -15,15 +15,15 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
   const { messages } = useLocalization();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className={cn("row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
-      <div className="flex flex-col rounded-t-panel bg-white px-4 pt-4 pb-5 sheet:px-6 sheet:pt-5">
+    <section aria-labelledby={titleId} className={cn("lands row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
+      <div className="flex flex-col rounded-t-panel bg-white px-4 pt-4 pb-5 shadow-card outline outline-transparent -outline-offset-1 [clip-path:inset(-2rem_-2rem_0)] sheet:px-6 sheet:pt-5">
         <h2 id={titleId} className="text-section font-semibold text-balance">
           {title}
         </h2>
         <p className="mt-0.5 text-small text-pretty text-soft">{note}</p>
         <div className="mt-4 flex grow flex-col">{children}</div>
       </div>
-      <details className="group self-start rounded-b-panel border-t border-line-soft bg-white">
+      <details className="group self-start rounded-b-panel border-t border-line-soft bg-white shadow-card outline outline-transparent -outline-offset-1 [clip-path:inset(0_-2rem_-2rem)]">
         <summary className="flex h-11 items-center gap-1.5 rounded-b-panel px-4 text-small font-medium text-soft -outline-offset-2 hover:bg-tint hover:text-ink sheet:px-6">
           {messages.results.showTable}
           <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />

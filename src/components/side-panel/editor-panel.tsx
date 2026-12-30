@@ -5,6 +5,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
 import { cn } from "../cn";
 import { focusRefusedField } from "../move-focus";
+import { markSavedRow } from "./mark-saved-row";
 import type { PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 import { PanelBody, SidePanel } from "./side-panel";
@@ -46,7 +47,10 @@ export function EditorPanel({
   const save = useMutation({
     mutationFn: (saveValues: Save) => saveValues(),
     meta: { showsOwnError: true },
-    onSuccess: panel.finish,
+    onSuccess: () => {
+      panel.finish();
+      if (panel.item !== null) void markSavedRow(panel.item);
+    },
     onError: (error) => {
       if (errorCodeOf(error) === "stale-values") panel.seeValues(savedValues);
       panel.keepEditing();

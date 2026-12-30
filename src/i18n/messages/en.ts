@@ -431,7 +431,7 @@ export const en = {
     nothingUsableNote: "Nothing was changed. The reasons are below.",
     recognized: (known: number, total: number) => `Names from this bakery: ${known} of ${total}.`,
     ordersOfBake: (date: string) => `Orders for the ${date} bake`,
-    allGood: "Everything right?",
+    allGood: "Does everything look right?",
     canBeUndone: "Nothing has changed yet. You can undo it until you reload or close this page.",
     unanswered: (count: number) =>
       count === 1 ? "1 unanswered question will be left out." : `${count} unanswered questions will be left out.`,

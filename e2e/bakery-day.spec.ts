@@ -131,6 +131,25 @@ test("picking more than there is in stock leads to the ingredient", async ({ pag
   await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeVisible();
 });
 
+test("what the night does not use waits behind a button and stays once it is typed", async ({ page }) => {
+  await page.goto("/en/production");
+  const milk = page.getByLabel("Condensed milk picked, in kilograms");
+  await expect(page.getByLabel("Salt picked, in kilograms")).toBeVisible();
+  await expect(milk).toHaveCount(0);
+  await page.getByRole("button", { name: /^Show the other/ }).click();
+  await type(milk, "0.5");
+  await page.getByRole("button", { name: "See fewer" }).click();
+  await expect(page.getByLabel("Chocolate powder picked, in kilograms")).toHaveCount(0);
+  await expect(milk).toHaveValue("0.50");
+  await page.getByRole("button", { name: "Go back to 0.00, Condensed milk" }).click();
+  await expect(milk).toHaveValue("0.00");
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
+  await expect(page.getByLabel("Brigadeiro made", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Show the other/ }).click();
+  await expect(page.getByLabel("Brigadeiro made", { exact: true })).toHaveValue("0");
+});
+
 test("a planned night keeps a typed number, goes back to the average and undoes a save", async ({ page }) => {
   await page.goto("/en/orders");
   await expect(page.getByText(/^Only Wednesday night\. You can change them until/)).toBeVisible();

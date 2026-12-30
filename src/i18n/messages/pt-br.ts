@@ -349,6 +349,8 @@ export const ptBR: Messages = {
     reopen: "Corrigir",
     inKilograms: "em quilos",
     inUnits: "em unidades",
+    showOthers: (count) => (count === 1 ? "Mostrar o outro" : `Mostrar os outros ${count}`),
+    showFewer: "Ver menos",
     pickedLabel: (ingredient) => `Quantidade separada, ${ingredient}, em quilos`,
     producedLabel: (product) => `Quantidade pronta, ${product}`,
     dispatchedLabel: (product, customer) => `${product} para ${customer}`,

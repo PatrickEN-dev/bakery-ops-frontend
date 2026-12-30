@@ -361,6 +361,8 @@ export const en = {
     reopen: "Fix",
     inKilograms: "in kilograms",
     inUnits: "in units",
+    showOthers: (count: number) => (count === 1 ? "Show the other one" : `Show the other ${count}`),
+    showFewer: "See fewer",
     pickedLabel: (ingredient: string) => `${ingredient} picked, in kilograms`,
     producedLabel: (product: string) => `${product} made`,
     dispatchedLabel: (product: string, customer: string) => `${product} for ${customer}`,

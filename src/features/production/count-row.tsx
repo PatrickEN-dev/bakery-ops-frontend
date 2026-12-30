@@ -5,7 +5,7 @@ import { focusFieldOfRow } from "@/components/move-focus";
 import { NumberField } from "@/components/number-field";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type CountRowProps = {
+export type CountRowProps = {
   id: string;
   kind: "units" | "grams";
   name: string;

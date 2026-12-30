@@ -899,3 +899,57 @@ describe("the rows between and around the tables", () => {
     ],
   ])("belong to the right one: %s", (_, text, expected) => check(text, WEDNESDAY_BAKE, expected));
 });
+
+describe("a size, a count or a total beside a name", () => {
+  it.each<[string, string, Outcome]>([
+    [
+      "a pack of another size",
+      lines("Descrição;Apresentação;Preço", "Farinha de trigo;Saco 50 kg;170,00", "Açúcar;Saco 25 kg;90,00"),
+      { changes: { "pack-prices/sugar": 9_000 }, leftOut: ["other-pack 2"] },
+    ],
+    [
+      "a pack of another size, titled",
+      lines("Ingrediente;Embalagem;Preço da embalagem", "Farinha de trigo;Saco 50 kg;170,00", "Açúcar;25 kg;90,00"),
+      { changes: { "pack-prices/sugar": 9_000 }, leftOut: ["other-pack 2"] },
+    ],
+    [
+      "hundreds in the name",
+      lines(
+        "Entrega 11/03/2027",
+        "Cliente;Produto;Quantidade",
+        "Arco do Vale;Pão de hot dog (cento);2",
+        "Arco do Vale;Pão francês;1700",
+      ),
+      { changes: { "orders/arco/french-roll": 1_700 }, questions: ["name/product/pao de hot dog cento"] },
+    ],
+    [
+      "totals of customers",
+      lines(
+        "Entrega 11/03/2027",
+        "Produto;Quantidade",
+        "Arco do Vale;",
+        "Pão francês;1700",
+        "Total Arco do Vale;1700",
+        "Lua de Quintal;",
+        "Pão francês;800",
+        "Total Lua de Quintal;800",
+      ),
+      { changes: { "orders/arco/french-roll": 1_700, "orders/lua/french-roll": 800 } },
+    ],
+    [
+      "totals of customers without titles",
+      lines(
+        "Entrega 11/03/2027",
+        "Cliente;Produto;Quantidade",
+        "Arco do Vale;;",
+        ";Pão francês;1700",
+        ";Ciabatta;20",
+        "Total Arco do Vale;;1720",
+        "Lua de Quintal;;",
+        ";Pão francês;800",
+        "Total Lua de Quintal;;800",
+      ),
+      { changes: { "orders/arco/french-roll": 1_700, "orders/arco/ciabatta": 20, "orders/lua/french-roll": 800 } },
+    ],
+  ])("is read: %s", (_, text, expected) => check(text, WEDNESDAY_BAKE, expected));
+});

@@ -12,7 +12,7 @@ import { createDayReader } from "./table-dates";
 import type { Section } from "./sections";
 import { distinctTexts, shareOfNames, type Column, type Table } from "./tables";
 import { isBlank } from "./values";
-import { cleanText, normalizeText } from "./words";
+import { cleanText, normalizeText, sizeInGrams } from "./words";
 
 export type LeftOut = { reason: LeftOutReason; sheetName: string; row: number } & (
   { detail: string } | { target: DataTarget; value: number }
@@ -70,6 +70,13 @@ export function readTable(
     const named = layout.names[nameKind];
     return cleanText(named ? textOf(cells[named.index]) : column.title);
   };
+
+  function sizeText(itemText: string, { cells }: SheetRow): string {
+    if (kind !== "pack-prices") return itemText;
+    const describing = table.columns.filter(({ meaning }) => meaning === null || meaning === "unit");
+    const texts = [itemText, ...describing.map(({ index }) => cleanText(textOf(cells[index])))];
+    return texts.find((text) => sizeInGrams(text) !== null) ?? itemText;
+  }
 
   function readName(nameKind: NameKind, text: string): string | Failure | null {
     if (text === "") return { failure: "missing-name", detail: "" };
@@ -146,7 +153,7 @@ export function readTable(
       if (isFailure(found)) refuse(found);
       if (isFailure(amount)) refuse(amount);
       if (typeof itemId !== "string" || !found || isFailure(found) || isFailure(amount)) continue;
-      const value = readValue(found.target, amount, itemText, column);
+      const value = readValue(found.target, amount, sizeText(itemText, row), column);
       if (isFailure(value)) refuse(value);
       if (typeof value !== "number" || found.isWaiting) continue;
       const items = itemKind === "ingredient" ? current.catalog.ingredients : current.catalog.products;

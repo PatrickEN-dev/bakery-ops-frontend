@@ -576,6 +576,13 @@ describe("details that must not become a wrong number", () => {
     expect(summaryOf(plan).changes).toEqual({ "orders/arco/french-roll": 1_800, "orders/arco/sweet-bun": 200 });
   });
 
+  it("counts hundreds when the name of the bread says so", async () => {
+    const text =
+      "Entrega: 11/03/2027\nCliente;Produto;Quantidade\nArco do Vale;Pão de hot dog (cento);2\nArco do Vale;Pão francês;1700";
+    const plan = await planFor(text, { answers: { "name/product/pao de hot dog cento": "yes" } });
+    expect(summaryOf(plan).changes).toEqual({ "orders/arco/hot-dog-bun": 200, "orders/arco/french-roll": 1_700 });
+  });
+
   it("does not confuse two powders of the pantry", async () => {
     const plan = await planFor("Ingrediente;Saldo kg\nFermento em pó;5\nLeite em pó;20");
     expect(summaryOf(plan)).toEqual(expect.objectContaining({ questions: [], leftOut: ["unknown-name 2"] }));

@@ -4,7 +4,7 @@ import { changeOrder, openEditor, openMenuOnPhone, row, type } from "./steps";
 test("one bakery day, from a changed order to the loss report, with the keyboard", async ({ page }) => {
   await page.goto("/en");
   await expect(page.getByRole("heading", { name: "Bake 6,972 units" })).toBeVisible();
-  await expect(page.getByText("Wednesday, August 12. Delivered on Thursday.")).toBeVisible();
+  await expect(page.getByText("Wednesday, August 12. Delivery on Thursday.")).toBeVisible();
   const orders = await openEditor(page, "French roll");
   await type(orders.getByLabel("Arco do Vale, French roll", { exact: true }), "2550");
   await expect(orders.getByText(/^There will not be enough wheat flour\./)).toBeVisible();
@@ -15,8 +15,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await page.getByRole("link", { name: "See purchase" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
   await page.getByRole("button", { name: "Record purchase from Moinho Espiga de Vidro" }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "On the way" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeFocused();
   await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).press("Enter");
   await page.getByRole("button", { name: "Confirm arrival" }).press("Enter");
   await page.getByRole("button", { name: "Movements" }).press("Enter");
@@ -282,8 +281,10 @@ test("an unknown address says so and leads back", async ({ page, consoleProblems
 });
 
 test("an address in an unknown language leads to a page that helps", async ({ page, consoleProblems }) => {
-  const response = await page.goto("/fr/week");
-  expect(response?.status()).toBe(404);
+  for (const address of ["/%", "/fr/week"]) {
+    const response = await page.goto(address);
+    expect(response?.status()).toBe(404);
+  }
   await expect(page.getByRole("link", { name: "Go to the next bake" })).toBeVisible();
   await page.goto("/pt-br/week");
   await expect(page).toHaveURL(/\/pt-BR\/week$/);

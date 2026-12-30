@@ -1,6 +1,7 @@
 "use client";
 
 import { useSuspenseQueries } from "@tanstack/react-query";
+import { cn } from "cn";
 import { useState } from "react";
 import { catalogQuery, productionRunQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
@@ -29,10 +30,10 @@ export function RecipesScreen() {
     return rawMaterialMargin(product.salePriceCents, recipeCost(product, catalog.ingredients).unitCostCents);
   };
   const [weakest] = leastProfitableFirst(catalog);
-  const weakestRate = weakest ? (marginOf(weakest.id)?.marginRate ?? null) : null;
+  const weakestRate = weakest ? marginOf(weakest.id).marginRate : 0;
   const describeWeakest = () => {
     if (!weakest) return text.title;
-    return weakestRate !== null && weakestRate <= 0 ? text.losesMoney(weakest.name) : text.earnsTheLeast(weakest.name);
+    return weakestRate <= 0 ? text.losesMoney(weakest.name) : text.earnsTheLeast(weakest.name);
   };
   const opened = catalog.products.find(({ id }) => id === item);
 
@@ -41,9 +42,7 @@ export function RecipesScreen() {
       answer={
         <Answer
           period={text.period}
-          note={
-            weakestRate !== null && weakestRate > 0 && text.outOfEachReal(format.price(weakestRate * CENTS_PER_REAL))
-          }
+          note={weakestRate > 0 && text.outOfEachReal(format.price(weakestRate * CENTS_PER_REAL))}
         >
           {describeWeakest()}
         </Answer>
@@ -64,7 +63,7 @@ export function RecipesScreen() {
       <ul aria-label={text.products} className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
         {idsAsOpened.map((id) => {
           const { name, salePriceCents } = findById(catalog.products, id);
-          const rate = marginOf(id)?.marginRate ?? null;
+          const rate = marginOf(id).marginRate;
           return (
             <li key={id}>
               <ItemRow
@@ -82,18 +81,14 @@ export function RecipesScreen() {
                 >
                   <span
                     className="bg-accent forced-colors:bg-[CanvasText]"
-                    style={{ width: `${Math.max(0, rate ?? 0) * 100}%` }}
+                    style={{ width: `${Math.max(0, rate) * 100}%` }}
                   />
                 </span>
                 <span className="text-right">
                   <span className="sr-only">{text.left} </span>
-                  {rate === null ? (
-                    <span className="text-note text-soft">{text.noPrice}</span>
-                  ) : (
-                    <span className={rate <= 0 ? "text-result font-semibold text-alert" : "text-result font-semibold"}>
-                      {format.wholePercent(rate)}
-                    </span>
-                  )}
+                  <span className={cn("text-result font-semibold", rate <= 0 && "text-alert")}>
+                    {format.wholePercent(rate)}
+                  </span>
                 </span>
               </ItemRow>
             </li>

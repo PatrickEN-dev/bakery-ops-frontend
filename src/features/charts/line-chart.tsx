@@ -19,25 +19,28 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
   const pathOf = (values: number[]) =>
     values.map((value, index) => `${index === 0 ? "M" : "L"}${index + 0.5} ${top - value}`).join("");
   const path = pathOf(days.map(({ cents }) => cents));
-  const pointed = pointedIndex === null ? undefined : days[pointedIndex];
+  const selectedIndex = pointedIndex ?? days.length - 1;
+  const selected = days[selectedIndex];
 
   return (
     <>
       <ChartKey
-        heading={pointed && format.weekdayAndDate(pointed.date)}
+        heading={selected && format.weekdayAndDate(selected.date)}
         entries={[
-          { name, swatch: "bg-chart-green", value: pointed && format.wholePrice(pointed.cents) },
-          { name: nameBefore, swatch: "bg-chart-context", value: pointed && format.wholePrice(pointed.centsBefore) },
+          { name, swatch: "bg-chart-green", value: selected && format.wholePrice(selected.cents) },
+          { name: nameBefore, swatch: "bg-chart-context", value: selected && format.wholePrice(selected.centsBefore) },
         ]}
       />
       <DayPlot
         dates={days.map(({ date }) => date)}
         lines={lines}
         formatLine={format.wholePrice}
-        selectedIndex={pointedIndex ?? days.length - 1}
+        selectedIndex={selectedIndex}
         describeDay={(index) => {
           const day = days[index];
-          return day ? `${format.fullDate(day.date)}: ${format.wholePrice(day.cents)}` : "";
+          return day
+            ? `${format.fullDate(day.date)}: ${name} ${format.wholePrice(day.cents)}, ${nameBefore} ${format.wholePrice(day.centsBefore)}`
+            : "";
         }}
         onPoint={setPointedIndex}
         onPick={setPointedIndex}
@@ -62,13 +65,13 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
             strokeLinecap="round"
           />
         </svg>
-        {pointed && pointedIndex !== null && (
+        {selected && pointedIndex !== null && (
           <div
             className="absolute inset-y-0 w-px bg-field"
             style={{ left: `${((pointedIndex + 0.5) / days.length) * 100}%` }}
           >
-            <Marker color="bg-chart-context" height={pointed.centsBefore / top} />
-            <Marker color="bg-chart-green" height={pointed.cents / top} />
+            <Marker color="bg-chart-context" height={selected.centsBefore / top} />
+            <Marker color="bg-chart-green" height={selected.cents / top} />
           </div>
         )}
       </DayPlot>

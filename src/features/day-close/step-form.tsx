@@ -1,8 +1,9 @@
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/button";
-import { focusRefusedField } from "@/components/focus-refused-field";
+import { focusRefusedField } from "@/components/move-focus";
 import { Panel } from "@/components/panel";
 import { QuestionDialog } from "@/components/question-dialog";
+import { usePanel } from "@/components/side-panel/use-panel";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export type StepDifference = { name: string; now: string; expected: string };
@@ -30,12 +31,14 @@ export function StepForm({
 }: StepFormProps) {
   const { messages } = useLocalization();
   const text = messages.dayClose;
+  const panel = usePanel();
   const [isReviewing, setIsReviewing] = useState(false);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (focusRefusedField(event.currentTarget)) return;
-    if (problem) problem.show();
+    if (panel.hasChanges) panel.close();
+    else if (problem) problem.show();
     else if (differences.length > 0) setIsReviewing(true);
     else onConfirm();
   }

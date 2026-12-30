@@ -2,6 +2,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { restartDemo } from "@/api/demo/demo-api";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
+import { forgetUnsavedWork } from "../unsaved-work";
 
 export function RestoreDemo({ className }: { className?: string }) {
   const { shell } = useLocalization().messages;
@@ -17,7 +18,14 @@ export function RestoreDemo({ className }: { className?: string }) {
           <AlertDialog.Description className="mt-1.5 text-soft">{shell.restoreDescription}</AlertDialog.Description>
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <AlertDialog.Close render={<Button variant="secondary" />}>{shell.cancel}</AlertDialog.Close>
-            <Button onClick={restartDemo}>{shell.restoreConfirm}</Button>
+            <Button
+              onClick={() => {
+                forgetUnsavedWork();
+                restartDemo();
+              }}
+            >
+              {shell.restoreConfirm}
+            </Button>
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

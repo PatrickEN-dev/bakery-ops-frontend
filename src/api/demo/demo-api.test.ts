@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { BakeryApi } from "@/api/bakery-api";
 import type { ApiErrorCode } from "@/api/api-error";
 import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { findById } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { DataTarget } from "@/domain/data-change";
 import { dispatchedUnits } from "@/domain/history";
@@ -109,7 +110,7 @@ describe("demo data", () => {
         expect(gramsOf(stock.balances, ingredientId), `${date} ${ingredientId}`).toBeGreaterThan(grams);
       }
 
-      await orderMoreFrenchRolls(api, 500);
+      await setValues(api, [FRENCH_ROLLS, 9_000]);
       const { needs: needsAfterOrder } = await readNeeds(api);
       const toBuy = needsAfterOrder.filter(({ packsToBuy }) => packsToBuy > 0);
       expect(
@@ -254,6 +255,23 @@ describe("demo commands", () => {
     );
   });
 
+  it("takes out of stock exactly the value that the production put in", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(10);
+    const { orders } = await api.getProductionRun();
+    await api.confirmDispatch({ productionDate: WEDNESDAY, dispatched: orders });
+    const { products, ingredients } = await api.getCatalog("en");
+    const cost = recipeCost(findById(products, "french-roll"), ingredients).unitCostCents;
+    const { movements } = await api.getStock();
+    const ofTheRolls = movements.filter((one) => "productId" in one && one.productId === "french-roll").slice(0, 3);
+    const units = unitsOf(orders, "french-roll");
+    expect(Object.fromEntries(ofTheRolls.map(({ kind, valueCents }) => [kind, valueCents]))).toEqual({
+      production: Math.round((units + 10) * cost),
+      dispatch: Math.round(-units * cost),
+      loss: Math.round(-10 * cost),
+    });
+  });
+
   it("refuses to dispatch more than was produced", async () => {
     await pickTheoreticalQuantities();
     await produceOrdersPlus(0);
@@ -354,6 +372,10 @@ describe("demo commands", () => {
   it("offers every balance as an amount the scale can weigh", async () => {
     const { balances } = await api.getStock();
     expect(balances.filter(({ grams }) => grams % 10 !== 0)).toEqual([]);
+  });
+
+  it("refuses a bread or a pack that costs nothing", async () => {
+    await expect(setValues(api, [FLOUR_PRICE, 0])).rejects.toEqual(failure("invalid-number"));
   });
 
   it.each([-1, 1.5, Number.NaN, 100_000])("refuses %d as an order quantity", async (units) => {

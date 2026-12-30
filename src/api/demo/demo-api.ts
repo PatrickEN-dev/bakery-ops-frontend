@@ -11,7 +11,7 @@ import * as runSteps from "./run-steps";
 
 const STORAGE_KEY = "bakery-ops-demo";
 const STATE_VERSION = 2;
-const TIME_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
+const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
 type StoredState = { version: number; state: DemoState };
@@ -89,7 +89,7 @@ function readStored(openStorage: () => DemoStorage, oldestOpenDay: IsoDate): Dem
 }
 
 function startAt(moment: Date): { state: DemoState; oldestOpenDay: IsoDate } {
-  const beforeTheNight = new Date(moment.getTime() - TIME_TO_CLOSE_AFTER_MIDNIGHT);
+  const beforeTheNight = new Date(moment.getTime() - MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT);
   return {
     state: createInitialState(firstProductionDateFrom(bakeryDateOf(moment))),
     oldestOpenDay: firstProductionDateFrom(bakeryDateOf(beforeTheNight)),

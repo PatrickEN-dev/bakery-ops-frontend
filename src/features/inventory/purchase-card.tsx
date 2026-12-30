@@ -10,25 +10,25 @@ import type { Supplier } from "@/domain/catalog";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
-import { focusOnTheWay } from "./on-the-way";
 import { panelItems } from "./panel-items";
 
-type PurchaseCardProps = { supplier: Supplier; needs: IngredientNeed[]; isMain: boolean };
+type PurchaseCardProps = { supplier: Supplier; needs: IngredientNeed[]; isMain: boolean; onPlaced: () => void };
 
-export function PurchaseCard({ supplier, needs, isMain }: PurchaseCardProps) {
+export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCardProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
   const panel = usePanel();
   const titleId = useId();
+  const supplierId = useId();
   const placePurchase = useMutation({
     mutationFn: (command: PlacePurchase) => bakeryApi.placePurchase(command),
-    onSuccess: focusOnTheWay,
+    onSuccess: onPlaced,
   });
   const softText = isMain ? "text-on-action" : "text-soft";
   return (
     <section
-      aria-labelledby={titleId}
+      aria-labelledby={`${titleId} ${supplierId}`}
       className={cn("rounded-panel p-4 sheet:p-6", isMain ? "bg-action text-white" : "bg-white")}
     >
       <div className="flex items-start justify-between gap-3">
@@ -36,7 +36,9 @@ export function PurchaseCard({ supplier, needs, isMain }: PurchaseCardProps) {
           <h3 id={titleId} className="text-section font-semibold sheet:text-figure">
             {text.buy}
           </h3>
-          <p className={cn("text-note sheet:text-body", softText)}>{supplier.name}</p>
+          <p id={supplierId} className={cn("text-note sheet:text-body", softText)}>
+            {supplier.name}
+          </p>
         </div>
         <Button
           variant="icon"

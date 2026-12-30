@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProductionRun } from "@/domain/production-run";
-import { countedIn } from "./counted-numbers";
+import { countedInLastStep, withCounts } from "./counted-numbers";
 
 const flour = {
   id: "flour",
@@ -37,19 +37,23 @@ const dispatched = [
   { customerId: "arco", productId: "loaf", units: 80 },
 ];
 
-describe("countedIn", () => {
-  it.each<[ProductionRun, ReturnType<typeof countedIn>]>([
+describe("countedInLastStep", () => {
+  it.each<[ProductionRun, ReturnType<typeof countedInLastStep>]>([
     [{ ...day, stage: "open" }, {}],
     [{ ...day, stage: "picked", picked }, { picked: { flour: 2_500 } }],
-    [
-      { ...day, stage: "produced", picked, produced },
-      { picked: { flour: 2_500 }, produced: { roll: 90 } },
-    ],
-    [
-      { ...day, stage: "dispatched", picked, produced, dispatched },
-      { picked: { flour: 2_500 }, produced: { roll: 90 }, dispatched: { "arco/loaf": 80 } },
-    ],
-  ])("keeps only what was typed differently in a day that is $stage", (run, counted) => {
-    expect(countedIn(run, catalog)).toEqual(counted);
+    [{ ...day, stage: "produced", picked, produced }, { produced: { roll: 90 } }],
+    [{ ...day, stage: "dispatched", picked, produced, dispatched }, { dispatched: { "arco/loaf": 80 } }],
+  ])("keeps only what was typed differently in the last step of a day that is $stage", (run, counted) => {
+    expect(countedInLastStep(run, catalog)).toEqual(counted);
+  });
+});
+
+describe("withCounts", () => {
+  it("keeps the other numbers and forgets what goes back to the expected one", () => {
+    const counted = withCounts({ roll: 90, loaf: 80 }, [
+      { key: "roll", counted: 100, expected: 100 },
+      { key: "bun", counted: 5, expected: 6 },
+    ]);
+    expect(counted).toEqual({ loaf: 80, bun: 5 });
   });
 });

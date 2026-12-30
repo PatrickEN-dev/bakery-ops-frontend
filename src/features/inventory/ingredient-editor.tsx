@@ -24,7 +24,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
-  const { changes, change } = usePanel();
+  const { changes, change, valueSeen } = usePanel();
   const hintId = useId();
   const { run, stock } = forecast;
   const { ingredient } = savedNeed;
@@ -42,7 +42,11 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   ].filter(({ grams }) => grams > 0);
 
   async function save() {
-    const count: DataChange = { target: { kind: "stock", ingredientId: id }, from: balanceGrams, to: countedGrams };
+    const count: DataChange = {
+      target: { kind: "stock", ingredientId: id },
+      from: valueSeen(id, balanceGrams),
+      to: countedGrams,
+    };
     await bakeryApi.applyChanges({ productionDate: run.productionDate, changes: [count] });
     onSaved({ text: text.counted(name), changes: [count] });
   }

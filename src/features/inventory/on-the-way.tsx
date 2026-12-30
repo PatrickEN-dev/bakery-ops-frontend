@@ -1,11 +1,10 @@
 import { Trash2 } from "lucide-react";
+import { useId } from "react";
 import { Button } from "@/components/button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { OpenPurchase } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 import { panelItems } from "./panel-items";
-
-const HEADING_ID = "on-the-way";
 
 type OnTheWayProps = {
   purchases: OpenPurchase[];
@@ -18,9 +17,10 @@ export function OnTheWay({ purchases, describe, isCancelling, onCancel }: OnTheW
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const panel = usePanel();
+  const headingId = useId();
   return (
-    <section aria-labelledby={HEADING_ID} className="rounded-panel bg-white p-4 sheet:p-6">
-      <h3 id={HEADING_ID} tabIndex={-1} className="text-section font-semibold outline-none">
+    <section aria-labelledby={headingId} className="rounded-panel bg-white p-4 sheet:p-6">
+      <h3 id={headingId} className="text-section font-semibold">
         {text.onTheWay}
       </h3>
       <ul className="divide-y divide-line-soft">
@@ -55,8 +55,4 @@ export function OnTheWay({ purchases, describe, isCancelling, onCancel }: OnTheW
       </ul>
     </section>
   );
-}
-
-export function focusOnTheWay(): void {
-  document.getElementById(HEADING_ID)?.focus();
 }

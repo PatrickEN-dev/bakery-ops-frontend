@@ -7,7 +7,9 @@ import { MAX_UNITS } from "@/domain/production-run";
 import type { OpenPurchase } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 
-export function ArrivalEditor({ purchase, catalog }: { purchase: OpenPurchase; catalog: Catalog }) {
+type ArrivalEditorProps = { purchase: OpenPurchase; catalog: Catalog; onReceived: () => void };
+
+export function ArrivalEditor({ purchase, catalog, onReceived }: ArrivalEditorProps) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const { changes, change } = usePanel();
@@ -17,15 +19,16 @@ export function ArrivalEditor({ purchase, catalog }: { purchase: OpenPurchase; c
       description={findById(catalog.suppliers, purchase.supplierId).name}
       saveLabel={text.confirmArrival}
       savesUnchanged
-      onSave={() =>
-        bakeryApi.receivePurchase({
+      onSave={async () => {
+        await bakeryApi.receivePurchase({
           purchaseId: purchase.id,
           items: purchase.items.map(({ ingredientId, packs }) => ({
             ingredientId,
             packs: changes[ingredientId] ?? packs,
           })),
-        })
-      }
+        });
+        onReceived();
+      }}
     >
       <p className="border-b border-line-soft pb-3 text-soft">{text.arrivalNote}</p>
       <ul>

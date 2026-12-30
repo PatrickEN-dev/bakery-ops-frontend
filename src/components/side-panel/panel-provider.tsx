@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { markUnsaved } from "../unsaved-work";
 import type { PanelDraft } from "./panel-draft";
 
 type Departure = { leave: () => void };
@@ -20,10 +21,8 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   const hasUnsavedWork = draft !== null;
 
   useEffect(() => {
-    if (!hasUnsavedWork) return;
-    const askBeforeUnloading = (event: BeforeUnloadEvent) => event.preventDefault();
-    addEventListener("beforeunload", askBeforeUnloading);
-    return () => removeEventListener("beforeunload", askBeforeUnloading);
+    markUnsaved("panel", hasUnsavedWork);
+    return () => markUnsaved("panel", false);
   }, [hasUnsavedWork]);
 
   return <PanelContext value={{ draft, setDraft, departure, setDeparture }}>{children}</PanelContext>;

@@ -24,7 +24,7 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.nextBake;
-  const { changes, change } = usePanel();
+  const { changes, change, valueSeen } = usePanel();
   const [addedKeys, setAddedKeys] = useState<string[]>([]);
   const [removedKeys, setRemovedKeys] = useState<string[]>([]);
   const [isAdding, setIsAdding] = useState(false);
@@ -66,7 +66,7 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
       .filter((order) => orderKey(order) in changes)
       .map((order): DataChange => ({
         target: { kind: "orders", customerId: order.customerId, productId: order.productId },
-        from: order.units,
+        from: valueSeen(orderKey(order), order.units),
         to: unitsOfOrder(order),
       }));
     await bakeryApi.applyChanges({ productionDate: run.productionDate, changes: orderChanges });

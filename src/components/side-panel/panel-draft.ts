@@ -1,12 +1,20 @@
-export type PanelChanges = Record<string, number | null>;
+type PanelValues = Record<string, number | null>;
 
-export type PanelDraft = { item: string; changes: PanelChanges };
+export type PanelDraft = { item: string; changes: PanelValues; seen: PanelValues };
 
-export function withChange(
-  draft: PanelDraft | null,
-  { item, key, value, savedValue }: { item: string; key: string; value: number | null; savedValue: number | null },
-): PanelDraft | null {
-  const otherChanges = Object.entries(draft?.changes ?? {}).filter(([changedKey]) => changedKey !== key);
-  const changes = value === savedValue ? otherChanges : [...otherChanges, [key, value] as const];
-  return changes.length > 0 ? { item, changes: Object.fromEntries(changes) } : null;
+type PanelChange = { item: string; key: string; value: number | null; savedValue: number | null };
+
+export function withChange(draft: PanelDraft | null, { item, key, value, savedValue }: PanelChange): PanelDraft | null {
+  const { changes = {}, seen = {} } = draft ?? {};
+  if (value !== savedValue)
+    return { item, changes: { ...changes, [key]: value }, seen: { [key]: savedValue, ...seen } };
+  const without = (values: PanelValues) =>
+    Object.fromEntries(Object.entries(values).filter(([changedKey]) => changedKey !== key));
+  const otherChanges = without(changes);
+  return Object.keys(otherChanges).length > 0 ? { item, changes: otherChanges, seen: without(seen) } : null;
+}
+
+export function valueSeen(draft: PanelDraft | null, key: string, savedValue: number | null): number | null {
+  const seen = draft?.seen[key];
+  return seen === undefined ? savedValue : seen;
 }

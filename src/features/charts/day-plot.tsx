@@ -81,7 +81,7 @@ function DateLabels({ dates }: { dates: IsoDate[] }) {
   return (
     <div aria-hidden="true" className="relative col-start-2 h-6">
       {labelled.map(({ date, index }, position) => {
-        const isSecondLabel = !showsEveryDay && (labelled.length - position) % 2 === 0;
+        const isSecondLabel = !showsEveryDay && labelled.length > 2 && (labelled.length - position) % 2 === 0;
         const wouldLeaveThePlot = !showsEveryDay && dates.length - index <= 2;
         return (
           <span

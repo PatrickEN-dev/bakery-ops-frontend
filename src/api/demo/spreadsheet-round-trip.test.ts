@@ -17,7 +17,7 @@ async function bakeryWithExtremeValues(date: string) {
     [{ kind: "orders", customerId: "arco", productId: "french-roll" }, 99_999],
     [{ kind: "plan", deliveryDate: firstDay?.deliveryDate ?? "", productId: "ciabatta" }, 0],
     [{ kind: "pack-prices", ingredientId: "soybean-oil" }, 9_999_999],
-    [{ kind: "sale-prices", productId: "ciabatta" }, 0],
+    [{ kind: "sale-prices", productId: "ciabatta" }, 1],
     [{ kind: "stock", ingredientId: "salt" }, 12_345],
   );
   return { api, read };

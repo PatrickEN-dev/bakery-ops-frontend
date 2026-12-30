@@ -5,12 +5,14 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import type { Supplier } from "@/domain/catalog";
 import { MAX_UNITS } from "@/domain/production-run";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
+import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type PurchaseEditorProps = { supplier: Supplier; needs: IngredientNeed[] };
 
 export function PurchaseEditor({ supplier, needs }: PurchaseEditorProps) {
-  const { messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.inventory;
   const { changes, change } = usePanel();
   const chosen = needs.map((need) => ({ ...need, packsToBuy: changes[need.ingredient.id] ?? need.packsToBuy }));
@@ -40,10 +42,7 @@ export function PurchaseEditor({ supplier, needs }: PurchaseEditorProps) {
               key={ingredient.id}
               name={ingredient.name}
               note={text.packAndPrice(
-                messages.packSize(
-                  messages.packs(ingredient.packKind, 1, format.units(1)),
-                  format.recipeKilograms(ingredient.packGrams),
-                ),
+                describePacks(localization, ingredient, 1),
                 format.price(ingredient.packPriceCents),
               )}
               label={text.packsLabel(ingredient.name)}

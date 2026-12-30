@@ -1,7 +1,8 @@
 import { Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
+import { focusFieldOfRow, focusPanelTitle, focusRefusedField } from "@/components/move-focus";
 import { SegmentedControl } from "@/components/segmented-control";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
@@ -29,7 +30,8 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.week;
-  const { changes, change } = usePanel();
+  const { changes, change, valueSeen } = usePanel();
+  const breads = useRef<HTMLUListElement>(null);
   const [openedDate, setOpenedDate] = useState(night.deliveryDates[0]);
   const delivery = night.deliveries.find(({ deliveryDate }) => deliveryDate === openedDate) ?? night.deliveries[0];
 
@@ -70,10 +72,11 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
         .filter(({ productId }) => plannedKey({ deliveryDate, productId }) in changes)
         .map((quantity): DataChange => {
           const { productId } = quantity;
+          const key = plannedKey({ deliveryDate, productId });
           return {
             target: { kind: "plan", deliveryDate, productId },
-            from: savedAdjustment(quantity),
-            to: changes[plannedKey({ deliveryDate, productId })] ?? null,
+            from: valueSeen(key, savedAdjustment(quantity)),
+            to: changes[key] ?? null,
           };
         }),
     );
@@ -105,18 +108,26 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
               label: text.forDay(format.weekdayInSentence(date)),
             }))}
             value={deliveryDate}
-            onChange={setOpenedDate}
+            onChange={(date) => {
+              if (!focusRefusedField(breads.current)) setOpenedDate(date);
+            }}
           />
         </div>
       )}
       {reason && <p className="mt-2 font-medium">{reason}</p>}
       {adjusted.length > 1 && (
-        <Button variant="quiet" onClick={goBackToTheAverage}>
+        <Button
+          variant="quiet"
+          onClick={({ currentTarget }) => {
+            goBackToTheAverage();
+            focusPanelTitle(currentTarget);
+          }}
+        >
           <Undo2 aria-hidden="true" className="size-4" />
           {text.allToAverage}
         </Button>
       )}
-      <ul className="border-t border-line-soft not-first:mt-3">
+      <ul ref={breads} className="border-t border-line-soft not-first:mt-3">
         {quantities.map((quantity) => {
           const product = findById(products, quantity.productId);
           const { suggestedUnits } = quantity;
@@ -140,7 +151,10 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
                 <Button
                   variant="icon"
                   aria-label={text.useAverage(product.name, format.units(suggestedUnits))}
-                  onClick={() => plan(suggestedUnits)}
+                  onClick={({ currentTarget }) => {
+                    plan(suggestedUnits);
+                    focusFieldOfRow(currentTarget);
+                  }}
                   className={isEdited ? undefined : "invisible"}
                 >
                   <Undo2 aria-hidden="true" className="size-4.5 stroke-[1.75]" />

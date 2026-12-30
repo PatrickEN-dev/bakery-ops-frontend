@@ -40,7 +40,11 @@ export function DispatchForm({ productionDate, produced, catalog, lines, onConfi
     <StepForm
       label={text.tasks.produced}
       confirmLabel={text.confirmDispatch}
-      effect={leftOver > 0 ? text.leftOver(messages.unitCount(leftOver, format.units(leftOver))) : text.nothingLeftOver}
+      effect={
+        leftOver > 0
+          ? text.leftOver(leftOver, messages.unitCount(leftOver, format.units(leftOver)))
+          : text.nothingLeftOver
+      }
       problem={
         firstShort && {
           text: text.notEnoughProduced(format.list(short.map(({ product }) => product.name))),
@@ -63,7 +67,7 @@ export function DispatchForm({ productionDate, produced, catalog, lines, onConfi
             <ItemRow item={product.id} action="change" className="grid min-h-15 content-center">
               <span className="font-medium">{product.name}</span>
               <span className="text-note font-semibold text-alert">
-                {text.missingUnits(messages.unitCount(-units, format.units(-units)))}
+                {text.missingUnits(-units, messages.unitCount(-units, format.units(-units)))}
               </span>
             </ItemRow>
           </li>

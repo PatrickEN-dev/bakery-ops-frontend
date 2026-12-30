@@ -32,7 +32,7 @@ export function Sidebar() {
           </GuardedLink>
         ))}
       </nav>
-      <div className="mt-auto grid justify-items-center gap-1 pt-6 text-center text-tab text-soft wide:justify-items-start wide:px-2.5 wide:text-left wide:text-note">
+      <div className="mt-auto grid justify-items-center gap-1 pt-6 text-center max-wide:-mx-1.5 text-tab text-soft wide:justify-items-start wide:px-2.5 wide:text-left wide:text-note">
         <AboutDemo className="text-inherit wide:text-left" />
         <LanguageSwitch className="max-wide:flex-col max-wide:items-center" />
       </div>

@@ -3,7 +3,7 @@ import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { ItemRow, RowIcon } from "@/components/side-panel/item-row";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import type { BakeNight } from "@/domain/bake-nights";
-import { isHoliday, isPayday } from "@/domain/calendar";
+import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
 import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 
@@ -49,15 +49,18 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
   const isSheetLayout = useSheetLayout();
   const size = `${share * 100}%`;
   const parts = night.deliveries.length > 1 ? night.deliveries : [];
-  const flag = night.deliveryDates.some(isHoliday)
-    ? messages.week.holiday
-    : night.deliveryDates.some(isPayday) && messages.week.payday;
+  const holiday = night.deliveryDates.find(isHoliday);
+  const payday = night.deliveryDates.find(isPayday);
+  const onDay = (date: IsoDate) => messages.onDay(format.weekdayInSentence(date));
+  const flag = holiday ? messages.week.holiday(onDay(holiday)) : payday && messages.week.payday(onDay(payday));
   return (
     <>
       <span className="sheet:order-1 sheet:whitespace-nowrap">
         <span className="font-semibold">{format.weekday(night.productionDate)}</span>{" "}
         <span className="text-note text-soft sheet:block">{format.shortDate(night.productionDate)}</span>
-        {flag && <span className="text-note font-medium max-sheet:ml-2 sheet:block">{flag}</span>}
+        {flag && (
+          <span className="text-note font-medium max-sheet:ml-2 sheet:block sheet:whitespace-normal">{flag}</span>
+        )}
         {night.isAdjusted && (
           <span className="rounded-field bg-butter px-1.5 py-0.5 text-note max-sheet:ml-2 sheet:mt-1 sheet:inline-block sheet:whitespace-normal">
             {messages.week.adjusted}

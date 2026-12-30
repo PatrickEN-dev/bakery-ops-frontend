@@ -26,7 +26,14 @@ test("an erased price is refused instead of becoming zero", async ({ page }) => 
   await flourPrice.fill("");
   await editor.getByRole("button", { name: "Save prices" }).click();
   await expect(flourPrice).toBeFocused();
-  await expect(page.getByText("Type a price up to 99,999.99, such as 12.50.")).toBeVisible();
+  await expect(page.getByText("Type a price from 0.01 to 99,999.99.")).toBeVisible();
+});
+
+test("a refused number never counts, not even its first digits", async ({ page }) => {
+  await page.goto("/en");
+  const editor = await openEditor(page, "French roll");
+  await type(editor.getByLabel("Arco do Vale, French roll", { exact: true }), "3.500");
+  await expect(editor.getByText("3,900")).toBeVisible();
 });
 
 test("a second number typed after Enter replaces the first", async ({ page }) => {
@@ -77,9 +84,11 @@ test("going back to the average clears a refused number", async ({ page }) => {
   const editor = await openEditor(page, "Saturday");
   const planned = editor.getByLabel("White loaf for Sunday", { exact: true });
   const average = await planned.inputValue();
+  await type(planned, "200");
   await type(planned, "12.5");
   await expect(planned).toHaveAttribute("aria-invalid", "true");
   await editor.getByRole("button", { name: /^Go back to the average of White loaf/ }).click();
+  await expect(planned).toBeFocused();
   await expect(planned).toHaveValue(average);
   await expect(planned).toHaveAttribute("aria-invalid", "false");
 });

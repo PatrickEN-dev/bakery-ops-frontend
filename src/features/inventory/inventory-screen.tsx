@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
@@ -25,6 +25,9 @@ import { PurchaseCard } from "./purchase-card";
 import { PurchaseEditor } from "./purchase-editor";
 import { StockList } from "./stock-list";
 
+type Notice =
+  { kind: "counted"; change: SavedChange } | { kind: "cancelled"; purchaseId: string } | { kind: "received" };
+
 export function InventoryScreen() {
   const localization = useLocalization();
   const { messages, format } = localization;
@@ -33,13 +36,13 @@ export function InventoryScreen() {
   const forecast = useForecast();
   const { catalog, run, stock } = forecast;
   const needs = ingredientNeeds(forecast);
-  const [lastCount, setLastCount] = useState<SavedChange | null>(null);
-  const [cancelledId, setCancelledId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const cancelPurchase = useMutation({
     mutationFn: ({ id }: OpenPurchase) => bakeryApi.cancelPurchase(id),
     onSuccess: (_, { id }) => {
-      setCancelledId(id);
-      setLastCount(null);
+      setNotice({ kind: "cancelled", purchaseId: id });
+      title.current?.focus();
     },
   });
 
@@ -51,21 +54,32 @@ export function InventoryScreen() {
     .filter((suggestion) => suggestion.needs.length > 0);
 
   async function restorePurchase() {
-    if (cancelledId) await bakeryApi.restorePurchase(cancelledId);
-  }
-
-  function showCount(count: SavedChange) {
-    setLastCount(count);
-    setCancelledId(null);
+    if (notice?.kind === "cancelled") await bakeryApi.restorePurchase(notice.purchaseId);
   }
 
   function findPanel() {
     const suggestion = suggestions.find(({ supplier }) => panelItems.purchase(supplier) === item);
     if (suggestion) return <PurchaseEditor key={item} {...suggestion} />;
     const arriving = stock.openPurchases.find((purchase) => panelItems.arrival(purchase) === item);
-    if (arriving) return <ArrivalEditor key={item} purchase={arriving} catalog={catalog} />;
+    if (arriving)
+      return (
+        <ArrivalEditor
+          key={item}
+          purchase={arriving}
+          catalog={catalog}
+          onReceived={() => setNotice({ kind: "received" })}
+        />
+      );
     const need = needs.find(({ ingredient }) => ingredient.id === item);
-    if (need) return <IngredientEditor key={item} savedNeed={need} forecast={forecast} onSaved={showCount} />;
+    if (need)
+      return (
+        <IngredientEditor
+          key={item}
+          savedNeed={need}
+          forecast={forecast}
+          onSaved={(change) => setNotice({ kind: "counted", change })}
+        />
+      );
     return item === panelItems.movements && <MovementsPanel catalog={catalog} movements={stock.movements} />;
   }
 
@@ -73,6 +87,7 @@ export function InventoryScreen() {
     <WorkArea
       answer={
         <Answer
+          titleRef={title}
           period={text.period(format.fullDate(addDays(run.productionDate, PLANNED_DELIVERY_DAYS)))}
           note={
             short.length === 0 ? text.enough : coverage && messages.lasts(coverage.lastingDays, coverage.neededDays)
@@ -86,7 +101,12 @@ export function InventoryScreen() {
       cards={
         <>
           {suggestions.map((suggestion, index) => (
-            <PurchaseCard key={suggestion.supplier.id} {...suggestion} isMain={index === 0} />
+            <PurchaseCard
+              key={suggestion.supplier.id}
+              {...suggestion}
+              isMain={index === 0}
+              onPlaced={() => title.current?.focus()}
+            />
           ))}
           {stock.openPurchases.length > 0 && (
             <OnTheWay
@@ -103,12 +123,18 @@ export function InventoryScreen() {
               onCancel={(purchase) => cancelPurchase.mutate(purchase)}
             />
           )}
-          <SavedChangeNotice change={lastCount} onUndone={() => setLastCount(null)} />
-          <UndoNotice
-            text={cancelledId && text.cancelled}
-            onUndo={restorePurchase}
-            onUndone={() => setCancelledId(null)}
+          <SavedChangeNotice
+            change={notice?.kind === "counted" ? notice.change : null}
+            onUndone={() => setNotice(null)}
           />
+          <UndoNotice
+            text={notice?.kind === "cancelled" ? text.cancelled : null}
+            onUndo={restorePurchase}
+            onUndone={() => setNotice(null)}
+          />
+          <p role="status" className="px-1 font-medium empty:hidden sheet:px-0">
+            {notice?.kind === "received" && text.received}
+          </p>
         </>
       }
       panel={findPanel()}

@@ -1,24 +1,24 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import type { ConfirmProduction } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import type { Catalog } from "@/domain/catalog";
 import { MAX_PRODUCED_UNITS, unitsOf, type ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CountRow } from "./count-row";
+import { withCounts } from "./counted-numbers";
 import { StepForm } from "./step-form";
 
 type ProductionFormProps = {
   run: ProductionRun;
   catalog: Catalog;
   counted: Record<string, number>;
+  onCounted: (counted: Record<string, number>) => void;
   onConfirmed: () => void;
 };
 
-export function ProductionForm({ run, catalog, counted, onConfirmed }: ProductionFormProps) {
+export function ProductionForm({ run, catalog, counted, onCounted, onConfirmed }: ProductionFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
-  const [typedUnits, setTypedUnits] = useState(counted);
   const confirmProduction = useMutation({
     mutationFn: (command: ConfirmProduction) => bakeryApi.confirmProduction(command),
     onSuccess: onConfirmed,
@@ -26,7 +26,7 @@ export function ProductionForm({ run, catalog, counted, onConfirmed }: Productio
 
   const rows = catalog.products.map(({ id, name }) => {
     const orderedUnits = unitsOf(run.orders, id);
-    return { id, name, orderedUnits, units: typedUnits[id] ?? orderedUnits };
+    return { id, name, orderedUnits, units: counted[id] ?? orderedUnits };
   });
 
   return (
@@ -61,7 +61,7 @@ export function ProductionForm({ run, catalog, counted, onConfirmed }: Productio
             value={units}
             expected={orderedUnits}
             maximum={MAX_PRODUCED_UNITS}
-            onChange={(typed) => setTypedUnits({ ...typedUnits, [id]: typed })}
+            onChange={(typed) => onCounted(withCounts(counted, [{ key: id, counted: typed, expected: orderedUnits }]))}
           />
         ))}
       </ul>

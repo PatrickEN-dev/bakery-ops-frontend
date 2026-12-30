@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { bakeryApi } from "@/api/client";
 import { NumberField } from "@/components/number-field";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
@@ -21,7 +22,7 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.recipes;
-  const { changes, change } = usePanel();
+  const { changes, change, valueSeen } = usePanel();
 
   const ingredients = catalog.ingredients.map((ingredient) => ({
     ...ingredient,
@@ -29,7 +30,7 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
   }));
   const salePriceCents = changes[product.id] ?? product.salePriceCents;
   const cost = recipeCost(product, ingredients);
-  const margin = rawMaterialMargin(salePriceCents, cost.unitCostCents);
+  const { marginCents } = rawMaterialMargin(salePriceCents, cost.unitCostCents);
   const changedIngredients = catalog.ingredients.filter(({ id }) => id in changes);
   const otherProducts = catalog.products.filter(
     ({ id, recipe }) =>
@@ -40,12 +41,12 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
   async function save() {
     const packPriceChanges = changedIngredients.map(({ id, packPriceCents }): DataChange => ({
       target: { kind: "pack-prices", ingredientId: id },
-      from: packPriceCents,
+      from: valueSeen(id, packPriceCents),
       to: changes[id] ?? packPriceCents,
     }));
     const salePriceChange: DataChange = {
       target: { kind: "sale-prices", productId: product.id },
-      from: product.salePriceCents,
+      from: valueSeen(product.id, product.salePriceCents),
       to: salePriceCents,
     };
     const priceChanges = product.id in changes ? [salePriceChange, ...packPriceChanges] : packPriceChanges;
@@ -70,20 +71,10 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
         onChange={(cents) => change(product.id, cents, product.salePriceCents)}
       />
       <p role="status" className="border-y border-line-soft py-3">
-        {margin === null ? (
-          text.noPrice
-        ) : (
-          <>
-            <span
-              className={margin.marginCents <= 0 ? "text-result font-semibold text-alert" : "text-result font-semibold"}
-            >
-              {margin.marginCents <= 0
-                ? text.loses(format.price(-margin.marginCents))
-                : text.leaves(format.price(margin.marginCents))}
-            </span>
-            <span className="block text-soft">{text.unitCost(format.price(cost.unitCostCents))}</span>
-          </>
-        )}
+        <span className={cn("text-result font-semibold", marginCents <= 0 && "text-alert")}>
+          {marginCents <= 0 ? text.loses(format.price(-marginCents)) : text.leaves(format.price(marginCents))}
+        </span>
+        <span className="block text-soft">{text.unitCost(format.price(cost.unitCostCents))}</span>
       </p>
       <h3 className="mt-6 font-semibold">{text.ingredients}</h3>
       <p className="text-soft">{text.batchCost(format.price(cost.batchCostCents))}</p>

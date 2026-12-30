@@ -66,6 +66,7 @@ export function NextBakeScreen() {
         ))
       }
     >
+      {isBaked && <h3 className="mb-2 px-1 text-section font-semibold sheet:px-0">{text.whatWasOrdered}</h3>}
       <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
         <SegmentedControl
           legend={text.grouping}

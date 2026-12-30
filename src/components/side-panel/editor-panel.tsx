@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { errorCodeOf } from "@/api/api-error";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
-import { focusRefusedField } from "../focus-refused-field";
+import { focusRefusedField } from "../move-focus";
+import { usePanelState } from "./panel-provider";
 import { PanelBody, SidePanel } from "./side-panel";
 import { UnsavedQuestion } from "./unsaved-question";
 import { usePanel } from "./use-panel";
@@ -32,18 +33,30 @@ export function EditorPanel({
 }: EditorPanelProps) {
   const { messages } = useLocalization();
   const panel = usePanel();
+  const { setDraft, setDeparture } = usePanelState();
   const form = useRef<HTMLFormElement>(null);
   const save = useMutation({
     mutationFn: onSave,
     meta: { showsOwnError: true },
     onSuccess: panel.finish,
-    onError: panel.keepEditing,
+    onError: (error) => {
+      if (errorCodeOf(error) === "stale-values") panel.seeSavedValues();
+      panel.keepEditing();
+    },
   });
+
+  useEffect(
+    () => () => {
+      setDraft(null);
+      setDeparture(null);
+    },
+    [setDraft, setDeparture],
+  );
 
   const problem = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
 
   function submit() {
-    if (form.current && focusRefusedField(form.current)) {
+    if (focusRefusedField(form.current)) {
       panel.keepEditing();
       return;
     }

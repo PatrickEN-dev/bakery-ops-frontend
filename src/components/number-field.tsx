@@ -8,14 +8,15 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { parseDecimal, parseWholeNumber } from "@/i18n/parse-number";
 
 const kinds = {
-  units: { parse: parseWholeNumber, stepsPerTyped: 1, storedPerStep: 1, formatter: "units" },
+  units: { parse: parseWholeNumber, stepsPerTyped: 1, storedPerStep: 1, minimum: 0, formatter: "units" },
   grams: {
     parse: parseDecimal,
     stepsPerTyped: GRAMS_PER_KILOGRAM / SCALE_PRECISION_GRAMS,
     storedPerStep: SCALE_PRECISION_GRAMS,
+    minimum: 0,
     formatter: "scaleKilograms",
   },
-  cents: { parse: parseDecimal, stepsPerTyped: CENTS_PER_REAL, storedPerStep: 1, formatter: "priceInput" },
+  cents: { parse: parseDecimal, stepsPerTyped: CENTS_PER_REAL, storedPerStep: 1, minimum: 1, formatter: "priceInput" },
 } as const;
 
 const looks = {
@@ -58,7 +59,7 @@ export function NumberField({
   const isPressThatFocuses = useRef(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [lastValue, setLastValue] = useState(value);
-  const { parse, stepsPerTyped, storedPerStep, formatter } = kinds[kind];
+  const { parse, stepsPerTyped, storedPerStep, minimum, formatter } = kinds[kind];
   const isTyping = draft !== null && !draft.isRefused;
   const isRefused = draft?.isRefused ?? false;
   const shownText = draft?.text ?? format[formatter](value);
@@ -77,7 +78,7 @@ export function NumberField({
     const typed = parse(text, language);
     if (typed === null) return null;
     const stored = Math.round(typed * stepsPerTyped) * storedPerStep;
-    return stored <= maximum ? stored : null;
+    return stored >= minimum && stored <= maximum ? stored : null;
   }
 
   function type(text: string) {
@@ -88,7 +89,13 @@ export function NumberField({
 
   function finishTyping() {
     if (!isTyping) return;
-    setDraft(read(draft.text) === null ? { ...draft, isRefused: true } : null);
+    if (read(draft.text) !== null) {
+      setDraft(null);
+      return;
+    }
+    setDraft({ ...draft, isRefused: true });
+    setLastValue(draft.valueBefore);
+    if (draft.valueBefore !== value) onChange(draft.valueBefore);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -137,7 +144,10 @@ export function NumberField({
       {isRefused && (
         <span
           role="alert"
-          className="pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint"
+          className={cn(
+            "pointer-events-none absolute top-full z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint",
+            look === "bare" ? "-right-10.5" : "right-0",
+          )}
         >
           <span className="sr-only">{label}: </span>
           <span id={problemId}>{messages.numberProblems[kind](format[formatter](maximum))}</span>

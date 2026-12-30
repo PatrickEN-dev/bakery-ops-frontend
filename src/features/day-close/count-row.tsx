@@ -1,6 +1,7 @@
 import { Undo2 } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/button";
+import { focusFieldOfRow } from "@/components/move-focus";
 import { NumberField } from "@/components/number-field";
 import { useLocalization } from "@/i18n/localization-provider";
 
@@ -40,7 +41,10 @@ export function CountRow({ id, kind, name, label, value, expected, maximum, prob
       <Button
         variant="icon"
         aria-label={messages.dayClose.useExpected(name, expectedText)}
-        onClick={() => onChange(expected)}
+        onClick={({ currentTarget }) => {
+          onChange(expected);
+          focusFieldOfRow(currentTarget);
+        }}
         className={isEdited ? undefined : "invisible"}
       >
         <Undo2 aria-hidden="true" className="size-4.5 stroke-[1.75]" />

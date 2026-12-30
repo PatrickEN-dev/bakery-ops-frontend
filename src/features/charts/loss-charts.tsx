@@ -128,14 +128,9 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
       note={text.productLossNote}
       table={{
         columns: [text.product, text.lostInTheBakery, text.leftWithCustomers, text.lost],
-        rows: products.map(({ productId, name, productionLossRate, salesLossRate, totalLossCents }) => ({
+        rows: products.map(({ productId, name, productionLossCents, salesLossCents, totalLossCents }) => ({
           id: productId,
-          cells: [
-            name,
-            format.percent(productionLossRate),
-            format.percent(salesLossRate),
-            format.price(totalLossCents),
-          ],
+          cells: [name, format.price(productionLossCents), format.price(salesLossCents), format.price(totalLossCents)],
         })),
       }}
     >
@@ -174,7 +169,7 @@ function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: Del
       title={text.mostLeftCustomer(largest?.name ?? "", format.percent(largestRate))}
       note={text.customerLossNote}
       table={{
-        columns: [text.customer, text.share, text.lost],
+        columns: [text.customer, text.unsold, text.lost],
         rows: customers.map(({ id, name, salesLossRate, salesLossCents }) => ({
           id,
           cells: [name, format.percent(salesLossRate), format.price(salesLossCents)],

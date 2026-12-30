@@ -1,5 +1,4 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import type { ConfirmPicking } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import type { Catalog } from "@/domain/catalog";
@@ -7,6 +6,7 @@ import { gramsOf, pickingList, type IngredientQuantity, type ProductionRun } fro
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CountRow, focusCountRow } from "./count-row";
+import { withCounts } from "./counted-numbers";
 import { StepForm } from "./step-form";
 
 type PickingFormProps = {
@@ -14,14 +14,14 @@ type PickingFormProps = {
   catalog: Catalog;
   balances: IngredientQuantity[];
   counted: Record<string, number>;
+  onCounted: (counted: Record<string, number>) => void;
   onConfirmed: () => void;
 };
 
-export function PickingForm({ run, catalog, balances, counted, onConfirmed }: PickingFormProps) {
+export function PickingForm({ run, catalog, balances, counted, onCounted, onConfirmed }: PickingFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
   const expected = pickingList(run.orders, catalog);
-  const [typedGrams, setTypedGrams] = useState(counted);
   const confirmPicking = useMutation({
     mutationFn: (command: ConfirmPicking) => bakeryApi.confirmPicking(command),
     onSuccess: onConfirmed,
@@ -29,7 +29,7 @@ export function PickingForm({ run, catalog, balances, counted, onConfirmed }: Pi
 
   const rows = catalog.ingredients.map(({ id, name }) => {
     const expectedGrams = gramsOf(expected, id);
-    const grams = typedGrams[id] ?? expectedGrams;
+    const grams = counted[id] ?? expectedGrams;
     const balanceGrams = gramsOf(balances, id);
     return { id, name, expectedGrams, grams, balanceGrams, isShort: grams > balanceGrams };
   });
@@ -76,7 +76,7 @@ export function PickingForm({ run, catalog, balances, counted, onConfirmed }: Pi
             expected={expectedGrams}
             maximum={MAX_STOCK_GRAMS}
             problem={isShort ? text.onlyInStock(kilograms(balanceGrams)) : undefined}
-            onChange={(typed) => setTypedGrams({ ...typedGrams, [id]: typed })}
+            onChange={(typed) => onCounted(withCounts(counted, [{ key: id, counted: typed, expected: expectedGrams }]))}
           />
         ))}
       </ul>

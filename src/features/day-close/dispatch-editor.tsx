@@ -4,14 +4,15 @@ import { UnitsTotal } from "@/components/side-panel/units-total";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { DispatchedUnits, DispatchLine } from "./dispatch-lines";
+import type { CountedRow } from "./counted-numbers";
+import type { DispatchLine } from "./dispatch-lines";
 
 type DispatchEditorProps = {
   title: string;
   lines: DispatchLine[];
   nameOf: (line: DispatchLine) => string;
   producedUnits?: number;
-  onSaved: (units: DispatchedUnits) => void;
+  onSaved: (rows: CountedRow[]) => void;
 };
 
 export function DispatchEditor({ title, lines, nameOf, producedUnits, onSaved }: DispatchEditorProps) {
@@ -26,8 +27,10 @@ export function DispatchEditor({ title, lines, nameOf, producedUnits, onSaved }:
       title={title}
       description={producedUnits === undefined ? undefined : text.bakedUnits(format.units(producedUnits))}
       saveLabel={text.useNumbers}
-      warning={missing > 0 ? text.missingUnits(messages.unitCount(missing, format.units(missing))) : undefined}
-      onSave={async () => onSaved(Object.fromEntries(lines.map((line) => [line.key, unitsOf(line)])))}
+      warning={missing > 0 ? text.missingUnits(missing, messages.unitCount(missing, format.units(missing))) : undefined}
+      onSave={async () =>
+        onSaved(lines.map((line) => ({ key: line.key, counted: unitsOf(line), expected: line.order.units })))
+      }
     >
       <UnitsTotal units={total} />
       <ul>

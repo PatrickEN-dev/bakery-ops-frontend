@@ -1,5 +1,5 @@
 import { useSearchParams } from "next/navigation";
-import { withChange } from "./panel-draft";
+import { valueSeen, withChange } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 
 const ITEM_PARAMETER = "item";
@@ -27,6 +27,12 @@ export function usePanel() {
       if (item !== null) setDraft((current) => withChange(current, { item, key, value, savedValue }));
     },
 
+    valueSeen: (key: string, savedValue: number | null) => valueSeen(draft, key, savedValue),
+
+    seeSavedValues() {
+      setDraft((current) => current && { ...current, seen: {} });
+    },
+
     keepEditing() {
       setDeparture(null);
       if (item !== null && item !== requestedItem) showItem(item);
@@ -47,7 +53,7 @@ export function panelTriggerId(item: string): string {
 
 function showItem(item: string): void {
   const { hasItem, url } = addressWith(item);
-  if (hasItem) history.replaceState(history.state, "", url);
+  if (hasItem) history.replaceState({ isPanelOnTopOfScreen: history.state?.isPanelOnTopOfScreen }, "", url);
   else history.pushState({ isPanelOnTopOfScreen: true }, "", url);
 }
 

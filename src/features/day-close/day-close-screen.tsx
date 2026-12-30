@@ -11,11 +11,12 @@ import type { Catalog } from "@/domain/catalog";
 import type { ProductionRun } from "@/domain/production-run";
 import type { Stock } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
-import { countedIn, type CountedNumbers } from "./counted-numbers";
+import { countedInLastStep, withCounts, type CountedNumbers, type CountedRow } from "./counted-numbers";
 import { DispatchEditor } from "./dispatch-editor";
 import { DispatchForm } from "./dispatch-form";
-import { dispatchLines, type DispatchedUnits } from "./dispatch-lines";
+import { dispatchLines } from "./dispatch-lines";
 import { FinishedSteps } from "./finished-steps";
+import { keepCounts, useCountedNumbers } from "./kept-counts";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
 import { RunSummary } from "./run-summary";
@@ -36,14 +37,15 @@ export function DayCloseScreen() {
 function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRun; stock: Stock }) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
-  const { item } = usePanel();
+  const panel = usePanel();
   const title = useRef<HTMLHeadingElement>(null);
-  const [counted, setCounted] = useState<CountedNumbers>({ picked: {}, produced: {}, dispatched: {} });
+  const { productionDate } = run;
+  const counted = useCountedNumbers(productionDate);
   const [reopenedStage, setReopenedStage] = useState<ReopenedStage>(null);
   const reopen = useMutation({
-    mutationFn: ({ productionDate }: ProductionRun) => bakeryApi.reopenLastStep({ productionDate }),
+    mutationFn: (closedRun: ProductionRun) => bakeryApi.reopenLastStep({ productionDate: closedRun.productionDate }),
     onSuccess: (_, closedRun) => {
-      setCounted((current) => ({ ...current, ...countedIn(closedRun, catalog) }));
+      keepCounts(closedRun.productionDate, countedInLastStep(closedRun, catalog));
       goToTheStep(STAGE_BEFORE[closedRun.stage]);
     },
   });
@@ -53,14 +55,18 @@ function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRu
     title.current?.focus();
   }
 
-  const goToTheNextStep = () => goToTheStep(null);
-  const saveDispatched = (units: DispatchedUnits) =>
-    setCounted({ ...counted, dispatched: { ...counted.dispatched, ...units } });
+  function finish(step: keyof CountedNumbers) {
+    keepCounts(productionDate, { [step]: {} });
+    goToTheStep(null);
+  }
 
-  const date = format.fullDate(run.productionDate);
+  const saveDispatched = (rows: CountedRow[]) =>
+    keepCounts(productionDate, { dispatched: withCounts(counted.dispatched, rows) });
+
+  const date = format.fullDate(productionDate);
   const lines = dispatchLines(run.orders, catalog, counted.dispatched);
-  const openedCustomer = catalog.customers.find(({ id }) => id === item);
-  const openedProduct = catalog.products.find(({ id }) => id === item);
+  const openedCustomer = catalog.customers.find(({ id }) => id === panel.item);
+  const openedProduct = catalog.products.find(({ id }) => id === panel.item);
 
   return (
     <WorkArea
@@ -97,26 +103,38 @@ function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRu
         ))
       }
     >
-      <FinishedSteps run={run} catalog={catalog} isReopening={reopen.isPending} onReopen={() => reopen.mutate(run)} />
+      <FinishedSteps
+        run={run}
+        catalog={catalog}
+        isReopening={reopen.isPending}
+        onReopen={() => (panel.hasChanges ? panel.close() : reopen.mutate(run))}
+      />
       {run.stage === "open" && (
         <PickingForm
           run={run}
           catalog={catalog}
           balances={stock.balances}
           counted={counted.picked}
-          onConfirmed={goToTheNextStep}
+          onCounted={(picked) => keepCounts(productionDate, { picked })}
+          onConfirmed={() => finish("picked")}
         />
       )}
       {run.stage === "picked" && (
-        <ProductionForm run={run} catalog={catalog} counted={counted.produced} onConfirmed={goToTheNextStep} />
+        <ProductionForm
+          run={run}
+          catalog={catalog}
+          counted={counted.produced}
+          onCounted={(produced) => keepCounts(productionDate, { produced })}
+          onConfirmed={() => finish("produced")}
+        />
       )}
       {run.stage === "produced" && (
         <DispatchForm
-          productionDate={run.productionDate}
+          productionDate={productionDate}
           produced={run.produced}
           catalog={catalog}
           lines={lines}
-          onConfirmed={goToTheNextStep}
+          onConfirmed={() => finish("dispatched")}
         />
       )}
       {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} />}

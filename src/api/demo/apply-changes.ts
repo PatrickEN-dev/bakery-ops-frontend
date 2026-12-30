@@ -1,29 +1,18 @@
 import type { ApplyChanges } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
 import { findById } from "@/domain/catalog";
-import { ingredientCostCents, MAX_PRICE_CENTS } from "@/domain/costing";
-import { currentValue, targetKey, type DataChange, type DataKind } from "@/domain/data-change";
+import { ingredientCostCents } from "@/domain/costing";
+import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
 import { plannedDeliveryDates } from "@/domain/planning";
-import { MAX_UNITS } from "@/domain/production-run";
-import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import {
   appendMovements,
   balancesOf,
   currentCatalog,
   idsOf,
   requireCurrentRun,
-  requireWholeNumber,
   type DemoState,
   type NewMovement,
 } from "./demo-state";
-
-const MAXIMUM: Record<DataKind, number> = {
-  orders: MAX_UNITS,
-  plan: MAX_UNITS,
-  stock: MAX_STOCK_GRAMS,
-  "pack-prices": MAX_PRICE_CENTS,
-  "sale-prices": MAX_PRICE_CENTS,
-};
 
 export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt: string): DemoState {
   const { productionDate, changes } = command;
@@ -46,8 +35,8 @@ function requireValidChanges(state: DemoState, changes: readonly DataChange[]): 
     if (value === undefined || !isKnownPlan) throw new ApiError("unknown-item");
     if (target.kind === "orders" && run.stage !== "open") throw new ApiError("run-locked");
     if (value !== from) throw new ApiError("stale-values");
-    if (to !== null) requireWholeNumber(to, MAXIMUM[target.kind]);
-    else if (target.kind !== "plan") throw new ApiError("invalid-number");
+    const isAccepted = to === null ? target.kind === "plan" : Number.isInteger(to) && isAcceptedValue(target.kind, to);
+    if (!isAccepted) throw new ApiError("invalid-number");
   }
 }
 

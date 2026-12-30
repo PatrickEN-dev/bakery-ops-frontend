@@ -23,9 +23,11 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
   }, [isSheetLayout]);
 
   useEffect(() => {
+    const screen = heading.current?.closest("main");
     heading.current?.focus();
     return () => {
-      if (item !== null) document.getElementById(panelTriggerId(item))?.focus();
+      const trigger = item !== null && screen?.querySelector<HTMLElement>(`#${CSS.escape(panelTriggerId(item))}`);
+      (trigger || screen?.querySelector("h2"))?.focus();
     };
   }, [item]);
 

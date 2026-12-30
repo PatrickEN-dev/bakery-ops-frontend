@@ -5,6 +5,7 @@ import {
   firstToRunOut,
   ingredientNeeds,
   needWithBalance,
+  purchaseCostCents,
   purchasesCausedBy,
   stockCoverage,
   type Forecast,
@@ -123,6 +124,13 @@ describe("ingredientNeeds", () => {
   });
 });
 
+describe("purchaseCostCents", () => {
+  it("adds the price of the packs to buy", () => {
+    const needs = [flourNeed(230_000), flourNeed(400_000)].filter((need) => need !== undefined);
+    expect(purchaseCostCents(needs)).toBe(2 * 8_750);
+  });
+});
+
 describe("needWithBalance", () => {
   it("gives the need that a new count would give", () => {
     const need = flourNeed(230_000, 1);
@@ -140,6 +148,12 @@ describe("stockCoverage", () => {
       expect(need?.packsToBuy).toBeGreaterThan(0);
       expect(coverage?.lastingDays).toBeLessThan(coverage?.neededDays ?? 0);
     }
+  });
+
+  it("does not round a day that is almost covered up to the day that is needed", () => {
+    const need = flourNeed(200_000);
+    const almostCovered = need && { ...need, pendingGrams: 70_300, minimumGrams: 10_000, availableGrams: 80_200 };
+    expect(almostCovered && stockCoverage(almostCovered)).toEqual({ lastingDays: 7, neededDays: 8 });
   });
 });
 

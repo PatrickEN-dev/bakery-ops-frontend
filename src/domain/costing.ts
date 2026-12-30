@@ -25,14 +25,13 @@ export function recipeCost(product: Product, ingredients: readonly Ingredient[])
   return { lines, batchCostCents, unitCostCents: batchCostCents / product.recipe.yieldUnits };
 }
 
-export function rawMaterialMargin(salePriceCents: number, unitCostCents: number): RawMaterialMargin | null {
-  if (salePriceCents <= 0) return null;
+export function rawMaterialMargin(salePriceCents: number, unitCostCents: number): RawMaterialMargin {
   const marginCents = salePriceCents - unitCostCents;
   return { marginCents, marginRate: marginCents / salePriceCents };
 }
 
 export function leastProfitableFirst({ products, ingredients }: Pick<Catalog, "products" | "ingredients">): Product[] {
   const rate = (product: Product) =>
-    rawMaterialMargin(product.salePriceCents, recipeCost(product, ingredients).unitCostCents)?.marginRate ?? 1;
+    rawMaterialMargin(product.salePriceCents, recipeCost(product, ingredients).unitCostCents).marginRate;
   return products.toSorted((a, b) => rate(a) - rate(b));
 }

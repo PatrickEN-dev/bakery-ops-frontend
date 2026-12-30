@@ -37,7 +37,6 @@ const records: DeliveryRecord[] = [
 describe("losses", () => {
   it("separates production loss from sales loss and values each day at its own cost", () => {
     expect(summarizeLosses(records)).toEqual({
-      productionLossRate: 30 / 1_100,
       productionLossCents: 400,
       salesLossRate: 40 / 1_070,
       salesLossCents: 400,
@@ -138,7 +137,6 @@ describe("the change of the losses between two periods", () => {
 function daysOf(...losses: number[]): DailyLoss[] {
   return losses.map((totalLossCents, index) => ({
     deliveryDate: `2026-08-0${index + 1}`,
-    productionLossRate: 0,
     productionLossCents: totalLossCents,
     salesLossRate: 0,
     salesLossCents: 0,

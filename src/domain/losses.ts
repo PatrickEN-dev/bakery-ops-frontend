@@ -7,7 +7,6 @@ const EXTRAORDINARY_TIMES = 2;
 const EVEN_DAYS_TIMES = 1.25;
 
 export type LossSummary = {
-  productionLossRate: number;
   productionLossCents: number;
   salesLossRate: number;
   salesLossCents: number;
@@ -25,7 +24,6 @@ export type DecisiveDay = { deliveryDate: IsoDate; trendWithout: Trend };
 export type LossChange = { trend: Trend; decisiveDay: DecisiveDay | null };
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
-  let produced = 0;
   let dispatched = 0;
   let sold = 0;
   let productionLossCents = 0;
@@ -33,7 +31,6 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
   for (const record of records) {
     const recordDispatched = dispatchedUnits(record);
     const recordSold = soldUnits(record);
-    produced += record.producedUnits;
     dispatched += recordDispatched;
     sold += recordSold;
     productionLossCents += (record.producedUnits - recordDispatched) * record.unitCostCents;
@@ -42,7 +39,6 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
   productionLossCents = Math.round(productionLossCents);
   salesLossCents = Math.round(salesLossCents);
   return {
-    productionLossRate: shareOf(produced - dispatched, produced),
     productionLossCents,
     salesLossRate: shareOf(dispatched - sold, dispatched),
     salesLossCents,

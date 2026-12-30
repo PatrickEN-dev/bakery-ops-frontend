@@ -16,8 +16,6 @@ const OCCURRENCES_IN_AVERAGE = 4;
 
 export type PlanAdjustment = ProductQuantity & { deliveryDate: IsoDate };
 
-export type SalesOccurrence = { deliveryDate: IsoDate; units: number };
-
 export type PlannedQuantity = ProductQuantity & {
   suggestedUnits: number;
   isAdjusted: boolean;
@@ -44,21 +42,19 @@ export function lastSalesOnSameWeekday(
   history: readonly DeliveryRecord[],
   productId: string,
   deliveryDate: IsoDate,
-): SalesOccurrence[] {
+): number[] {
   return previousSameWeekdays(deliveryDate, HISTORY_WEEKS)
     .filter((date) => !isHoliday(date))
     .flatMap((date) =>
-      history
-        .filter((record) => record.deliveryDate === date && record.productId === productId)
-        .map((record) => ({ deliveryDate: date, units: soldUnits(record) })),
+      history.filter((record) => record.deliveryDate === date && record.productId === productId).map(soldUnits),
     )
     .slice(0, OCCURRENCES_IN_AVERAGE);
 }
 
-export function averageUnits(occurrences: readonly SalesOccurrence[]): number {
-  if (occurrences.length === 0) return 0;
-  const total = occurrences.reduce((sum, { units }) => sum + units, 0);
-  return Math.round(total / occurrences.length);
+export function averageUnits(sales: readonly number[]): number {
+  if (sales.length === 0) return 0;
+  const total = sales.reduce((sum, units) => sum + units, 0);
+  return Math.round(total / sales.length);
 }
 
 export function plannedDeliveryDates(productionDate: IsoDate): IsoDate[] {

@@ -28,16 +28,15 @@ const wednesdays = ["2026-08-05", "2026-07-29", "2026-07-22", "2026-07-15", "202
 describe("lastSalesOnSameWeekday", () => {
   it("takes the four most recent same weekdays", () => {
     const history = wednesdays.map((date, index) => sold(date, 100 * (index + 1)));
-    const occurrences = lastSalesOnSameWeekday(history, "roll", "2026-08-12");
-    expect(occurrences.map(({ deliveryDate }) => deliveryDate)).toEqual(wednesdays.slice(0, 4));
-    expect(averageUnits(occurrences)).toBe(250);
+    const sales = lastSalesOnSameWeekday(history, "roll", "2026-08-12");
+    expect(sales).toEqual([100, 200, 300, 400]);
+    expect(averageUnits(sales)).toBe(250);
   });
 
   it("replaces a holiday with the week before it", () => {
     const mondays = ["2026-09-07", "2026-08-31", "2026-08-24", "2026-08-17", "2026-08-10"];
-    const history = mondays.map((date) => sold(date, 100));
-    const occurrences = lastSalesOnSameWeekday(history, "roll", "2026-09-14");
-    expect(occurrences.map(({ deliveryDate }) => deliveryDate)).toEqual(mondays.slice(1));
+    const history = mondays.map((date, index) => sold(date, 100 * (index + 1)));
+    expect(lastSalesOnSameWeekday(history, "roll", "2026-09-14")).toEqual([200, 300, 400, 500]);
   });
 
   it("averages zero when there is no history", () => {

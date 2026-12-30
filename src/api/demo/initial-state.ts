@@ -10,7 +10,7 @@ import {
 } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
 import { withSpecialOrders, type SpecialOrder } from "@/domain/special-order";
-import { buildCatalog } from "./catalog-data";
+import { buildCatalog, INITIAL_ITEMS } from "./catalog-data";
 import { buildDeliveryRecords, buildHistory, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
 import { buildPastSpecialOrders } from "./past-special-orders";
@@ -59,7 +59,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     },
     planAdjustments: [],
     specialOrders: [],
-    priceChanges: { packPricesCents: {}, salePricesCents: {} },
+    catalogItems: INITIAL_ITEMS,
     openingBalances: openingBalances(targetBalances(run, specialOrders, catalog), picked, catalog),
     openPurchases: [],
     cancelledPurchases: [],

@@ -25,7 +25,8 @@ const securityHeaders = [
 const renamedPages = {
   "day-close": "production",
   week: "production/next-nights",
-  recipes: "breads",
+  recipes: "products",
+  breads: "products",
   charts: "results",
 };
 

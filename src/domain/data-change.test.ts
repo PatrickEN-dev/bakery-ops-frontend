@@ -89,7 +89,7 @@ describe("undoOf", () => {
 
   it("keeps the orders once picking is confirmed", () => {
     const { productionDate, orders } = data.run;
-    const picked = { ...data, run: { productionDate, orders, stage: "picked" as const, picked: [] } };
+    const picked = { ...data, run: { productionDate, orders, stage: "picked" as const, picked: [], recipes: [] } };
     const { changes, keptCount } = undoOf(applied, picked);
     expect(changes.map(({ target }) => target)).toEqual([plan, stock, salePrice]);
     expect(keptCount).toBe(1);

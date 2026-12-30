@@ -4,6 +4,7 @@ import { findById } from "@/domain/catalog";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
 import { compareWithRecipes } from "@/domain/night-path";
 import {
+  catalogOfNight,
   dispatchBalance,
   gramsOf,
   MAX_PRODUCED_UNITS,
@@ -24,6 +25,7 @@ import {
   requireCurrentRun,
   requireEachOnce,
   requireWholeNumber,
+  withEveryOrder,
   type ConfirmedStage,
   type DemoState,
   type NewMovement,
@@ -32,7 +34,7 @@ import {
 export function confirmPicking(state: DemoState, command: ConfirmPicking, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "open") throw new ApiError("stage-out-of-order");
-  const { ingredients } = currentCatalog(state);
+  const { products, ingredients } = currentCatalog(state);
   requireEachOnce(
     command.picked.map(({ ingredientId }) => ingredientId),
     idsOf(ingredients),
@@ -49,13 +51,14 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
     grams: -grams,
     valueCents: -ingredientCostCents(findById(ingredients, ingredientId), grams),
   }));
-  return confirmStep(state, { ...state.run, stage: "picked", picked }, movements, occurredAt);
+  const recipes = products.map(({ id: productId, recipe }) => ({ productId, recipe }));
+  return confirmStep(state, { ...state.run, stage: "picked", picked, recipes }, movements, occurredAt);
 }
 
 export function confirmProduction(state: DemoState, command: ConfirmProduction, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "picked") throw new ApiError("stage-out-of-order");
-  const catalog = currentCatalog(state);
+  const catalog = catalogOfNight(state.run, currentCatalog(state));
   const { products, ingredients } = catalog;
   requireEachOnce(
     command.produced.map(({ productId }) => productId),
@@ -106,19 +109,17 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   const undoneIds = state.stepMovementIds[stage] ?? [];
   return {
     ...state,
-    run: withoutLastStep(state.run),
+    run: withEveryOrder(withoutLastStep(state.run), currentCatalog(state)),
     movements: appendMovements(state, correctionsOf(state, undoneIds), occurredAt),
   };
 }
 
 function withoutLastStep(run: ProductionRun): ProductionRun {
   const { productionDate, orders } = run;
-  if (run.stage === "dispatched") {
-    const { picked, produced, pickedCostCents, extraUse } = run;
-    return { productionDate, orders, stage: "produced", picked, produced, pickedCostCents, extraUse };
-  }
-  if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked: run.picked };
-  return { productionDate, orders, stage: "open" };
+  if (run.stage === "open" || run.stage === "picked") return { productionDate, orders, stage: "open" };
+  const { picked, recipes, produced, pickedCostCents, extraUse } = run;
+  if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked, recipes };
+  return { productionDate, orders, stage: "produced", picked, recipes, produced, pickedCostCents, extraUse };
 }
 
 function confirmStep(

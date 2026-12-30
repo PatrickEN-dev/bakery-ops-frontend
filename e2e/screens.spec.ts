@@ -11,7 +11,7 @@ const screens = [
   { path: "/en/production/next-nights", title: "Next nights", answer: "Saturday is the busiest night" },
   { path: "/en/inventory", title: "Inventory", answer: "Buy chicken breast" },
   { path: "/en/results", title: "Results", answer: /^Sales are \d+% below the 7 days before$/ },
-  { path: "/en/breads", title: "Breads and prices", answer: "Chicken coxinha has the lowest margin" },
+  { path: "/en/products", title: "Recipes and prices", answer: "Chicken coxinha has the lowest margin" },
   { path: "/en/spreadsheets", title: "Import and export", answer: "Import a spreadsheet" },
   { path: "/pt-BR", title: "Início", answer: "6.972 pães e 40 pizzas para assar" },
   { path: "/pt-BR/orders", title: "Pedidos", answer: "9 clientes pediram 6.972 pães e 40 pizzas" },
@@ -20,7 +20,7 @@ const screens = [
   { path: "/pt-BR/production/next-nights", title: "Próximas noites", answer: "Sábado é a noite mais pesada" },
   { path: "/pt-BR/inventory", title: "Estoque", answer: "Comprar peito de frango" },
   { path: "/pt-BR/results", title: "Resultados", answer: /^Vendemos \d+% a menos que nos 7 dias anteriores$/ },
-  { path: "/pt-BR/breads", title: "Pães e preços", answer: "Coxinha de frango deixa a menor margem" },
+  { path: "/pt-BR/products", title: "Receitas e preços", answer: "Coxinha de frango deixa a menor margem" },
   { path: "/pt-BR/spreadsheets", title: "Importar e exportar", answer: "Importar planilha" },
 ];
 
@@ -72,7 +72,7 @@ const editors = [
   { path: "/en/orders/special-orders", row: "Marta Luneta", field: "Units of Chicken coxinha" },
   { path: "/en/production/next-nights", row: "Saturday", field: "White loaf for Sunday" },
   { path: "/en/inventory", row: "Wheat flour", field: "Wheat flour in stock, in kilograms" },
-  { path: "/en/breads", row: "Cheese bread", field: "Sale price of Cheese bread, in reais" },
+  { path: "/en/products", row: "Cheese bread", field: "Sale price, R$ per unit" },
 ];
 
 for (const { path, row, field } of editors) {
@@ -120,6 +120,18 @@ test("the panel of an arrival and its question are accessible and fit the window
   await expectAccessible(page);
 });
 
+test("the panel of a new product is accessible with an open ingredient and with a problem", async ({ page }) => {
+  await page.goto("/en/products?item=new");
+  const editor = page.getByRole("dialog", { name: "New product" });
+  await editor.getByRole("button", { name: "Add an ingredient" }).press("Enter");
+  await expectAccessible(page);
+  await editor.getByRole("button", { name: "New ingredient", exact: true }).press("Enter");
+  await editor.getByRole("button", { name: "Create product" }).press("Enter");
+  await expect(editor.getByText("Give it a name.")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});
+
 test("the root address follows the language of the browser", async ({ browser }) => {
   for (const [locale, address] of [
     ["pt-BR", "/pt-BR"],
@@ -136,7 +148,8 @@ test("the root address follows the language of the browser", async ({ browser })
 for (const [before, now] of [
   ["/en/day-close", "/en/production"],
   ["/pt-BR/week", "/pt-BR/production/next-nights"],
-  ["/en/recipes", "/en/breads"],
+  ["/en/recipes", "/en/products"],
+  ["/pt-BR/breads?item=ciabatta", "/pt-BR/products?item=ciabatta"],
   ["/pt-BR/charts?topic=losses", "/pt-BR/results?topic=losses"],
   ["/en/charts?topic=earnings", "/en/results?topic=margin"],
 ] as const) {

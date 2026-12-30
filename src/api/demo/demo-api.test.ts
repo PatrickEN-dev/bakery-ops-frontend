@@ -3,7 +3,7 @@ import type { BakeryApi } from "@/api/bakery-api";
 import type { ApiErrorCode } from "@/api/api-error";
 import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
 import { findById, isBread } from "@/domain/catalog";
-import { recipeCost } from "@/domain/costing";
+import { doughGramsPerUnit, recipeCost } from "@/domain/costing";
 import type { DataTarget } from "@/domain/data-change";
 import { dispatchedUnits } from "@/domain/history";
 import { lastSalesOnSameWeekday, planDeliveriesAfterRun } from "@/domain/planning";
@@ -80,9 +80,7 @@ describe("demo data", () => {
     const api = createDemoApi({ openStorage: memoryStorage, now: atNoon(WEDNESDAY) });
     const { products, ingredients } = await api.getCatalog("en");
     for (const product of products) {
-      const { yieldUnits, waterGrams, items } = product.recipe;
-      const doughGrams = items.reduce((total, { grams }) => total + grams, waterGrams);
-      expect(doughGrams / yieldUnits, product.id).toBe(doughGramsByProduct[product.id]);
+      expect(doughGramsPerUnit(product.recipe), product.id).toBe(doughGramsByProduct[product.id]);
       expect(product.salePriceCents).toBeGreaterThan(recipeCost(product, ingredients).unitCostCents);
     }
   });

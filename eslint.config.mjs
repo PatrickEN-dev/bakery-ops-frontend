@@ -10,7 +10,7 @@ const features = [
   "next-nights",
   "inventory",
   "results",
-  "breads",
+  "products",
   "spreadsheets",
 ];
 const rawHtml = [

@@ -15,6 +15,7 @@ const shipping = (rolls: number, loaves: number): ProductionRun => ({
   ...open,
   stage: "dispatched",
   picked: [],
+  recipes: [],
   produced: [],
   pickedCostCents: 0,
   extraUse: [],

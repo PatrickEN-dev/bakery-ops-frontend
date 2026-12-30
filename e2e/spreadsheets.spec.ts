@@ -81,11 +81,11 @@ test("everything that is downloaded can come back, and only what was edited chan
   await expect(page.getByRole("button", { name: /^Apply/ })).toHaveCount(0);
 
   await openMenuOnPhone(page);
-  await page.getByRole("link", { name: "Breads and prices" }).click();
+  await page.getByRole("link", { name: "Recipes and prices" }).click();
   const editor = await openEditor(page, "French roll");
-  await type(editor.getByLabel(/^Sale price of French roll/), "0.95");
-  await editor.getByRole("button", { name: "Save prices" }).click();
-  await expect(page.getByText(/^Prices saved/)).toBeVisible();
+  await type(editor.getByLabel("Sale price, R$ per unit", { exact: true }), "0.95");
+  await editor.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByText("Recipe saved: French roll.")).toBeVisible();
   await openMenuOnPhone(page);
   await page.getByRole("link", { name: "Import and export" }).click();
   await expect(answerOf(page)).toHaveText("1 question to answer first");

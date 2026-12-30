@@ -21,7 +21,7 @@ It is a complete, interactive template with fictional data. There is no login an
 4. **Inventory.** It says what to buy, for whom and until which day. Copy an order, press _I bought it_ on each purchase, and the warning leaves Home. Receive one at another price, and the cost of what uses it follows. Then type 40 as the count of flour, as if counting sacks: it asks before it believes you.
 5. **Production.** Type 30 kg of flour more than asked and confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less, and then it says how far the flour went beyond the recipes and what that cost.
 6. **Results.** Under _Losses_, follow the ingredients from what was produced to what was sold, then pick a day and see which products were lost.
-7. **Breads and prices.** Double the price of flour. The margin of every product that uses it changes.
+7. **Recipes and prices.** Create a product with an ingredient that the bakery does not have yet, see what is left per unit before you save it, and put it in a special order. Inventory then says how much of the new ingredient to buy.
 8. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
 _Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese.
@@ -37,7 +37,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
 | Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived and its price, correct a count or a price  |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
-| Breads and prices       | What earns us the least? | Change the price of a product or of an ingredient and see the margin                                 |
+| Recipes and prices      | What earns us the least? | Create a product, change its recipe or its price and see the margin while you type                   |
 | Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
 
 The last two sit below a line in the menu, because nobody opens them every day.
@@ -90,7 +90,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
 - What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Sales that fall, or losses that rise, are marked from 10%.
-- Confirming picking locks the orders. Confirming production freezes the cost per unit and the ingredients used above or below the recipes, so a later price change never rewrites a past loss.
+- Confirming picking locks the orders and keeps the recipes of the night, so a recipe that changes later never rewrites what was already weighed. Confirming production freezes the cost per unit and the ingredients used above or below those recipes, so a later price change never rewrites a past loss.
 - The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
 - In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
@@ -113,7 +113,7 @@ flowchart LR
 
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
-- **Every correction is one command**, `applyChanges`. The screen sends the value it saw together with the new one, and an old value is refused. A special order is saved in the same way. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
+- **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, and `changeCatalog` for a product with its recipe and its new ingredients. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.

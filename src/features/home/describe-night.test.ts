@@ -27,6 +27,7 @@ const openWith = (...added: { customerId: string; productId: string; units: numb
 });
 const baked = (units: number) => ({
   picked: [],
+  recipes: [],
   produced: [{ productId: "roll", units, unitCostCents: 15 }],
   pickedCostCents: 0,
   extraUse: [],
@@ -151,7 +152,7 @@ const cases: {
   },
   {
     name: "a night in production",
-    run: { ...open, stage: "picked", picked: [] },
+    run: { ...open, stage: "picked", picked: [], recipes: [] },
     en: ["1,000 breads in production", "For 2 customers."],
     pt: ["1.000 pães em produção", "Para 2 clientes."],
   },

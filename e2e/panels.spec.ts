@@ -34,7 +34,7 @@ for (const [path, first, second] of [
   ["/en/orders/special-orders", "Marta Luneta", "Escola Pé de Amora"],
   ["/en/production/next-nights", "Saturday", "Monday"],
   ["/en/inventory", "Wheat flour", "Brioche premix"],
-  ["/en/breads", "French roll", "Ciabatta"],
+  ["/en/products", "French roll", "Ciabatta"],
 ] as const) {
   test(`another row of ${path} opens in place of the first one`, async ({ page }) => {
     test.skip(isPhone(page), "the panel covers the list on phones");

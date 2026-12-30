@@ -139,7 +139,7 @@ describe("supplyOf", () => {
     const tonight = { ...snacks, deliveryDate: "2026-08-13" };
     const picked = forecastWhen({
       specialOrders: [tonight],
-      night: (open) => ({ ...open, stage: "picked", picked: [] }),
+      night: (open) => ({ ...open, stage: "picked", picked: [], recipes: [] }),
     });
     expect(supplyOf(tonight, picked)).toEqual({ kind: "in-production" });
     const shippedWith = (units: number) =>
@@ -149,6 +149,7 @@ describe("supplyOf", () => {
           ...open,
           stage: "dispatched",
           picked: [],
+          recipes: [],
           produced: [],
           pickedCostCents: 0,
           extraUse: [],

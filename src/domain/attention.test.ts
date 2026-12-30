@@ -108,6 +108,7 @@ const closedWith =
     ...open,
     stage: "dispatched" as const,
     picked: [],
+    recipes: [],
     produced: [{ productId: "roll", units: market + school, unitCostCents: 15 }],
     pickedCostCents: 10_000 + extraCents,
     extraUse: extraCents === 0 ? [] : [{ ingredientId: "flour", grams: 1_000, costCents: extraCents }],
@@ -183,7 +184,7 @@ describe("findAttention", () => {
     expect(attentionWhen({ orders })).toMatchObject([
       { kind: "unusual-orders", orders: [{ customerId: "school", units: 500, usualUnits: 400 }] },
     ]);
-    const picked = { stage: "picked" as const, picked: [] };
+    const picked = { stage: "picked" as const, picked: [], recipes: [] };
     expect(attentionWhen({ orders, night: (open) => ({ ...open, ...picked }) })).toEqual([]);
   });
 

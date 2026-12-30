@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient, Product } from "./catalog";
-import { leastProfitableFirst, rawMaterialMargin, recipeCost, unitCostChanges } from "./costing";
+import { doughGramsPerUnit, leastProfitableFirst, rawMaterialMargin, recipeCost, unitCostChanges } from "./costing";
 
 const flour: Ingredient = {
   id: "flour",
@@ -23,11 +23,33 @@ const roll: Product = {
 
 describe("recipeCost", () => {
   it("spreads the batch cost over the yield and ignores water", () => {
-    expect(recipeCost(roll, [flour])).toEqual({
-      lines: [{ ingredient: flour, grams: 50_000, costCents: 17_500 }],
-      batchCostCents: 17_500,
-      unitCostCents: 12.5,
-    });
+    expect(recipeCost(roll, [flour])).toEqual({ batchCostCents: 17_500, unitCostCents: 12.5 });
+  });
+
+  it.each<[string, Partial<Product["recipe"]>, number]>([
+    ["half of the ingredient", { items: [{ ingredientId: "flour", grams: 25_000 }] }, 6.25],
+    ["half of the yield", { yieldUnits: 700 }, 25],
+    [
+      "one more ingredient",
+      {
+        items: [
+          { ingredientId: "flour", grams: 50_000 },
+          { ingredientId: "salt", grams: 1_000 },
+        ],
+      },
+      12.7,
+    ],
+  ])("follows %s", (_, part, unitCostCents) => {
+    const salt = { ...flour, id: "salt", packGrams: 1_000, packPriceCents: 280 };
+    expect(recipeCost({ ...roll, recipe: { ...roll.recipe, ...part } }, [flour, salt]).unitCostCents).toBeCloseTo(
+      unitCostCents,
+    );
+  });
+});
+
+describe("doughGramsPerUnit", () => {
+  it("shares the ingredients and the water among the units", () => {
+    expect(doughGramsPerUnit({ ...roll.recipe, yieldUnits: 1_000 })).toBe(81);
   });
 });
 

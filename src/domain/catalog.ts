@@ -1,6 +1,8 @@
 export type Supplier = { id: string; name: string; leadDays: number };
 
-export type PackKind = "sack" | "box" | "pail" | "pack";
+export const PACK_KINDS = ["sack", "box", "pail", "pack"] as const;
+
+export type PackKind = (typeof PACK_KINDS)[number];
 
 export type Ingredient = {
   id: string;
@@ -33,7 +35,9 @@ export type Product = {
   recipe: Recipe;
 };
 
-export function usesIngredient({ recipe }: Product, ingredientId: string): boolean {
+export const NEW_PRODUCT_ORDER_STEPS: Record<ProductKind, number> = { bread: 10, pizza: 5, savory: 50, sweet: 50 };
+
+export function usesIngredient({ recipe }: Pick<Product, "recipe">, ingredientId: string): boolean {
   return recipe.items.some((item) => item.ingredientId === ingredientId);
 }
 

@@ -81,7 +81,7 @@ function flourForecast({
 }: Situation): Forecast {
   const orders = [{ customerId: "a", productId: "roll", units, originalUnits: units }];
   const run: ProductionRun =
-    stage === "open" ? { productionDate, orders, stage } : { productionDate, orders, stage, picked: [] };
+    stage === "open" ? { productionDate, orders, stage } : { productionDate, orders, stage, picked: [], recipes: [] };
   return {
     catalog,
     run: withSpecialOrders(run, specialOrders, catalog.products),

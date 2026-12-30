@@ -1,14 +1,8 @@
-import { findById, type Catalog, type Ingredient, type Product } from "./catalog";
+import { findById, type Catalog, type Ingredient, type Product, type Recipe } from "./catalog";
 
 export const MAX_PRICE_CENTS = 9_999_999;
 
-type RecipeCostLine = { ingredient: Ingredient; grams: number; costCents: number };
-
-type RecipeCost = {
-  lines: RecipeCostLine[];
-  batchCostCents: number;
-  unitCostCents: number;
-};
+type RecipeCost = { batchCostCents: number; unitCostCents: number };
 
 type UnitCostChange = { product: Product; costBeforeCents: number; costAfterCents: number };
 
@@ -19,12 +13,15 @@ export function ingredientCostCents(ingredient: Ingredient, grams: number): numb
 }
 
 export function recipeCost(product: Product, ingredients: readonly Ingredient[]): RecipeCost {
-  const lines = product.recipe.items.map(({ ingredientId, grams }) => {
-    const ingredient = findById(ingredients, ingredientId);
-    return { ingredient, grams, costCents: ingredientCostCents(ingredient, grams) };
-  });
-  const batchCostCents = lines.reduce((total, line) => total + line.costCents, 0);
-  return { lines, batchCostCents, unitCostCents: batchCostCents / product.recipe.yieldUnits };
+  const batchCostCents = product.recipe.items.reduce(
+    (total, { ingredientId, grams }) => total + ingredientCostCents(findById(ingredients, ingredientId), grams),
+    0,
+  );
+  return { batchCostCents, unitCostCents: batchCostCents / product.recipe.yieldUnits };
+}
+
+export function doughGramsPerUnit({ items, waterGrams, yieldUnits }: Recipe): number {
+  return items.reduce((total, { grams }) => total + grams, waterGrams) / yieldUnits;
 }
 
 export function unitCostChanges(

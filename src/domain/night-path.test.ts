@@ -46,6 +46,7 @@ function closedNight(picked: IngredientQuantity[], producedUnits: number, shippe
     stage: "dispatched",
     orders: [],
     picked,
+    recipes: [],
     produced,
     ...compareWithRecipes(picked, produced, catalog),
     dispatched: [{ customerId: "moon", productId: "roll", units: shippedUnits }],

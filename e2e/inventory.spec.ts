@@ -133,7 +133,7 @@ test("less arrives, the rest stays on the way and the receipt is undone", async 
 });
 
 test("the price on the invoice changes the margin of the breads", async ({ page }) => {
-  await page.goto("/en/breads");
+  await page.goto("/en/products");
   await expect(row(page, "French roll")).toContainText("74%");
   await page.goto("/en/inventory");
   const arrival = await openArrival(page, "fresh yeast");
@@ -142,7 +142,7 @@ test("the price on the invoice changes the margin of the breads", async ({ page 
   await expect(arrival.getByText("Changes the cost of 7 products")).toBeVisible();
   await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
   await expect(page.getByText("Received: 2 boxes of fresh yeast.")).toBeVisible();
-  await page.goto("/en/breads");
+  await page.goto("/en/products");
   await expect(row(page, "French roll")).toContainText("70%");
 });
 

@@ -16,6 +16,13 @@ const kinds = {
     minimum: 0,
     formatter: "scaleKilograms",
   },
+  recipeGrams: {
+    parse: parseDecimal,
+    stepsPerTyped: GRAMS_PER_KILOGRAM,
+    storedPerStep: 1,
+    minimum: 0,
+    formatter: "recipeKilograms",
+  },
   cents: { parse: parseDecimal, stepsPerTyped: CENTS_PER_REAL, storedPerStep: 1, minimum: 1, formatter: "priceInput" },
 } as const;
 

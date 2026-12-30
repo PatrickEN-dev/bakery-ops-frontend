@@ -7,7 +7,7 @@ import { Button } from "../button";
 import { cn } from "../cn";
 import { focusRefusedField } from "../move-focus";
 import { markSavedRow } from "./mark-saved-row";
-import type { PanelValues } from "./panel-draft";
+import type { PanelTexts, PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 import { PanelBody, SidePanel } from "./side-panel";
 import { UnsavedQuestion } from "./unsaved-question";
@@ -19,10 +19,13 @@ type EditorPanelProps = {
   title: string;
   description?: ReactNode;
   saveLabel: string;
+  problem?: { text: string; show: () => void };
   warning?: string;
   note?: string;
   savesUnchanged?: boolean;
   savedValues?: PanelValues;
+  savedTexts?: PanelTexts;
+  savedItem?: string;
   question?: (answers: { save: (onSave: Save) => void; goBack: () => void }) => ReactNode;
   onSubmit?: () => void;
   onSave: Save;
@@ -33,10 +36,13 @@ export function EditorPanel({
   title,
   description,
   saveLabel,
+  problem,
   warning,
   note,
   savesUnchanged = false,
   savedValues = {},
+  savedTexts = {},
+  savedItem,
   question,
   onSubmit,
   onSave,
@@ -47,15 +53,17 @@ export function EditorPanel({
   const { setDraft, setDeparture } = usePanelState();
   const form = useRef<HTMLFormElement>(null);
   const [isAsking, setIsAsking] = useState(false);
+  const [shownProblem, setShownProblem] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (saveValues: Save) => saveValues(),
     meta: { showsOwnError: true },
     onSuccess: () => {
       panel.finish();
-      if (panel.item !== null) void markSavedRow(panel.item);
+      const item = savedItem ?? panel.item;
+      if (item !== null) void markSavedRow(item);
     },
     onError: (error) => {
-      if (errorCodeOf(error) === "stale-values") panel.seeValues(savedValues);
+      if (errorCodeOf(error) === "stale-values") panel.seeEntries({ changes: savedValues, texts: savedTexts });
       panel.keepEditing();
     },
   });
@@ -68,12 +76,19 @@ export function EditorPanel({
     [setDraft, setDeparture],
   );
 
-  const problem = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
+  const refusal = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
+  const alert = problem && problem.text === shownProblem ? problem.text : refusal;
 
   function submit() {
     if (onSubmit) flushSync(onSubmit);
     if (focusRefusedField(form.current)) {
       panel.keepEditing();
+      return;
+    }
+    if (problem) {
+      setShownProblem(problem.text);
+      panel.keepEditing();
+      problem.show();
       return;
     }
     if (!panel.hasChanges && !savesUnchanged) panel.finish();
@@ -96,8 +111,8 @@ export function EditorPanel({
         >
           <PanelBody>{children}</PanelBody>
           <div className="grid gap-3 border-t border-line-soft px-4 py-3 sheet:px-6 sheet:pb-6 wide:px-8">
-            <p role="status" className={cn("font-medium empty:hidden", problem ? "text-alert" : "text-soft")}>
-              {problem ?? note}
+            <p role="status" className={cn("font-medium empty:hidden", alert ? "text-alert" : "text-soft")}>
+              {alert ?? note}
             </p>
             <div className="grid grid-cols-[auto_1fr] gap-3">
               <Button variant="secondary" onClick={panel.finish}>

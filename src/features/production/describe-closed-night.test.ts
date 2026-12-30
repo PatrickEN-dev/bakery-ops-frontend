@@ -31,6 +31,7 @@ const rightNight: ClosedRun = {
   stage: "dispatched",
   orders: [{ customerId: "moon", productId: "roll", units: 1_000, originalUnits: 1_000 }],
   picked: [{ ingredientId: "flour", grams: 100_000 }],
+  recipes: [],
   produced: [{ productId: "roll", units: 1_000, unitCostCents: 15.1 }],
   pickedCostCents: 35_000,
   extraUse: [],

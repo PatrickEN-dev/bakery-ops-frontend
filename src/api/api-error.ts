@@ -11,6 +11,9 @@ export type ApiErrorCode =
   | "dispatch-exceeds-production"
   | "purchase-not-found"
   | "receipt-used"
+  | "name-taken"
+  | "item-in-use"
+  | "incomplete-item"
   | "storage-unavailable";
 
 export class ApiError extends Error {

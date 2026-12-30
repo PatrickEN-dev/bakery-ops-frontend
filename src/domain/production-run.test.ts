@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog } from "./catalog";
 import {
+  catalogOfNight,
   gramsOf,
   pickingList,
   quantitiesBeyond,
@@ -8,6 +9,7 @@ import {
   roundUpToScale,
   runLosses,
   summarizeRunLosses,
+  type ProductionRun,
 } from "./production-run";
 
 const catalog: Pick<Catalog, "products" | "ingredients"> = {
@@ -47,6 +49,22 @@ const catalog: Pick<Catalog, "products" | "ingredients"> = {
     },
   ],
 };
+
+describe("catalogOfNight", () => {
+  const open: ProductionRun = { productionDate: "2027-03-10", stage: "open", orders: [] };
+
+  it("follows the recipes of the catalog until the ingredients are picked", () => {
+    expect(catalogOfNight(open, catalog)).toBe(catalog);
+  });
+
+  it("keeps the recipes that were picked, without what was created later, and shows the current names", () => {
+    const recipe = { yieldUnits: 900, waterGrams: 0, items: [{ ingredientId: "flour", grams: 40_000 }] };
+    const picked: ProductionRun = { ...open, stage: "picked", picked: [], recipes: [{ productId: "roll", recipe }] };
+    const night = catalogOfNight(picked, catalog);
+    expect(night.ingredients).toBe(catalog.ingredients);
+    expect(night.products).toEqual([expect.objectContaining({ id: "roll", name: "Roll", recipe })]);
+  });
+});
 
 describe("recipeConsumption", () => {
   it("needs 70 kg of flour for 2,000 units at 35 g each", () => {

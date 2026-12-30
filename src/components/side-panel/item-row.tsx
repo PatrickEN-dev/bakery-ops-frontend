@@ -26,7 +26,7 @@ export function ItemRow({ item, action, layout = "row", className, children }: I
       type="button"
       {...panel.triggerFor(item)}
       className={cn(
-        "group/row flex w-full items-center gap-3 px-4 text-left -outline-offset-2 transition-colors hover:bg-tint aria-expanded:bg-band sheet:gap-5",
+        "group/row flex w-full items-center gap-3 px-4 text-left -outline-offset-2 transition-colors hover:bg-tint aria-expanded:bg-band data-saved:animate-saved sheet:gap-5",
         layouts[layout],
       )}
     >
@@ -42,7 +42,7 @@ export function RowIcon({ className }: { className?: string }) {
     <ChevronRight
       aria-hidden="true"
       className={cn(
-        "size-4.5 shrink-0 stroke-[1.75] text-soft group-hover/row:text-ink group-aria-expanded/row:text-accent",
+        "size-4.5 shrink-0 stroke-[1.75] text-soft transition duration-150 motion-safe:group-hover/row:translate-x-0.75 group-hover/row:text-ink group-aria-expanded/row:text-accent",
         className,
       )}
     />

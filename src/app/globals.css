@@ -100,6 +100,8 @@
   --animate-*: initial;
   --animate-appear: appear 160ms var(--ease-settle);
   --animate-clear: clear 140ms ease-out;
+  --animate-open: open 220ms var(--ease-settle);
+  --animate-saved: saved 900ms ease-out;
 
   @keyframes appear {
     from {
@@ -111,6 +113,19 @@
   @keyframes clear {
     from {
       opacity: 0.6;
+    }
+  }
+
+  @keyframes open {
+    from {
+      opacity: 0.4;
+      transform: translateX(2.5rem);
+    }
+  }
+
+  @keyframes saved {
+    from {
+      background-color: var(--color-butter);
     }
   }
 }
@@ -206,6 +221,37 @@
 @utility draws-up {
   --hidden-part: 100% -0.5rem -0.5rem;
   animation: var(--draw, none) 320ms var(--ease-settle) var(--wait, 0ms) backwards;
+}
+
+@utility glides {
+  & > :is([aria-current], [data-active], :has(:checked)) {
+    background-color: var(--color-white);
+    box-shadow: var(--shadow-raised);
+  }
+
+  @supports (anchor-scope: --chosen) {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --chosen;
+
+    &:has(> [aria-current], > [data-active], :checked)::before {
+      content: "";
+      position: absolute;
+      position-anchor: --chosen;
+      inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+      z-index: -1;
+      border-radius: var(--chosen-radius, var(--radius-control));
+      background-color: var(--color-white);
+      box-shadow: var(--shadow-raised);
+      transition: inset 220ms var(--ease-settle);
+    }
+
+    & > :is([aria-current], [data-active], :has(:checked)) {
+      anchor-name: --chosen;
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
 }
 
 @utility makes-room-for-problem {

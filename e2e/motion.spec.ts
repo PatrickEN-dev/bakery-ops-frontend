@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { choose, row } from "./steps";
+import { choose, isPhone, openEditor, row, type } from "./steps";
 
 test.use({ reducedMotion: "no-preference" });
 
@@ -55,6 +55,29 @@ test("a screen left before its rows arrive moves again the next time", async ({ 
   await movements();
   await openScreen(page, "Orders");
   expect(await movements()).toEqual({ slide: await page.getByRole("main").getByRole("listitem").count() });
+});
+
+test("a saved order marks its row and moves nothing else", async ({ page }) => {
+  const movements = await watchMovements(page);
+  await page.goto("/en/orders");
+  const editor = await openEditor(page, CUSTOMER);
+  await type(editor.getByLabel("Arco do Vale, French roll", { exact: true }), "2100");
+  await movements();
+  await editor.getByRole("button", { name: "Save orders" }).press("Enter");
+  await expect(page.getByText(`Orders saved: ${CUSTOMER}.`)).toBeVisible();
+  expect(await movements()).toEqual({ appear: 1, saved: 1 });
+});
+
+test("another row changes the open panel without moving it", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the list on phones");
+  const movements = await watchMovements(page);
+  await page.goto("/en/orders");
+  await expect(row(page, CUSTOMER)).toBeVisible();
+  await movements();
+  await openEditor(page, CUSTOMER);
+  expect(await movements()).toEqual({ open: 1 });
+  await openEditor(page, "Mercado Lua de Quintal");
+  expect(await movements()).toEqual({ clear: 1 });
 });
 
 test("another grouping or period does not move the screen in again", async ({ page }) => {

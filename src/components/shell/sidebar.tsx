@@ -25,7 +25,7 @@ export function Sidebar() {
         <BrandSymbol className="size-7 fill-ink forced-colors:fill-[CanvasText]" />
         <span className="max-wide:hidden">{messages.bakeryName}</span>
       </GuardedLink>
-      <nav aria-label={shell.mainNavigation} className="grid gap-0.5">
+      <nav aria-label={shell.mainNavigation} className="glides grid gap-0.5">
         {screens.map((screen) => {
           const { path, title, icon: Icon, isCurrent } = screen;
           return (
@@ -34,7 +34,7 @@ export function Sidebar() {
               href={`/${language}${path}`}
               aria-current={isCurrent ? "page" : undefined}
               className={cn(
-                "group flex min-h-13.5 flex-col items-center justify-center gap-[3px] rounded-control px-0.5 py-1.5 text-center text-tab font-medium text-nav -outline-offset-2 transition-colors hover:bg-side-hover hover:text-ink aria-[current]:bg-white aria-[current]:font-semibold aria-[current]:text-ink wide:h-10 wide:min-h-0 wide:flex-row wide:justify-start wide:gap-3 wide:px-2.5 wide:text-left wide:text-body forced-colors:aria-[current]:outline-2 forced-colors:aria-[current]:-outline-offset-2 forced-colors:aria-[current]:outline-[Highlight]",
+                "group flex min-h-13.5 flex-col items-center justify-center gap-[3px] rounded-control px-0.5 py-1.5 text-center text-tab font-medium text-nav -outline-offset-2 transition-colors hover:text-ink not-aria-[current]:hover:bg-side-hover aria-[current]:font-semibold aria-[current]:text-ink wide:h-10 wide:min-h-0 wide:flex-row wide:justify-start wide:gap-3 wide:px-2.5 wide:text-left wide:text-body forced-colors:aria-[current]:outline-2 forced-colors:aria-[current]:-outline-offset-2 forced-colors:aria-[current]:outline-[Highlight]",
                 screen === firstOccasional &&
                   "relative mt-4 before:absolute before:inset-x-2.5 before:-top-2.25 before:border-t before:border-line",
               )}

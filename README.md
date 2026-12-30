@@ -57,7 +57,7 @@ The last two sit below a line in the menu, because nobody opens them every day.
 - **At most one green block**: the next thing to do.
 - **A row is a button.** It opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
 - **Chart titles say what the chart shows**, such as "French roll leads, with 37% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
-- **Movement is short and says what changed.** Cards and rows arrive in less than half a second each time a screen opens, and nothing moves for people who asked their system for less motion.
+- **Movement is short and says what changed.** Cards and rows arrive in less than half a second each time a screen opens, a saved row lights up, and nothing moves for people who asked their system for less motion.
 - Every field and button works with the keyboard, color is never the only signal, and the layout holds from 320 to 1920 px.
 
 ## Spreadsheets

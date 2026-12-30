@@ -1,42 +1,49 @@
 import { cn } from "cn";
-import type { WeekdayContrast, WeekdaySales } from "@/domain/sales";
+import { useState } from "react";
+import type { WeekdaySales } from "@/domain/sales";
 import { shareOf } from "@/domain/share";
 import { useLocalization } from "@/i18n/localization-provider";
+import { ChartKey } from "./chart-key";
 
-type WeekdayChartProps = { weekdays: WeekdaySales[]; contrast: WeekdayContrast | null };
+type WeekdayChartProps = { weekdays: WeekdaySales[]; strongestWeekday: number | null };
 
-export function WeekdayChart({ weekdays, contrast }: WeekdayChartProps) {
-  const { format } = useLocalization();
+export function WeekdayChart({ weekdays, strongestWeekday }: WeekdayChartProps) {
+  const { messages, format } = useLocalization();
+  const [pointedWeekday, setPointedWeekday] = useState<number | null>(null);
   const highestCents = Math.max(...weekdays.map(({ averageCents }) => averageCents));
+  const selected = weekdays.find(({ weekday }) => weekday === (pointedWeekday ?? strongestWeekday));
   return (
-    <div aria-hidden="true" className="grid min-h-56 grow auto-cols-fr grid-flow-col gap-2 pt-6">
-      {weekdays.map((day) => {
-        const isStrongest = day.weekday === contrast?.strongest.weekday;
-        const isLabelled = isStrongest || day.weekday === contrast?.weakest.weekday;
-        return (
-          <div key={day.weekday} className="group/day flex flex-col justify-end text-center text-note text-soft">
-            <div className="flex min-h-0 flex-1 flex-col justify-end border-b border-field">
+    <>
+      <ChartKey
+        heading={selected && format.weekdayName(selected.weekday)}
+        entries={[
+          {
+            name: messages.charts.averageSales,
+            swatch: "bg-chart-green",
+            value: selected && format.wholePrice(selected.averageCents),
+          },
+        ]}
+      />
+      <div
+        aria-hidden="true"
+        onPointerLeave={() => setPointedWeekday(null)}
+        className="grid min-h-46 grow auto-cols-fr grid-flow-col text-center text-note text-soft"
+      >
+        {weekdays.map(({ weekday, averageCents }) => (
+          <div key={weekday} onPointerEnter={() => setPointedWeekday(weekday)} className="flex flex-col justify-end">
+            <div className="flex min-h-0 flex-1 flex-col justify-end border-b border-field px-1">
               <span
                 className={cn(
-                  "relative rounded-t-[3px] forced-color-adjust-none forced-colors:bg-[CanvasText]",
-                  isStrongest ? "bg-chart-green" : "bg-plan",
+                  "mx-auto w-full max-w-14 rounded-t-[3px] forced-color-adjust-none forced-colors:bg-[CanvasText]",
+                  weekday === selected?.weekday ? "bg-chart-green" : "bg-plan",
                 )}
-                style={{ height: `${shareOf(day.averageCents, highestCents) * 100}%` }}
-              >
-                <b
-                  className={cn(
-                    "absolute bottom-full left-1/2 -translate-x-1/2 pb-1 whitespace-nowrap text-ink",
-                    !isLabelled && "invisible group-hover/day:visible",
-                  )}
-                >
-                  {format.shortPrice(day.averageCents)}
-                </b>
-              </span>
+                style={{ height: `${shareOf(averageCents, highestCents) * 100}%` }}
+              />
             </div>
-            <span className="pt-2">{format.shortWeekday(day.weekday)}</span>
+            <span className="pt-2">{format.shortWeekday(weekday)}</span>
           </div>
-        );
-      })}
-    </div>
+        ))}
+      </div>
+    </>
   );
 }

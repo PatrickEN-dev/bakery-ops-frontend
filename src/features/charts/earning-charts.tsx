@@ -35,12 +35,14 @@ function EarningsByProduct({ catalog, records }: RecordsProps) {
       ...summarizeEarnings(records.filter(({ productId }) => productId === id)),
     }))
     .toSorted((a, b) => b.leftCents - a.leftCents);
+  const [best] = products;
+  const totalLeftCents = summarizeEarnings(records).leftCents;
   const largestCents = Math.max(
     ...products.map(({ salesCents, ingredientsCents }) => Math.max(salesCents, ingredientsCents)),
   );
   return (
     <ChartFigure
-      title={text.bestProduct(products[0]?.name ?? "")}
+      title={text.largestEarner(best?.name ?? "", format.wholePercent(shareOf(best?.leftCents ?? 0, totalLeftCents)))}
       note={text.earningsNote}
       table={{
         columns: [text.product, text.sold, text.ingredients, text.left],

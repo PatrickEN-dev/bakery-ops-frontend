@@ -112,7 +112,7 @@ for (const { name, content, problem } of [
   });
 }
 
-test("a spreadsheet about something else is recognised as not from this bakery", async ({ page }) => {
+test("a spreadsheet about something else is recognized as not from this bakery", async ({ page }) => {
   await page.goto("/en/spreadsheets");
   await choose(page, fileOf("payroll.csv", PAYROLL));
   await expect(answerOf(page)).toHaveText("This is not a spreadsheet of this bakery");

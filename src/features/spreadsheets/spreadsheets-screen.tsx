@@ -16,9 +16,10 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { ExportCard } from "./export-card";
 import { FilePicker } from "./file-picker";
 import { fileText } from "./file-text";
+import { ImportSummary, NotImported } from "./import-result";
 import { ImportReview } from "./import-review";
 import { rememberImport, useLastImport } from "./last-import";
-import { LeftOutList } from "./left-out-list";
+import { useDropGuard } from "./use-drop-guard";
 import { useSpreadsheetData } from "./use-spreadsheet-data";
 
 type ImportState =
@@ -39,6 +40,7 @@ export function SpreadsheetsScreen() {
   const [state, setState] = useState<ImportState>({ step: "start" });
   const lastImport = useLastImport();
   const applied = lastImport?.productionDate === productionDate ? lastImport : null;
+  useDropGuard();
 
   function show(next: ImportState) {
     flushSync(() => setState(next));
@@ -54,7 +56,9 @@ export function SpreadsheetsScreen() {
       return;
     }
     const fileName = file.name;
-    setState({ step: "reading", fileName });
+    const reading: ImportState = { step: "reading", fileName };
+    if (state.step === "review") show(reading);
+    else setState(reading);
     const result = await readSpreadsheet(file);
     if (latestFile.current !== file) return;
     if ("problem" in result) setState({ step: "refused", fileName, problem: result.problem });
@@ -73,6 +77,7 @@ export function SpreadsheetsScreen() {
     },
   });
 
+  const exportCard = <ExportCard data={exportData} />;
   if (state.step === "review") {
     return (
       <ImportReview
@@ -81,46 +86,41 @@ export function SpreadsheetsScreen() {
         source={importSource}
         catalog={catalog}
         titleRef={title}
+        exportCard={exportCard}
+        onChoose={(files) => void read(files)}
         onDone={() => show({ step: "start" })}
       />
     );
   }
 
-  function headline() {
-    if (applied) {
-      return (
-        <Answer titleRef={title} period={fileText(applied.fileName)} note={leftOutNote(applied)}>
-          {text.applied(applied.changes.length)}
-        </Answer>
-      );
-    }
-    const undone = state.step === "undone" ? state : null;
-    return (
-      <Answer
-        titleRef={title}
-        period={text.privacy}
-        note={undone && undone.keptCount > 0 ? text.kept(undone.keptCount) : text.understands}
-      >
-        {undone ? text.wentBack(undone.count) : text.start}
-      </Answer>
-    );
-  }
-
-  function leftOutNote({ leftOut, unansweredCount }: NonNullable<typeof applied>): string {
-    if (unansweredCount > 0) return text.unanswered(unansweredCount);
-    return leftOut.length > 0 ? text.rowsLeftOut(leftOut.length) : text.nothingLeftOut;
-  }
-
+  const undone = state.step === "undone" ? state : null;
   return (
     <WorkArea
       answer={
         <div className="grid gap-4 sheet:gap-5">
-          {headline()}
-          {applied && (
-            <Button variant="secondary" onClick={() => undo.mutate()} className="justify-self-start gap-2">
-              <Undo2 aria-hidden="true" className="size-4" />
-              {text.undoImport}
-            </Button>
+          {applied ? (
+            <>
+              <ImportSummary result={applied} titleRef={title} />
+              <Button
+                variant="secondary"
+                focusableWhenDisabled
+                disabled={undo.isPending}
+                onClick={() => undo.mutate()}
+                className="justify-self-start gap-2"
+              >
+                <Undo2 aria-hidden="true" className="size-4" />
+                {text.undoImport}
+              </Button>
+              <NotImported result={applied} catalog={catalog} />
+            </>
+          ) : (
+            <Answer
+              titleRef={title}
+              period={text.privacy}
+              note={undone && undone.keptCount > 0 ? text.kept(undone.keptCount) : text.understands}
+            >
+              {undone ? text.wentBack(undone.count) : text.start}
+            </Answer>
           )}
           <FilePicker isReading={state.step === "reading"} onChoose={(files) => void read(files)}>
             <p role="status" className="font-medium empty:hidden">
@@ -133,10 +133,7 @@ export function SpreadsheetsScreen() {
           </FilePicker>
         </div>
       }
-      cards={<ExportCard data={exportData} />}
-      panel={null}
-    >
-      {applied && applied.leftOut.length > 0 && <LeftOutList leftOut={applied.leftOut} />}
-    </WorkArea>
+      cards={exportCard}
+    />
   );
 }

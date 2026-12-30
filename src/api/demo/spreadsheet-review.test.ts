@@ -50,7 +50,7 @@ describe("the review of a file", () => {
       "Cód.;Entrega;Cliente;CPF;Produto;Quantidade;Obs.\n1;11/03;Arco do Vale;000;Pão francês;1850;\n2;11/03;Lua de Quintal;000;Pão francês;920;\n3;11/03;Campo Sereno;000;Pão francês;410;\n4;11/03;Mercado Azul;000;Pão francês;?;cedo";
     expect((await planFor(text)).tables).toMatchObject([
       {
-        status: "recognised",
+        status: "recognized",
         score: { knownNames: 4, names: 5 },
         unusedColumns: ["Cód.", "Obs."],
       },
@@ -68,7 +68,7 @@ describe("the review of a file", () => {
     ];
     const plan = planWith(sheets, await untouchedSource(WEDNESDAY_BAKE));
     expect(plan.tables.map(({ sheetName, status }) => [sheetName, status])).toEqual([
-      ["Pedidos", "recognised"],
+      ["Pedidos", "recognized"],
       ["Folha", "unrelated"],
       ["Preços", "hidden"],
     ]);
@@ -96,7 +96,7 @@ describe("the limits of the site", () => {
     ["prices", price("99.999,99"), { "pack-prices/salt": 9_999_999 }, price("100.000,00")],
     ["prices that are too low", price("0,01"), { "pack-prices/salt": 1 }, price("0,00")],
   ])("accepts the last valid number of %s and leaves the next one out", async (_, valid, changes, invalid) => {
-    const answers = { "price/pack-prices/salt": "yes" };
+    const answers = { "value/pack-prices/salt": "yes", "value/stock/salt": "yes" };
     expect(newValues(await planFor(valid, { answers }))).toEqual(changes);
     expect(summaryOf(await planFor(invalid, { answers }))).toMatchObject({ changes: {}, leftOut: ["out-of-range 2"] });
   });

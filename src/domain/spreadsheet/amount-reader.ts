@@ -1,20 +1,20 @@
 import { isPriceKind } from "../data-change";
-import type { Ask } from "./questions";
 import type { Layout, Meaning } from "./recognition";
 import { cellText, textOf, type SheetRow } from "./sheet";
 import type { Amount, Failure, Unit } from "./stored-value";
 import type { Column, Table } from "./tables";
-import { amountText, decimalMarkOf, readAmount } from "./values";
+import { amountText, DECIMAL_MARKS, decimalMarkOf, readAmount, type DecimalMark } from "./values";
 import { cleanText, sizeInGrams, unitIn, withoutSize, type SpreadsheetWords } from "./words";
 
-export type AmountReader = (cells: SheetRow["cells"], column: Column) => Amount | Failure | null;
+export type UnclearAmount = { digits: string; readings: { mark: DecimalMark; amount: Amount }[] };
+
+export type AmountReader = (cells: SheetRow["cells"], column: Column) => Amount | UnclearAmount | Failure;
 
 export function createAmountReader(
   table: Table,
   layout: Layout,
   meaning: Meaning,
   words: SpreadsheetWords,
-  ask: Ask,
 ): AmountReader {
   const digitsIn = ({ index }: Column) =>
     table.rows.flatMap(({ cells }) => amountText(textOf(cells[index]))?.digits ?? []);
@@ -55,14 +55,10 @@ export function createAmountReader(
 
     const isCount = (meaning.kind === "orders" || meaning.kind === "plan") && (unit.name ?? "count") === "count";
     if (isCount) return { amount: Number(typed.digits.replaceAll(/[.,]/g, "")), unit };
-    const answer = ask({
-      id: `mark/${table.id}/${column.index}`,
-      type: "decimal-mark",
-      sheetName: table.sheetName,
-      title: column.title,
-      example: typed.digits,
+    const readings = DECIMAL_MARKS.flatMap((mark) => {
+      const reading = readAmount(typed.digits, mark);
+      return typeof reading === "number" ? [{ mark, amount: { amount: reading, unit } }] : [];
     });
-    const confirmed = answer === "," || answer === "." ? readAmount(typed.digits, answer) : null;
-    return typeof confirmed === "number" ? { amount: confirmed, unit } : null;
+    return { digits: typed.digits, readings };
   };
 }

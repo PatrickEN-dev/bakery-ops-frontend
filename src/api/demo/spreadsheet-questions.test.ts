@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newValues, planFor, SATURDAY_BAKE, summaryOf, type ImportOptions } from "./test-bakery";
 
-type Outcome = { changes?: Record<string, number>; leftOut?: string[]; tables?: string[] };
+type Outcome = { changes?: Record<string, number>; leftOut?: string[]; tables?: string[]; asksNext?: string[] };
 type QuestionCase = {
   about: string;
   text: string;
@@ -30,12 +30,12 @@ const cases: QuestionCase[] = [
     before: { tables: ["unsure"] },
     answers: {
       "stock/kilogram/1": {
-        changes: { "stock/wheat-flour": 60_000, "stock/salt": 2_000 },
-        tables: ["recognised stock"],
+        asksNext: ["value/stock/wheat-flour", "value/stock/salt"],
+        tables: ["recognized stock"],
       },
       "stock/pack/1": {
         changes: { "stock/wheat-flour": 1_500_000, "stock/salt": 50_000 },
-        tables: ["recognised stock"],
+        tables: ["recognized stock"],
       },
       none: { tables: ["refused"] },
       "stock/pack/7": { tables: ["unsure"] },
@@ -48,8 +48,8 @@ const cases: QuestionCase[] = [
     type: "meaning",
     before: { tables: ["unsure"] },
     answers: {
-      "sale-prices/1": { changes: { "sale-prices/french-roll": 55 }, tables: ["recognised sale-prices"] },
-      "sale-prices/2": { changes: { "sale-prices/french-roll": 62 }, tables: ["recognised sale-prices"] },
+      "sale-prices/1": { changes: { "sale-prices/french-roll": 55 }, tables: ["recognized sale-prices"] },
+      "sale-prices/2": { changes: { "sale-prices/french-roll": 62 }, tables: ["recognized sale-prices"] },
       none: { tables: ["refused"] },
     },
   },
@@ -63,7 +63,7 @@ const cases: QuestionCase[] = [
       "stock/2": {
         changes: { "stock/salt": 40_000 },
         leftOut: ["unknown-name 2", "unknown-name 3", "unknown-name 5"],
-        tables: ["recognised stock"],
+        tables: ["recognized stock"],
       },
       none: { tables: ["refused"] },
     },
@@ -75,7 +75,7 @@ const cases: QuestionCase[] = [
     type: "meaning",
     before: { tables: ["unsure"] },
     answers: {
-      "stock/1": { changes: { "stock/salt": 40_000 }, tables: ["recognised stock"] },
+      "stock/1": { changes: { "stock/salt": 40_000 }, tables: ["recognized stock"] },
       none: { tables: ["refused"] },
     },
   },
@@ -98,7 +98,7 @@ const cases: QuestionCase[] = [
     before: { changes: { "stock/salt": 40_000 } },
     answers: {
       ",": { changes: { "stock/wheat-flour": 1_500_000, "stock/salt": 40_000 } },
-      ".": { changes: { "stock/wheat-flour": 1_500, "stock/salt": 40_000 } },
+      ".": { changes: { "stock/salt": 40_000 }, asksNext: ["value/stock/wheat-flour"] },
     },
   },
   {
@@ -108,7 +108,7 @@ const cases: QuestionCase[] = [
     type: "date-order",
     answers: {
       monthFirst: { changes: { "orders/arco/french-roll": 1_850, "orders/lua/french-roll": 920 } },
-      dayFirst: { leftOut: ["other-day 2", "other-day 3"] },
+      dayFirst: { leftOut: ["other-bake 2", "other-bake 3"] },
     },
   },
   {
@@ -118,20 +118,20 @@ const cases: QuestionCase[] = [
     type: "unusual-values",
     answers: {
       yes: { changes: { "sale-prices/french-roll": 600, "sale-prices/sweet-bun": 800, "sale-prices/ciabatta": 1_000 } },
-      no: {},
+      no: { leftOut: ["refused-value 2", "refused-value 3", "refused-value 4"] },
     },
   },
   {
     about: "one price far from the site",
     text: "Ingrediente;Preço da embalagem\nSal;410,00\nFarinha de trigo;91,00\nAçúcar;82,00",
-    id: "price/pack-prices/salt",
-    type: "unusual-price",
+    id: "value/pack-prices/salt",
+    type: "unusual-value",
     before: { changes: { "pack-prices/wheat-flour": 9_100, "pack-prices/sugar": 8_200 } },
     answers: {
       yes: { changes: { "pack-prices/wheat-flour": 9_100, "pack-prices/sugar": 8_200, "pack-prices/salt": 41_000 } },
       no: {
         changes: { "pack-prices/wheat-flour": 9_100, "pack-prices/sugar": 8_200 },
-        leftOut: ["refused-price 2"],
+        leftOut: ["refused-value 2"],
       },
     },
   },
@@ -145,6 +145,8 @@ async function check(text: string, { changes = {}, leftOut = [], tables }: Outco
   return plan.questions.map(({ id, type }) => [id, type]);
 }
 
+const strangeValue = (id: string) => [id, "unusual-value"];
+
 describe("every question", () => {
   it.each(cases)("leaves $about out until it is answered", async ({ text, id, type, before = {} }) => {
     expect(await check(text, before)).toEqual([[id, type]]);
@@ -155,7 +157,8 @@ describe("every question", () => {
   );
 
   it.each(answered)("$about, answered with $answer", async ({ text, id, type, answer, outcome }) => {
-    expect(await check(text, outcome, { answers: { [id]: answer } })).toEqual([[id, type]]);
+    const next = (outcome.asksNext ?? []).map(strangeValue);
+    expect(await check(text, outcome, { answers: { [id]: answer } })).toEqual([[id, type], ...next]);
   });
 });
 

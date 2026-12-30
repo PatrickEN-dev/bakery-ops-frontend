@@ -49,7 +49,7 @@ export function createDayReader(
       if (answer === "monthFirst") order = answer;
     }
     const day = dateAmong(reading, allowed, order);
-    return day ? { day } : { failure: "other-day", detail: cellText(cell) };
+    return day ? { day } : { failure: kind === "orders" ? "other-bake" : "other-week", detail: cellText(cell) };
   };
 }
 

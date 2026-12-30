@@ -3,15 +3,15 @@ import { isPriceKind, targetKey } from "../data-change";
 import type { Entry, LeftOut } from "./reading";
 import type { LeftOutReason } from "./stored-value";
 
-export type FoundEntry = Entry & { tableId: string; sheetName: string; isConfirmed: boolean };
+export type FoundEntry = Entry & { tableId: string; sheetName: string; tableHasFractions: boolean };
 
 export function mergeEntries(
   entries: readonly FoundEntry[],
   covered: readonly IsoDate[],
 ): { merged: FoundEntry[]; leftOut: LeftOut[] } {
   const leftOut: LeftOut[] = [];
-  const refuse = (reason: LeftOutReason, entry: FoundEntry, detail = entry.otherName ?? "") =>
-    leftOut.push({ reason, sheetName: entry.sheetName, row: entry.row, detail });
+  const refuse = (reason: LeftOutReason, { sheetName, row, target, value }: FoundEntry) =>
+    leftOut.push({ reason, sheetName, row, target, value });
   const groups = Map.groupBy(entries, ({ target, deliveryDate }) => `${targetKey(target)}@${deliveryDate ?? ""}`);
   const single = [...groups.values()].flatMap((group): FoundEntry[] => {
     const [first, ...others] = group;

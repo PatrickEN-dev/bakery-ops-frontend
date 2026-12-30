@@ -2,7 +2,9 @@ import { weekdayOf, type IsoDate } from "../calendar";
 import type { Cell } from "./sheet";
 import { cleanText, normalizeText, type SpreadsheetWords } from "./words";
 
-export type DecimalMark = "," | ".";
+export const DECIMAL_MARKS = [",", "."] as const;
+
+export type DecimalMark = (typeof DECIMAL_MARKS)[number];
 
 export type AmountText = { digits: string; unitText: string; isMoney: boolean };
 

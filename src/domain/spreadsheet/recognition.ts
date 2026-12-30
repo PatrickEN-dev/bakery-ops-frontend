@@ -35,7 +35,7 @@ export type Recognition =
   | { status: "unrelated" }
   | { status: "incomplete"; missing: MissingColumn }
   | { status: "export-only"; kind: ExportOnlyKind }
-  | { status: "unsure" | "recognised"; layout: Layout; options: [Meaning, ...Meaning[]] };
+  | { status: "unsure" | "recognized"; layout: Layout; options: [Meaning, ...Meaning[]] };
 
 type Facts = {
   table: Table;
@@ -125,7 +125,7 @@ function choose(layout: Layout, options: Meaning[]): Recognition {
   const [only, ...others] = options;
   const isReadable = ({ meaning, isClear }: Column) => layout.across !== null || meaning === null || isClear;
   return only && others.length === 0 && only.amounts.every(isReadable)
-    ? { status: "recognised", layout, options: [only] }
+    ? { status: "recognized", layout, options: [only] }
     : ask(layout, options);
 }
 

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState, type Ref } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { bakeryApi } from "@/api/client";
 import { ActionCard } from "@/components/action-card";
 import { Answer } from "@/components/answer";
@@ -13,10 +13,12 @@ import type { Sheet } from "@/domain/spreadsheet/sheet";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { Messages } from "@/i18n/messages/en";
 import { ChangeList } from "./change-list";
+import { describeNotUsed } from "./describe-not-used";
+import { FileButton } from "./file-button";
 import { fileText } from "./file-text";
 import { rememberImport } from "./last-import";
 import { LeftOutList } from "./left-out-list";
-import { NotReadList } from "./not-read-list";
+import { NoteList } from "./note-list";
 import { QuestionList } from "./question-list";
 
 type ImportReviewProps = {
@@ -25,26 +27,33 @@ type ImportReviewProps = {
   source: ImportSource;
   catalog: Catalog;
   titleRef: Ref<HTMLHeadingElement>;
+  exportCard: ReactNode;
+  onChoose: (files: File[]) => void;
   onDone: () => void;
 };
 
-export function ImportReview({ fileName, sheets, source, catalog, titleRef, onDone }: ImportReviewProps) {
-  const { messages } = useLocalization();
-  const text = messages.spreadsheets;
+export function ImportReview(props: ImportReviewProps) {
+  const { fileName, sheets, source, catalog, titleRef, exportCard, onChoose, onDone } = props;
+  const localization = useLocalization();
+  const text = localization.messages.spreadsheets;
   const { productionDate } = source.current.run;
   const [answers, setAnswers] = useState<Answers>(new Map());
   const plan = planImport(sheets, source, answers);
-  const { questions, changes, leftOut } = plan;
-  const unansweredCount = questions.filter(({ id }) => !answers.has(id)).length;
-  const unanswered = unansweredCount > 0 ? text.unanswered(unansweredCount) : null;
-  const changesByKind = [...Map.groupBy(changes, ({ target }) => target.kind)];
-  const { title, note } = summarize(text, plan, unansweredCount);
+  const { questions, changes, leftOut, unchangedCount } = plan;
+  const unanswered = questions.filter(({ id }) => !answers.has(id));
+  const unansweredNote = unanswered.length > 0 ? text.unanswered(unanswered.length) : null;
+  const { title, note } = summarize(text, plan, unanswered.length);
+  const isUnrelated = plan.tables.every(({ status }) => status === "unrelated");
+  const notes = [
+    ...(unchangedCount > 0 && changes.length > 0 ? [text.unchanged(unchangedCount)] : []),
+    ...(isUnrelated ? [] : describeNotUsed(localization, plan)),
+  ];
 
   const apply = useMutation({
     mutationFn: async () => {
       const applied = changes.map(({ target, from, to }) => ({ target, from, to }));
       await bakeryApi.applyChanges({ productionDate, changes: applied });
-      rememberImport({ fileName, productionDate, changes: applied, leftOut, unansweredCount });
+      rememberImport({ fileName, productionDate, changes: applied, plan, unanswered });
     },
     onSuccess: onDone,
   });
@@ -59,7 +68,7 @@ export function ImportReview({ fileName, sheets, source, catalog, titleRef, onDo
       cards={
         <>
           {changes.length > 0 && (
-            <ActionCard title={text.allGood} description={unanswered ?? text.canBeUndone}>
+            <ActionCard title={text.allGood} description={unansweredNote ?? text.canBeUndone}>
               <Button
                 variant="onAction"
                 focusableWhenDisabled
@@ -70,15 +79,16 @@ export function ImportReview({ fileName, sheets, source, catalog, titleRef, onDo
               </Button>
             </ActionCard>
           )}
-          <Button variant="secondary" onClick={onDone}>
-            {text.chooseAnother}
+          <FileButton variant="secondary" label={text.chooseAnother} disabled={apply.isPending} onChoose={onChoose} />
+          {questions.length === 0 && changes.length === 0 && exportCard}
+          <Button variant="quiet" onClick={onDone} className="justify-self-center">
+            {text.back}
           </Button>
         </>
       }
-      panel={null}
     >
       <p role="status" className="sr-only">
-        {answers.size > 0 && [text.changesFound(changes.length), unanswered].filter(Boolean).join(". ")}
+        {answers.size > 0 && [text.changesFound(changes.length), unansweredNote].filter(Boolean).join(". ")}
       </p>
       <div className="grid gap-6">
         {questions.length > 0 && (
@@ -90,11 +100,11 @@ export function ImportReview({ fileName, sheets, source, catalog, titleRef, onDo
             onAnswer={(questionId, answer) => setAnswers(new Map(answers).set(questionId, answer))}
           />
         )}
-        {changesByKind.map(([kind, group]) => (
+        {[...Map.groupBy(changes, ({ target }) => target.kind)].map(([kind, group]) => (
           <ChangeList key={kind} kind={kind} changes={group} catalog={catalog} />
         ))}
-        {leftOut.length > 0 && <LeftOutList leftOut={leftOut} />}
-        <NotReadList plan={plan} />
+        <LeftOutList leftOut={leftOut} catalog={catalog} />
+        <NoteList notes={notes} />
       </div>
     </WorkArea>
   );
@@ -105,10 +115,10 @@ function summarize(
   { tables, changes, unchangedCount }: ImportPlan,
   unansweredCount: number,
 ): { title: string; note?: string } {
-  const recognised = tables.filter((table) => table.status === "recognised");
-  const knownNames = recognised.reduce((total, { score }) => total + score.knownNames, 0);
-  const names = recognised.reduce((total, { score }) => total + score.names, 0);
-  const found = recognised.length > 0 ? text.recognised(knownNames, names) : undefined;
+  const recognized = tables.filter((table) => table.status === "recognized");
+  const knownNames = recognized.reduce((total, { score }) => total + score.knownNames, 0);
+  const names = recognized.reduce((total, { score }) => total + score.names, 0);
+  const found = recognized.length > 0 ? text.recognized(knownNames, names) : undefined;
   if (changes.length > 0) return { title: text.changesFound(changes.length), note: found };
   if (unansweredCount > 0) return { title: text.questionsFirst(unansweredCount), note: found };
   if (tables.every(({ status }) => status === "unrelated" || status === "hidden"))

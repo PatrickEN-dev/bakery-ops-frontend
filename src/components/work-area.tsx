@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 type WorkAreaProps = {
   answer: ReactNode;
   cards?: ReactNode;
-  panel: ReactNode;
+  panel?: ReactNode;
   usesFullWidth?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function WorkArea({ answer, cards, panel, usesFullWidth = false, children }: WorkAreaProps) {
@@ -23,7 +23,7 @@ export function WorkArea({ answer, cards, panel, usesFullWidth = false, children
         {cards && <div className={cn("grid gap-3 sheet:sticky sheet:top-9", panel && "sheet:invisible")}>{cards}</div>}
         {panel}
       </div>
-      <div className="min-w-0 sheet:col-start-1">{children}</div>
+      {children && <div className="min-w-0 sheet:col-start-1">{children}</div>}
     </div>
   );
 }

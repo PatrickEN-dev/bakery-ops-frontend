@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/button";
+import { Panel } from "@/components/panel";
 import {
   EDITABLE_SHEETS,
   EXPORT_SHEETS,
@@ -30,7 +31,7 @@ export function ExportCard({ data }: { data: ExportData }) {
     },
   });
   return (
-    <section aria-labelledby={titleId} className="rounded-panel bg-white p-4 sheet:p-6">
+    <Panel aria-labelledby={titleId} className="p-4 sheet:p-6">
       <h3 id={titleId} className="text-section font-semibold">
         {text.exportTitle}
       </h3>
@@ -64,6 +65,6 @@ export function ExportCard({ data }: { data: ExportData }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

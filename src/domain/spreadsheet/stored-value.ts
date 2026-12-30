@@ -13,10 +13,12 @@ export type LeftOutReason =
   | "unknown-unit"
   | "other-pack"
   | "unreadable-date"
-  | "other-day"
+  | "other-bake"
+  | "other-week"
   | "partial-run"
   | "locked"
-  | "refused-price"
+  | "refused-value"
+  | "kept-value"
   | "repeated"
   | "conflict";
 

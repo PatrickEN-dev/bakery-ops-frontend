@@ -76,11 +76,11 @@ describe("an export that nobody edited", () => {
   it("recognises every sheet, also the ones that are not imported", async () => {
     const { exportData, source } = await openBakery().read();
     expect(summaryOf(planWith(await exportedFile(exportData, "pt-BR"), source)).tables).toEqual([
-      "recognised orders",
-      "recognised plan",
-      "recognised stock",
-      "recognised pack-prices",
-      "recognised sale-prices",
+      "recognized orders",
+      "recognized plan",
+      "recognized stock",
+      "recognized pack-prices",
+      "recognized sale-prices",
       "export-only purchases",
       "export-only recipes",
       "export-only history",
@@ -140,12 +140,24 @@ describe("an old export", () => {
     return { file, oldValues, source: (await read()).source };
   }
 
-  it("asks once before bringing old values back, and does not bring them without an answer", async () => {
-    const { file, source } = await changedBakery();
+  it("asks once before bringing old values back, shows them, and does not bring them without a yes", async () => {
+    const { file, oldValues, source } = await changedBakery();
     const plan = planWith(file, source);
-    expect(plan.questions).toEqual([{ id: "older-values", type: "older-values", count: 2 }]);
+    expect(plan.questions).toEqual([
+      {
+        id: "older-values",
+        type: "older-values",
+        values: [
+          { target: { kind: "stock", ingredientId: "salt" }, before: 77_000, after: oldValues["stock/salt"] },
+          { target: { kind: "sale-prices", productId: "ciabatta" }, before: 99, after: 95 },
+        ],
+      },
+    ]);
     expect(plan.changes).toEqual([]);
-    expect(planWith(file, source, { "older-values": "no" })).toEqual(plan);
+    expect(plan.leftOut).toEqual([]);
+    const refused = planWith(file, source, { "older-values": "no" });
+    expect(refused).toMatchObject({ changes: [], questions: plan.questions });
+    expect(refused.leftOut.map(({ reason }) => reason)).toEqual(["kept-value", "kept-value"]);
   });
 
   it("brings the old values back when the answer is yes", async () => {
@@ -164,6 +176,37 @@ describe("an old export", () => {
     expect(plan.questions.map(({ type }) => type)).toEqual(["older-values"]);
   });
 
+  it("asks about an old price that is very different from the new one, and never answers that nothing changed", async () => {
+    const { api, read } = openBakery();
+    const file = await exportedFile((await read()).exportData, "pt-BR");
+    await api.setPrices({ packPrices: [], salePrices: [{ productId: "french-roll", salePriceCents: 580 }] });
+    const { source } = await read();
+    const target = { kind: "sale-prices", productId: "french-roll" };
+    expect(planWith(file, source).questions).toEqual([
+      { id: "older-values", type: "older-values", values: [{ target, before: 580, after: 58 }] },
+    ]);
+    const restored = planWith(file, source, { "older-values": "yes" });
+    expect(newValues(restored)).toEqual({ "sale-prices/french-roll": 58 });
+    expect(restored.questions).toHaveLength(1);
+  });
+
+  it("mentions an old order that can no longer change, because picking was confirmed", async () => {
+    const { api, read } = openBakery();
+    const file = await exportedFile((await read()).exportData, "pt-BR");
+    const { productionDate } = await api.getProductionRun();
+    const quantities = [{ customerId: "arco", productId: "french-roll", units: 2_000 }];
+    await api.setOrderQuantities({ productionDate, quantities });
+    const { source } = await read();
+    const picked = { ...source.current.run, stage: "picked" as const, picked: [] };
+    const locked = { ...source, current: { ...source.current, run: picked } };
+    const target = { kind: "orders", customerId: "arco", productId: "french-roll" };
+    expect(planWith(file, locked)).toMatchObject({
+      changes: [],
+      questions: [],
+      leftOut: [{ reason: "locked", sheetName: workbook.sheets.orders, target, value: 1_900 }],
+    });
+  });
+
   it("leaves yesterday's orders out, because they belong to another bake", async () => {
     const yesterday = await exportedFile((await openBakery("2027-03-10").read()).exportData, "pt-BR");
     const { source } = await openBakery("2027-03-11").read();
@@ -172,7 +215,7 @@ describe("an old export", () => {
     expect(plan.questions.map(({ type }) => type)).toEqual(["older-values"]);
     const orders = plan.leftOut.filter(({ sheetName }) => sheetName === workbook.sheets.orders);
     expect(orders).toHaveLength(source.current.run.orders.length);
-    expect(new Set(plan.leftOut.map(({ reason }) => reason))).toEqual(new Set(["other-day"]));
+    expect(new Set(plan.leftOut.map(({ reason }) => reason))).toEqual(new Set(["other-bake", "other-week"]));
   });
 
   it("reads a file normally when somebody deleted the hidden sheet", async () => {

@@ -1,18 +1,20 @@
 import type { IsoDate } from "../calendar";
 import { findById } from "../catalog";
 import { itemKindOf, type DataTarget } from "../data-change";
-import { createAmountReader } from "./amount-reader";
+import { createAmountReader, type UnclearAmount } from "./amount-reader";
 import type { ImportContext } from "./import-context";
 import type { NameKind, NameMatchers } from "./names";
 import type { Answers, Question } from "./questions";
 import type { Layout, Meaning } from "./recognition";
 import { textOf, type SheetRow } from "./sheet";
-import { storedValue, type Failure, type LeftOutReason } from "./stored-value";
+import { storedValue, type Amount, type Failure, type LeftOutReason } from "./stored-value";
 import { createDayReader } from "./table-dates";
 import { distinctTexts, isBlank, shareOfNames, type Column, type Table } from "./tables";
 import { cleanText, normalizeText } from "./words";
 
-export type LeftOut = { reason: LeftOutReason; sheetName: string; row: number; detail: string };
+export type LeftOut = { reason: LeftOutReason; sheetName: string; row: number } & (
+  { detail: string } | { target: DataTarget; value: number }
+);
 
 export type Entry = {
   target: DataTarget;
@@ -51,7 +53,7 @@ export function readTable(
     if (!questions.has(question.id)) questions.set(question.id, question);
     return answers.get(question.id);
   };
-  const readAmount = createAmountReader(table, layout, meaning, context.words, ask);
+  const readAmount = createAmountReader(table, layout, meaning, context.words);
   const readDay = createDayReader(table, layout, kind, context, ask);
   const nameText = (nameKind: NameKind, { cells }: SheetRow, column: Column) => {
     const named = layout.names[nameKind];
@@ -59,7 +61,7 @@ export function readTable(
   };
 
   function readName(nameKind: NameKind, text: string): string | Failure | null {
-    if (text === "") return { failure: "missing-name", detail: nameKind };
+    if (text === "") return { failure: "missing-name", detail: "" };
     const match = names[nameKind](text);
     if (match.kind === "certain") return match.id;
     if (match.kind === "unknown") return { failure: "unknown-name", detail: text };
@@ -83,6 +85,29 @@ export function readTable(
     return { target: { kind, customerId, productId: itemId }, deliveryDate };
   }
 
+  function readValue(
+    target: DataTarget,
+    amount: Amount | UnclearAmount,
+    itemText: string,
+    { index, title }: Column,
+  ): number | Failure | null {
+    if (!("readings" in amount)) return storedValue(target, amount, itemText, current.catalog);
+    const options = amount.readings.map(({ mark, amount: reading }) => ({
+      mark,
+      result: storedValue(target, reading, itemText, current.catalog),
+    }));
+    if (options.every(({ result }) => isFailure(result))) return options[0]?.result ?? null;
+    const answer = ask({
+      id: `mark/${table.id}/${index}`,
+      type: "decimal-mark",
+      title,
+      example: amount.digits,
+      target,
+      options: options.map(({ mark, result }) => ({ mark, value: isFailure(result) ? null : result })),
+    });
+    return options.find(({ mark }) => mark === answer)?.result ?? null;
+  }
+
   for (const row of table.rows) {
     for (const column of meaning.amounts) {
       if (isBlank(row.cells[column.index])) continue;
@@ -96,12 +121,10 @@ export function readTable(
       if (!isFailure(amount)) readCount += 1;
       if (isFailure(found)) refuse(found);
       if (isFailure(amount)) refuse(amount);
-      if (typeof itemId !== "string" || !found || !amount || isFailure(found) || isFailure(amount)) continue;
-      const value = storedValue(found.target, amount, itemText, current.catalog);
-      if (typeof value !== "number") {
-        refuse(value);
-        continue;
-      }
+      if (typeof itemId !== "string" || !found || isFailure(found) || isFailure(amount)) continue;
+      const value = readValue(found.target, amount, itemText, column);
+      if (isFailure(value)) refuse(value);
+      if (typeof value !== "number") continue;
       const items = itemKind === "ingredient" ? current.catalog.ingredients : current.catalog.products;
       const { name } = findById<{ id: string; name: string }>(items, itemId);
       const otherName = normalizeText(itemText) === normalizeText(name) ? null : itemText;
@@ -134,6 +157,6 @@ function scoreOf(table: Table, layout: Layout, meaning: Meaning, names: NameMatc
   };
 }
 
-function isFailure(result: object | string | null): result is Failure {
+function isFailure(result: object | string | number | null): result is Failure {
   return typeof result === "object" && result !== null && "failure" in result;
 }

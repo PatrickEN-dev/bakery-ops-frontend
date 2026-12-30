@@ -66,7 +66,7 @@ describe("the order of rows and columns", () => {
         changes,
         unchangedCount: plan.unchangedCount,
         questions: plan.questions.map(({ type }) => type).toSorted(),
-        leftOut: plan.leftOut.map(({ reason, detail }) => `${reason} ${detail}`).toSorted(),
+        leftOut: plan.leftOut.map((leftOut) => JSON.stringify({ ...leftOut, row: 0 })).toSorted(),
       };
     };
     const expected = result(sheet);

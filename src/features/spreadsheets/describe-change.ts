@@ -32,3 +32,8 @@ export function describeValue({ messages, format }: Localization, kind: DataKind
       return format.price(value);
   }
 }
+
+export function describeValueWithUnit(localization: Localization, kind: DataKind, value: number): string {
+  const text = describeValue(localization, kind, value);
+  return kind === "orders" || kind === "plan" ? localization.messages.unitCount(value, text) : text;
+}

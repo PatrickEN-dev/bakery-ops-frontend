@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from "react";
 import type { IsoDate } from "@/domain/calendar";
 import type { DataChange } from "@/domain/data-change";
-import type { LeftOut } from "@/domain/spreadsheet/reading";
+import type { ImportPlan } from "@/domain/spreadsheet/import-plan";
+import type { Question } from "@/domain/spreadsheet/questions";
 
-type LastImport = {
+export type LastImport = {
   fileName: string;
   productionDate: IsoDate;
   changes: DataChange[];
-  leftOut: LeftOut[];
-  unansweredCount: number;
+  plan: ImportPlan;
+  unanswered: Question[];
 };
 
 let lastImport: LastImport | null = null;

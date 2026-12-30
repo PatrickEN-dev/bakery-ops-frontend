@@ -20,7 +20,7 @@ function entry(target: DataTarget, value: number, row: number, more: Partial<Fou
     otherName: null,
     tableId: "a",
     sheetName: "Sheet",
-    isConfirmed: false,
+    tableHasFractions: false,
     ...more,
   };
 }

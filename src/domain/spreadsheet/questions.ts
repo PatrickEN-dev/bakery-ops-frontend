@@ -1,7 +1,7 @@
 import type { DataKind, DataTarget } from "../data-change";
 import type { NameKind } from "./names";
 import type { Meaning } from "./recognition";
-import type { MonthAndDay } from "./values";
+import type { DecimalMark, MonthAndDay } from "./values";
 
 export type Answers = ReadonlyMap<string, string>;
 
@@ -11,7 +11,13 @@ export type ComparedValue = { target: DataTarget; before: number; after: number 
 
 export type Question = { id: string } & (
   | { type: "same-name"; kind: NameKind; text: string; itemId: string }
-  | { type: "decimal-mark"; sheetName: string; title: string; example: string }
+  | {
+      type: "decimal-mark";
+      title: string;
+      example: string;
+      target: DataTarget;
+      options: { mark: DecimalMark; value: number | null }[];
+    }
   | { type: "date-order"; sheetName: string; dayFirst: MonthAndDay; monthFirst: MonthAndDay }
   | {
       type: "meaning";
@@ -20,9 +26,9 @@ export type Question = { id: string } & (
       options: { id: string; kind: DataKind; unit: Meaning["unit"]; title: string }[];
     }
   | { type: "which-bake" }
-  | { type: "unusual-values"; sheetName: string; compared: ComparedValue }
-  | { type: "unusual-price"; compared: ComparedValue }
-  | { type: "older-values"; count: number }
+  | { type: "unusual-value"; value: ComparedValue }
+  | { type: "unusual-values"; sheetName: string; values: ComparedValue[] }
+  | { type: "older-values"; values: ComparedValue[] }
 );
 
 export type Ask = (question: Question) => string | undefined;

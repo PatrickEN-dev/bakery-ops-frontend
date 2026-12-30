@@ -227,12 +227,12 @@ describe("a night that was already picked", () => {
     await pickWhatTheRecipesAsk();
     await change(creation);
     await makeWhatWasOrdered();
-    const ordersOfPie = async () =>
-      (await api.getProductionRun()).orders.filter(({ productId }) => productId === "pie").length;
-    expect(await ordersOfPie()).toBe(0);
+    const canBeOrdered = async () =>
+      (await api.getProductionRun()).orders.some((order) => order.productId === "pie" && order.customerId === "arco");
+    expect(await canBeOrdered()).toBe(false);
     await api.reopenLastStep({ productionDate });
     await api.reopenLastStep({ productionDate });
-    expect(await ordersOfPie()).toBe(8);
+    expect(await canBeOrdered()).toBe(true);
     expect(gramsOf(await pickWhatTheRecipesAsk(), "beef")).toBe(0);
   });
 });

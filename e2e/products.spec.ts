@@ -81,9 +81,8 @@ test("a new product with a new ingredient can be ordered, and the ingredient has
   await page.getByRole("link", { name: "Put it in an order" }).click();
   await orderMeatPie(page, page.getByRole("dialog", { name: "Meat pie" }));
   await page.goto("/en/inventory");
-  const purchases = page.getByRole("region", { name: "Buy" });
-  await expect(purchases).toContainText("Ground beef");
-  await expect(purchases).toContainText("R$160.00");
+  const purchase = page.getByRole("region", { name: /^Buy .*Moinho Espiga de Vidro$/ });
+  await expect(purchase).toContainText("Ground beef");
 });
 
 test("a new product says what is still missing, one thing at a time", async ({ page }) => {

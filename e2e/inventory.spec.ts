@@ -110,7 +110,7 @@ test("a purchase that did not arrive is canceled in its panel and comes back", a
   await arrival.getByRole("button", { name: "Cancel purchase" }).press("Enter");
   await expect(arrival).toHaveCount(0);
   await expect(page.getByText("Purchase canceled.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Buy fresh yeast", level: 2 })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Buy chicken breast and fresh yeast", level: 2 })).toBeFocused();
   await page.getByRole("button", { name: "Undo" }).press("Enter");
   await expect(page.getByText("Arrives today")).toBeVisible();
 });
@@ -132,18 +132,32 @@ test("less arrives, the rest stays on the way and the receipt is undone", async 
   await expect(row(page, "Fresh yeast")).toContainText("20 kg on the way");
 });
 
-test("the price on the invoice changes the margin of the breads", async ({ page }) => {
+test("the price on the invoice changes the margin of every product that uses the ingredient", async ({ page }) => {
   await page.goto("/en/products");
   await expect(row(page, "French roll")).toContainText("74%");
   await page.goto("/en/inventory");
   const arrival = await openArrival(page, "fresh yeast");
   await type(arrival.getByLabel(YEAST_INVOICE_PRICE), "400");
   await expect(arrival.getByText("R$800.00")).toBeVisible();
-  await expect(arrival.getByText("Changes the cost of 7 products")).toBeVisible();
+  await expect(arrival.getByText("Changes the cost of 8 products")).toBeVisible();
   await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
   await expect(page.getByText("Received: 2 boxes of fresh yeast.")).toBeVisible();
   await page.goto("/en/products");
   await expect(row(page, "French roll")).toContainText("70%");
+});
+
+test("chicken bought for a special order arrives at a higher price, and the coxinha leaves less", async ({ page }) => {
+  await page.goto("/en/products");
+  await expect(row(page, "Chicken coxinha")).toContainText("58%");
+  await page.goto("/en/inventory");
+  await buyMissingChicken(page);
+  const arrival = await openArrival(page, "chicken breast");
+  await type(arrival.getByLabel(/^Price on the invoice/), "390");
+  await expect(arrival.getByText("The cost of Chicken coxinha goes from R$0.46 to R$0.49.")).toBeVisible();
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(page.getByText("Received: 1 box of chicken breast.")).toBeVisible();
+  await page.goto("/en/products");
+  await expect(row(page, "Chicken coxinha")).toContainText("55%");
 });
 
 test("strange numbers of a delivery are asked about", async ({ page }) => {

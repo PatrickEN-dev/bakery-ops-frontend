@@ -161,7 +161,8 @@ test("a new bread is put in an order of the night", async ({ page }) => {
   await orders.getByRole("button", { name: "Add a customer" }).press("Enter");
   await orders.getByRole("button", { name: "Arco do Vale", exact: true }).press("Enter");
   await orders.getByRole("button", { name: "Save orders" }).press("Enter");
-  await expect(row(page, "Rye loaf")).toContainText("10");
+  await expect(page.getByText("Orders saved: Rye loaf.")).toBeVisible();
+  await expect(row(page, "Supermercado Arco do Vale")).toContainText("2,912");
 });
 
 test("a night that was already picked keeps the recipe it was picked with", async ({ page }) => {

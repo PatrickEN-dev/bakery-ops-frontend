@@ -33,7 +33,7 @@ export type ExpectedDays = {
   productionDate: IsoDate;
 };
 
-type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees";
+type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees" | "neutral";
 
 const FIRST_DAYS_OF_A_WEEK = [0, 1];
 const LONE_YEAR = /(?<!\d|\d[/.-]\d{1,2}[/.-])20\d{2}(?![/.-]?\d)/g;
@@ -67,7 +67,9 @@ export function compareDays(
   isStatedElsewhere = false,
 ): { answer: "yes" | "no" | "ask"; isVouched: boolean; quoted: StatedDay[] } {
   const order = expected.order ?? dateOrderOf(stated.flatMap(({ dates }) => dates));
-  const judged = stated.map((day) => ({ day, verdict: verdictOn(day, expected, order) }));
+  const judged = stated
+    .map((day) => ({ day, verdict: verdictOn(day, expected, order) }))
+    .filter(({ verdict }) => verdict !== "neutral");
   const isVouched = judged.some(({ day, verdict }) => verdict === "agrees" && day.canVouch);
   const told = judged.filter(({ day }) => day.role !== "writtenOn" && !isLastDayToOrder(day, expected, order));
   const isObjection = ({ verdict }: { verdict: Verdict }) => verdict === "unclear" || verdict === "disagrees";
@@ -134,10 +136,10 @@ function verdictAs(day: StatedDay, expected: ExpectedDays, order: DateOrder): Ve
   const { kind, days, hasWeekdays, productionDate } = expected;
   const [first, ...others] = day.dates;
   if (day.role === "today") return "possible";
-  if (day.months.length > 0) {
-    const isThisMonth = [productionDate, ...days].some((date) => day.months.includes(Number(date.slice(5, 7))));
-    const mayBeAnOrderNumber = kind === "orders" && day.role === null;
-    return isThisMonth || mayBeAnOrderNumber ? "possible" : "disagrees";
+  if (day.month !== null) {
+    const isThisMonth = [productionDate, ...days].some((date) => Number(date.slice(5, 7)) === day.month);
+    const mayBeANumber = kind !== "stock" && day.role === null;
+    return isThisMonth || mayBeANumber ? "neutral" : "disagrees";
   }
   if (!first) return "unclear";
   if (first.kind === "weekday") {
@@ -194,7 +196,7 @@ export function otherSubjects(
   const { texts: titles, days } = table.titles;
   if (isPriceKind(kind))
     return [
-      ...titles.filter((text) => mentions(text, words.otherTitles)),
+      ...titles.filter((text) => mentions(text, words.otherPrices)),
       ...days.filter((day) => hasEnded(day, current.run.productionDate)).map(({ text }) => text),
     ];
   const pastTitles = [
@@ -227,7 +229,8 @@ export function otherSubjects(
 
 function hasEnded({ dates, role }: StatedDay, productionDate: IsoDate): boolean {
   const last = dates.at(-1);
-  if (!last || (role !== "lastDay" && dates.length === 1)) return false;
-  const date = dayNear(last, dateOrderOf(dates) ?? "dayFirst", productionDate);
-  return date !== null && date < productionDate;
+  if (!last || yearsOf([last]).length === 0 || (role !== "lastDay" && dates.length === 1)) return false;
+  const order = dateOrderOf(dates);
+  const days = (order ? [order] : DATE_ORDERS).flatMap((one) => dayNear(last, one, productionDate) ?? []);
+  return days.every((day) => day < productionDate);
 }

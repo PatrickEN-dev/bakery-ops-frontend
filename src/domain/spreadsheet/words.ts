@@ -41,11 +41,15 @@ export type SpreadsheetWords = {
   plainTitleWords: readonly string[];
   weekdays: readonly (readonly string[])[];
   months: readonly (readonly string[])[];
+  spelledDays: readonly string[];
+  streets: readonly string[];
   otherPeriods: readonly string[];
   dayRoles: Record<DayRole, readonly string[]>;
   orderTitles: readonly string[];
   planTitles: readonly string[];
   otherTitles: readonly string[];
+  otherPrices: readonly string[];
+  personLabels: readonly string[];
   totals: readonly string[];
   fillers: readonly string[];
   shortForms: ReadonlyMap<string, string>;
@@ -190,14 +194,19 @@ export function weekdaysIn(text: string, { weekdays }: SpreadsheetWords): number
   return weekdays.flatMap((names, weekday) => (mentions(text, names.filter(isLong)) ? weekday : []));
 }
 
-export function monthsIn(text: string, { months }: SpreadsheetWords): { lead: string; months: number[] } {
+export function monthsIn(
+  text: string,
+  { months, spelledDays, fillers }: SpreadsheetWords,
+): { lead: string; months: number[] } {
   const own = cleanText(text)
     .toLowerCase()
     .split(/[^\p{L}]+/u);
-  const monthOf = (word: string) =>
-    word.length < SHORTEST_MONTH_IN_A_TEXT ? 0 : months.findIndex((names) => names.includes(word)) + 1;
-  const first = own.findIndex((word) => monthOf(word) > 0);
-  return { lead: own.slice(0, Math.max(first, 0)).join(" "), months: own.map(monthOf).filter((month) => month > 0) };
+  const found = own.flatMap((word, at) => {
+    const month = word.length < SHORTEST_MONTH_IN_A_TEXT ? -1 : months.findIndex((names) => names.includes(word));
+    const wordBefore = own.slice(0, at).findLast((one) => !fillers.includes(one)) ?? "";
+    return month === -1 || spelledDays.includes(wordBefore) ? [] : { at, month: month + 1 };
+  });
+  return { lead: own.slice(0, found[0]?.at ?? 0).join(" "), months: found.map(({ month }) => month) };
 }
 
 export function withoutTotal(text: string, { totals }: SpreadsheetWords): string {

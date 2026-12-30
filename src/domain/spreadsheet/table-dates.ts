@@ -44,7 +44,7 @@ export function createDayReader(
   const unusedDays = table.columns.filter((column) => !amounts.includes(column) && headingDate(column, words) !== null);
   const daysInTitle = [
     ...(isAcross ? [] : amounts.flatMap(({ heading }) => daysIn([heading], words))),
-    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [], months: [] })),
+    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [], month: null })),
   ];
   const daysInRow = rowDayReader(table, layout, amounts, kind, context);
   const statedIn = new Map<Section, Stated>();
@@ -146,7 +146,7 @@ function rowDayReader(
     column === layout.dates ||
     column === layout.bakeDates ||
     column.title === "" ||
-    roleOf(column.title, words) !== null;
+    (roleOf(column.title, words) !== null && !mentions(column.title, words.otherPeriods));
   const forDays = others.filter(isForDays);
   const forNotes = others.filter((column) => column.meaning === "ignored");
   const laterDays = plannedDeliveries.map(({ deliveryDate }) => deliveryDate);

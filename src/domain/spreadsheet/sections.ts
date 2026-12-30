@@ -4,6 +4,7 @@ import {
   customerIn,
   daysIn,
   isHeadingLabel,
+  isNumberedOrder,
   isPlainHeading,
   knownCustomerIn,
   labelIn,
@@ -64,16 +65,18 @@ export function sectionsOf(
     const startSection = (who: Pick<Heading, "customer" | "unknownName">): Section | null => {
       if (own.some(isItem)) return null;
       const ownDays = daysIn(own, words);
-      const isNote =
-        ownDays.some(({ months }) => months.length > 0) ||
-        own.some((cell) => statesDate(cell, words) && !isPlainHeading(textOf(cell), vocabulary));
+      const texts = own.filter((cell) => statesDate(cell, words)).map(textOf);
+      const unclear = texts.filter((one) => !isPlainHeading(one, vocabulary));
+      const isNumbered = unclear.length > 0 && unclear.every((one) => isNumberedOrder(one, vocabulary));
+      const isNote = (unclear.length > 0 && !isNumbered) || ownDays.some(({ month }) => month !== null);
       const startsOrder = customerIn(own, vocabulary) !== null || mentions(text, words.orderTitles);
       const daysBefore = orders.length > 0 && startsOrder ? daysAbove : days;
-      const notes = ownDays.map((day) => ({ ...day, canVouch: false }));
-      if (isNote) return { ...who, daysAbove, days: [...daysBefore, ...notes], rows: [] };
-      return ownDays.length > 0
-        ? { ...who, daysAbove: ownDays, days: ownDays, rows: [] }
-        : { ...who, daysAbove, days, rows: [] };
+      if (isNote) {
+        const withNotes = [...daysBefore, ...ownDays.map((day) => ({ ...day, canVouch: false }))];
+        return { ...who, daysAbove: startsOrder ? daysAbove : withNotes, days: withNotes, rows: [] };
+      }
+      if (ownDays.length === 0) return { ...who, daysAbove, days: daysBefore, rows: [] };
+      return { ...who, daysAbove: isNumbered ? daysAbove : ownDays, days: ownDays, rows: [] };
     };
 
     const startsDay = statesDate(cells[first], words) && !namesDays(first);

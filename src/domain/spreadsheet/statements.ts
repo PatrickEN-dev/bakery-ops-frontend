@@ -20,7 +20,7 @@ import {
 export type StatedDay = {
   text: string;
   dates: DateReading[];
-  months: number[];
+  month: number | null;
   role: DayRole | "mention" | null;
   canVouch: boolean;
 };
@@ -29,7 +29,7 @@ const CELL_BREAK = "|";
 const DAY_LABELS: readonly (ColumnMeaning | null)[] = ["deliveryDate", "bakeDate", "anyDate"];
 const HEADING_LABELS: readonly (ColumnMeaning | null)[] = ["customer", ...DAY_LABELS];
 const UNITS_ABOVE = ["dozen", "hundred", "thousand", "kilogram", "gram"] as const;
-const MONTH_AND_YEAR = /(?<![\d/.-])(0?[1-9]|1[0-2])[/-]20\d{2}(?![/.-]?\d)/;
+const MONTH_AND_YEAR = /(?<![\d/.-]|\bn[o°]?\.?\s*)(0?[1-9]|1[0-2])[/-]20\d{2}(?![/.-]?\d)/i;
 const ONLY_DIGITS = /^\d+$/;
 const LONE_LETTER = /(?<!\p{L})\p{L}(?!\p{L})/gu;
 
@@ -42,7 +42,7 @@ function datedDaysIn(texts: readonly string[], words: SpreadsheetWords): StatedD
   return datesInText(texts.join(CELL_BREAK), words).map(({ text, lead, dates }) => ({
     text: text.replaceAll(CELL_BREAK, " "),
     dates,
-    months: [],
+    month: null,
     role: roleOf(lead, words),
     canVouch: true,
   }));
@@ -50,21 +50,33 @@ function datedDaysIn(texts: readonly string[], words: SpreadsheetWords): StatedD
 
 function dayInWords(cellText: string, words: SpreadsheetWords): StatedDay | null {
   const text = afterLabel(withoutDates(cellText, words));
-  const inWords = { text: afterLabel(cellText), dates: [], months: [], role: null, canVouch: true };
+  const inWords = { text: afterLabel(cellText), dates: [], month: null, role: null, canVouch: true };
   if (datedDaysIn([cellText], words).some(({ role }) => role !== "writtenOn")) return null;
   const reading = readDate({ kind: "text", text }, words);
   if (reading?.kind === "weekday") return { ...inWords, dates: [reading] };
   if (mentions(text, words.dayRoles.today)) return { ...inWords, role: "today" };
+  if (mentions(text, words.streets)) return null;
   if (mentionsOtherDay(text, words)) return inWords;
   const weekdays = weekdaysIn(text, words).map((weekday) => ({ kind: "weekday", weekday }) as const);
   if (weekdays.length > 0) return { ...inWords, dates: weekdays, role: "mention" };
-  const isWritten = (lead: string) => roleOf(lead, words) === "writtenOn";
+  const month = monthIn(cellText, text, words);
+  return month && { ...inWords, ...month };
+}
+
+function monthIn(cellText: string, text: string, words: SpreadsheetWords): Pick<StatedDay, "month" | "role"> | null {
+  const [label, ...others] = cellText.split(":");
+  if (others.length > 0 && mentions(label ?? "", words.personLabels)) return null;
   const { lead, months } = monthsIn(text, words);
-  if (months.length > 0) return { ...inWords, months, role: isWritten(lead) ? "writtenOn" : "mention" };
+  const [month, ...otherMonths] = months;
+  const role = roleOf(lead, words);
+  if (month !== undefined)
+    return otherMonths.length > 0 || role === "lastDay"
+      ? null
+      : { month, role: role === "writtenOn" ? role : "mention" };
   const numbered = mentions(text, words.dayRoles.week) ? null : MONTH_AND_YEAR.exec(text);
   if (!numbered) return null;
-  const role = isWritten(text.slice(0, numbered.index)) ? "writtenOn" : null;
-  return { ...inWords, months: [Number(numbered[1])], role };
+  const roleBefore = roleOf(text.slice(0, numbered.index), words);
+  return { month: Number(numbered[1]), role: roleBefore === "writtenOn" ? roleBefore : null };
 }
 
 export function roleOf(label: string, { dayRoles }: SpreadsheetWords): DayRole | null {
@@ -87,19 +99,21 @@ export function isHeadingLabel(text: string, vocabulary: Vocabulary): boolean {
 }
 
 export function isPlainHeading(text: string, vocabulary: Vocabulary): boolean {
-  const { words, meaningOf } = vocabulary;
+  if (isHeadingLabel(text, vocabulary) && vocabulary.meaningOf(text.split(":")[0] ?? "").isClear) return true;
+  return knownCustomerIn(text, vocabulary) !== null || wordsBesideTheDay(text, vocabulary.words).length === 0;
+}
+
+export function isNumberedOrder(text: string, { words }: Vocabulary): boolean {
+  const others = wordsBesideTheDay(text, words);
+  return mentions(text, words.dayRoles.delivery) && others.every((word) => ONLY_DIGITS.test(word));
+}
+
+function wordsBesideTheDay(text: string, words: SpreadsheetWords): string[] {
   const { weekdays, fillers, orderTitles, planTitles, dayRoles } = words;
-  if (isHeadingLabel(text, vocabulary) && meaningOf(text.split(":")[0] ?? "").isClear) return true;
-  if (knownCustomerIn(text, vocabulary) !== null) return true;
   const known = [...weekdays.flat(), ...fillers, ...orderTitles, ...planTitles, ...dayRoles.delivery, ...dayRoles.week];
-  const others = normalizeText(withoutDates(text, words)).split(" ");
-  const hasOrderNumber = mentions(text, dayRoles.delivery);
-  return others.every(
-    (word) =>
-      word.length <= 1 ||
-      (hasOrderNumber && ONLY_DIGITS.test(word)) ||
-      known.some((phrase) => phrase.split(" ").includes(word)),
-  );
+  return normalizeText(withoutDates(text, words))
+    .split(" ")
+    .filter((word) => word.length > 1 && !known.some((phrase) => phrase.split(" ").includes(word)));
 }
 
 export function customerIn(cells: readonly Cell[], vocabulary: Vocabulary): string | null {

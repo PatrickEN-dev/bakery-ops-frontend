@@ -33,10 +33,10 @@ export function titlesOver(
   const days = parts.flatMap((part) => part.days);
   const customerAt = rows.findIndex(({ namesCustomer }) => namesCustomer);
   const beside = parts[customerAt];
-  const daysOfAll =
-    days.length > 0
-      ? parts.slice(0, customerAt === -1 ? undefined : customerAt).flatMap((part) => part.days)
-      : [...above.daysOfAll];
+  const hasDays = days.some(({ month }) => month === null);
+  const daysOfAll = hasDays
+    ? parts.slice(0, customerAt === -1 ? undefined : customerAt).flatMap((part) => part.days)
+    : [...above.daysOfAll];
   const onlyNamesCustomers = cells.every((cell) => customerIn([cell], vocabulary) !== null);
   const daysAbove = above.lastDays.map((day) =>
     cells.length === 0 || (onlyNamesCustomers && daysOfAll.includes(day)) ? day : cannotVouch(day),
@@ -45,7 +45,7 @@ export function titlesOver(
   return {
     texts: withName.map(textOf),
     customer: customerIn(withName, vocabulary) ?? (beside ? textOf(beside.own[0]) : null),
-    days: [...sheetName.days, ...(days.length > 0 ? days : daysAbove)],
+    days: [...sheetName.days, ...days, ...(hasDays ? [] : daysAbove)],
     daysOfAll,
   };
 }

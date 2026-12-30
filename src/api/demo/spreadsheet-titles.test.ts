@@ -937,6 +937,38 @@ describe("orders with a number and a date of their own", () => {
       { questions: ["stated-day/orders/file/12/03/2027"] },
     ],
     [
+      "the day of the title for the order without a date",
+      lines(
+        "Entrega 12/03/2027",
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale;Pedido 1001 - entrega 11/03/2027",
+        "Ciabatta;20",
+        "Cliente: Lua de Quintal;Pedido 1002",
+        "Ciabatta;30",
+      ),
+      WEDNESDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 20 }, leftOut: ["other-bake 6"] },
+    ],
+    [
+      "the day of the route for all its customers",
+      lines(
+        "Entrega 11/03/2027",
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale",
+        "Ciabatta;20",
+        "Rota 2 - entrega 12/03/2027",
+        "Cliente: Lua de Quintal;Pedido 1002 de 09/03/2027",
+        "Ciabatta;30",
+        "Cliente: Trilho Manso;Pedido 1003 de 09/03/2027",
+        "Ciabatta;40",
+      ),
+      WEDNESDAY_BAKE,
+      {
+        changes: { "orders/arco/ciabatta": 20 },
+        questions: ["stated-day/orders/file/11/03/2027/12/03/2027"],
+      },
+    ],
+    [
       "routes, each with a question about its own day",
       ordersOf(10, 20).replaceAll(/Pedido \d+/g, "Rota 2"),
       SATURDAY_BAKE,
@@ -967,11 +999,57 @@ describe("a period or a competitor in a title", () => {
     ["Histórico de preços", prices, asksAboutPrices],
     ["Preços da concorrência", prices, asksAboutPrices],
     ["Tabela válida até 31/12/2027", prices, { changes: priced }],
+    ["Tabela válida até 31/12", prices, { changes: priced }],
+    ["Prices valid until 4/3/2027", prices, { changes: priced }],
+    ["Prices valid until 3/4/2026", prices, asksAboutPrices],
+    ["Contagem 10/03/2027;Rua 13 de Maio, 45", count, { changes: counted }],
+    ["Contagem 10/03/2027;Padaria Nove de Julho", count, { changes: counted }],
+    ["Contagem semana 10/2027", count, { changes: counted }],
+    ["Contagem 10/03/2027;Inventário nº 12/2027", count, { changes: counted }],
+    ["Contagem 10/03/2027;Checked by: April", count, { changes: counted }],
+    ["Entrega 11/03/2027;Pedido fixo - janeiro a junho", orders, { changes: ordered }],
+    ["Entrega 11/03/2027;Cardápio válido até junho", orders, { changes: ordered }],
     ["Tabela vigente desde 01/08/2026", prices, { changes: priced }],
     ["Preços de vendas", prices, { changes: priced }],
   ])("is compared with the table: %s", (title, table, expected) =>
     check(lines(title, ...table), WEDNESDAY_BAKE, expected),
   );
+});
+
+describe("a lower list whose title has only a month", () => {
+  it.each<[string, readonly string[], readonly string[], string]>([
+    [
+      "Plano da semana 22/03/2027 a 27/03/2027",
+      ["Produto;sex;sáb", "Pão francês;4100;5200"],
+      ["Produto;sex;sáb", "Pão doce;410;520"],
+      "stated-day/plan/file/22/03/2027 a 27/03/2027",
+    ],
+    [
+      "Contagem 10/02/2027",
+      ["Insumo;Saldo (kg)", "Farinha de trigo;1400"],
+      ["Insumo;Saldo (kg)", "Sal;60"],
+      "stated-day/stock/file/10/02/2027",
+    ],
+  ])("still has the day of the title above: %s", async (title, first, second, question) => {
+    for (const lower of ["Linha doce - março", "Linha doce 03/2027"]) {
+      const text = lines(title, ...first, lower, ...second);
+      const { changes, questions } = summaryOf(await planFor(text));
+      expect({ changes, questions }).toEqual({ changes: {}, questions: ["stated-day"] });
+      expect((await planFor(text)).questions.map(({ id }) => id)).toEqual([question]);
+    }
+  });
+
+  it("does not turn the list of another day into a question", async () => {
+    const text = lines(
+      "Pedidos de março - Entrega 11/03/2027",
+      "Cliente;Produto;Quantidade",
+      "Arco do Vale;Ciabatta;20",
+      "Pedidos de março;Entrega 12/03/2027",
+      "Cliente;Produto;Quantidade",
+      "Arco do Vale;Ciabatta;30",
+    );
+    await check(text, WEDNESDAY_BAKE, { changes: { "orders/arco/ciabatta": 20 }, leftOut: ["other-bake 6"] });
+  });
 });
 
 describe("a size, a count or a total beside a name", () => {
@@ -995,6 +1073,21 @@ describe("a size, a count or a total beside a name", () => {
         "Arco do Vale;Pão francês;1700",
       ),
       { changes: { "orders/arco/french-roll": 1_700 }, questions: ["name/product/pao de hot dog cento"] },
+    ],
+    [
+      "a cost that is not a price",
+      lines("Produto;Vlr. Custo", "Pão francês;0,30", "Pão de forma;3,10"),
+      { tables: ["incomplete amount"] },
+    ],
+    [
+      "a customer with an abbreviation of a price",
+      lines("Entrega 11/03/2027", "Produto;Arco do Vale;Trilho Manso - Vl. Nova", "Pão francês;1800;150"),
+      { changes: { "orders/arco/french-roll": 1_800 }, questions: ["name/customer/trilho manso vl nova"] },
+    ],
+    [
+      "the average beside the number",
+      lines("Entrega 11/03/2027", "Cliente;Produto;Média semanal;Quantidade", "Arco do Vale;Pão francês;1700;1800"),
+      { changes: { "orders/arco/french-roll": 1_800 } },
     ],
     [
       "the unit of each bread of a table across",
@@ -1050,4 +1143,18 @@ describe("a size, a count or a total beside a name", () => {
       { changes: { "orders/arco/french-roll": 1_700, "orders/arco/ciabatta": 20, "orders/lua/french-roll": 800 } },
     ],
   ])("is read: %s", (_, text, expected) => check(text, WEDNESDAY_BAKE, expected));
+
+  it.each([
+    ["Mini francês 25 gramas", "mini frances 25 gramas", "orders/arco/mini-french-roll"],
+    ["Pão de hot dog G", "pao de hot dog g", "orders/arco/hot-dog-bun"],
+  ])("does not count the size of a bread as its unit: %s", async (name, normalName, target) => {
+    const text = lines(
+      "Entrega 11/03/2027",
+      "Cliente;Produto;Quantidade",
+      "Arco do Vale;Ciabatta;30",
+      `Arco do Vale;${name};500`,
+    );
+    const plan = await planFor(text, { answers: { [`name/product/${normalName}`]: "yes" } });
+    expect(newValues(plan)).toEqual({ "orders/arco/ciabatta": 30, [target]: 500 });
+  });
 });

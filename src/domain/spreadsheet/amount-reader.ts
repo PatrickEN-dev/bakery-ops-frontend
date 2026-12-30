@@ -8,7 +8,9 @@ import { cleanText, sizeInGrams, unitIn, withoutSize, type SpreadsheetWords } fr
 
 export type UnclearAmount = { digits: string; readings: { mark: DecimalMark; amount: Amount }[] };
 
-const UNITS_IN_A_NAME = ["dozen", "hundred", "thousand", "kilogram", "gram"] as const;
+const COUNTED_TOGETHER = ["dozen", "hundred", "thousand"] as const;
+const WEIGHTS = ["kilogram", "gram"] as const;
+const SIZE_IN_A_NAME = /\d[\d.,]*\s*\p{L}+|(?<!\p{L})g(?!\p{L})/giu;
 
 type AmountReader = (cells: SheetRow["cells"], column: Column) => Amount | UnclearAmount | Failure;
 
@@ -38,8 +40,9 @@ export function createAmountReader(
     }
     if (cleanText(unitCell) !== "") return { name: "unknown", grams: null };
     const item = layout.names.product ?? layout.names.ingredient;
-    const name = item ? withoutSize(textOf(cells[item.index])) : "";
-    return { name: meaning.unit ?? unitIn(name, words, UNITS_IN_A_NAME), grams: null };
+    const itemText = item ? textOf(cells[item.index]) : "";
+    const weight = () => unitIn(itemText.replaceAll(SIZE_IN_A_NAME, " "), words, WEIGHTS);
+    return { name: meaning.unit ?? unitIn(itemText, words, COUNTED_TOGETHER) ?? weight(), grams: null };
   }
 
   return (cells, column) => {

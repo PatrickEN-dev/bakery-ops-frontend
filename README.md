@@ -11,47 +11,52 @@ A wholesale bakery receives orders all day, bakes at night and delivers before s
 
 It is a complete, interactive template with fictional data. There is no login and no server: everything runs in the browser, behind an interface that a C# API can implement later.
 
-![Next bake: how many units to bake, one line for each bread, and a green card with the next step](docs/images/next-bake.png)
+![Home: the units to bake in the night, its three steps, what needs attention, and the sales, margin and losses of the last 7 days](docs/images/home.png)
 
 ## Try it in one minute
 
-1. **Next bake.** Open _French roll_, type 9,000 for _Arco do Vale_ and save. The total follows, and the site warns that flour will run short.
-2. **Inventory.** Record the purchase, then receive it. The warning is gone and the movement is on record.
-3. **Recipes.** Double the price of flour. What is left of every bread that uses it changes.
-4. **Day close.** Confirm the picking, then count 100 French rolls fewer than planned. The day only closes after you choose who gets less.
-5. **Charts.** Under _Losses_, pick a day and see which breads were lost.
-6. **Spreadsheets.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
+1. **Home.** The night, its next step, what is out of the ordinary and the last 7 days, on one screen.
+2. **Orders.** Open _Supermercado Arco do Vale_, type 9,000 for _French roll_ and save. Back on Home, the order is pointed out as unusual, and flour no longer lasts the week.
+3. **Inventory.** Record the purchase, then receive it. The flour warning leaves Home, and the purchase is in the stock history.
+4. **Production.** Confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less.
+5. **Results.** Under _Losses_, pick a day and see which breads were lost.
+6. **Breads and prices.** Double the price of flour. The margin of every bread that uses it changes.
+7. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
 _Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese.
 
 ## Screens
 
-| Screen       | The question it answers | What can be done there                                                                          |
-| ------------ | ----------------------- | ----------------------------------------------------------------------------------------------- |
-| Next bake    | How much do we bake?    | Change the orders by bread or by customer                                                       |
-| Day close    | What is the next step?  | Pick the ingredients, count what was baked, check what ships, and correct the last step         |
-| Week         | Which night is busiest? | Plan the next nights over the average of the last 4 sales of the same weekday                   |
-| Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                      |
-| Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                            |
-| Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, a pie and dots |
-| Spreadsheets | What changed in Excel?  | Import orders, plan, stock and prices; download all the data                                    |
+| Screen                  | The question it answers  | What can be done there                                                                               |
+| ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days |
+| Orders                  | Who ordered what?        | Change the orders by customer or by bread, next to what each customer usually orders                 |
+| Production              | What is the next step?   | Pick the ingredients, count what was baked, check what ships, and correct the last step              |
+| Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
+| Inventory               | What do we have to buy?  | Record, receive and cancel purchases, correct a count, read the stock history                        |
+| Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, bread and ingredient                   |
+| Breads and prices       | Which bread earns least? | Change the price of a bread or of an ingredient and see the margin                                   |
+| Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
+
+The last two sit below a line in the menu, because nobody opens them every day.
 
 <table>
   <tr>
-    <td width="74%"><img src="docs/images/charts.png" alt="Charts: sales of the last 28 days against the 28 before, by bread, by type of customer, by customer and by weekday"></td>
-    <td rowspan="2"><img src="docs/images/next-bake-phone.png" alt="Next bake on a phone: the total to bake, the next step and one line for each bread"></td>
+    <td width="74%"><img src="docs/images/results.png" alt="Results: sales, margin and losses of the last 28 days against the 28 before, with the sales by day, by customer and by bread"></td>
+    <td rowspan="2"><img src="docs/images/home-phone.png" alt="Home on a phone: the units to bake, the steps of the night and what needs attention"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/spreadsheets.png" alt="Spreadsheets: a supplier price list, with a question about a name, the prices that would change and what stayed out"></td>
+    <td><img src="docs/images/spreadsheets.png" alt="Import and export: a supplier price list, with a question about a name, the prices that would change and what stayed out"></td>
   </tr>
 </table>
 
 ## Interface
 
 - **Each screen opens with its answer**, in one sentence and large type. Details stay closed until someone opens them.
-- **At most one green card**: the next thing to do.
-- **A row is a button.** The pencil opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
-- **Chart titles say what the chart shows**, such as "Saturdays sell 41% more than Tuesdays". Each chart also opens as a table, and its days can be read with the arrow keys.
+- **Home shows only what is out of the ordinary**: stock that does not last, an order far from the usual, a holiday, a purchase the week depends on, a customer that got less. When nothing needs attention, it says so in one line.
+- **At most one green block**: the next thing to do.
+- **A row is a button.** It opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
+- **Chart titles say what the chart shows**, such as "French roll leads, with 37% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
 - Every field and button works with the keyboard, color is never the only signal, and the layout holds from 320 to 1920 px.
 
 ## Spreadsheets
@@ -70,6 +75,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
 - Averages skip national holidays with a fixed date.
+- An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Sales that fall, or losses that rise, are marked from 10%.
 - Confirming picking locks the orders. Confirming production freezes the cost per unit, so a later price change never rewrites a past loss.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
 
@@ -142,7 +148,7 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 | TanStack Query over a typed interface                                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                                    |
 | Invalidate everything after a change                                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read                                |
 | Base UI for the button, tabs, notifications and the dialogs of the menu | A styled component library   | Keyboard and focus behavior come tested; the look stays ours. The editors and their questions use the browser's own `<dialog>` |
-| Charts in HTML, CSS and SVG                                             | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency                      |
+| Charts in HTML, CSS and SVG                                             | A chart library              | Four simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency                     |
 | Own reader and writer for `.xlsx` and `.csv`                            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy                  |
 | Recognize a file by the names it contains                               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt                          |
 | Lucide for the few icons                                                | Drawing them by hand         | Only the icons in use reach the browser                                                                                        |
@@ -170,13 +176,13 @@ The browser tests use the production build: run `npm run build` and, the first t
 ## Known limits
 
 - The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
-- Numbers counted in Day close follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
+- Numbers counted in Production follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
 - The Forward button of the browser, or Back pressed again while the question is open, leaves a screen without saving the numbers in its panel.
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery.
 - The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. A title with two months, or with only a short month name such as "May" or "Feb", is not compared either. The period above a list of costs is taken as the period of the purchases, unless the title says that the prices were valid until then. It does not see a unit that exists only in the number format of a cell.
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
-- Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
+- Movable holidays, such as Carnival and Good Friday, are treated as ordinary days, and the fictional sales do not fall on holidays.
 - There is no lot or expiry date control, no route planning and no nutrition label.
 - Prices are illustrative, and the margin covers raw material only.
 - The bakery, its customers and its suppliers are fictional.

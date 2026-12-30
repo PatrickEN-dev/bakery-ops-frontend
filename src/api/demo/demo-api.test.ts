@@ -1,0 +1,311 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { BakeryApi } from "@/api/bakery-api";
+import type { ApiErrorCode } from "@/api/api-error";
+import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { recipeCost } from "@/domain/costing";
+import { dispatchedUnits } from "@/domain/history";
+import { planDeliveriesAfterRun } from "@/domain/planning";
+import { gramsOf, pickingList, recipeConsumption, unitsOf } from "@/domain/production-run";
+import { ingredientNeeds } from "@/domain/purchasing";
+import { createDemoApi, clearStoredState } from "./demo-api";
+
+const WEDNESDAY = "2026-08-12";
+
+function memoryStorage() {
+  const entries = new Map<string, string>();
+  return {
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => void entries.set(key, value),
+    removeItem: (key: string) => void entries.delete(key),
+    corrupt: (value: string) => entries.forEach((_, key) => entries.set(key, value)),
+  };
+}
+
+const atNoon = (date: IsoDate) => () => new Date(`${date}T12:00:00-03:00`);
+
+async function readNeeds(api: BakeryApi) {
+  const [catalog, run, adjustments, stock, history] = await Promise.all([
+    api.getCatalog("en"),
+    api.getProductionRun(),
+    api.getPlanAdjustments(),
+    api.getStock(),
+    api.getHistory(),
+  ]);
+  const { productionDate } = run;
+  const plannedDeliveries = planDeliveriesAfterRun({
+    productionDate,
+    products: catalog.products,
+    history,
+    adjustments,
+  });
+  return {
+    catalog,
+    run,
+    stock,
+    plannedDeliveries,
+    needs: ingredientNeeds({ catalog, run, plannedDeliveries, stock }),
+  };
+}
+
+async function orderMoreFrenchRolls(api: BakeryApi, extraUnits: number) {
+  const { productionDate, orders } = await api.getProductionRun();
+  const customerId = "arco";
+  const productId = "french-roll";
+  const current = orders.find((order) => order.customerId === customerId && order.productId === productId);
+  const units = (current?.units ?? 0) + extraUnits;
+  await api.setOrderQuantity({ productionDate, customerId, productId, units });
+}
+
+const failure = (code: ApiErrorCode) => expect.objectContaining({ code });
+
+describe("demo data", () => {
+  it("gives every dough exactly the weight its yield needs", async () => {
+    const doughGramsByProduct: Record<string, number> = {
+      "french-roll": 60,
+      "mini-french-roll": 30,
+      "hot-dog-bun": 56,
+      "brioche-bun": 80,
+      "white-loaf": 560,
+      ciabatta: 100,
+      "sweet-bun": 56,
+      "cheese-bread": 35,
+    };
+    const api = createDemoApi({ openStorage: memoryStorage, now: atNoon(WEDNESDAY) });
+    const { products, ingredients } = await api.getCatalog("en");
+    for (const product of products) {
+      const { yieldUnits, waterGrams, items } = product.recipe;
+      const doughGrams = items.reduce((total, { grams }) => total + grams, waterGrams);
+      expect(doughGrams / yieldUnits, product.id).toBe(doughGramsByProduct[product.id]);
+      expect(product.salePriceCents).toBeGreaterThan(recipeCost(product, ingredients).unitCostCents);
+    }
+  });
+
+  const firstDaysOfMonths = Array.from({ length: 12 }, (_, month) =>
+    new Date(Date.UTC(2026, month, 1)).toISOString().slice(0, 10),
+  );
+
+  it.each(firstDaysOfMonths)("tells a consistent story on every day of the month of %s", async (firstDay) => {
+    for (let date = firstDay; date.slice(0, 7) === firstDay.slice(0, 7); date = addDays(date, 1)) {
+      const storage = memoryStorage();
+      const api = createDemoApi({ openStorage: () => storage, now: atNoon(date) });
+      const { catalog, run, stock, plannedDeliveries, needs } = await readNeeds(api);
+
+      expect(run.productionDate, date).toBe(firstProductionDateFrom(date));
+      for (const { quantities } of plannedDeliveries) {
+        for (const { occurrences } of quantities) expect(occurrences, date).toHaveLength(4);
+      }
+      expect(needs.filter(({ packsToBuy }) => packsToBuy > 0), date).toEqual([]);
+      for (const { ingredientId, grams } of recipeConsumption(run.orders, catalog)) {
+        expect(gramsOf(stock.balances, ingredientId), `${date} ${ingredientId}`).toBeGreaterThan(grams);
+      }
+
+      await orderMoreFrenchRolls(api, 500);
+      const { needs: needsAfterOrder } = await readNeeds(api);
+      const toBuy = needsAfterOrder.filter(({ packsToBuy }) => packsToBuy > 0);
+      expect(toBuy.map(({ ingredient }) => ingredient.id), date).toEqual(["wheat-flour"]);
+    }
+  });
+
+  it("adds up the orders of every delivery a run covers", async () => {
+    const saturday = "2026-08-15";
+    const deliveryDates = coveredDeliveries(saturday);
+    expect(deliveryDates).toEqual(["2026-08-16", "2026-08-17"]);
+    const run = await createDemoApi({ openStorage: memoryStorage, now: atNoon(saturday) }).getProductionRun();
+    const later = createDemoApi({ openStorage: memoryStorage, now: atNoon("2026-08-20") });
+    const deliveries = (await later.getHistory()).filter(({ deliveryDate }) =>
+      deliveryDates.includes(deliveryDate),
+    );
+    for (const { id: productId } of (await later.getCatalog("en")).products) {
+      const dispatched = deliveries
+        .filter((record) => record.productId === productId)
+        .reduce((total, record) => total + dispatchedUnits(record), 0);
+      expect(unitsOf(run.orders, productId), productId).toBe(dispatched);
+    }
+  });
+});
+
+describe("demo commands", () => {
+  let storage: ReturnType<typeof memoryStorage>;
+  let api: BakeryApi;
+
+  beforeEach(() => {
+    storage = memoryStorage();
+    api = createDemoApi({ openStorage: () => storage, now: atNoon(WEDNESDAY) });
+  });
+
+  async function pickTheoreticalQuantities() {
+    const { catalog, run } = await readNeeds(api);
+    const picked = pickingList(run.orders, catalog);
+    await api.confirmPicking({ productionDate: WEDNESDAY, picked });
+    return picked;
+  }
+
+  async function produceOrdersPlus(extraUnits: number) {
+    const [{ products }, { orders }] = await Promise.all([api.getCatalog("en"), api.getProductionRun()]);
+    const produced = products.map(({ id: productId }) => ({
+      productId,
+      units: unitsOf(orders, productId) + extraUnits,
+    }));
+    await api.confirmProduction({ productionDate: WEDNESDAY, produced });
+  }
+
+  it("takes the picked ingredients out of stock and locks the orders", async () => {
+    const before = await api.getStock();
+    const picked = await pickTheoreticalQuantities();
+    const after = await api.getStock();
+    expect(gramsOf(after.balances, "wheat-flour")).toBe(
+      gramsOf(before.balances, "wheat-flour") - gramsOf(picked, "wheat-flour"),
+    );
+    await expect(orderMoreFrenchRolls(api, 1)).rejects.toEqual(failure("run-locked"));
+  });
+
+  it("closes a day in which one customer orders the largest quantity a field accepts", async () => {
+    const { productionDate } = await api.getProductionRun();
+    await api.setOrderQuantity({
+      productionDate,
+      customerId: "arco",
+      productId: "french-roll",
+      units: 99_999,
+    });
+    const { needs } = await readNeeds(api);
+    const items = needs
+      .filter(({ packsToBuy }) => packsToBuy > 0)
+      .map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy }));
+    await api.placePurchase(items);
+    for (const { id } of (await api.getStock()).openPurchases) await api.receivePurchase(id);
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(0);
+    await api.confirmDispatch({ productionDate, dispatched: (await api.getProductionRun()).orders });
+    expect((await api.getProductionRun()).stage).toBe("dispatched");
+  });
+
+  it("keeps every balance and every value in whole grams and cents", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(7);
+    const { balances, movements } = await api.getStock();
+    expect(balances.filter(({ grams }) => !Number.isInteger(grams))).toEqual([]);
+    expect(movements.filter(({ valueCents }) => !Number.isInteger(valueCents))).toEqual([]);
+  });
+
+  it("goes back to the suggestion when a planned quantity is cleared", async () => {
+    const command = { productionDate: WEDNESDAY, deliveryDate: "2026-08-14", productId: "french-roll" };
+    await api.setPlannedQuantity({ ...command, units: 10 });
+    expect(await api.getPlanAdjustments()).toHaveLength(1);
+    await api.setPlannedQuantity({ ...command, units: null });
+    expect(await api.getPlanAdjustments()).toEqual([]);
+    await expect(
+      api.setPlannedQuantity({ ...command, productionDate: "2026-08-11", units: 10 }),
+    ).rejects.toEqual(failure("stale-run"));
+  });
+
+  it("refuses to pick more than the balance", async () => {
+    const { balances } = await api.getStock();
+    const picked = balances.map(({ ingredientId, grams }) => ({ ingredientId, grams: grams + 1 }));
+    await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked })).rejects.toEqual(
+      failure("insufficient-stock"),
+    );
+  });
+
+  it("refuses to confirm the same stage twice or out of order", async () => {
+    await expect(produceOrdersPlus(0)).rejects.toEqual(failure("stage-out-of-order"));
+    await pickTheoreticalQuantities();
+    const { balances } = await api.getStock();
+    await expect(pickTheoreticalQuantities()).rejects.toEqual(failure("stage-out-of-order"));
+    expect((await api.getStock()).balances).toEqual(balances);
+  });
+
+  it("records the loss at the cost of production even if a price changes later", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(10);
+    const { products, ingredients } = await api.getCatalog("en");
+    const costBefore = products.map((product) => recipeCost(product, ingredients).unitCostCents);
+    await api.setPackPrice({ ingredientId: "wheat-flour", packPriceCents: 99_999 });
+
+    const { orders } = await api.getProductionRun();
+    await api.confirmDispatch({ productionDate: WEDNESDAY, dispatched: orders });
+
+    const { movements } = await api.getStock();
+    const losses = movements.filter(({ kind, occurredAt }) => kind === "loss" && occurredAt.startsWith(WEDNESDAY));
+    expect(losses.map(({ valueCents }) => valueCents).toReversed()).toEqual(
+      costBefore.map((cost) => Math.round(-10 * cost)),
+    );
+  });
+
+  it("refuses to dispatch more than was produced", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(0);
+    const { orders } = await api.getProductionRun();
+    const dispatched = orders.map((order) => ({ ...order, units: order.units + 1 }));
+    await expect(api.confirmDispatch({ productionDate: WEDNESDAY, dispatched })).rejects.toEqual(
+      failure("dispatch-exceeds-production"),
+    );
+  });
+
+  it("turns a purchase into stock once, when it arrives", async () => {
+    const before = gramsOf((await api.getStock()).balances, "wheat-flour");
+    await api.placePurchase([{ ingredientId: "wheat-flour", packs: 3 }]);
+    await api.setPackPrice({ ingredientId: "wheat-flour", packPriceCents: 99_999 });
+    const { balances, openPurchases } = await api.getStock();
+    expect(gramsOf(balances, "wheat-flour")).toBe(before);
+
+    const purchaseId = openPurchases.at(-1)?.id ?? "";
+    await api.receivePurchase(purchaseId);
+    const { balances: balancesAfter, movements } = await api.getStock();
+    expect(gramsOf(balancesAfter, "wheat-flour")).toBe(before + 75_000);
+    expect(movements[0]).toMatchObject({ kind: "purchase", grams: 75_000, valueCents: 3 * 8_750 });
+    await expect(api.receivePurchase(purchaseId)).rejects.toEqual(failure("purchase-not-found"));
+  });
+
+  it.each([-1, 1.5, Number.NaN, 100_000])("refuses %d as an order quantity", async (units) => {
+    const command = { productionDate: WEDNESDAY, customerId: "arco", productId: "french-roll", units };
+    await expect(api.setOrderQuantity(command)).rejects.toEqual(failure("invalid-number"));
+  });
+
+  it("keeps changes after a reload and forgets them when the initial data is restored", async () => {
+    const initialRun = await api.getProductionRun();
+    await orderMoreFrenchRolls(api, 500);
+    const reloaded = createDemoApi({ openStorage: () => storage, now: atNoon(WEDNESDAY) });
+    expect(await reloaded.getProductionRun()).toEqual(await api.getProductionRun());
+
+    clearStoredState(storage);
+    expect(await reloaded.getProductionRun()).toEqual(initialRun);
+  });
+
+  it("keeps the production date when midnight passes with the page open", async () => {
+    let date = WEDNESDAY;
+    const longSession = createDemoApi({ openStorage: () => storage, now: () => atNoon(date)() });
+    await orderMoreFrenchRolls(longSession, 500);
+    date = "2026-08-13";
+    expect((await longSession.getProductionRun()).productionDate).toBe(WEDNESDAY);
+  });
+
+  it("starts a new day on the next visit and refuses commands from the old one", async () => {
+    await orderMoreFrenchRolls(api, 500);
+    const nextDay = createDemoApi({ openStorage: () => storage, now: atNoon("2026-08-13") });
+    expect((await nextDay.getProductionRun()).productionDate).toBe("2026-08-13");
+    await orderMoreFrenchRolls(nextDay, 500);
+    await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(
+      failure("stale-run"),
+    );
+  });
+
+  it.each(["not json", "null", "{}", '{"version":1}', '{"version":0,"state":{}}'])(
+    "starts again when the stored data is %s",
+    async (value) => {
+      const initialRun = await api.getProductionRun();
+      await orderMoreFrenchRolls(api, 500);
+      storage.corrupt(value);
+      expect(await api.getProductionRun()).toEqual(initialRun);
+    },
+  );
+
+  it("reports a browser that refuses to store data", async () => {
+    const blocked = createDemoApi({
+      openStorage: () => {
+        throw new DOMException("denied", "SecurityError");
+      },
+      now: atNoon(WEDNESDAY),
+    });
+    await expect(orderMoreFrenchRolls(blocked, 1)).rejects.toEqual(failure("storage-unavailable"));
+  });
+});

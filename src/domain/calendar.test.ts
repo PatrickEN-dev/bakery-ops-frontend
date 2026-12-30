@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { coveredDeliveries, firstProductionDateFrom, isPayday, productionDateFor } from "./calendar";
+
+describe("coveredDeliveries", () => {
+  it.each([
+    ["an ordinary weekday", "2026-08-12", ["2026-08-13"]],
+    ["a Saturday, because nothing is baked on Sunday", "2026-08-15", ["2026-08-16", "2026-08-17"]],
+    ["the last day of the year", "2026-12-31", ["2027-01-01", "2027-01-02"]],
+    ["the eve of a Christmas on Saturday", "2027-12-24", ["2027-12-25", "2027-12-26", "2027-12-27"]],
+  ])("covers every delivery until the next bake after %s", (_, productionDate, deliveries) => {
+    expect(coveredDeliveries(productionDate)).toEqual(deliveries);
+  });
+
+  it("assigns every delivery of a year to exactly one bake", () => {
+    let productionDate = firstProductionDateFrom("2026-01-01");
+    while (productionDate < "2027-01-01") {
+      const deliveries = coveredDeliveries(productionDate);
+      expect(deliveries.map(productionDateFor)).toEqual(deliveries.map(() => productionDate));
+      productionDate = deliveries.at(-1) ?? "";
+    }
+  });
+});
+
+describe("firstProductionDateFrom", () => {
+  it.each([
+    ["2026-08-12", "2026-08-12"],
+    ["2026-08-16", "2026-08-17"],
+    ["2026-12-25", "2026-12-26"],
+  ])("from %s is %s", (date, expected) => {
+    expect(firstProductionDateFrom(date)).toBe(expected);
+  });
+});
+
+describe("isPayday", () => {
+  it.each([
+    ["2026-08-06", true],
+    ["2026-08-05", false],
+    ["2026-09-05", true],
+    ["2026-09-06", false],
+    ["2026-09-07", false],
+  ])("counts Saturdays and skips Sundays and holidays: %s is %s", (date, expected) => {
+    expect(isPayday(date)).toBe(expected);
+  });
+});

@@ -1,0 +1,65 @@
+export type IsoDate = string;
+
+const SUNDAY = 0;
+const DAYS_PER_WEEK = 7;
+const PAYDAY_BUSINESS_DAY = 5;
+const DATES_WITHOUT_PRODUCTION = ["01-01", "12-25"];
+const FIXED_NATIONAL_HOLIDAYS = [
+  "01-01",
+  "04-21",
+  "05-01",
+  "09-07",
+  "10-12",
+  "11-02",
+  "11-15",
+  "11-20",
+  "12-25",
+];
+
+export function addDays(date: IsoDate, days: number): IsoDate {
+  const shifted = new Date(`${date}T00:00:00Z`);
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted.toISOString().slice(0, 10);
+}
+
+export function weekdayOf(date: IsoDate): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
+
+export function isHoliday(date: IsoDate): boolean {
+  return FIXED_NATIONAL_HOLIDAYS.includes(date.slice(5));
+}
+
+export function isPayday(date: IsoDate): boolean {
+  let businessDays = 0;
+  for (let day = `${date.slice(0, 8)}01`; day <= date; day = addDays(day, 1)) {
+    if (weekdayOf(day) !== SUNDAY && !isHoliday(day)) businessDays += 1;
+  }
+  return businessDays === PAYDAY_BUSINESS_DAY && weekdayOf(date) !== SUNDAY && !isHoliday(date);
+}
+
+export function hasProduction(date: IsoDate): boolean {
+  return weekdayOf(date) !== SUNDAY && !DATES_WITHOUT_PRODUCTION.includes(date.slice(5));
+}
+
+export function firstProductionDateFrom(date: IsoDate): IsoDate {
+  return hasProduction(date) ? date : firstProductionDateFrom(addDays(date, 1));
+}
+
+export function productionDateFor(deliveryDate: IsoDate): IsoDate {
+  const previousDate = addDays(deliveryDate, -1);
+  return hasProduction(previousDate) ? previousDate : productionDateFor(previousDate);
+}
+
+export function coveredDeliveries(productionDate: IsoDate): IsoDate[] {
+  const nextProductionDate = firstProductionDateFrom(addDays(productionDate, 1));
+  const deliveries: IsoDate[] = [];
+  for (let date = addDays(productionDate, 1); date <= nextProductionDate; date = addDays(date, 1)) {
+    deliveries.push(date);
+  }
+  return deliveries;
+}
+
+export function previousSameWeekdays(date: IsoDate, weeks: number): IsoDate[] {
+  return Array.from({ length: weeks }, (_, index) => addDays(date, -DAYS_PER_WEEK * (index + 1)));
+}

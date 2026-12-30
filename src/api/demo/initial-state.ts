@@ -1,0 +1,124 @@
+import { coveredDeliveries, productionDateFor, type IsoDate } from "@/domain/calendar";
+import type { Catalog } from "@/domain/catalog";
+import { planDeliveriesAfterRun } from "@/domain/planning";
+import {
+  gramsOf,
+  pickingList,
+  type IngredientQuantity,
+  type ProductionRun,
+} from "@/domain/production-run";
+import { ingredientNeeds } from "@/domain/purchasing";
+import { buildCatalog } from "./catalog-data";
+import { buildDeliveryRecords, buildHistory, buildRunOrders } from "./demand";
+import {
+  confirmDispatch,
+  confirmPicking,
+  confirmProduction,
+  placePurchase,
+  receivePurchase,
+  type DemoState,
+} from "./demo-state";
+import { pseudoRandomBetween } from "./pseudo-random";
+
+const FIRST_PURCHASE_NUMBER = 1_041;
+const FLOUR_SLACK_GRAMS = 10_000;
+const YEAST_ON_THE_WAY = { ingredientId: "fresh-yeast", packs: 2 };
+const YEAST_SHORTAGE_GRAMS = 8_000;
+const RECEIVED_ITEMS = [
+  { ingredientId: "wheat-flour", packs: 40 },
+  { ingredientId: "sugar", packs: 2 },
+];
+
+export function createInitialState(productionDate: IsoDate): DemoState {
+  const catalog = buildCatalog("en");
+  const previousDate = productionDateFor(productionDate);
+  const records = coveredDeliveries(previousDate).flatMap((date) => buildDeliveryRecords(date, catalog));
+  const produced = catalog.products.map(({ id: productId }) => ({
+    productId,
+    units: records.reduce(
+      (total, record) => (record.productId === productId ? total + record.producedUnits : total),
+      0,
+    ),
+  }));
+  const dispatched = records.flatMap(({ productId, sales }) =>
+    sales.map(({ customerId, dispatchedUnits: units }) => ({ customerId, productId, units })),
+  );
+  const picked = pickingList(produced, catalog);
+  const run: ProductionRun = {
+    productionDate,
+    stage: "open",
+    orders: buildRunOrders(productionDate, catalog),
+  };
+
+  const opening: DemoState = {
+    run: { productionDate: previousDate, stage: "open", orders: buildRunOrders(previousDate, catalog) },
+    planAdjustments: [],
+    priceChanges: { packPricesCents: {}, salePricesCents: {} },
+    openingBalances: openingBalances(targetBalances(run, catalog), picked, catalog),
+    openPurchases: [],
+    nextPurchaseNumber: FIRST_PURCHASE_NUMBER,
+    movements: [],
+  };
+  const received = receivePurchase(
+    placePurchase(opening, RECEIVED_ITEMS, timestamp(previousDate, "08:10")),
+    `purchase-${FIRST_PURCHASE_NUMBER}`,
+    timestamp(previousDate, "10:25"),
+  );
+  const pickedState = confirmPicking(
+    received,
+    { productionDate: previousDate, picked },
+    timestamp(previousDate, "14:05"),
+  );
+  const producedState = confirmProduction(
+    pickedState,
+    { productionDate: previousDate, produced },
+    timestamp(previousDate, "21:40"),
+  );
+  const closed = confirmDispatch(
+    producedState,
+    { productionDate: previousDate, dispatched },
+    timestamp(previousDate, "23:15"),
+  );
+  return placePurchase({ ...closed, run }, [YEAST_ON_THE_WAY], timestamp(previousDate, "16:30"));
+}
+
+function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantity[] {
+  const { productionDate } = run;
+  const history = buildHistory(productionDate, catalog);
+  const plannedDeliveries = planDeliveriesAfterRun({
+    productionDate,
+    products: catalog.products,
+    history,
+    adjustments: [],
+  });
+  const stock = { balances: [], openPurchases: [], movements: [] };
+  return ingredientNeeds({ catalog, run, plannedDeliveries, stock }).map((need) => {
+    const ingredientId = need.ingredient.id;
+    const neededGrams = need.pendingGrams + need.minimumGrams;
+    return { ingredientId, grams: Math.ceil(targetGrams(ingredientId, neededGrams)) };
+  });
+}
+
+function targetGrams(ingredientId: string, neededGrams: number): number {
+  if (ingredientId === "wheat-flour") return neededGrams + FLOUR_SLACK_GRAMS;
+  if (ingredientId === YEAST_ON_THE_WAY.ingredientId) return neededGrams - YEAST_SHORTAGE_GRAMS;
+  return neededGrams * pseudoRandomBetween(`balance/${ingredientId}`, 1.2, 1.7);
+}
+
+function openingBalances(
+  targets: IngredientQuantity[],
+  picked: IngredientQuantity[],
+  { ingredients }: Catalog,
+): IngredientQuantity[] {
+  return ingredients.map(({ id: ingredientId, packGrams }) => {
+    const receivedPacks = RECEIVED_ITEMS.find((item) => item.ingredientId === ingredientId)?.packs ?? 0;
+    return {
+      ingredientId,
+      grams: gramsOf(targets, ingredientId) + gramsOf(picked, ingredientId) - receivedPacks * packGrams,
+    };
+  });
+}
+
+function timestamp(date: IsoDate, time: string): string {
+  return `${date}T${time}:00-03:00`;
+}

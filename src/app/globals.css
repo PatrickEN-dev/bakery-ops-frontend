@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #16323b;
+  --color-ink-soft: #50666d;
+  --color-ink-on-yolk: #2f4850;
+  --color-slate: #5b7f8a;
+  --color-line: #748a91;
+  --color-floor: #edf0ef;
+  --color-yolk: #f6c21c;
+  --color-yolk-pale: #fdf0c2;
+  --color-alert: #a3271b;
+
+  --font-*: initial;
+  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+
+  --text-*: initial;
+  --text-note: 13px;
+  --text-note--line-height: 16px;
+  --text-body: 15px;
+  --text-body--line-height: 20px;
+  --text-product: 17px;
+  --text-product--line-height: 20px;
+  --text-section: 22px;
+  --text-section--line-height: 28px;
+  --text-title-compact: 28px;
+  --text-title-compact--line-height: 32px;
+  --text-title: 32px;
+  --text-title--line-height: 36px;
+
+  --radius-*: initial;
+  --radius-control: 4px;
+
+  --shadow-*: initial;
+  --shadow-overlay: 0 8px 32px rgb(22 50 59 / 0.24);
+
+  --breakpoint-*: initial;
+  --breakpoint-sheet: 900px;
+  --breakpoint-wide: 1240px;
+
+  --spacing-plane: 552px;
+}
+
+@layer base {
+  body {
+    @apply flex min-h-dvh flex-col bg-white font-sans text-body text-ink;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  main {
+    flex: 1;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}

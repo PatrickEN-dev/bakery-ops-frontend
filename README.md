@@ -13,7 +13,7 @@ It is a complete, interactive template with fictional data. There is no login an
 
 ## Try it in one minute
 
-1. **Next bake.** Open _French roll_, type 2,550 for _Arco do Vale_ and save. The total follows, and the site warns that flour will run short.
+1. **Next bake.** Open _French roll_, type 9,000 for _Arco do Vale_ and save. The total follows, and the site warns that flour will run short.
 2. **Inventory.** Record the purchase, then receive it. The warning is gone and the movement is on record.
 3. **Recipes.** Double the price of flour. What is left of every bread that uses it changes.
 4. **Day close.** Confirm the picking, then count 100 French rolls fewer than planned. The day only closes after you choose who gets less.
@@ -49,7 +49,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 - **Each screen opens with its answer**, in one sentence and large type. Details stay closed until someone opens them.
 - **At most one green card**: the next thing to do.
 - **A row is a button.** The pencil opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
-- **Chart titles say what the chart shows**, such as "Saturday sells 41% more than Tuesday". Each chart also opens as a table, and its days can be read with the arrow keys.
+- **Chart titles say what the chart shows**, such as "Saturdays sell 41% more than Tuesdays". Each chart also opens as a table, and its days can be read with the arrow keys.
 - Every field and button works with the keyboard, color is never the only signal, and the layout holds from 320 to 1920 px.
 
 ## Spreadsheets
@@ -78,6 +78,7 @@ flowchart LR
   app["app<br/>routes and metadata"] --> features["features<br/>one folder per screen"]
   features --> components["components<br/>shared interface"]
   features --> queries["api<br/>contract and queries"]
+  components --> queries
   features --> domain["domain<br/>business rules"]
   features --> files["files<br/>spreadsheet bytes and cells"]
   queries --> client["api/client.ts"]
@@ -92,7 +93,7 @@ flowchart LR
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
-- **`src/i18n`** has one typed object per language. A missing or extra text does not compile.
+- **`src/i18n`** has one typed object per language. A missing or extra text does not compile. The other folders use it, and it knows only the rules and the error codes.
 
 ESLint enforces these directions, so a wrong import fails lint, and the CI, instead of waiting for a review.
 
@@ -102,7 +103,11 @@ ESLint enforces these directions, so a wrong import fails lint, and the CI, inst
 2. Return it from [`src/api/client.ts`](src/api/client.ts), the only place that names the demo implementation for the screens. If the API has another address, add it to `connect-src` in [`next.config.ts`](next.config.ts), or the browser will refuse the requests.
 3. Remove what only a demonstration needs: _Restore initial data_ in [`shell/restore-demo.tsx`](src/components/shell/restore-demo.tsx) and in the error page, and the query options for offline data in [`app-providers.tsx`](src/components/app-providers.tsx), where retries should be turned on.
 
-The screens and the queries stay as they are. One cost to accept knowingly: the server will need its own version of the recipe consumption to validate picking, so that rule will exist in both places.
+The screens and the queries stay as they are. Three things to know before starting:
+
+- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, and the balance of a dispatch with its losses.
+- **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
+- **`onChangeElsewhere`** can return an empty function until the server can push changes.
 
 ## Security
 
@@ -129,22 +134,22 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 
 ## Decisions
 
-| Decision                                                | Instead of                   | Why                                                                                                           |
-| ------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Next.js 16 with Cache Components, every page static     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                     |
-| TanStack Query over a typed interface                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                   |
-| Invalidate everything after a change                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read               |
-| Base UI for the button, input, dialog and notifications | A styled component library   | Keyboard and focus behavior come tested; the look stays ours                                                  |
-| Charts in HTML, CSS and SVG                             | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency     |
-| Own reader and writer for `.xlsx` and `.csv`            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy |
-| Recognize a file by the names it contains               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
-| Lucide for the few icons                                | Drawing them by hand         | Only the icons in use reach the browser                                                                       |
-| Two typed objects for the languages                     | An i18n library              | Two languages, no translators, and the compiler checks the texts                                              |
-| TypeScript 6                                            | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                  |
+| Decision                                              | Instead of                   | Why                                                                                                           |
+| ----------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Next.js 16 with Cache Components, every page static   | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                     |
+| TanStack Query over a typed interface                 | A global store               | The screens already behave as if the data were remote, including pending and failed changes                   |
+| Invalidate everything after a change                  | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read               |
+| Base UI for the button, menus, tabs and notifications | A styled component library   | Keyboard and focus behavior come tested; the look stays ours                                                  |
+| Charts in HTML, CSS and SVG                           | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency     |
+| Own reader and writer for `.xlsx` and `.csv`          | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy |
+| Recognize a file by the names it contains             | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
+| Lucide for the few icons                              | Drawing them by hand         | Only the icons in use reach the browser                                                                       |
+| Two typed objects for the languages                   | An i18n library              | Two languages, no translators, and the compiler checks the texts                                              |
+| TypeScript 6                                          | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                  |
 
 ## Running it
 
-Requires Node.js 22.13 or newer.
+Requires Node.js 22.18 or newer.
 
 ```bash
 npm install
@@ -163,7 +168,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 ## Known limits
 
 - The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
-- Numbers typed in Day close are kept only when the step is confirmed.
+- Numbers counted in Day close follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells, and it does not see a unit that exists only in the number format of a cell.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.

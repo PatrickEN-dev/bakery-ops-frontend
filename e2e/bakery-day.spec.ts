@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import {
   answerCountQuestion,
+  cancelPurchase,
   changeOrder,
   confirmStep,
   countStock,
@@ -240,7 +241,7 @@ test("a counted stock is corrected and a canceled purchase comes back", async ({
 
   const receive = page.getByRole("button", { name: /^Receive/ });
   await expect(receive).toHaveCount(1);
-  await page.getByRole("button", { name: /^Cancel the purchase of/ }).click();
+  await cancelPurchase(page, "fresh yeast");
   await expect(receive).toHaveCount(0);
   await expect(undone).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
@@ -254,7 +255,7 @@ test("a counted stock is corrected and a canceled purchase comes back", async ({
 
 test("a new purchase takes away the offer to bring back the canceled one", async ({ page }) => {
   await page.goto("/en/inventory");
-  await page.getByRole("button", { name: /^Cancel the purchase of/ }).click();
+  await cancelPurchase(page, "fresh yeast");
   await expect(page.getByText("Purchase canceled.")).toBeVisible();
   await page.getByRole("button", { name: "I bought it" }).click();
   await expect(page.getByRole("button", { name: /^Receive/ })).toHaveCount(1);

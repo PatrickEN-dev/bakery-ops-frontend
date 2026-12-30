@@ -1,6 +1,5 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { useForecast } from "@/api/use-forecast";
@@ -42,13 +41,6 @@ export function InventoryScreen() {
   const needs = ingredientNeeds(forecast);
   const [notice, setNotice] = useState<Notice | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const cancelPurchase = useMutation({
-    mutationFn: ({ id }: OpenPurchase) => bakeryApi.cancelPurchase(id),
-    onSuccess: (_, { id }) => {
-      setNotice({ kind: "cancelled", purchaseId: id });
-      title.current?.focus();
-    },
-  });
 
   const purchases = suggestPurchases(needs, forecast);
   const missingTonight = missingToPick(forecast);
@@ -105,6 +97,7 @@ export function InventoryScreen() {
           purchase={arriving}
           catalog={catalog}
           onReceived={() => setNotice({ kind: "received" })}
+          onCancelled={() => setNotice({ kind: "cancelled", purchaseId: arriving.id })}
         />
       );
     const need = needs.find(({ ingredient }) => ingredient.id === item);
@@ -145,13 +138,7 @@ export function InventoryScreen() {
             />
           ))}
           {stock.openPurchases.length > 0 && (
-            <OnTheWay
-              productionDate={run.productionDate}
-              purchases={stock.openPurchases}
-              describe={describePurchase}
-              isCancelling={cancelPurchase.isPending}
-              onCancel={(purchase) => cancelPurchase.mutate(purchase)}
-            />
+            <OnTheWay productionDate={run.productionDate} purchases={stock.openPurchases} describe={describePurchase} />
           )}
           <SavedChangeNotice
             change={notice?.kind === "saved" ? notice.change : null}

@@ -25,7 +25,7 @@ const segments: Record<CustomerSegment, string> = {
 const errors: Record<ApiErrorCode | "unexpected", string> = {
   "invalid-number": "That number was not accepted, so nothing changed.",
   "nothing-bought": "Type at least 1 pack.",
-  "nothing-arrived": "If nothing arrived, cancel the purchase in the list.",
+  "nothing-arrived": "If nothing arrived, cancel the purchase.",
   "unknown-item": "This change has an item or a date that is unknown, missing or repeated, so nothing changed.",
   "run-locked": "Picking was already confirmed. To change an order, correct the picking in Production.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
@@ -269,7 +269,6 @@ export const en = {
     wasDue: (onDay: string) => `Was due ${onDay}`,
     receive: "Receive",
     receiveLabel: (purchase: string) => `Receive ${purchase}`,
-    cancelLabel: (purchase: string) => `Cancel the purchase of ${purchase}`,
     placed: (packs: string) => `Purchase noted: ${packs}.`,
     cancelled: "Purchase canceled.",
     received: "Purchase received.",
@@ -277,6 +276,7 @@ export const en = {
     arrivalNote:
       "If less arrived, change the number. The missing packs leave this list, so you need to buy them again.",
     ordered: (packs: string) => `ordered: ${packs}`,
+    cancelPurchase: "Cancel purchase",
     confirmArrival: "Confirm arrival",
     inStock: "In stock, kg",
     countHint: (pack: string, kilograms: string) => `Type kilograms. ${pack} = ${kilograms}`,

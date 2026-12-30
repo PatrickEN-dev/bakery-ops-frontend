@@ -1,8 +1,9 @@
 import { expect, test } from "./fixtures";
-import { answerCountQuestion, countStock, openEditor, row, type } from "./steps";
+import { answerCountQuestion, countStock, openArrival, openEditor, row, type } from "./steps";
 
 const FLOUR_COUNT = "Wheat flour in stock, in kilograms";
 const FLOUR_PRICE = "Price of a 25 kg sack, R$";
+const YEAST_PACKS = "Packs of Fresh yeast";
 
 test("a purchase is made, undone and made again", async ({ page }) => {
   await page.goto("/en/inventory");
@@ -96,4 +97,18 @@ test("a count and a price are saved and undone together", async ({ page }) => {
   await expect(flour).toHaveText(before);
   await openEditor(page, "Wheat flour");
   await expect(editor.getByLabel(FLOUR_PRICE)).toHaveValue("87.50");
+});
+
+test("a purchase that did not arrive is canceled in its panel and comes back", async ({ page }) => {
+  await page.goto("/en/inventory");
+  const arrival = await openArrival(page, "fresh yeast");
+  await type(arrival.getByLabel(YEAST_PACKS, { exact: true }), "0");
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(arrival.getByText("If nothing arrived, cancel the purchase.")).toBeVisible();
+  await arrival.getByRole("button", { name: "Cancel purchase" }).press("Enter");
+  await expect(arrival).toHaveCount(0);
+  await expect(page.getByText("Purchase canceled.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Buy fresh yeast", level: 2 })).toBeFocused();
+  await page.getByRole("button", { name: "Undo" }).press("Enter");
+  await expect(page.getByText("Arrives today")).toBeVisible();
 });

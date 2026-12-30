@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { answerCountQuestion, countStock, openEditor, type } from "./steps";
+import { answerCountQuestion, cancelPurchase, countStock, openEditor, type } from "./steps";
 
 const screens = [
   { path: "/en", title: "Home", answer: "6,972 units to bake" },
@@ -83,7 +83,7 @@ test("the question about a count and the purchases to make are accessible and fi
   await expect(page.getByRole("dialog", { name: "Is this difference right?" })).toBeVisible();
   await expectAccessible(page);
   await answerCountQuestion(page, "Yes, it is 40 kg");
-  await page.getByRole("button", { name: /^Cancel the purchase of/ }).press("Enter");
+  await cancelPurchase(page, "fresh yeast");
   await expect(page.getByRole("button", { name: "I bought it" })).toHaveCount(2);
   await expectAccessible(page);
   await page.setViewportSize({ width: NARROWEST_PHONE, height: 800 });

@@ -15,7 +15,7 @@ export const ptBR: Messages = {
   errors: {
     "invalid-number": "Esse número não foi aceito, então nada mudou.",
     "nothing-bought": "Digite pelo menos 1 embalagem.",
-    "nothing-arrived": "Se não chegou nada, cancele a compra na lista.",
+    "nothing-arrived": "Se não chegou nada, cancele a compra.",
     "unknown-item":
       "Esta alteração tem um item ou uma data que não existe, está faltando ou se repete, então nada mudou.",
     "run-locked": "A separação já foi confirmada. Para mudar um pedido, corrija a separação em Produção.",
@@ -256,13 +256,13 @@ export const ptBR: Messages = {
     wasDue: (onDay) => `Era para ter chegado ${onDay}`,
     receive: "Receber",
     receiveLabel: (purchase) => `Receber ${purchase}`,
-    cancelLabel: (purchase) => `Cancelar a compra de ${purchase}`,
     placed: (packs) => `Compra anotada: ${packs}.`,
     cancelled: "Compra cancelada.",
     received: "Compra recebida.",
     receiveTitle: "O que chegou?",
     arrivalNote: "Se chegou menos, mude o número. O que faltou sai da lista e precisa de outra compra.",
     ordered: (packs) => `pedido: ${packs}`,
+    cancelPurchase: "Cancelar compra",
     confirmArrival: "Confirmar chegada",
     inStock: "No estoque, kg",
     countHint: (pack, kilograms) => `Digite em quilos. ${pack} = ${kilograms}`,

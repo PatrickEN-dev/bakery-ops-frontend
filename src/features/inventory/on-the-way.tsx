@@ -1,4 +1,3 @@
-import { Trash2 } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/button";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -11,11 +10,9 @@ type OnTheWayProps = {
   productionDate: IsoDate;
   purchases: OpenPurchase[];
   describe: (purchase: OpenPurchase) => string;
-  isCancelling: boolean;
-  onCancel: (purchase: OpenPurchase) => void;
 };
 
-export function OnTheWay({ productionDate, purchases, describe, isCancelling, onCancel }: OnTheWayProps) {
+export function OnTheWay({ productionDate, purchases, describe }: OnTheWayProps) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const panel = usePanel();
@@ -34,7 +31,7 @@ export function OnTheWay({ productionDate, purchases, describe, isCancelling, on
         {purchases.map((purchase) => {
           const description = describe(purchase);
           return (
-            <li key={purchase.id} className="flex items-center gap-2 pt-3 not-last:pb-3">
+            <li key={purchase.id} className="flex items-center gap-4 pt-3 not-last:pb-3">
               <p className="min-w-0 flex-1">
                 <span className="first-letter:uppercase">{description}</span>
                 <span className="block text-note text-soft">{describeArrival(purchase)}</span>
@@ -45,16 +42,6 @@ export function OnTheWay({ productionDate, purchases, describe, isCancelling, on
                 aria-label={text.receiveLabel(description)}
               >
                 {text.receive}
-              </Button>
-              <Button
-                variant="icon"
-                focusableWhenDisabled
-                disabled={isCancelling}
-                aria-label={text.cancelLabel(description)}
-                onClick={() => onCancel(purchase)}
-                className="-mr-2.5"
-              >
-                <Trash2 aria-hidden="true" className="size-4.5 stroke-[1.75]" />
               </Button>
             </li>
           );

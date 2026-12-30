@@ -1,6 +1,15 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { isPhone, openEditor, openMenuOnPhone, openOrdersByBread, row, showOrdersByBread, type } from "./steps";
+import {
+  cancelPurchase,
+  isPhone,
+  openEditor,
+  openMenuOnPhone,
+  openOrdersByBread,
+  row,
+  showOrdersByBread,
+  type,
+} from "./steps";
 
 const question = (page: Page) => page.getByRole("dialog", { name: "Save the changes?" });
 const screenLink = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
@@ -314,7 +323,7 @@ test("a holiday is named by the day it falls on", async ({ page }) => {
 test("actions that remove their own button lead to the answer of the screen", async ({ page }) => {
   await page.goto("/en/inventory");
   const answer = page.getByRole("main").getByRole("heading", { level: 2 }).first();
-  await page.getByRole("button", { name: /^Cancel the purchase of/ }).press("Enter");
+  await cancelPurchase(page, "fresh yeast");
   await expect(answer).toBeFocused();
   await page.getByRole("button", { name: "Undo" }).press("Enter");
   await page.getByRole("button", { name: /^Receive/ }).press("Enter");

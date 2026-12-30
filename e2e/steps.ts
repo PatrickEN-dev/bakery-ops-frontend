@@ -34,6 +34,19 @@ export async function answerCountQuestion(page: Page, answer: string) {
   await expect(question).toHaveCount(0);
 }
 
+export async function openArrival(page: Page, ingredient: string): Promise<Locator> {
+  await page.getByRole("button", { name: new RegExp(`^Receive .* of ${ingredient}$`, "i") }).press("Enter");
+  const arrival = page.getByRole("dialog", { name: "What arrived?" });
+  await arrival.waitFor();
+  return arrival;
+}
+
+export async function cancelPurchase(page: Page, ingredient: string) {
+  const arrival = await openArrival(page, ingredient);
+  await arrival.getByRole("button", { name: "Cancel purchase" }).press("Enter");
+  await expect(arrival).toHaveCount(0);
+}
+
 export async function confirmStep(page: Page, name: string) {
   const confirm = page.getByRole("button", { name });
   await expect(confirm).toBeEnabled();

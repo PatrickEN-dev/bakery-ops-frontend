@@ -1,4 +1,6 @@
+import { useMutation } from "@tanstack/react-query";
 import { bakeryApi } from "@/api/client";
+import { Button } from "@/components/button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -7,12 +9,24 @@ import { MAX_UNITS } from "@/domain/production-run";
 import type { OpenPurchase } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type ArrivalEditorProps = { purchase: OpenPurchase; catalog: Catalog; onReceived: () => void };
+type ArrivalEditorProps = {
+  purchase: OpenPurchase;
+  catalog: Catalog;
+  onReceived: () => void;
+  onCancelled: () => void;
+};
 
-export function ArrivalEditor({ purchase, catalog, onReceived }: ArrivalEditorProps) {
+export function ArrivalEditor({ purchase, catalog, onReceived, onCancelled }: ArrivalEditorProps) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
-  const { changes, change } = usePanel();
+  const { changes, change, finish } = usePanel();
+  const cancel = useMutation({
+    mutationFn: () => bakeryApi.cancelPurchase(purchase.id),
+    onSuccess: () => {
+      onCancelled();
+      finish();
+    },
+  });
   return (
     <EditorPanel
       title={text.receiveTitle}
@@ -50,6 +64,9 @@ export function ArrivalEditor({ purchase, catalog, onReceived }: ArrivalEditorPr
           );
         })}
       </ul>
+      <Button variant="link" focusableWhenDisabled disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+        {text.cancelPurchase}
+      </Button>
     </EditorPanel>
   );
 }

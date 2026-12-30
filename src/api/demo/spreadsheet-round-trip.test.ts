@@ -63,7 +63,7 @@ describe("an export that nobody edited", () => {
       source.current.catalog.products.length;
     for (const reader of LANGUAGES) {
       const plan = planWith(file, (await read(reader)).source);
-      expect(summaryOf(plan)).toMatchObject({ changes: {}, questions: [], leftOut: [] });
+      expect(summaryOf(plan)).toEqual(expect.objectContaining({ changes: {}, questions: [], leftOut: [] }));
       expect(plan.unchangedCount).toBe(valueCount);
     }
   });
@@ -116,7 +116,7 @@ describe("an export that was edited", () => {
     ];
     for (const { sheet, row, title, typed, change } of edited) {
       const plan = planWith(withNumber(file, sheet, row, title, typed), source);
-      expect(summaryOf(plan)).toMatchObject({ changes: change, questions: [], leftOut: [] });
+      expect(summaryOf(plan)).toEqual(expect.objectContaining({ changes: change, questions: [], leftOut: [] }));
     }
   });
 });
@@ -217,7 +217,9 @@ describe("an old export", () => {
   it("reads a file normally when somebody deleted the hidden sheet", async () => {
     const { file, oldValues, source } = await changedBakery();
     const visible = file.filter(({ name }) => name !== EXPORTED_VALUES_SHEET);
-    expect(summaryOf(planWith(visible, source))).toMatchObject({ changes: oldValues, questions: [] });
+    expect(summaryOf(planWith(visible, source))).toEqual(
+      expect.objectContaining({ changes: oldValues, questions: [] }),
+    );
   });
 });
 
@@ -235,7 +237,7 @@ describe("the file of one subject", () => {
       expect(keys?.length).toBeGreaterThan(0);
       expect(keys?.filter((key) => !key.startsWith(`${kind}/`))).toEqual([]);
       const plan = planWith(file, source);
-      expect(summaryOf(plan)).toMatchObject({ changes: {}, questions: [], leftOut: [] });
+      expect(summaryOf(plan)).toEqual(expect.objectContaining({ changes: {}, questions: [], leftOut: [] }));
       expect(plan.unchangedCount).toBe(keys?.length);
     },
   );
@@ -252,10 +254,12 @@ describe("applying what an export brings", () => {
     expect(changes.map(({ target }) => targetKey(target))).toEqual(["stock/salt"]);
     const { productionDate } = source.current.run;
     await api.applyChanges({ productionDate, changes: changes.map(({ target, from, to }) => ({ target, from, to })) });
-    expect(summaryOf(planWith(edited, (await read()).source))).toMatchObject({
-      changes: {},
-      questions: [],
-      leftOut: [],
-    });
+    expect(summaryOf(planWith(edited, (await read()).source))).toEqual(
+      expect.objectContaining({
+        changes: {},
+        questions: [],
+        leftOut: [],
+      }),
+    );
   });
 });

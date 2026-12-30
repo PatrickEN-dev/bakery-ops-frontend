@@ -153,10 +153,12 @@ describe("a number that can be read in two ways", () => {
   });
 
   it("is not asked about an item that the site does not have", async () => {
-    expect(await read("Ingrediente;Saldo kg\nFeijão;12.000\nSal;52\nMargarina;98")).toMatchObject({
-      questions: [],
-      leftOut: ["unknown-name 2"],
-    });
+    expect(await read("Ingrediente;Saldo kg\nFeijão;12.000\nSal;52\nMargarina;98")).toEqual(
+      expect.objectContaining({
+        questions: [],
+        leftOut: ["unknown-name 2"],
+      }),
+    );
   });
 });
 
@@ -164,6 +166,8 @@ describe("orders that are not of this bake", () => {
   it("are listed one by one with the reason, and not forgotten", async () => {
     const text = "Cliente;Produto;Quantidade\nArco do Vale;Pão francês;1850";
     const plan = await planFor(text, { answers: { "which-bake": "no" } });
-    expect(summaryOf(plan)).toMatchObject({ changes: {}, questions: ["which-bake"], leftOut: ["other-bake 2"] });
+    expect(summaryOf(plan)).toEqual(
+      expect.objectContaining({ changes: {}, questions: ["which-bake"], leftOut: ["other-bake 2"] }),
+    );
   });
 });

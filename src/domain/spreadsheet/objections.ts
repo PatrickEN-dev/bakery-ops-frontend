@@ -125,7 +125,7 @@ export function otherPeriods(
   const titlesOfData = [...words.orderTitles, ...words.planTitles, ...words.monthlyTitles];
   return titles.filter((text) => {
     if (mentions(text, words.summaries)) return !isPlanned;
-    if (mentions(text, words.formMarks)) return false;
+    if (mentions(text, words.formMarks) || (isPlanned && mentions(text, words.sources))) return false;
     const isAboutData = mentions(text, titlesOfData);
     const named = monthNamedIn(text, words);
     if (named) {
@@ -251,11 +251,11 @@ export function otherSubjects(
 }
 
 function hasEnded(title: string, kind: DataKind, productionDate: IsoDate, words: SpreadsheetWords): boolean {
+  if (kind !== "sale-prices" && !mentions(title, words.validity)) return false;
   return datesInText(title, words).some(({ lead, dates }) => {
     const last = dates.at(-1);
-    const isPeriod = kind === "sale-prices" && dates.length > 1;
-    const isValidity = isPeriod || endsWithOneOf(lead, words.dayRoles.lastDay);
-    if (!last || !isValidity || yearsOf([last]).length === 0) return false;
+    const isEnd = dates.length > 1 || endsWithOneOf(lead, words.dayRoles.lastDay);
+    if (!last || !isEnd || yearsOf([last]).length === 0) return false;
     const order = dateOrderOf(dates);
     const days = (order ? [order] : DATE_ORDERS).flatMap((one) => dayNear(last, one, productionDate) ?? []);
     return days.every((day) => day < productionDate);

@@ -17,7 +17,7 @@ import { cleanText } from "./words";
 
 type Heading = { customer: string | null; unknownName: string | null; days: StatedDay[] };
 
-export type Section = Heading & { rows: SheetRow[]; daysAbove: StatedDay[] };
+export type Section = Heading & { rows: SheetRow[]; daysAbove: StatedDay[]; hasOwnDay: boolean };
 
 type Cells = SheetRow["cells"];
 
@@ -75,10 +75,10 @@ export function sectionsOf(
       if (unclear.length > 0 && !isOrder) {
         const notes = ownDays.map(cannotVouch);
         const daysForAll = isForOne ? daysAbove : [...daysAbove, ...notes];
-        return { ...who, daysAbove: daysForAll, days: [...daysBefore, ...notes], rows: [] };
+        return { ...who, daysAbove: daysForAll, days: [...daysBefore, ...notes], hasOwnDay: false, rows: [] };
       }
-      if (ownDays.length === 0) return { ...who, daysAbove, days: daysBefore, rows: [] };
-      return { ...who, daysAbove: isOrder ? daysAbove : ownDays, days: ownDays, rows: [] };
+      if (ownDays.length === 0) return { ...who, daysAbove, days: daysBefore, hasOwnDay: false, rows: [] };
+      return { ...who, daysAbove: isOrder ? daysAbove : ownDays, days: ownDays, hasOwnDay: isOrder, rows: [] };
     };
 
     const startsDay = statesDate(cells[first], words) && !namesDays(first);
@@ -105,7 +105,7 @@ export function sectionsOf(
     return indexes.some((index) => hasNumber(cells[index]) && (isListed || countsItems(index)));
   }
 
-  let section: Section = { ...above, daysAbove: above.days, rows: [] };
+  let section: Section = { ...above, daysAbove: above.days, hasOwnDay: false, rows: [] };
   const sections = [section];
   for (const row of rows) {
     const heading = headingIn(row.cells, section);
@@ -123,7 +123,7 @@ function withDaysBelow(sections: Section[]): Section[] {
   const last = sections[lastAt];
   if (!last) return sections;
   const below = sections.slice(lastAt + 1).flatMap(({ days }) => days.filter((day) => !last.days.includes(day)));
-  const isUnderSameDays = (section: Section) => section === last || section.daysAbove === last.daysAbove;
+  const isUnderSameDays = ({ daysAbove, hasOwnDay }: Section) => !hasOwnDay && daysAbove === last.daysAbove;
   return below.length > 0
     ? sections.map((section) =>
         isUnderSameDays(section) ? { ...section, days: [...section.days, ...below] } : section,

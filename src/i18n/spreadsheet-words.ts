@@ -537,6 +537,8 @@ export const spreadsheetWords: SpreadsheetWords = {
   ],
   formMarks: ["rev", "versao", "form", "formulario", "version"],
   starts: ["a partir", "desde", "since", "from", "starting"],
+  sources: ["base", "baseado", "baseada", "based"],
+  validity: ["valido", "valida", "validos", "validas", "validade", "vigente", "vigencia", "valid"],
   monthlyTitles: [
     "mes",
     "fechamento",

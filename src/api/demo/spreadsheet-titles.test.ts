@@ -1038,6 +1038,19 @@ describe("orders with a number and a date of their own", () => {
       { changes: { "orders/arco/ciabatta": 20, "orders/lua/ciabatta": 30 } },
     ],
     [
+      "orders with their own day, not the one below the list",
+      lines(
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale;Pedido 1001 - entrega 14/03/2027",
+        "Ciabatta;20",
+        "Cliente: Lua de Quintal;Pedido 1002 - entrega 14/03/2027",
+        "Ciabatta;30",
+        "Próxima entrega: 15/03/2027",
+      ),
+      SATURDAY_BAKE,
+      { leftOut: ["partial-run 3", "partial-run 5"] },
+    ],
+    [
       "routes, each with a question about its own day",
       ordersOf(10, 20).replaceAll(/Pedido \d+/g, "Rota 2"),
       SATURDAY_BAKE,
@@ -1089,6 +1102,7 @@ describe("a period or a competitor in a title", () => {
     ["Plano com base na média de vendas", plan, { changes: planned }],
     ["Plano de produção com base nas vendas das últimas semanas", plan, { changes: planned }],
     ["Production plan;Based on the average of the last 4 weeks", plan, { changes: planned }],
+    ["Plano semanal de produção (base fevereiro)", plan, { changes: planned }],
     ["Média das últimas 4 semanas", plan, { questions: ["stated-day/plan/file/Média das últimas 4 semanas"] }],
     ["Entrega 11/03/2027;Pedidos fixos desde agosto", orders, { changes: ordered }],
     ["Entrega 11/03/2027;Pedidos fixos a partir de fevereiro", orders, { changes: ordered }],
@@ -1099,6 +1113,11 @@ describe("a period or a competitor in a title", () => {
     ],
     [
       "Relatório de custos;Período: 01/02/2027 a 28/02/2027",
+      ["Insumo;Custo (R$/kg)", "Farinha de trigo;4,10"],
+      { changes: { "pack-prices/wheat-flour": 10_250 } },
+    ],
+    [
+      "Relatório de compras;De: 01/02/2027;Até: 28/02/2027",
       ["Insumo;Custo (R$/kg)", "Farinha de trigo;4,10"],
       { changes: { "pack-prices/wheat-flour": 10_250 } },
     ],
@@ -1193,6 +1212,16 @@ describe("a size, a count or a total beside a name", () => {
       lines(`Produto;${title}`, "Pão francês;0,50", "Pão de forma;5,10"),
       { changes: { "sale-prices/french-roll": 50, "sale-prices/white-loaf": 510 } },
     ]),
+    ...["Preço Custo", "Valor Unit. Custo", "Preço de custo"].map((title): [string, string, Outcome] => [
+      `a cost of one pack beside a value, ${title}`,
+      lines(`Insumo;Compras (sacos);${title};Valor`, "Farinha de trigo;2;120,50;241,00", "Sal;2;31,20;62,40"),
+      { tables: ["unsure"], questions: ["meaning/file/1/0"] },
+    ]),
+    [
+      "a price beside its cost per kilogram",
+      lines("Insumo;Preço do saco;Custo por kg", "Farinha de trigo;102,50;4,10", "Sal;31,20;1,25"),
+      { changes: { "pack-prices/wheat-flour": 10_250, "pack-prices/salt": 3_120 } },
+    ],
     [
       "a customer with an abbreviation of a price",
       lines("Entrega 11/03/2027", "Produto;Arco do Vale;Trilho Manso - Vl. Nova", "Pão francês;1800;150"),

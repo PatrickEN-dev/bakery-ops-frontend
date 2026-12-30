@@ -5,7 +5,7 @@ import { textOf } from "./sheet";
 import { labelIn } from "./statements";
 import { distinctTexts, headingDate, shareOfNames, type Column, type Table } from "./tables";
 import { amountText, hasAmount, isBlank, readDate } from "./values";
-import { sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
+import { mentions, sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
 
 export type ExportOnlyKind = "purchases" | "recipes" | "history";
 
@@ -104,10 +104,14 @@ function recognizeProducts(facts: Facts): Recognition {
 }
 
 function recognizeIngredients(facts: Facts): Recognition {
-  const { table, vocabulary, layout } = facts;
+  const { table, vocabulary, layout, measures } = facts;
   const balances = measured(facts, "balance");
   const quantities = measured(facts, "units", "packs");
-  const prices = withUnitAbove(facts, each("pack-prices", measured(facts, "price", "cost")), "pack");
+  const paid = measured(facts, "price", "cost");
+  const isPriceToo = (column: Column) =>
+    column.meaning === "cost" && mentions(column.title, vocabulary.words.columns.price);
+  const priced = measures.filter((column) => paid.includes(column) || isPriceToo(column));
+  const prices = withUnitAbove(facts, each("pack-prices", priced), "pack");
   const stock = (column: Column): Meaning[] => {
     if (column.meaning === "packs") return each("stock", [column], "pack");
     if (hasUnit(facts, column)) return each("stock", [column]);

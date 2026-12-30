@@ -49,6 +49,8 @@ export const testWords: SpreadsheetWords = {
   summaries: ["average"],
   formMarks: ["form"],
   starts: ["since"],
+  sources: ["based"],
+  validity: ["valid"],
   monthlyTitles: ["count"],
   placePrefixes: ["river"],
   otherPrices: ["draft"],

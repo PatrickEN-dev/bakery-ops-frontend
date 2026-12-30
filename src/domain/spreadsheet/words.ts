@@ -50,6 +50,8 @@ export type SpreadsheetWords = {
   summaries: readonly string[];
   formMarks: readonly string[];
   starts: readonly string[];
+  sources: readonly string[];
+  validity: readonly string[];
   monthlyTitles: readonly string[];
   placePrefixes: readonly string[];
   otherPrices: readonly string[];

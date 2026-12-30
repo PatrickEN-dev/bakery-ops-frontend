@@ -11,7 +11,7 @@ import { markUnsaved } from "@/components/unsaved-work";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
 import { NIGHT_STEPS } from "@/domain/night-steps";
-import { summarizeRunLosses, type ProductionRun } from "@/domain/production-run";
+import { catalogOfNight, summarizeRunLosses, type ProductionRun } from "@/domain/production-run";
 import type { Stock } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 import {
@@ -41,7 +41,7 @@ export function ProductionScreen() {
   const [{ data: catalog }, { data: run }, { data: stock }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, stockQuery],
   });
-  return <NightWork key={run.productionDate} catalog={catalog} run={run} stock={stock} />;
+  return <NightWork key={run.productionDate} catalog={catalogOfNight(run, catalog)} run={run} stock={stock} />;
 }
 
 function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionRun; stock: Stock }) {

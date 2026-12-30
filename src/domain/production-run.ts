@@ -1,5 +1,5 @@
 import type { IsoDate } from "./calendar";
-import { findById, type Catalog, type Product } from "./catalog";
+import { findById, type Catalog, type Product, type Recipe } from "./catalog";
 import { shareOf } from "./share";
 
 export type ProductQuantity = { productId: string; units: number };
@@ -12,16 +12,13 @@ export type IngredientQuantity = { ingredientId: string; grams: number };
 
 export type ProducedQuantity = ProductQuantity & { unitCostCents: number };
 
+type Picking = { picked: IngredientQuantity[]; recipes: { productId: string; recipe: Recipe }[] };
+
 export type ProductionRun = { productionDate: IsoDate; orders: Order[] } & (
   | { stage: "open" }
-  | { stage: "picked"; picked: IngredientQuantity[] }
-  | { stage: "produced"; picked: IngredientQuantity[]; produced: ProducedQuantity[] }
-  | {
-      stage: "dispatched";
-      picked: IngredientQuantity[];
-      produced: ProducedQuantity[];
-      dispatched: CustomerQuantity[];
-    }
+  | ({ stage: "picked" } & Picking)
+  | ({ stage: "produced"; produced: ProducedQuantity[] } & Picking)
+  | ({ stage: "dispatched"; produced: ProducedQuantity[]; dispatched: CustomerQuantity[] } & Picking)
 );
 
 export const MAX_UNITS = 99_999;
@@ -52,6 +49,12 @@ export function unitsOf(quantities: readonly ProductQuantity[], productId: strin
 
 export function gramsOf(quantities: readonly IngredientQuantity[], ingredientId: string): number {
   return quantities.find((quantity) => quantity.ingredientId === ingredientId)?.grams ?? 0;
+}
+
+export function catalogOfNight<Items extends Pick<Catalog, "products">>(run: ProductionRun, catalog: Items): Items {
+  if (run.stage === "open") return catalog;
+  const products = run.recipes.map(({ productId, recipe }) => ({ ...findById(catalog.products, productId), recipe }));
+  return { ...catalog, products };
 }
 
 export function batchesFor(product: Product, units: number): number {

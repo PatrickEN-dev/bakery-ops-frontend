@@ -196,7 +196,7 @@ describe("an old export", () => {
     const target: DataTarget = { kind: "orders", customerId: "arco", productId: "french-roll" };
     await setValues(api, [target, 2_000]);
     const { source } = await read();
-    const picked = { ...source.current.run, stage: "picked" as const, picked: [] };
+    const picked = { ...source.current.run, stage: "picked" as const, picked: [], recipes: [] };
     const locked = { ...source, current: { ...source.current, run: picked } };
     expect(planWith(file, locked)).toMatchObject({
       changes: [],

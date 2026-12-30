@@ -118,6 +118,7 @@ describe("ingredientNeeds", () => {
       ...openRun,
       stage: "picked",
       picked: [{ ingredientId: "flour", grams: pickedGrams }],
+      recipes: [],
     };
     const before = flourNeed(260_000);
     const after = flourNeed(260_000 - pickedGrams, 0, pickedRun);
@@ -201,13 +202,13 @@ describe("missingToPick", () => {
   });
 
   it("has nothing to name once the ingredients were picked", () => {
-    expect(missingToPick(flourForecast(0, 0, { ...openRun, stage: "picked", picked: [] }))).toEqual([]);
+    expect(missingToPick(flourForecast(0, 0, { ...openRun, stage: "picked", picked: [], recipes: [] }))).toEqual([]);
   });
 });
 
 describe("stockCoverage with enough stock", () => {
   it("never lasts less than needed when nothing has to be bought, before and after the picking", () => {
-    const picked: ProductionRun = { ...openRun, stage: "picked", picked: [] };
+    const picked: ProductionRun = { ...openRun, stage: "picked", picked: [], recipes: [] };
     for (const run of [openRun, picked]) {
       for (let grams = 200_000; grams <= 320_000; grams += 1_000) {
         const [need] = ingredientNeeds(flourForecast(grams, 0, run));

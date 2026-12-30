@@ -3,6 +3,7 @@ import { ApiError } from "@/api/api-error";
 import { findById } from "@/domain/catalog";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
 import {
+  catalogOfNight,
   dispatchBalance,
   gramsOf,
   MAX_PRODUCED_UNITS,
@@ -29,7 +30,7 @@ import {
 export function confirmPicking(state: DemoState, command: ConfirmPicking, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "open") throw new ApiError("stage-out-of-order");
-  const { ingredients } = currentCatalog(state);
+  const { products, ingredients } = currentCatalog(state);
   requireEachOnce(
     command.picked.map(({ ingredientId }) => ingredientId),
     idsOf(ingredients),
@@ -46,13 +47,14 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
     grams: -grams,
     valueCents: -ingredientCostCents(findById(ingredients, ingredientId), grams),
   }));
-  return confirmStep(state, { ...state.run, stage: "picked", picked }, movements, occurredAt);
+  const recipes = products.map(({ id: productId, recipe }) => ({ productId, recipe }));
+  return confirmStep(state, { ...state.run, stage: "picked", picked, recipes }, movements, occurredAt);
 }
 
 export function confirmProduction(state: DemoState, command: ConfirmProduction, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "picked") throw new ApiError("stage-out-of-order");
-  const { products, ingredients } = currentCatalog(state);
+  const { products, ingredients } = catalogOfNight(state.run, currentCatalog(state));
   requireEachOnce(
     command.produced.map(({ productId }) => productId),
     idsOf(products),
@@ -109,11 +111,10 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
 
 function withoutLastStep(run: ProductionRun): ProductionRun {
   const { productionDate, orders } = run;
-  if (run.stage === "dispatched") {
-    return { productionDate, orders, stage: "produced", picked: run.picked, produced: run.produced };
-  }
-  if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked: run.picked };
-  return { productionDate, orders, stage: "open" };
+  if (run.stage === "open" || run.stage === "picked") return { productionDate, orders, stage: "open" };
+  const { picked, recipes, produced } = run;
+  if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked, recipes };
+  return { productionDate, orders, stage: "produced", picked, recipes, produced };
 }
 
 function reversed(movement: StockMovement): NewMovement {

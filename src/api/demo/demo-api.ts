@@ -10,7 +10,7 @@ import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;

@@ -25,7 +25,11 @@ const openWith = (...added: { customerId: string; productId: string; units: numb
   ...open,
   orders: [...orders, ...added.map((order) => ({ ...order, originalUnits: order.units }))],
 });
-const baked = (units: number) => ({ picked: [], produced: [{ productId: "roll", units, unitCostCents: 15 }] });
+const baked = (units: number) => ({
+  picked: [],
+  recipes: [],
+  produced: [{ productId: "roll", units, unitCostCents: 15 }],
+});
 const dispatched = [
   { customerId: "moon", productId: "roll", units: 600 },
   { customerId: "sun", productId: "roll", units: 390 },
@@ -144,7 +148,7 @@ const cases: {
   },
   {
     name: "a night in production",
-    run: { ...open, stage: "picked", picked: [] },
+    run: { ...open, stage: "picked", picked: [], recipes: [] },
     en: ["1,000 breads in production", "For 2 customers."],
     pt: ["1.000 pães em produção", "Para 2 clientes."],
   },

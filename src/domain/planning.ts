@@ -11,7 +11,7 @@ import { soldUnits, type DeliveryRecord } from "./history";
 import type { ProductQuantity } from "./production-run";
 
 export const PLANNED_DELIVERY_DAYS = 7;
-export const HISTORY_WEEKS = 7;
+const HISTORY_WEEKS = 7;
 const OCCURRENCES_IN_AVERAGE = 4;
 
 export type PlanAdjustment = ProductQuantity & { deliveryDate: IsoDate };

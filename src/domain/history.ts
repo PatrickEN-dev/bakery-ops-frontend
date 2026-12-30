@@ -1,4 +1,4 @@
-import type { IsoDate } from "./calendar";
+import { addDays, previousProductionDate, type IsoDate } from "./calendar";
 
 export type CustomerSale = { customerId: string; dispatchedUnits: number; soldUnits: number };
 
@@ -7,8 +7,28 @@ export type DeliveryRecord = {
   productId: string;
   producedUnits: number;
   unitCostCents: number;
+  salePriceCents: number;
   sales: CustomerSale[];
 };
+
+export type Period = { lastDate: IsoDate; days: number };
+
+export function lastClosedPeriod(productionDate: IsoDate, days: number): Period {
+  return { lastDate: previousProductionDate(productionDate), days };
+}
+
+export function periodBefore({ lastDate, days }: Period): Period {
+  return { lastDate: addDays(lastDate, -days), days };
+}
+
+export function datesIn({ lastDate, days }: Period): IsoDate[] {
+  return Array.from({ length: days }, (_, index) => addDays(lastDate, index + 1 - days));
+}
+
+export function recordsIn(history: readonly DeliveryRecord[], { lastDate, days }: Period): DeliveryRecord[] {
+  const firstDate = addDays(lastDate, 1 - days);
+  return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= lastDate);
+}
 
 export function dispatchedUnits(record: DeliveryRecord): number {
   return record.sales.reduce((total, sale) => total + sale.dispatchedUnits, 0);

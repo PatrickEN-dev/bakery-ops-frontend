@@ -3,11 +3,14 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
 import { ScreenIntro } from "@/components/screen";
-import { lossesByDay, recordsInLossReport, summarizeLosses } from "@/domain/losses";
+import { lastClosedPeriod, recordsIn } from "@/domain/history";
+import { lossesByDay, summarizeLosses } from "@/domain/losses";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { DailyLossChart } from "./daily-loss-chart";
 import { CustomerLossTable, ProductLossTable } from "./loss-tables";
+
+const LOSS_REPORT_DAYS = 28;
 
 export function LossesScreen() {
   const { language, messages, format } = useLocalization();
@@ -15,7 +18,7 @@ export function LossesScreen() {
   const [{ data: catalog }, { data: run }, { data: history }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, historyQuery],
   });
-  const records = recordsInLossReport(history, run.productionDate);
+  const records = recordsIn(history, lastClosedPeriod(run.productionDate, LOSS_REPORT_DAYS));
   const days = lossesByDay(records);
   const runLosses = run.stage === "dispatched" ? summarizeRunLosses(run.produced, run.dispatched) : null;
 

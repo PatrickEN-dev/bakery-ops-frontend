@@ -17,6 +17,7 @@ function sold(deliveryDate: string, soldUnits: number): DeliveryRecord {
     productId: "roll",
     producedUnits: soldUnits + 20,
     unitCostCents: 15,
+    salePriceCents: 50,
     sales: [{ customerId: "a", dispatchedUnits: soldUnits + 10, soldUnits }],
   };
 }

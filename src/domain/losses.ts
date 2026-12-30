@@ -1,8 +1,6 @@
-import { addDays, previousProductionDate, type IsoDate } from "./calendar";
+import type { IsoDate } from "./calendar";
 import { dispatchedUnits, soldUnits, type DeliveryRecord } from "./history";
 import { shareOf } from "./share";
-
-const LOSS_REPORT_DAYS = 28;
 
 export type LossSummary = {
   productionLossRate: number;
@@ -15,15 +13,6 @@ export type LossSummary = {
 export type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
 
 export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
-
-export function recordsInLossReport(
-  history: readonly DeliveryRecord[],
-  productionDate: IsoDate,
-): DeliveryRecord[] {
-  const lastDate = previousProductionDate(productionDate);
-  const firstDate = addDays(lastDate, 1 - LOSS_REPORT_DAYS);
-  return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= lastDate);
-}
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
   let produced = 0;

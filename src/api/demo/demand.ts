@@ -2,11 +2,10 @@ import { addDays, coveredDeliveries, previousProductionDate, weekdayOf, type Iso
 import type { Catalog, Customer, CustomerSegment } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { CustomerSale, DeliveryRecord } from "@/domain/history";
-import { HISTORY_WEEKS } from "@/domain/planning";
 import type { Order } from "@/domain/production-run";
 import { pseudoRandomBetween } from "./pseudo-random";
 
-const HISTORY_DAYS = HISTORY_WEEKS * 7;
+const HISTORY_DAYS = 56;
 const DAYS_SINCE_OVEN_FAILURE = 10;
 const DEFAULT_ROUNDING = 10;
 
@@ -60,9 +59,12 @@ const UNSOLD_RATE: Record<CustomerSegment, readonly [number, number]> = {
 function orderedUnits(customer: Customer, productId: string, deliveryDate: IsoDate): number {
   const usualUnits = USUAL_ORDERS[customer.id]?.[productId] ?? 0;
   const weekdayFactor = DEMAND_BY_WEEKDAY[customer.segment][weekdayOf(deliveryDate)] ?? 1;
+  const daysSinceMonday = (weekdayOf(deliveryDate) + 6) % 7;
+  const weekKey = `week/${addDays(deliveryDate, -daysSinceMonday)}/${customer.segment}`;
+  const weekFactor = pseudoRandomBetween(weekKey, 0.92, 1.08);
   const variation = pseudoRandomBetween(`${deliveryDate}/${customer.id}/${productId}`, 0.93, 1.07);
   const rounding = ROUNDING_BY_PRODUCT[productId] ?? DEFAULT_ROUNDING;
-  return Math.round((usualUnits * weekdayFactor * variation) / rounding) * rounding;
+  return Math.round((usualUnits * weekdayFactor * weekFactor * variation) / rounding) * rounding;
 }
 
 export function buildRunOrders(productionDate: IsoDate, catalog: Catalog): Order[] {
@@ -102,6 +104,7 @@ export function buildDeliveryRecords(
       productId: product.id,
       producedUnits: totalDispatched + Math.round(totalDispatched * lossRate),
       unitCostCents: recipeCost(product, catalog.ingredients).unitCostCents,
+      salePriceCents: product.salePriceCents,
       sales,
     };
   });

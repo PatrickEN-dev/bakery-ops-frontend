@@ -20,7 +20,7 @@ It is a complete, interactive template with fictional data. There is no login an
 3. **Inventory.** Record the purchase, then receive it. The flour warning leaves Home, and the purchase is in the stock history.
 4. **Production.** Confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less.
 5. **Results.** Under _Losses_, pick a day and see which products were lost.
-6. **Breads and prices.** Double the price of flour. The margin of every product that uses it changes.
+6. **Recipes and prices.** Double the price of flour. The margin of every product that uses it changes.
 7. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
 _Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese.
@@ -35,7 +35,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
 | Inventory               | What do we have to buy?  | Record, receive and cancel purchases, correct a count, read the stock history                        |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
-| Breads and prices       | What earns us the least? | Change the price of a product or of an ingredient and see the margin                                 |
+| Recipes and prices      | What earns us the least? | Change the price of a product or of an ingredient and see the margin                                 |
 | Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
 
 The last two sit below a line in the menu, because nobody opens them every day.

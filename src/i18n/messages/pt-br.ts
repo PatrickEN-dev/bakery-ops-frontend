@@ -97,7 +97,7 @@ export const ptBR: Messages = {
     nextNights: "Próximas noites",
     inventory: "Estoque",
     results: "Resultados",
-    breads: "Pães e preços",
+    products: "Receitas e preços",
     spreadsheets: "Importar e exportar",
   },
   shell: {
@@ -292,7 +292,7 @@ export const ptBR: Messages = {
       correction: "Correção",
     },
   },
-  breads: {
+  products: {
     period: "Margem de 1 unidade, depois dos ingredientes",
     lowestMargin: (product) => `${product} deixa a menor margem`,
     losesMoney: (product) => `${product} dá prejuízo`,
@@ -423,9 +423,9 @@ export const ptBR: Messages = {
     bestCustomer: (customer, share) => `${customer} compra ${share} do que vendemos`,
     customerSalesNote: (segment, share) => `Quanto cada cliente comprou. ${segment} são ${share} das vendas.`,
     largestEarner: (product, share) => `${product} responde por ${share} da margem`,
-    earningsNote: "A soma do que cada produto vendeu. A margem de 1 unidade está em Pães e preços.",
+    earningsNote: "A soma do que cada produto vendeu. A margem de 1 unidade está em Receitas e preços.",
     largestIngredient: (ingredient, share, total) => `${ingredient} é ${share} dos ${total} em ingredientes`,
-    spendingNote: "Aos preços atuais.",
+    spendingNote: "Aos preços e receitas atuais.",
     others: (count) => `Outros ${count}`,
     outOfEachReal: (left) => `De cada R$ 1,00 vendido, sobram ${left}`,
     saleBreakdown: "Para onde vai a venda",
@@ -597,7 +597,7 @@ export const ptBR: Messages = {
       hidden: "abas ocultas não são lidas.",
       refused: "você deixou de fora.",
       purchases: "compras não são importadas.",
-      recipes: "receitas não são importadas. Os preços delas você muda em Pães e preços.",
+      recipes: "receitas não são importadas. Você muda em Receitas e preços.",
       history: "o histórico de produção, vendas e estoque não é importado.",
       amount: "os nomes são desta padaria, mas não há coluna com quantidade ou preço.",
       "customer-or-date": "há produtos e quantidades, mas falta o cliente ou a data de entrega.",

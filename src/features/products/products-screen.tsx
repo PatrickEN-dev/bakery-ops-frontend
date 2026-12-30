@@ -14,11 +14,11 @@ import { findById } from "@/domain/catalog";
 import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { CENTS_PER_REAL } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
-import { BreadEditor } from "./bread-editor";
+import { ProductEditor } from "./product-editor";
 
-export function BreadsScreen() {
+export function ProductsScreen() {
   const { language, messages, format } = useLocalization();
-  const text = messages.breads;
+  const text = messages.products;
   const { item } = usePanel();
   const [{ data: catalog }, { data: run }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery],
@@ -34,7 +34,7 @@ export function BreadsScreen() {
   const [weakest] = leastProfitableFirst(catalog);
   const weakestRate = weakest ? marginOf(weakest.id).marginRate : 0;
   const describeWeakest = () => {
-    if (!weakest) return messages.screens.breads;
+    if (!weakest) return messages.screens.products;
     return weakestRate <= 0 ? text.losesMoney(weakest.name) : text.lowestMargin(weakest.name);
   };
   const opened = catalog.products.find(({ id }) => id === item);
@@ -52,7 +52,7 @@ export function BreadsScreen() {
       }
       panel={
         opened && (
-          <BreadEditor
+          <ProductEditor
             key={opened.id}
             product={opened}
             catalog={catalog}

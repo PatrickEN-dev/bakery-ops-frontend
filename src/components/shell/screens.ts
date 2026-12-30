@@ -9,7 +9,7 @@ const SCREENS = [
   { path: "/production", name: "production", icon: CroissantIcon, isTab: true, isDaily: true },
   { path: "/inventory", name: "inventory", icon: Package, isTab: true, isDaily: true },
   { path: "/results", name: "results", icon: ChartColumn, isTab: false, isDaily: true },
-  { path: "/breads", name: "breads", icon: Tag, isTab: false, isDaily: false },
+  { path: "/products", name: "products", icon: Tag, isTab: false, isDaily: false },
   { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isTab: false, isDaily: false },
 ] as const;
 const SUB_PAGES = ["/production/next-nights"] as const;

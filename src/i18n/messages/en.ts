@@ -107,7 +107,7 @@ export const en = {
     nextNights: "Next nights",
     inventory: "Inventory",
     results: "Results",
-    breads: "Breads and prices",
+    products: "Recipes and prices",
     spreadsheets: "Import and export",
   },
   shell: {
@@ -304,7 +304,7 @@ export const en = {
       correction: "Correction",
     } satisfies Record<StockMovement["kind"], string>,
   },
-  breads: {
+  products: {
     period: "Margin of 1 unit, after the ingredients",
     lowestMargin: (product: string) => `${product} has the lowest margin`,
     losesMoney: (product: string) => `${product} loses money`,
@@ -437,10 +437,10 @@ export const en = {
     customerSalesNote: (segment: string, share: string) =>
       `What each customer bought. ${segment} are ${share} of sales.`,
     largestEarner: (product: string, share: string) => `${product} brings in ${share} of the margin`,
-    earningsNote: "Everything each product sold. The margin of 1 unit is in Breads and prices.",
+    earningsNote: "Everything each product sold. The margin of 1 unit is in Recipes and prices.",
     largestIngredient: (ingredient: string, share: string, total: string) =>
       `${ingredient} is ${share} of the ${total} spent on ingredients`,
-    spendingNote: "At the current prices.",
+    spendingNote: "At the current prices and recipes.",
     others: (count: number) => `${count} others`,
     outOfEachReal: (left: string) => `For every R$1.00 sold, ${left} is left`,
     saleBreakdown: "Where the sales go",
@@ -622,7 +622,7 @@ export const en = {
       hidden: "hidden sheets are not read.",
       refused: "left out by you.",
       purchases: "purchases are not imported.",
-      recipes: "recipes are not imported. You can change their prices in Breads and prices.",
+      recipes: "recipes are not imported. You can change them in Recipes and prices.",
       history: "past production, sales, and stock movements are not imported.",
       amount: "the names are from this bakery, but there is no column with quantities or prices.",
       "customer-or-date": "there are products and quantities, but no customer or delivery date.",

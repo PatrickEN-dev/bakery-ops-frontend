@@ -173,7 +173,7 @@ test("a planned night keeps a typed number, goes back to the average and undoes 
 });
 
 test("a price changes the margin and can be undone", async ({ page }) => {
-  await page.goto("/en/breads");
+  await page.goto("/en/products");
   await expect(row(page, "French roll")).toContainText("74%");
   const editor = await openEditor(page, "French roll");
   await type(editor.getByLabel(/^Price of Wheat flour/), "175");

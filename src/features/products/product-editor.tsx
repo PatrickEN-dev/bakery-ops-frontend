@@ -11,17 +11,17 @@ import type { DataChange } from "@/domain/data-change";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type BreadEditorProps = {
+type ProductEditorProps = {
   product: Product;
   catalog: Catalog;
   productionDate: IsoDate;
   onSaved: (change: SavedChange) => void;
 };
 
-export function BreadEditor({ product, catalog, productionDate, onSaved }: BreadEditorProps) {
+export function ProductEditor({ product, catalog, productionDate, onSaved }: ProductEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
-  const text = messages.breads;
+  const text = messages.products;
   const { changes, change, valueSeen } = usePanel();
 
   const ingredients = catalog.ingredients.map((ingredient) => ({

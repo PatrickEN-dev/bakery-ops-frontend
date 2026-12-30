@@ -81,7 +81,7 @@ test("everything that is downloaded can come back, and only what was edited chan
   await expect(page.getByRole("button", { name: /^Apply/ })).toHaveCount(0);
 
   await openMenuOnPhone(page);
-  await page.getByRole("link", { name: "Breads and prices" }).click();
+  await page.getByRole("link", { name: "Recipes and prices" }).click();
   const editor = await openEditor(page, "French roll");
   await type(editor.getByLabel(/^Sale price of French roll/), "0.95");
   await editor.getByRole("button", { name: "Save prices" }).click();

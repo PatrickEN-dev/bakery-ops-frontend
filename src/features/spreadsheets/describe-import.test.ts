@@ -264,12 +264,12 @@ describe("sheets and columns that were not used", () => {
   it("are explained in plain words", () => {
     expect(notes([orders(["Código", "Obs."]), ...exported], 1)).toEqual([
       "Columns not used in “Pedidos”: Código, Obs.",
-      "“Receitas” was not used: recipes are not imported. You can change their prices in Breads and prices.",
+      "“Receitas” was not used: recipes are not imported. You can change them in Recipes and prices.",
       "“Vendas” and “Perdas” were not used: past production, sales, and stock movements are not imported.",
       "1 hidden or filtered row or column was not read.",
     ]);
     expect(notes(exported, 0, "pt-BR")).toEqual([
-      "“Receitas” não foi usada: receitas não são importadas. Os preços delas você muda em Pães e preços.",
+      "“Receitas” não foi usada: receitas não são importadas. Você muda em Receitas e preços.",
       "“Vendas” e “Perdas” não foram usadas: o histórico de produção, vendas e estoque não é importado.",
     ]);
   });

@@ -32,7 +32,7 @@ test("the reason of a refused count is never behind the bar that confirms the st
 });
 
 test("an erased price is refused instead of becoming zero", async ({ page }) => {
-  await page.goto("/en/breads");
+  await page.goto("/en/products");
   const editor = await openEditor(page, "French roll");
   const flourPrice = editor.getByLabel(/^Price of Wheat flour/);
   await flourPrice.fill("");
@@ -130,7 +130,7 @@ test("going back to the average clears a refused number", async ({ page }) => {
 });
 
 test("prices typed one after the other are kept as typed", async ({ page }) => {
-  await page.goto("/en/breads");
+  await page.goto("/en/products");
   const editor = await openEditor(page, "French roll");
   const flourPrice = editor.getByLabel(/^Price of Wheat flour/);
   await flourPrice.click();

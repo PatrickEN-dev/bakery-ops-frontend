@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLanguage, LANGUAGES, type Language } from "@/i18n/languages";
 
-export const config = { matcher: ["/((?!_next/|icon.svg).*)"] };
+export const config = { matcher: ["/((?!_next/static/|icon\\.svg$).*)"] };
 
 export function proxy({ nextUrl, headers }: NextRequest) {
   const [, segment = "", ...rest] = nextUrl.pathname.split("/");

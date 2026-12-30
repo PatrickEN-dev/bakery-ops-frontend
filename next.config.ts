@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
     },
   },
+  rewrites: async () => ({
+    beforeFiles: [],
+    afterFiles: [],
+    fallback: [{ source: "/:language/:path*", destination: "/:language/not-found" }],
+  }),
 };
 
 export default nextConfig;

@@ -7,6 +7,8 @@ A wholesale bakery receives orders all day, bakes at night and delivers before s
 - What does each roll cost?
 - Where did yesterday's bread go?
 
+**[Open the live demo](https://bakery-ops-frontend.vercel.app)**
+
 It is a complete, interactive template with fictional data. There is no login and no server: everything runs in the browser, behind an interface that a C# API can implement later.
 
 ![Next bake: how many units to bake, one line for each bread, and a green card with the next step](docs/images/next-bake.png)

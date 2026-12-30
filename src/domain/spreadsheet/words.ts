@@ -31,13 +31,21 @@ const UNIT_NAMES = ["kilogram", "gram", "dozen", "hundred", "thousand", "pack", 
 
 export type UnitName = (typeof UNIT_NAMES)[number];
 
+export const DAY_ROLES = ["delivery", "week", "lastDay", "writtenOn", "today"] as const;
+
+export type DayRole = (typeof DAY_ROLES)[number];
+
 export type SpreadsheetWords = {
   columns: Record<ColumnMeaning, readonly string[]>;
   units: Record<UnitName, readonly string[]>;
   plainTitleWords: readonly string[];
   weekdays: readonly (readonly string[])[];
   months: readonly (readonly string[])[];
-  relativeDays: readonly string[];
+  otherPeriods: readonly string[];
+  dayRoles: Record<DayRole, readonly string[]>;
+  orderTitles: readonly string[];
+  planTitles: readonly string[];
+  otherTitles: readonly string[];
   totals: readonly string[];
   fillers: readonly string[];
   shortForms: ReadonlyMap<string, string>;
@@ -153,16 +161,37 @@ export function unitIn(
   return among.find((name) => units[name].some((word) => own.includes(word))) ?? null;
 }
 
-export function mentionsDay(text: string, { weekdays, months, relativeDays, fillers }: SpreadsheetWords): boolean {
-  const normalized = normalizeText(text);
-  if (relativeDays.some((phrase) => ` ${normalized} `.includes(` ${phrase} `))) return true;
-  const own = normalized.split(" ").filter((word) => !fillers.includes(word));
+export function mentions(text: string, phrases: readonly string[]): boolean {
+  const own = ` ${normalizeText(text)} `;
+  return phrases.some((phrase) => own.includes(` ${phrase} `));
+}
+
+export function mentionsOtherDay(
+  text: string,
+  { weekdays, months, otherPeriods, columns, fillers }: SpreadsheetWords,
+): boolean {
+  if (mentions(text, otherPeriods)) return true;
+  const own = normalizeText(text)
+    .split(" ")
+    .filter((word) => !fillers.includes(word));
   const isNumber = (word = "") => /^\d/.test(word);
+  const dayNames = [...columns.anyDate, ...weekdays.flat().flatMap((name) => name.split(" "))];
   return own.some(
     (word, at) =>
-      (word.length >= SHORTEST_DAY_IN_A_TEXT && weekdays.some((names) => names.includes(word))) ||
-      (months.some((names) => names.includes(word)) && (isNumber(own[at - 1]) || isNumber(own[at + 1]))),
+      (months.some((names) => names.includes(word)) && (isNumber(own[at - 1]) || isNumber(own[at + 1]))) ||
+      (dayNames.includes(word) && isNumber(own[at + 1])),
   );
+}
+
+export function weekdaysIn(text: string, { weekdays }: SpreadsheetWords): number[] {
+  const isLong = ({ length }: string) => length >= SHORTEST_DAY_IN_A_TEXT;
+  return weekdays.flatMap((names, weekday) => (mentions(text, names.filter(isLong)) ? weekday : []));
+}
+
+export function withoutTotal(text: string, { totals }: SpreadsheetWords): string {
+  const own = normalizeText(text);
+  const total = totals.find((phrase) => own.startsWith(`${phrase} `));
+  return total ? own.slice(total.length + 1) : "";
 }
 
 export function isTotal(text: string, { totals }: SpreadsheetWords): boolean {

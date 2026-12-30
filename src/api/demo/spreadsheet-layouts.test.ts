@@ -216,8 +216,13 @@ describe("a title with the date of another day", () => {
     "Semana de 1/3 a 7/3",
   ])("asks before importing the plan of %s", async (title) => {
     const { changes, questions } = await read(plan(title));
-    expect({ changes, questions }).toEqual({ changes: {}, questions: ["meaning/file/2/0"] });
-    expect(Object.keys((await read(plan(title), { "meaning/file/2/0": "plan" })).changes)).toHaveLength(4);
+    const [id = ""] = questions;
+    expect(changes).toEqual({});
+    expect(questions).toEqual([expect.stringContaining("stated-day/plan/file/")]);
+    expect(Object.keys((await read(plan(title), { [id]: "yes" })).changes)).toHaveLength(4);
+    expect(await read(plan(title), { [id]: "no" })).toEqual(
+      expect.objectContaining({ changes: {}, leftOut: Array(4).fill("other-week 3") }),
+    );
   });
 
   it.each([
@@ -233,7 +238,7 @@ describe("a title with the date of another day", () => {
   });
 
   it("asks about orders by weekday of an old week, and not about those of this one", async () => {
-    const old = "which-bake/file/22/02/2027 a 28/02/2027";
+    const old = "stated-day/orders/file/22/02/2027 a 28/02/2027";
     const imported = { "orders/arco/french-roll": 1_500 };
     expect(await read(weekdays("Semana de 22/02/2027 a 28/02/2027"))).toEqual(
       expect.objectContaining({ changes: {}, questions: [old] }),
@@ -246,9 +251,9 @@ describe("a title with the date of another day", () => {
 
   it("asks about orders with the date that the title gives", async () => {
     const title = "Pedidos para entrega em 12/03/2027";
-    const id = "which-bake/file/12/03/2027";
+    const id = "stated-day/orders/file/12/03/2027";
     const { questions } = await planFor(matrix(title));
-    expect(questions).toEqual([{ id, type: "which-bake", stated: { sheetName: "file", dates: ["12/03/2027"] } }]);
+    expect(questions).toEqual([{ id, type: "stated-day", kind: "orders", sheetName: "file", stated: ["12/03/2027"] }]);
     expect(await read(matrix(title), { [id]: "yes" })).toEqual(
       expect.objectContaining({ questions: [id], leftOut: [] }),
     );
@@ -265,7 +270,7 @@ describe("a title with the date of another day", () => {
     async (week) => {
       const plan = await planFor(matrix(`Pedidos de ${week}`));
       expect(newValues(plan)).toEqual({});
-      expect(plan.questions).toMatchObject([{ id: `which-bake/file/${week}`, type: "which-bake" }]);
+      expect(plan.questions).toMatchObject([{ id: `stated-day/orders/file/${week}`, type: "stated-day" }]);
     },
   );
 
@@ -281,9 +286,7 @@ describe("a title with the date of another day", () => {
   it("quotes every date of the titles, so that the date of the file does not pass for the delivery", async () => {
     const text = `Emitido em 10/03/2027\n${matrix("Entrega: 12/03/2027")}`;
     const { questions } = await planFor(text);
-    expect(questions).toMatchObject([
-      { type: "which-bake", stated: { sheetName: "file", dates: ["10/03/2027", "12/03/2027"] } },
-    ]);
+    expect(questions).toMatchObject([{ type: "stated-day", stated: ["10/03/2027", "12/03/2027"] }]);
   });
 
   it("asks everything in one step, with the bake first", async () => {
@@ -299,7 +302,7 @@ describe("a title with the date of another day", () => {
       expect.objectContaining({
         changes: {},
         questions: [
-          "which-bake/file/12/03/2027",
+          "stated-day/orders/file/12/03/2027",
           "name/product/pao doce com creme",
           "name/customer/hosp campo serreno",
         ],
@@ -321,7 +324,7 @@ describe("a title with the date of another day", () => {
     expect(await read(lines(title, "Ingrediente;Saldo kg", "Sal;40"))).toEqual(
       expect.objectContaining({
         changes: {},
-        questions: ["meaning/file/2/0"],
+        questions: ["stated-day/stock/file/05/01/2027"],
       }),
     );
   });

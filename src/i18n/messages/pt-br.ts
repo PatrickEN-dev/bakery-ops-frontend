@@ -444,12 +444,14 @@ export const ptBR: Messages = {
     question: {
       "unclear-columns": (sheet) => `O que há em “${sheet}”?`,
       "few-matches": (sheet) => `Poucos nomes ou números de “${sheet}” fazem sentido aqui. O que há nela?`,
-      "other-date": (sheet) => `“${sheet}” tem a data de outro dia. Este é o estoque que você tem agora?`,
+      "other-subject": (sheet, quoted) => `“${sheet}” traz ${quoted}. O que há nela?`,
       "which-bake": (date) => `Alguns pedidos não dizem de qual fornada são. São da fornada de ${date}?`,
-      "other-week": (sheet) => `“${sheet}” tem a data de outra semana. Este é o plano dos próximos dias?`,
-      "stated-bake": (sheet, stated, bake) =>
-        `“${sheet}” traz a data ${stated}. Estes pedidos são da fornada de ${bake}?`,
-      "sheet-bake": (sheet, bake) => `Os pedidos de “${sheet}” são da fornada de ${bake}?`,
+      "stated-orders": (sheet, stated, bake) => `“${sheet}” traz ${stated}. Estes pedidos são da fornada de ${bake}?`,
+      "stated-plan": (sheet, stated) => `“${sheet}” traz ${stated}. Este é o plano dos próximos dias?`,
+      "stated-stock": (sheet, stated) => `“${sheet}” traz ${stated}. Este é o estoque que você tem agora?`,
+      "sheet-orders": (sheet, bake) => `Os pedidos de “${sheet}” são da fornada de ${bake}?`,
+      "sheet-plan": (sheet) => `“${sheet}” é o plano dos próximos dias?`,
+      "sheet-stock": (sheet) => `“${sheet}” é o estoque que você tem agora?`,
       "one-customer": (customer, count) =>
         count === 1
           ? `Este nome não está no site. Os pães abaixo dele são de ${customer}?`
@@ -507,6 +509,7 @@ export const ptBR: Messages = {
       "unreadable-date": "Data não entendida",
       "other-bake": "Os pedidos só valem para a próxima fornada. Para outros dias, use o plano da semana",
       "other-week": "O plano só vale para os dias depois da próxima fornada, até 7 dias à frente",
+      "other-count": "O estoque só é lido da contagem mais recente",
       "partial-run": "Esta fornada tem mais de um dia de entrega, e falta um. Escreva 0 se não sai nada nesse dia",
       locked: "Pedidos travados: a separação foi confirmada",
       "refused-value": "Você não confirmou este valor",

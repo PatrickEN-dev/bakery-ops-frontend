@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Cell } from "./sheet";
 import { testWords } from "./test-vocabulary";
 import {
+  datesInText,
+  dayNear,
+  rangeOf,
   amountText,
   dateAmong,
   dateOrderOf,
@@ -148,5 +151,50 @@ describe("dates", () => {
     const reading = dateIn("11/03/2026");
     expect(reading && dateAmong(reading, march, "dayFirst")).toBeNull();
     expect(reading && isOneOf(reading, march)).toBe(false);
+  });
+});
+
+describe("dates inside a text", () => {
+  const found = (text: string) => datesInText(text, testWords).map(({ text: own, dates }) => [own, dates.length]);
+  const dateOf = (text: string) =>
+    datesInText(text, testWords).flatMap(({ dates }) => dates)[0] ?? expect.unreachable();
+
+  it.each<[string, string, [string, number][]]>([
+    ["a range in one text", "Week of 08/03 to 13/03", [["08/03 to 13/03", 2]]],
+    ["the first day without its month", "Week 11 to 16/03", [["11 to 16/03", 2]]],
+    ["the number of the week", "Week 11 - 16/03", [["11 - 16/03", 1]]],
+    [
+      "a third date beside a range",
+      "08/03 to 13/03 and 15/03",
+      [
+        ["08/03 to 13/03", 2],
+        ["15/03", 1],
+      ],
+    ],
+    [
+      "two dates with other words between them",
+      "Delivery 11/03, printed 10/03",
+      [
+        ["11/03", 1],
+        ["10/03", 1],
+      ],
+    ],
+    ["a date with a hyphen", "Orders 12-03", [["12-03", 1]]],
+    ["the number of a page", "Plan, page 1/2", []],
+    ["an hour", "Shift 06:10-14:30", []],
+  ])("finds %s", (_, text, expected) => {
+    expect(found(text)).toEqual(expected);
+  });
+
+  it("takes the nearest year for a date without one", () => {
+    expect(dayNear(dateOf("28/12"), "dayFirst", "2027-01-02")).toBe("2026-12-28");
+    expect(dayNear(dateOf("02/01"), "dayFirst", "2026-12-30")).toBe("2027-01-02");
+    expect(dayNear(dateOf("29/02"), "dayFirst", "2027-03-10")).toBe("2028-02-29");
+  });
+
+  it("reads a range over the end of the year, and none that ends before it starts", () => {
+    const year = "2026-12-30";
+    expect(rangeOf([dateOf("28/12"), dateOf("02/01")], year)).toEqual({ from: "2026-12-28", to: "2027-01-02" });
+    expect(rangeOf([dateOf("12/03/2027"), dateOf("11/03/2027")], year)).toBeNull();
   });
 });

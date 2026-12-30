@@ -20,7 +20,12 @@ type NameMatcher = (text: string) => NameMatch;
 
 export type NameMatchers = Record<NameKind, NameMatcher>;
 
-export type Vocabulary = { words: SpreadsheetWords; meaningOf: ColumnReader; names: NameMatchers };
+export type Vocabulary = {
+  words: SpreadsheetWords;
+  meaningOf: ColumnReader;
+  names: NameMatchers;
+  customersIn: (text: string) => string[];
+};
 
 type NameReader = (text: string) => { whole: string; words: string[]; key: string };
 
@@ -41,14 +46,20 @@ function createNameReader(words: SpreadsheetWords): NameReader {
 export function createNameMatchers(catalogs: readonly Catalog[], words: SpreadsheetWords): NameMatchers {
   const [first] = catalogs;
   const readName = createNameReader(words);
+  const customer = createNameMatcher(
+    first?.customers.map(({ id, name, shortName }) => ({ id, names: [name, shortName] })) ?? [],
+    words,
+    readName,
+  );
+  const customersIn = createCustomerFinder(catalogs, words);
   const namesOf = (kind: "products" | "ingredients", id: string) =>
     catalogs.flatMap((catalog) => catalog[kind].filter((item) => item.id === id).map(({ name }) => name));
   return {
-    customer: createNameMatcher(
-      first?.customers.map(({ id, name, shortName }) => ({ id, names: [name, shortName] })) ?? [],
-      words,
-      readName,
-    ),
+    customer: (text) => {
+      const match = customer(text);
+      const [id, ...others] = match.kind === "unknown" ? customersIn(text) : [];
+      return id && others.length === 0 ? { kind: "similar", id } : match;
+    },
     product: createNameMatcher(
       first?.products.map(({ id, bakedGrams }) => ({ id, names: namesOf("products", id), unitGrams: bakedGrams })) ??
         [],
@@ -97,6 +108,22 @@ export function createNameMatcher(
   }
 
   return remembering(match);
+}
+
+export function createCustomerFinder(
+  [catalog]: readonly Catalog[],
+  words: SpreadsheetWords,
+): Vocabulary["customersIn"] {
+  const known = (catalog?.customers ?? []).map(({ id, name, shortName }) => ({
+    id,
+    names: [name, shortName].map((one) => significantWords(one, words)),
+  }));
+  return remembering((text) => {
+    const own = significantWords(text, words);
+    const isInside = (name: readonly string[]) =>
+      name.length > 0 && name.every((word) => own.some((other) => word === other || areOneSlipApart(word, other)));
+    return known.filter(({ names }) => names.some(isInside)).map(({ id }) => id);
+  });
 }
 
 function indexBy(names: readonly { id: string; key: string }[]): Map<string, string> {

@@ -32,6 +32,14 @@ export function describeQuestion(
     ],
   });
 
+  const quote = (texts: readonly string[]) => {
+    const shown = texts
+      .slice(0, VALUES_SHOWN)
+      .map((one) => (ISO_DATE.test(one) ? format.dayAndMonth(one) : text.sheetName(fileText(one))));
+    const otherCount = texts.length - shown.length;
+    return otherCount > 0 ? `${shown.join(", ")} ${text.andMore(otherCount)}` : format.list(shown);
+  };
+
   switch (question.type) {
     case "meaning": {
       const { sheets } = text.workbook;
@@ -42,8 +50,13 @@ export function describeQuestion(
         const subject = isRepeated ? text.lettersOption(name, letters) : column;
         return unit ? text.itemOf(subject, text.units[unit]) : subject;
       };
+      const { sheetName, reason, quoted } = question;
+      const isNamedSo = quoted.every((title) => title === sheetName);
       return {
-        legend: text.question[question.reason](fileText(question.sheetName)),
+        legend: text.question[reason === "other-subject" && isNamedSo ? "unclear-columns" : reason](
+          fileText(sheetName),
+          quote(quoted),
+        ),
         values: [],
         options: [
           ...question.options.map((option) => ({ answer: option.id, label: labelOf(option) })),
@@ -61,16 +74,14 @@ export function describeQuestion(
       const { sheetName, letters } = question;
       return yesOrNo(text.question["untitled-columns"](fileText(sheetName), format.list(letters), letters.length));
     }
-    case "which-bake": {
+    case "which-bake":
+      return yesOrNo(text.question["which-bake"](format.fullDate(productionDate)));
+    case "stated-day": {
+      const { kind, sheetName, stated } = question;
       const bake = format.fullDate(productionDate);
-      if (!question.stated) return yesOrNo(text.question["which-bake"](bake));
-      const { sheetName, dates } = question.stated;
-      if (dates.every((date) => date === sheetName))
-        return yesOrNo(text.question["sheet-bake"](fileText(sheetName), bake));
-      const shown = dates.map((date) =>
-        ISO_DATE.test(date) ? format.dayAndMonth(date) : text.sheetName(fileText(date)),
-      );
-      return yesOrNo(text.question["stated-bake"](fileText(sheetName), format.list(shown), bake));
+      if (stated.every((date) => date === sheetName))
+        return yesOrNo(text.question[`sheet-${kind}` as const](fileText(sheetName), bake));
+      return yesOrNo(text.question[`stated-${kind}` as const](fileText(sheetName), quote(stated), bake));
     }
     case "date-order":
       return {

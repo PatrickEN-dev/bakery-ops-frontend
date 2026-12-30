@@ -455,13 +455,17 @@ export const en = {
     question: {
       "unclear-columns": (sheet: string) => `What is in “${sheet}”?`,
       "few-matches": (sheet: string) => `Only a few names or numbers in “${sheet}” make sense here. What is in it?`,
-      "other-date": (sheet: string) => `“${sheet}” has the date of another day. Is this the stock you have now?`,
+      "other-subject": (sheet: string, quoted: string) => `“${sheet}” says ${quoted}. What is in it?`,
       "which-bake": (date: string) =>
         `Some orders do not say which bake they are for. Are they for the bake of ${date}?`,
-      "other-week": (sheet: string) => `“${sheet}” has the date of another week. Is this the plan for the coming days?`,
-      "stated-bake": (sheet: string, stated: string, bake: string) =>
-        `“${sheet}” is dated ${stated}. Are these orders for the bake of ${bake}?`,
-      "sheet-bake": (sheet: string, bake: string) => `Are the orders of “${sheet}” for the bake of ${bake}?`,
+      "stated-orders": (sheet: string, stated: string, bake: string) =>
+        `“${sheet}” says ${stated}. Are these orders for the bake of ${bake}?`,
+      "stated-plan": (sheet: string, stated: string) =>
+        `“${sheet}” says ${stated}. Is this the plan for the coming days?`,
+      "stated-stock": (sheet: string, stated: string) => `“${sheet}” says ${stated}. Is this the stock you have now?`,
+      "sheet-orders": (sheet: string, bake: string) => `Are the orders of “${sheet}” for the bake of ${bake}?`,
+      "sheet-plan": (sheet: string) => `Is “${sheet}” the plan for the coming days?`,
+      "sheet-stock": (sheet: string) => `Is “${sheet}” the stock you have now?`,
       "one-customer": (customer: string, count: number) =>
         count === 1
           ? `This name is not on the site. Are the breads below it for ${customer}?`
@@ -521,6 +525,7 @@ export const en = {
       "unreadable-date": "Date not understood",
       "other-bake": "Orders are only taken for the next bake. For other days, use the week plan",
       "other-week": "The plan is only taken for the days after the next bake, up to 7 days ahead",
+      "other-count": "Stock is only taken from the latest count",
       "partial-run":
         "This bake has more than one delivery day, and one is missing. Write 0 if nothing goes out that day",
       locked: "Orders locked: picking was confirmed",

@@ -8,6 +8,8 @@ import { cleanText, sizeInGrams, unitIn, withoutSize, type SpreadsheetWords } fr
 
 export type UnclearAmount = { digits: string; readings: { mark: DecimalMark; amount: Amount }[] };
 
+const COUNTED_TOGETHER = ["dozen", "hundred", "thousand"] as const;
+
 type AmountReader = (cells: SheetRow["cells"], column: Column) => Amount | UnclearAmount | Failure;
 
 export function createAmountReader(
@@ -23,7 +25,7 @@ export function createAmountReader(
   const sharedCells = isPriceKind(meaning.kind) ? new Set() : cellsOfSeveralItems(table, layout, meaning);
 
   function unitInTitle({ title }: Column): string {
-    if (layout.across === null) return title;
+    if (layout.across === null || meaning.kind === "stock") return title;
     return layout.across === "product" ? withoutSize(title) : "";
   }
 
@@ -34,7 +36,9 @@ export function createAmountReader(
       const name = grams === null ? unitIn(text, words) : "pack";
       if (name) return { name, grams };
     }
-    return { name: cleanText(unitCell) === "" ? meaning.unit : "unknown", grams: null };
+    if (cleanText(unitCell) !== "") return { name: "unknown", grams: null };
+    const product = layout.names.product ? textOf(cells[layout.names.product.index]) : "";
+    return { name: meaning.unit ?? unitIn(product, words, COUNTED_TOGETHER), grams: null };
   }
 
   return (cells, column) => {

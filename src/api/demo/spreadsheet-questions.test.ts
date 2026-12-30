@@ -71,12 +71,11 @@ const cases: QuestionCase[] = [
   {
     about: "a stock count of another day",
     text: "Contagem de 05/02/2027\nIngrediente;Saldo kg\nSal;40",
-    id: "meaning/file/2/0",
-    type: "meaning",
-    before: { tables: ["unsure"] },
+    id: "stated-day/stock/file/05/02/2027",
+    type: "stated-day",
     answers: {
-      "stock/1": { changes: { "stock/salt": 40_000 }, tables: ["recognized stock"] },
-      none: { tables: ["refused"] },
+      yes: { changes: { "stock/salt": 40_000 } },
+      no: { leftOut: ["other-count 3"] },
     },
   },
   {

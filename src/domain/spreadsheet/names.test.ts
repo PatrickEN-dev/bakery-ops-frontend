@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createNameMatcher, MOST_COMPARED_TEXTS, type NameMatch } from "./names";
-import { testWords } from "./test-vocabulary";
+import { testVocabulary, testWords } from "./test-vocabulary";
 
 const items = [
   { id: "roll", names: ["French roll", "Pão francês"], unitGrams: 50 },
@@ -48,5 +48,20 @@ describe("createNameMatcher", () => {
     expect(match("Red berry jams")).toEqual(unknown);
     expect(match("Chocolate cakes")).toEqual(similar("cake"));
     expect(match("French roll")).toEqual(certain("roll"));
+  });
+});
+
+describe("the customers of a text", () => {
+  const { customersIn, names } = testVocabulary;
+
+  it("are found inside a longer text, with a slip too", () => {
+    expect(customersIn("Bread for the Moon Market, north door")).toEqual(["moon"]);
+    expect(customersIn("Habor and Valley School")).toEqual(["harbor", "valley"]);
+    expect(customersIn("Bread for the school party")).toEqual([]);
+  });
+
+  it("make a similar name only when there is one of them", () => {
+    expect(names.customer("Bread for the party at Moon Market, north door")).toEqual(similar("moon"));
+    expect(names.customer("Moon Market and Harbor Hotel")).toEqual(unknown);
   });
 });

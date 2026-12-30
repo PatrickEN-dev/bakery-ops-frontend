@@ -1,16 +1,9 @@
 import type { DataKind } from "../data-change";
-import { NAME_KINDS, type NameKind, type Vocabulary } from "./names";
+import { HEADING_KINDS, isDeliveryTitle, type HeadingKind } from "./headers";
+import { NAME_KINDS, type NameKind, type NameMatch, type Vocabulary } from "./names";
 import { textOf } from "./sheet";
-import {
-  distinctTexts,
-  HEADING_KINDS,
-  headingDate,
-  isDeliveryTitle,
-  shareOfNames,
-  type Column,
-  type HeadingKind,
-  type Table,
-} from "./tables";
+import { labelIn } from "./statements";
+import { distinctTexts, headingDate, shareOfNames, type Column, type Table } from "./tables";
 import { amountText, hasAmount, isBlank, readDate } from "./values";
 import { sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
 
@@ -44,18 +37,16 @@ type Facts = {
 };
 
 const LEAST_NAME_SHARE = 0.15;
-const UNITS_ABOVE = ["dozen", "hundred", "thousand", "kilogram", "gram"] as const;
-const LONE_LETTER = /(?<!\p{L})\p{L}(?!\p{L})/gu;
 
 export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
-  const isKnownCustomer = (text: string | null) => text !== null && vocabulary.names.customer(text).kind !== "unknown";
   const names = nameColumns(table, vocabulary);
   const { across, headings } = headingsAcross(table, vocabulary);
   const hasCustomerColumn = names.customer !== undefined || across === "customer";
   const hasProduct = names.product !== undefined || across === "product";
+  const above = hasCustomerColumn ? [] : customersAbove(table, vocabulary);
   const layout: Layout = {
     names,
-    hasCustomerAbove: !hasCustomerColumn && table.sections.some(({ customer }) => isKnownCustomer(customer)),
+    hasCustomerAbove: above.some((kind) => kind !== "unknown"),
     across,
     dates: columnOf(table, "deliveryDate") ?? (columnOf(table, "bakeDate") ? undefined : columnOf(table, "anyDate")),
     bakeDates: columnOf(table, "bakeDate"),
@@ -69,7 +60,10 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
   const nameIndexes = Object.values(names).map(({ index }) => index);
   const measures = table.columns.filter(({ amounts, index }) => amounts > 0 && !nameIndexes.includes(index));
   const facts = { table, vocabulary, layout, headings, measures };
-  return hasProduct ? recognizeProducts(facts) : recognizeIngredients(facts);
+  if (!hasProduct) return recognizeIngredients(facts);
+  const isLabelled = table.titles.texts.some((title) => labelIn(title, vocabulary) === "customer");
+  const mayBeATitle = layout.hasCustomerAbove && !above.includes("certain") && !isLabelled;
+  return mayBeATitle ? orPlan(recognizeProducts(facts)) : recognizeProducts(facts);
 }
 
 function recognizeProducts(facts: Facts): Recognition {
@@ -135,6 +129,16 @@ function recognizeIngredients(facts: Facts): Recognition {
   return ask(layout, [...stock(balance), ...(balance.meaning === null ? each("pack-prices", [balance]) : [])]);
 }
 
+function customersAbove({ sections }: Table, { names }: Vocabulary): NameMatch["kind"][] {
+  return sections.flatMap(({ customer }) => (customer === null ? [] : names.customer(customer).kind));
+}
+
+function orPlan(recognition: Recognition): Recognition {
+  if (!("options" in recognition)) return recognition;
+  const { layout, options } = recognition;
+  return ask(layout, [...options, ...options.map((option) => ({ ...option, kind: "plan" as const }))]);
+}
+
 function choose(layout: Layout, options: Meaning[]): Recognition {
   const [only, ...others] = options;
   const isReadable = ({ meaning, isClear }: Column) => layout.across !== null || meaning === null || isClear;
@@ -172,10 +176,7 @@ function withUnitAbove(
   otherUnit: "count" | "pack" = "count",
 ): Meaning[] {
   const { words } = vocabulary;
-  const above = [table.sheetName, ...table.titles.map(textOf)];
-  const [unit] = above.flatMap(
-    (text) => unitIn(withoutSize(text).replaceAll(LONE_LETTER, ""), words, UNITS_ABOVE) ?? [],
-  );
+  const { unitAbove: unit } = table;
   const hasOwnUnits = (column: Column) =>
     [withoutSize(column.title), column.unitBelow].some((text) => unitIn(text, words) !== null) ||
     areAllInUnits(table, column);

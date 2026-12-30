@@ -199,7 +199,7 @@ test("orders dated for another day wait for an answer and say which date the fil
   await page.goto("/en/spreadsheets");
   await choose(page, fileOf("orders.csv", orders));
   await expect(answerOf(page)).toHaveText("2 questions to answer first");
-  const bake = page.getByRole("group", { name: /is dated .*20\/08\/2026.* the bake of Wednesday, August 12\?/ });
+  const bake = page.getByRole("group", { name: /says .*20\/08\/2026.* the bake of Wednesday, August 12\?/ });
   const untitled = page.getByRole("group", { name: /^Column C of .* has numbers but no title/ });
   await expectAccessible(page);
   await untitled.getByRole("radio", { name: "Yes" }).press("Space");

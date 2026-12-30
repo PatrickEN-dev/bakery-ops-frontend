@@ -16,6 +16,7 @@ export type LeftOutReason =
   | "unreadable-date"
   | "other-bake"
   | "other-week"
+  | "other-count"
   | "partial-run"
   | "locked"
   | "refused-value"

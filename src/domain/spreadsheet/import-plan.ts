@@ -1,8 +1,9 @@
 import { coveredDeliveries } from "../calendar";
 import { targetKey, type DataChange, type DataKind } from "../data-change";
 import { doubtsAbout } from "./doubts";
-import { createImportContext, type ImportContext, type ImportSource, type ReadingContext } from "./import-context";
+import { createImportContext, type ImportSource, type ReadingContext } from "./import-context";
 import { mergeEntries, type FoundEntry } from "./merge-entries";
+import { DATED_KINDS, otherSubjects, type DatedKind } from "./objections";
 import type { Answers, DoubtReason, Question } from "./questions";
 import { readTable, type LeftOut, type Score, type TableReading } from "./reading";
 import {
@@ -15,7 +16,7 @@ import {
 } from "./recognition";
 import { columnLetters, EXPORTED_VALUES_SHEET, type Sheet } from "./sheet";
 import { compareWithSite, type Comparison } from "./site-comparison";
-import { isPlanOfAnotherWeek, isStockOfAnotherDay, statesBake, withBakeDay } from "./table-dates";
+import { statesItsDays, withBakeDay } from "./table-dates";
 import { findTables, type Column, type Table } from "./tables";
 import { isBlank } from "./values";
 
@@ -58,13 +59,18 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
         ? []
         : findTables(sheet, context).map((table) => ({ table, recognition: recognize(table, context) })),
     }));
-  const isBakeStated = recognized.some(({ found }) =>
-    found.some(({ table, recognition }) => mayHaveOrders(recognition) && statesBake(table, productionDate)),
-  );
+  const states = (kind: DatedKind) =>
+    recognized.some(({ found }) =>
+      found.some(({ table, recognition }) => {
+        const mayBeOfKind = "options" in recognition && recognition.options.some((option) => option.kind === kind);
+        return mayBeOfKind && statesItsDays(table, recognition.layout, kind, context);
+      }),
+    );
+  const statedKinds = new Set(DATED_KINDS.filter(states));
   const tables = recognized.flatMap(({ sheet, found }) =>
     sheet.isHidden
       ? withoutEntries({ sheetName: sheet.name, status: "hidden" })
-      : found.map(({ table, recognition }) => examine(table, recognition, { ...context, isBakeStated }, answers)),
+      : found.map(({ table, recognition }) => examine(table, recognition, { ...context, statedKinds }, answers)),
   );
   const { merged, leftOut: notMerged } = mergeEntries(
     tables.flatMap(({ entries }) => entries),
@@ -77,16 +83,15 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
   const found = [...tables.flatMap(({ questions }) => questions), ...doubts.values()];
   return {
     tables: tables.map(({ report }) => report),
-    questions: withoutRepeats([...found.filter(({ type }) => type === "which-bake"), ...found]),
+    questions: withoutRepeats([
+      ...found.filter(({ type }) => type === "which-bake" || type === "stated-day"),
+      ...found,
+    ]),
     changes,
     unchangedCount: compared.length - different.length,
     leftOut: [...tables.flatMap(({ leftOut }) => leftOut), ...notMerged, ...notAccepted, ...notConfirmed],
     hiddenCount: sheets.reduce((total, sheet) => total + (sheet.isHidden ? 0 : sheet.hiddenCount), 0),
   };
-}
-
-function mayHaveOrders(recognition: Recognition): boolean {
-  return "options" in recognition && recognition.options.some(({ kind }) => kind === "orders");
 }
 
 function examine(table: Table, recognition: Recognition, context: ReadingContext, answers: Answers): TableFindings {
@@ -100,9 +105,10 @@ function examine(table: Table, recognition: Recognition, context: ReadingContext
   const meaning = confirmed ?? options[0];
   const layout = withBakeDay(table, recognition.layout, meaning.kind, context);
   const reading = readTable(table, layout, meaning, context, answers);
-  const reason = status === "unsure" ? "unclear-columns" : doubtAbout(table, layout, meaning, reading, context);
+  const quoted = [...new Set(otherSubjects(table, layout, meaning, context))];
+  const reason = doubtAbout(status, quoted, reading);
   const questions: Question[] = reason
-    ? [{ id: meaningId, type: "meaning", sheetName, reason, options: options.map(describeOption) }]
+    ? [{ id: meaningId, type: "meaning", sheetName, reason, quoted, options: options.map(describeOption) }]
     : [];
   if (reason && !confirmed)
     return { ...withoutEntries({ sheetName, status: answer === "none" ? "refused" : "unsure" }), questions };
@@ -169,14 +175,12 @@ function untitledNumbers({ columns }: Table, { amounts }: Meaning): Column[] {
 }
 
 function doubtAbout(
-  table: Table,
-  layout: Layout,
-  { kind }: Meaning,
+  status: Recognition["status"],
+  quoted: readonly string[],
   { score }: TableReading,
-  context: ImportContext,
 ): DoubtReason | null {
-  if (kind === "stock" && isStockOfAnotherDay(table, layout, context)) return "other-date";
-  if (kind === "plan" && isPlanOfAnotherWeek(table, layout, context)) return "other-week";
+  if (quoted.length > 0) return "other-subject";
+  if (status === "unsure") return "unclear-columns";
   return score.points < LEAST_POINTS ? "few-matches" : null;
 }
 

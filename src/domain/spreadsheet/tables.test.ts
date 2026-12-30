@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { textOf } from "./sheet";
 import { findTables } from "./tables";
 import { sheetFrom, testVocabulary } from "./test-vocabulary";
 
 function tablesIn(text: string) {
   return findTables(sheetFrom(text), testVocabulary).map(({ titles, columns, rows }) => ({
-    titles: titles.map(textOf),
+    titles: titles.texts.slice(1),
     columns: columns.map(({ title }) => title),
     rows: rows.map(({ number }) => number),
   }));

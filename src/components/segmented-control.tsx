@@ -27,7 +27,7 @@ export function SegmentedControl<Value extends string | number>({
             name={name}
             checked={option.value === value}
             onChange={() => onChange(option.value)}
-            className="absolute inset-0 cursor-pointer opacity-0"
+            className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
           />
           {option.label}
         </label>

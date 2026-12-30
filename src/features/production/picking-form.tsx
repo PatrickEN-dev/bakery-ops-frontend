@@ -15,10 +15,11 @@ type PickingFormProps = {
   balances: IngredientQuantity[];
   counted: Record<string, number>;
   onCounted: (counted: Record<string, number>) => void;
+  isNewStep: boolean;
   onConfirmed: () => void;
 };
 
-export function PickingForm({ run, catalog, balances, counted, onCounted, onConfirmed }: PickingFormProps) {
+export function PickingForm({ run, catalog, balances, counted, isNewStep, onCounted, onConfirmed }: PickingFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.production;
   const expected = pickingList(run.orders, catalog);
@@ -55,7 +56,7 @@ export function PickingForm({ run, catalog, balances, counted, onCounted, onConf
           now: kilograms(grams),
           expected: kilograms(expectedGrams),
         }))}
-      isSaving={confirmPicking.isPending}
+      isWaiting={isNewStep || confirmPicking.isPending}
       onConfirm={() =>
         confirmPicking.mutate({
           productionDate: run.productionDate,

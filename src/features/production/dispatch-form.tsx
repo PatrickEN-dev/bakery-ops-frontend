@@ -16,10 +16,11 @@ type DispatchFormProps = {
   produced: ProducedQuantity[];
   catalog: Catalog;
   lines: DispatchLine[];
+  isNewStep: boolean;
   onConfirmed: () => void;
 };
 
-export function DispatchForm({ productionDate, produced, catalog, lines, onConfirmed }: DispatchFormProps) {
+export function DispatchForm({ productionDate, produced, catalog, lines, isNewStep, onConfirmed }: DispatchFormProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
@@ -56,7 +57,7 @@ export function DispatchForm({ productionDate, produced, catalog, lines, onConfi
           now: format.units(units),
           expected: format.units(order.units),
         }))}
-      isSaving={confirmDispatch.isPending}
+      isWaiting={isNewStep || confirmDispatch.isPending}
       onConfirm={() => confirmDispatch.mutate({ productionDate, dispatched })}
     >
       <ul className="divide-y divide-line-soft overflow-hidden rounded-t-panel">

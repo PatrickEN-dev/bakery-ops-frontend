@@ -13,10 +13,11 @@ type ProductionFormProps = {
   catalog: Catalog;
   counted: Record<string, number>;
   onCounted: (counted: Record<string, number>) => void;
+  isNewStep: boolean;
   onConfirmed: () => void;
 };
 
-export function ProductionForm({ run, catalog, counted, onCounted, onConfirmed }: ProductionFormProps) {
+export function ProductionForm({ run, catalog, counted, isNewStep, onCounted, onConfirmed }: ProductionFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.production;
   const confirmProduction = useMutation({
@@ -41,7 +42,7 @@ export function ProductionForm({ run, catalog, counted, onCounted, onConfirmed }
           now: format.units(units),
           expected: format.units(orderedUnits),
         }))}
-      isSaving={confirmProduction.isPending}
+      isWaiting={isNewStep || confirmProduction.isPending}
       onConfirm={() =>
         confirmProduction.mutate({
           productionDate: run.productionDate,

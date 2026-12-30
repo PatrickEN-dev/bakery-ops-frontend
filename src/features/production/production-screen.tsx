@@ -31,6 +31,7 @@ import { RunSummary } from "./run-summary";
 import { StepList } from "./step-list";
 import { WhatToBake } from "./what-to-bake";
 
+const ACCIDENTAL_TAP_MS = 1_000;
 const STAGE_BEFORE = { open: null, picked: "open", produced: "picked", dispatched: "produced" } as const;
 
 type ReopenedStage = (typeof STAGE_BEFORE)[ProductionRun["stage"]];
@@ -52,6 +53,7 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
   const counted = useCountedNumbers(productionDate);
   const hasUnsavedCounts = hasCountsToConfirm(counted, run.stage);
   const [reopenedStage, setReopenedStage] = useState<ReopenedStage>(null);
+  const isNewStep = useIsNew(run.stage);
   const reopen = useMutation({
     mutationFn: (closedRun: ProductionRun) => bakeryApi.reopenLastStep({ productionDate: closedRun.productionDate }),
     onSuccess: (_, closedRun) => {
@@ -142,6 +144,7 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
           catalog={catalog}
           balances={stock.balances}
           counted={counted.picked}
+          isNewStep={isNewStep}
           onCounted={(picked) => keepCounts(productionDate, { picked })}
           onConfirmed={() => finish("picked")}
         />
@@ -151,6 +154,7 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
           run={run}
           catalog={catalog}
           counted={counted.produced}
+          isNewStep={isNewStep}
           onCounted={(produced) => keepCounts(productionDate, { produced })}
           onConfirmed={() => finish("produced")}
         />
@@ -161,10 +165,20 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
           produced={run.produced}
           catalog={catalog}
           lines={lines}
+          isNewStep={isNewStep}
           onConfirmed={() => finish("dispatched")}
         />
       )}
       {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} />}
     </WorkArea>
   );
+}
+
+function useIsNew(stage: ProductionRun["stage"]): boolean {
+  const [seenStage, setSeenStage] = useState(stage);
+  useEffect(() => {
+    const timer = setTimeout(() => setSeenStage(stage), ACCIDENTAL_TAP_MS);
+    return () => clearTimeout(timer);
+  }, [stage]);
+  return stage !== seenStage;
 }

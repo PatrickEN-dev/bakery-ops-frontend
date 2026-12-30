@@ -22,6 +22,12 @@ export async function type(field: Locator, value: string) {
   await field.press("Enter");
 }
 
+export async function confirmStep(page: Page, name: string) {
+  const confirm = page.getByRole("button", { name });
+  await expect(confirm).toBeEnabled();
+  await confirm.press("Enter");
+}
+
 export async function choose(page: Page, option: string) {
   const radio = page.getByRole("radio", { name: option });
   await radio.click({ force: true });

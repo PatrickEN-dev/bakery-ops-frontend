@@ -14,7 +14,7 @@ type StepFormProps = {
   effect: string;
   problem?: { text: string; show: () => void };
   differences: StepDifference[];
-  isSaving: boolean;
+  isWaiting: boolean;
   onConfirm: () => void;
   children: ReactNode;
 };
@@ -25,7 +25,7 @@ export function StepForm({
   effect,
   problem,
   differences,
-  isSaving,
+  isWaiting,
   onConfirm,
   children,
 }: StepFormProps) {
@@ -52,7 +52,7 @@ export function StepForm({
             <p role="status" className={problem ? "font-medium text-alert" : "text-soft"}>
               {problem?.text ?? effect}
             </p>
-            <Button type="submit" focusableWhenDisabled disabled={isSaving}>
+            <Button type="submit" focusableWhenDisabled disabled={isWaiting}>
               {confirmLabel}
             </Button>
           </div>

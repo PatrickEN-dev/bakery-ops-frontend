@@ -1,5 +1,14 @@
 import { expect, test } from "./fixtures";
-import { changeOrder, openEditor, openMenuOnPhone, openOrdersByBread, row, showOrdersByBread, type } from "./steps";
+import {
+  changeOrder,
+  confirmStep,
+  openEditor,
+  openMenuOnPhone,
+  openOrdersByBread,
+  row,
+  showOrdersByBread,
+  type,
+} from "./steps";
 
 test("one bakery day, from a changed order to the loss report, with the keyboard", async ({ page }) => {
   await page.goto("/en");
@@ -27,22 +36,21 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
 
   await page.getByRole("link", { name: "Production", exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeVisible();
-  await page.getByRole("button", { name: "Confirm picking" }).press("Enter");
+  await confirmStep(page, "Confirm picking");
   await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
   await type(page.getByLabel("French roll baked", { exact: true }), "4300");
-  await page.getByRole("button", { name: "Confirm production" }).press("Enter");
+  await confirmStep(page, "Confirm production");
   const question = page.getByRole("dialog", { name: "Is this difference right?" });
   await expect(question).toContainText("was 4,400");
   await question.getByRole("button", { name: "Confirm production" }).press("Enter");
 
   await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
-  const close = page.getByRole("button", { name: "Confirm and close the night" });
-  await close.press("Enter");
+  await confirmStep(page, "Confirm and close the night");
   const shortBread = page.getByRole("dialog", { name: "French roll" });
   await type(shortBread.getByLabel("French roll for Arco do Vale", { exact: true }), "2440");
   await shortBread.getByRole("button", { name: "Use these numbers" }).press("Enter");
   await expect(page.getByText("10 units stay in the bakery and count as a loss.")).toBeVisible();
-  await close.press("Enter");
+  await confirmStep(page, "Confirm and close the night");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Night closed" })).toBeFocused();
   await expect(page.getByRole("definition").filter({ hasText: "10 (0.1%)" })).toBeVisible();
@@ -67,6 +75,16 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await page.getByRole("button", { name: "Restore initial data" }).press("Enter");
   await page.getByRole("button", { name: "Restore", exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "6,972 units to bake" })).toBeVisible();
+});
+
+test("a double tap confirms one step, not the next one too", async ({ page }) => {
+  await page.goto("/en/production");
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  const next = page.getByRole("button", { name: "Confirm production" });
+  await expect(next).toBeDisabled();
+  await next.click({ force: true });
+  await expect(next).toBeEnabled();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
 });
 
 test("a confirmed step can be corrected and starts with the numbers it had", async ({ page }) => {

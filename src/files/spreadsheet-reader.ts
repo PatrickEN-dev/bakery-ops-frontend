@@ -10,10 +10,10 @@ const OLE_SIGNATURE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 const ENCRYPTED_PACKAGE = Uint8Array.from(Array.from("EncryptedPackage", (letter) => [letter.charCodeAt(0), 0]).flat());
 
-export async function readSheets(bytes: Uint8Array<ArrayBuffer>): Promise<ReadResult> {
+export async function readSheets(bytes: Uint8Array<ArrayBuffer>, fileName: string): Promise<ReadResult> {
   try {
     if (bytes.length > MAX_FILE_BYTES) throw new FileError("too-large");
-    const sheets = await sheetsFrom(bytes);
+    const sheets = await sheetsFrom(bytes, fileName);
     if (sheets.every(({ rows }) => rows.length === 0)) throw new FileError("empty");
     return { sheets };
   } catch (error) {
@@ -21,11 +21,13 @@ export async function readSheets(bytes: Uint8Array<ArrayBuffer>): Promise<ReadRe
   }
 }
 
-async function sheetsFrom(bytes: Uint8Array<ArrayBuffer>): Promise<Sheet[]> {
+async function sheetsFrom(bytes: Uint8Array<ArrayBuffer>, fileName: string): Promise<Sheet[]> {
   if (startsWith(bytes, OLE_SIGNATURE)) {
     throw new FileError(includesBytes(bytes, ENCRYPTED_PACKAGE) ? "password" : "other-format");
   }
-  return startsWith(bytes, ZIP_SIGNATURE) ? readXlsx(bytes) : readCsv(bytes);
+  return startsWith(bytes, ZIP_SIGNATURE)
+    ? readXlsx(bytes)
+    : readCsv(bytes, fileName.replace(/\.[^.]*$/, "").replaceAll("_", " "));
 }
 
 function startsWith(bytes: Uint8Array, signature: readonly number[]): boolean {

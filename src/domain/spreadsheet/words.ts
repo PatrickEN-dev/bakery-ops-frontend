@@ -1,6 +1,7 @@
 const COLUMN_MEANINGS = [
   "personal",
   "ignored",
+  "total",
   "history",
   "packs",
   "weight",
@@ -29,6 +30,7 @@ export type UnitName = (typeof UNIT_NAMES)[number];
 export type SpreadsheetWords = {
   columns: Record<ColumnMeaning, readonly string[]>;
   units: Record<UnitName, readonly string[]>;
+  plainTitleWords: readonly string[];
   weekdays: readonly (readonly string[])[];
   totals: readonly string[];
   fillers: readonly string[];
@@ -43,6 +45,7 @@ const SIZE = /(?:(\d{1,4})\s*x\s*)?(\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|gr?|l|ml)\b/g
 const SHORTEST_WORD_WITH_SLIPS = 5;
 
 export const MAX_NAME_LENGTH = 100;
+export const MOST_DISTINCT_TEXTS = 5_000;
 
 export function cleanText(text: string): string {
   return text.normalize("NFKC").replace(INVISIBLE, "").trim();
@@ -85,24 +88,41 @@ export function areOneSlipApart(first: string, second: string): boolean {
   return isSwap || short.slice(start + (isSameLength ? 1 : 0)) === long.slice(start + 1);
 }
 
-export type ColumnReader = (title: string) => ColumnMeaning | null;
+export type TitleReading = { meaning: ColumnMeaning | null; isClear: boolean };
 
-export function createColumnReader({ columns }: SpreadsheetWords): ColumnReader {
+export type ColumnReader = (title: string) => TitleReading;
+
+const UNKNOWN_TITLE: TitleReading = { meaning: null, isClear: true };
+
+export function createColumnReader({ columns, units, fillers, plainTitleWords }: SpreadsheetWords): ColumnReader {
+  const plainWords = new Set([
+    ...fillers,
+    ...plainTitleWords,
+    ...Object.values(units).flat(),
+    ...Object.values(columns)
+      .flat()
+      .flatMap((phrase) => normalizeText(phrase).split(" ")),
+  ]);
   const phrases = COLUMN_MEANINGS.flatMap((meaning) =>
     columns[meaning].map((phrase) => ({ meaning, text: ` ${normalizeText(phrase)} `, size: phrase.split(" ").length })),
   ).toSorted((a, b) => b.size - a.size);
-  const found = new Map<string, ColumnMeaning | null>();
+  const found = new Map<string, TitleReading>();
   return (title) => {
-    if (title.length > MAX_NAME_LENGTH) return null;
+    if (title.length > MAX_NAME_LENGTH || found.size >= MOST_DISTINCT_TEXTS) return UNKNOWN_TITLE;
     const text = ` ${normalizeText(title)} `;
     const known = found.get(text);
-    if (known !== undefined) return known;
+    if (known) return known;
     const meaning =
       phrases.find((phrase) =>
         WHOLE_TITLE_MEANINGS.includes(phrase.meaning) ? text === phrase.text : text.includes(phrase.text),
       )?.meaning ?? null;
-    found.set(text, meaning);
-    return meaning;
+    const isClear = text
+      .trim()
+      .split(" ")
+      .every((word) => plainWords.has(word) || /^\d/.test(word));
+    const reading = { meaning, isClear };
+    found.set(text, reading);
+    return reading;
   };
 }
 

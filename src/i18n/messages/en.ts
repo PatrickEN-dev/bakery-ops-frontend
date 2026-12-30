@@ -1,8 +1,12 @@
 import type { ApiErrorCode } from "@/api/api-error";
 import type { CustomerSegment, PackKind } from "@/domain/catalog";
 import type { ProductionRun } from "@/domain/production-run";
+import type { DataKind } from "@/domain/data-change";
 import type { Trend } from "@/domain/sales";
+import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
+import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { StockMovement } from "@/domain/stock";
+import type { FileProblem } from "@/files/file-error";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
   sack: ["sack", "sacks"],
@@ -78,6 +82,7 @@ export const en = {
     recipes: "Recipes",
     dayClose: "Day close",
     charts: "Charts",
+    spreadsheets: "Spreadsheets",
   },
   shell: {
     home: "Next bake, home",
@@ -363,6 +368,174 @@ export const en = {
     productLossNote: "Cost of what was lost.",
     mostLeftCustomer: (customer: string) => `${customer} is left with the most bread`,
     customerLossNote: "Share of what was delivered and not sold.",
+  },
+  spreadsheets: {
+    start: "Bring in a spreadsheet",
+    privacy: "Files are read in this browser and never leave it.",
+    understands: "The site understands orders, the week plan, a stock count and prices.",
+    choose: "Choose spreadsheet",
+    drop: "or drop it here",
+    release: "Drop it to read the file",
+    hint: "Excel (.xlsx) or CSV, up to 5 MB. Nothing changes before you check it. Only what the site already has is updated.",
+    oneFile: "Choose one file at a time.",
+    reading: (file: string) => `Reading ${file}`,
+    chooseAnother: "Choose another file",
+    problems: {
+      "too-large": "This file has more than 5 MB. Keep only the sheets you need. Nothing was changed.",
+      "too-long":
+        "This spreadsheet is too long: up to 40 sheets, 10,000 rows and 50,000 filled cells. Copy only the part you need to a new one. Nothing was changed.",
+      "too-slow": "Reading took more than 10 seconds and was stopped. Try a smaller file. Nothing was changed.",
+      "not-a-spreadsheet": "This is not a spreadsheet. Use .xlsx or .csv. Nothing was changed.",
+      "other-format":
+        "This format is not read here. Open it and save it as .xlsx, without macros. Nothing was changed.",
+      password: "This file has a password. Remove it and try again. Nothing was changed.",
+      damaged: "This file could not be read. Open it, save a copy and try the copy. Nothing was changed.",
+      empty: "This file has no filled cell. Nothing was changed.",
+    } satisfies Record<FileProblem, string>,
+    changesFound: (count: number) => `${count} ${count === 1 ? "change" : "changes"} to check`,
+    questionsFirst: (count: number) => `${count} ${count === 1 ? "question" : "questions"} before changing anything`,
+    unrelated: "This is not a spreadsheet of this bakery",
+    unrelatedNote:
+      "No bread or ingredient from here was found with a number to store, so nothing was changed. To see the format, download your data.",
+    nothingNew: "Nothing to change",
+    nothingUsable: "Nothing here can be used",
+    nothingUsableNote: "Nothing was changed. The reasons are below.",
+    recognised: (known: number, total: number) => `${known} of ${total} names are from this bakery.`,
+    kinds: {
+      orders: "Orders",
+      plan: "Week plan",
+      stock: "Stock",
+      "pack-prices": "Ingredient prices",
+      "sale-prices": "Sale prices",
+    } satisfies Record<DataKind, string>,
+    ordersOfBake: (date: string) => `Orders of the bake of ${date}`,
+    canBeUndone: "Nothing changed yet. You can undo it later.",
+    unanswered: (count: number) =>
+      count === 1 ? "1 question without an answer stays out." : `${count} questions without an answer stay out.`,
+    apply: (count: number) => `Apply ${count} ${count === 1 ? "change" : "changes"}`,
+    applied: (count: number) => `${count} ${count === 1 ? "change" : "changes"} applied`,
+    rowsLeftOut: (count: number) => (count === 1 ? "1 row was left out." : `${count} rows were left out.`),
+    nothingLeftOut: "Nothing was left out.",
+    undoImport: "Undo the import",
+    wentBack: (count: number) => (count === 1 ? "1 value went back" : `${count} values went back`),
+    kept: (count: number) =>
+      count === 1
+        ? "1 value changed after the import and stayed as it is."
+        : `${count} values changed after the import and stayed as they are.`,
+    questions: "Questions",
+    leaveOut: "Leave out",
+    yes: "Yes",
+    no: "No",
+    question: {
+      "unclear-columns": (sheet: string) => `What is in “${sheet}”?`,
+      "few-matches": (sheet: string) => `Few names or values were recognised in “${sheet}”. What is it?`,
+      "other-date": (sheet: string) => `The date in “${sheet}” is of another day. Is this the stock you have now?`,
+      "which-bake": (date: string) =>
+        `No delivery date of this bake was found in the file. Are these the orders for the bake of ${date}?`,
+      "date-order": (sheet: string) => `What is the first date in “${sheet}”?`,
+      "same-name": (name: string, item: string) => `Is “${name}” the same as ${item}?`,
+      "decimal-mark": (title: string, example: string) => `In the column “${title}”, how much is ${example}?`,
+      "unusual-price": (item: string, before: string, after: string) =>
+        `${item} goes from ${before} to ${after}. Is this right?`,
+      "unusual-values": (sheet: string, item: string, before: string, after: string) =>
+        `Some numbers in “${sheet}” are very different from the ones in the site, such as ${item}: ${before} to ${after}. Are they right?`,
+      "older-values": (count: number) =>
+        count === 1
+          ? "1 value is as it was when this file was exported, and the site changed since. Bring the old value back?"
+          : `${count} values are as they were when this file was exported, and the site changed since. Bring the old values back?`,
+    },
+    columnOption: (kind: string, column: string) => `${kind}, column “${column}”`,
+    units: { kilogram: "in kg", pack: "in packs" },
+    itemOf: (item: string, detail: string) => `${item}, ${detail}`,
+    inFile: (name: string) => `in the file: “${name}”`,
+    changeOf: (before: string, after: string) => `From ${before} to ${after}`,
+    newValue: "new",
+    showAll: (count: string) => `See all ${count}`,
+    unchanged: (count: number) =>
+      count === 1 ? "1 value is already the same." : `${count} values are already the same.`,
+    leftOut: "Left out",
+    reasons: {
+      "unknown-name": "Name not found in the site",
+      "missing-name": "Row without a name. Repeat the name in every row",
+      "refused-name": "You said it is another item",
+      "not-a-number": "Not a number, or a formula without a saved result",
+      "not-whole": "Does not give a whole number of units",
+      "out-of-range": "Negative, or above what the site accepts",
+      "unknown-unit": "Unit that does not fit this item",
+      "other-pack": "Pack of another size",
+      "unreadable-date": "Date not understood",
+      "other-day": "Day outside this bake or this week",
+      "partial-run": "The bake covers more delivery days than the file",
+      locked: "Orders locked: picking is confirmed",
+      "refused-price": "You did not confirm this price",
+      repeated: "Repeated row, counted once",
+      conflict: "More than one value for the same item. Keep one and bring it again",
+    } satisfies Record<LeftOutReason, string>,
+    rows: (count: number, rows: string) => `${count === 1 ? "row" : "rows"} ${rows}`,
+    notRead: {
+      unrelated: "no bread or ingredient of this bakery here",
+      hidden: "hidden sheet, not read",
+      refused: "left out by you",
+      history: "production and sales history, which the site only exports",
+      recipes: "recipes, which the site only exports",
+      purchases: "purchases, which the site only exports",
+      amount: "the names are from here, but there is no column with a quantity or a price",
+      "customer-or-date": "there are breads and quantities, but no customer or delivery date",
+      "known-customer": "there are breads and quantities, but no customer of this bakery",
+      columns: (titles: string) => `columns not used: ${titles}`,
+      hiddenParts: (count: number) =>
+        count === 1
+          ? "1 hidden or filtered row or column was not read"
+          : `${count} hidden or filtered rows or columns were not read`,
+    },
+    exportTitle: "Take your data",
+    exportHint: "Edit the file and bring it back: only what you change is applied.",
+    shareHint: "To send it to someone, download one subject. The complete file has every price.",
+    downloadAll: "Download everything",
+    download: "Download",
+    fileName: "Bakery data",
+    workbook: {
+      sheets: {
+        orders: "Orders",
+        plan: "Week plan",
+        stock: "Stock",
+        packPrices: "Ingredient prices",
+        salePrices: "Sale prices",
+        purchases: "Purchases on the way",
+        recipes: "Recipes",
+        production: "Production by day",
+        sales: "Sales by customer",
+        movements: "Movements",
+      },
+      columns: {
+        bakeDate: "Bake date",
+        deliveryDate: "Delivery date",
+        date: "Date",
+        customer: "Customer",
+        product: "Product",
+        ingredient: "Ingredient",
+        supplier: "Supplier",
+        pack: "Pack",
+        movement: "Movement",
+        item: "Item",
+        inStock: "In stock, kg",
+        packPrice: "Pack price, R$",
+        salePrice: "Sale price, R$",
+        weightGrams: "Weight, g",
+        packs: "Packs",
+        yieldUnits: "Yield, units",
+        recipeKilograms: "Amount, kg",
+        produced: "Produced",
+        unitCost: "Cost per unit, R$",
+        dispatched: "Dispatched",
+        sold: "Sold",
+        quantity: "Quantity",
+        unit: "Unit",
+        value: "Value, R$",
+      },
+      units: { kilogram: "kg", unit: "units" },
+      water: "Water",
+    } satisfies Omit<ExportTitles, "movements">,
   },
 };
 

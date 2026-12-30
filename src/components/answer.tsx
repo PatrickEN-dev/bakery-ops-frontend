@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-type AnswerProps = { period: string; note?: ReactNode; titleRef?: Ref<HTMLHeadingElement>; children: string };
+type AnswerProps = { period: ReactNode; note?: ReactNode; titleRef?: Ref<HTMLHeadingElement>; children: string };
 
 export function Answer({ period, note, titleRef, children }: AnswerProps) {
   return (

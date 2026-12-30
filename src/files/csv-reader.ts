@@ -7,7 +7,7 @@ const DELIMITERS = [";", "\t", ","] as const;
 const LINES_TO_JUDGE = 20;
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000e-\u001f]/;
 
-export function readCsv(bytes: Uint8Array): Sheet[] {
+export function readCsv(bytes: Uint8Array, name: string): Sheet[] {
   const text = decodeText(bytes);
   if (CONTROL_CHARACTERS.test(text) || text.trimStart().startsWith("<")) throw new FileError("not-a-spreadsheet");
   const delimiter = likelyDelimiter(text);
@@ -30,7 +30,7 @@ export function readCsv(bytes: Uint8Array): Sheet[] {
     firstLine = line;
     cells = [];
   }
-  return [{ name: "", isHidden: false, rows }];
+  return [{ name, isHidden: false, hiddenCount: 0, rows }];
 }
 
 function decodeText(bytes: Uint8Array): string {

@@ -223,7 +223,9 @@ export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt
   const quantities = changes.flatMap(({ target, to }) =>
     target.kind === "orders" ? [{ ...target, units: requireValue(to) }] : [],
   );
-  const planned = changes.flatMap(({ target, to }) => (target.kind === "plan" ? [{ ...target, units: to }] : []));
+  const planned = changes.flatMap(({ target, to }) =>
+    target.kind === "plan" ? [{ deliveryDate: target.deliveryDate, productId: target.productId, units: to }] : [],
+  );
   const counts = changes.flatMap(({ target, to }) =>
     target.kind === "stock" ? [{ ...target, grams: requireValue(to) }] : [],
   );

@@ -1,10 +1,14 @@
-import type { Cell, Sheet, SheetRow } from "@/domain/spreadsheet/sheet";
+import { EXPORTED_VALUES_SHEET, type Cell, type Sheet, type SheetRow } from "@/domain/spreadsheet/sheet";
 import { FileError } from "./file-error";
 import { MAX_COLUMNS, MAX_SHEETS, MAX_TEXT_LENGTH } from "./limits";
 import { createRowCollector, type RowCollector } from "./row-collector";
 import { dateFromSerial, isDateFormat } from "./serial-date";
 import { attributesOf, decodeText, xmlTags } from "./xml";
 import { openArchive, type Archive } from "./zip-reader";
+
+type SheetRows = Pick<Sheet, "rows" | "hiddenCount">;
+
+const NOTHING_READ: SheetRows = { rows: [], hiddenCount: 0 };
 
 type Lookup = { strings: string[]; dateStyles: boolean[]; startsIn1904: boolean };
 
@@ -42,8 +46,11 @@ export async function readXlsx(bytes: Uint8Array<ArrayBuffer>): Promise<Sheet[]>
   const collector = createRowCollector();
   const sheets: Sheet[] = [];
   for (const { name, isHidden, path } of declared) {
-    const rows = readRows(await archive.text(path), { strings, dateStyles, startsIn1904 }, collector);
-    sheets.push({ name, isHidden, rows });
+    const isRead = !isHidden || name === EXPORTED_VALUES_SHEET;
+    const content = isRead
+      ? readRows(await archive.text(path), { strings, dateStyles, startsIn1904 }, collector)
+      : NOTHING_READ;
+    sheets.push({ name, isHidden, ...content });
   }
   return sheets;
 }
@@ -107,7 +114,7 @@ function readDateStyles(xml: string): boolean[] {
   return styles;
 }
 
-function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRow[] {
+function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRows {
   const rows: SheetRow[] = [];
   let number = 0;
   let cells: (Cell | undefined)[] = [];
@@ -116,14 +123,25 @@ function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRo
   let content = "";
   let isFormula = false;
   let insidePhonetic = false;
+  let hiddenCount = 0;
+  let isHiddenRow = false;
+  const hiddenColumns = new Set<number>();
+  const usedHiddenColumns = new Set<number>();
   for (const tag of xmlTags(xml)) {
-    if (tag.name === "row") {
+    if (tag.name === "col" && !tag.closing) {
+      const { first, last, isHidden } = columnRange(attributesOf(tag));
+      for (let index = first; isHidden && index <= Math.min(last, MAX_COLUMNS); index += 1) hiddenColumns.add(index);
+    } else if (tag.name === "row") {
       if (!tag.closing) {
-        number = Number(attributesOf(tag).get("r") ?? number + 1);
+        const row = attributesOf(tag);
+        number = Number(row.get("r") ?? number + 1);
+        isHiddenRow = isTrue(row.get("hidden"));
         cells = [];
         column = 0;
       }
-      if (tag.closing || tag.empty) collector.add(rows, number, cells);
+      if (!tag.closing && !tag.empty) continue;
+      if (!isHiddenRow) collector.add(rows, number, cells);
+      else if (cells.some((cell) => cell !== undefined)) hiddenCount += 1;
     } else if (tag.name === "c") {
       if (!tag.closing) {
         attributes = attributesOf(tag);
@@ -133,14 +151,23 @@ function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRo
       }
       if ((tag.closing || tag.empty) && column <= MAX_COLUMNS) {
         const cell = cellFrom(attributes, content, lookup) ?? (isFormula ? { kind: "unreadable" as const } : undefined);
-        if (cell) cells[column - 1] = cell;
+        if (cell && hiddenColumns.has(column)) usedHiddenColumns.add(column);
+        else if (cell) cells[column - 1] = cell;
       }
     } else if (tag.name === "f") isFormula = true;
     else if (tag.name === "rPh") insidePhonetic = !tag.closing;
     else if (tag.name === "mergeCell" && !tag.closing) fillMerge(rows, attributesOf(tag).get("ref"));
     else if (tag.closing && !insidePhonetic && (tag.name === "v" || tag.name === "t")) content += tag.text;
   }
-  return rows;
+  return { rows, hiddenCount: hiddenCount + usedHiddenColumns.size };
+}
+
+function columnRange(attributes: ReadonlyMap<string, string>) {
+  return {
+    first: Number(attributes.get("min")),
+    last: Number(attributes.get("max")),
+    isHidden: isTrue(attributes.get("hidden")),
+  };
 }
 
 function fillMerge(rows: readonly SheetRow[], reference = ""): void {

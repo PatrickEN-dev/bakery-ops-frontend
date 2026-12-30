@@ -48,7 +48,9 @@ export function readAmount(digits: string, fallbackMark: DecimalMark | null): nu
 export type DateReading =
   { kind: "weekday"; weekday: number } | { kind: "date"; dayFirst: PartialDate | null; monthFirst: PartialDate | null };
 
-type PartialDate = { year: string; monthAndDay: string };
+export type MonthAndDay = string;
+
+type PartialDate = { year: string; monthAndDay: MonthAndDay };
 
 export type DateOrder = "dayFirst" | "monthFirst";
 
@@ -93,6 +95,15 @@ export function dateOrderOf(readings: readonly (DateReading | null)[]): DateOrde
   }
   const [order] = orders;
   return orders.size === 1 && order ? order : null;
+}
+
+export function isOneOf(reading: DateReading, dates: readonly IsoDate[]): boolean {
+  if (reading.kind === "weekday") return false;
+  return dates.some((date) =>
+    [reading.dayFirst, reading.monthFirst].some(
+      (partial) => partial !== null && date.endsWith(partial.monthAndDay) && date.startsWith(partial.year),
+    ),
+  );
 }
 
 export function dateAmong(reading: DateReading, dates: readonly IsoDate[], order: DateOrder | null): IsoDate | null {

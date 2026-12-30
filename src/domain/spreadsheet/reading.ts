@@ -7,7 +7,16 @@ import type { Layout, Meaning } from "./recognition";
 import { textOf, type Cell, type SheetRow } from "./sheet";
 import { storedValue, type Amount, type Failure, type LeftOutReason, type Unit } from "./stored-value";
 import { distinctTexts, headingDate, isBlank, shareOfNames, type Column, type Table, type Vocabulary } from "./tables";
-import { amountText, dateAmong, dateOrderOf, decimalMarkOf, readAmount, readDate, type DateReading } from "./values";
+import {
+  amountText,
+  dateAmong,
+  dateOrderOf,
+  decimalMarkOf,
+  readAmount,
+  readDate,
+  type DateReading,
+  type MonthAndDay,
+} from "./values";
 import { cleanText, normalizeText, sizeInGrams, unitIn } from "./words";
 
 export type SiteData = { current: CurrentData; plannedDeliveries: readonly PlannedDelivery[] };
@@ -20,7 +29,8 @@ export type LeftOut = { reason: LeftOutReason; sheetName: string; row: number; d
 
 export type Question =
   | { id: string; type: "same-name"; kind: NameKind; text: string; itemId: string }
-  | { id: string; type: "decimal-mark"; sheetName: string; title: string; example: string };
+  | { id: string; type: "decimal-mark"; sheetName: string; title: string; example: string }
+  | { id: string; type: "date-order"; sheetName: string; dayFirst: MonthAndDay; monthFirst: MonthAndDay };
 
 export type Entry = {
   target: DataTarget;
@@ -60,13 +70,23 @@ export function readTable(
 
   const allowedDates =
     meaning.kind === "orders"
-      ? coveredDeliveries(run.productionDate)
+      ? layout.dates || layout.across === "date"
+        ? coveredDeliveries(run.productionDate)
+        : [run.productionDate]
       : context.plannedDeliveries.map(({ deliveryDate }) => deliveryDate);
+  const dateColumn = layout.across === "date" ? undefined : (layout.dates ?? layout.bakeDates);
   const dateReadings = [
-    ...table.rows.map(({ cells }) => (layout.dates ? readDate(cells[layout.dates.index], words) : null)),
+    ...table.rows.map(({ cells }) => (dateColumn ? readDate(cells[dateColumn.index], words) : null)),
     ...table.columns.map((column) => (layout.across === "date" ? headingDate(column, words) : null)),
   ];
   const dateOrder = dateOrderOf(dateReadings);
+  const dateOrderId = `dates/${table.id}`;
+  const answeredOrder = answers.get(dateOrderId);
+  const usedOrder = dateOrder ?? (answeredOrder === "monthFirst" ? "monthFirst" : "dayFirst");
+  const isMonthFirstLikely =
+    dateOrder === null &&
+    !dateReadings.some((reading) => reading && dateAmong(reading, allowedDates, "dayFirst")) &&
+    dateReadings.some((reading) => reading && dateAmong(reading, allowedDates, "monthFirst"));
   const tableMark = decimalMarkOf(table.columns.flatMap((column) => digitsIn(table, column)));
 
   function readName(kind: NameKind, text: string): string | Failure | null {
@@ -86,18 +106,19 @@ export function readTable(
     return readName(kind, named ? textOf(cells[named.index]) : column.title);
   }
 
-  function readDelivery(cells: SheetRow["cells"], column: Column): IsoDate | Failure | null {
-    if (layout.across !== "date" && !layout.dates) {
-      const bakeCell = layout.bakeDates && cells[layout.bakeDates.index];
-      if (meaning.kind !== "orders" || !layout.bakeDates) return null;
-      const bake = readDate(bakeCell, words);
-      if (!bake) return { failure: "unreadable-date", detail: textOf(bakeCell) };
-      return dateAmong(bake, [run.productionDate], null) ? null : { failure: "other-day", detail: dateText(bakeCell) };
-    }
-    const cell = layout.across === "date" ? column.heading : layout.dates && cells[layout.dates.index];
+  function readDay(cells: SheetRow["cells"], column: Column): { day: IsoDate | null } | Failure | null {
+    if (layout.across !== "date" && !dateColumn) return { day: null };
+    const cell = dateColumn ? cells[dateColumn.index] : column.heading;
     const reading: DateReading | null = readDate(cell, words);
     if (!reading) return { failure: "unreadable-date", detail: dateText(cell) };
-    return dateAmong(reading, allowedDates, dateOrder) ?? { failure: "other-day", detail: dateText(cell) };
+    if (isMonthFirstLikely && reading.kind === "date" && reading.dayFirst && reading.monthFirst) {
+      const [dayFirst, monthFirst] = [reading.dayFirst.monthAndDay, reading.monthFirst.monthAndDay];
+      if (!questions.has(dateOrderId))
+        questions.set(dateOrderId, { id: dateOrderId, type: "date-order", sheetName, dayFirst, monthFirst });
+      if (answeredOrder === undefined) return null;
+    }
+    const day = dateAmong(reading, allowedDates, usedOrder);
+    return day ? { day } : { failure: "other-day", detail: dateText(cell) };
   }
 
   function readValue(cells: SheetRow["cells"], column: Column): Amount | Failure | null {
@@ -175,23 +196,24 @@ export function readTable(
       itemKind === "ingredient" ? catalog.ingredients : catalog.products;
     const otherName =
       normalizeText(nameText) === normalizeText(findById(items, itemId).name) ? null : cleanText(nameText);
-    const found = (target: DataTarget, deliveryDate: IsoDate | null = null) => ({
+    const about = (target: DataTarget, deliveryDate: IsoDate | null = null) => ({
       target,
       deliveryDate,
       nameText,
       otherName,
     });
     if (meaning.kind === "stock" || meaning.kind === "pack-prices")
-      return found({ kind: meaning.kind, ingredientId: itemId });
-    if (meaning.kind === "sale-prices") return found({ kind: meaning.kind, productId: itemId });
-    const deliveryDate = readDelivery(cells, column);
-    if (deliveryDate !== null && typeof deliveryDate !== "string") return deliveryDate;
+      return about({ kind: meaning.kind, ingredientId: itemId });
+    if (meaning.kind === "sale-prices") return about({ kind: meaning.kind, productId: itemId });
+    const found = readDay(cells, column);
+    if (!found || "failure" in found) return found;
+    const deliveryDate = dateColumn && dateColumn === layout.bakeDates ? null : found.day;
     if (meaning.kind === "plan") {
-      return deliveryDate === null ? null : found({ kind: "plan", deliveryDate, productId: itemId }, deliveryDate);
+      return deliveryDate === null ? null : about({ kind: "plan", deliveryDate, productId: itemId }, deliveryDate);
     }
-    const customerId = nameIn("customer", cells, column);
+    const customerId = layout.onlyCustomer ?? nameIn("customer", cells, column);
     if (customerId === null || typeof customerId !== "string") return customerId;
-    return found({ kind: "orders", customerId, productId: itemId }, deliveryDate);
+    return about({ kind: "orders", customerId, productId: itemId }, deliveryDate);
   }
 
   return { entries, leftOut, questions: [...questions.values()], score: scoreOf() };
@@ -199,7 +221,7 @@ export function readTable(
   function scoreOf(): Score {
     const kinds: NameKind[] = [
       meaning.kind === "stock" || meaning.kind === "pack-prices" ? "ingredient" : "product",
-      ...(meaning.kind === "orders" ? (["customer"] as const) : []),
+      ...(meaning.kind === "orders" && !layout.onlyCustomer ? (["customer"] as const) : []),
     ];
     const texts = kinds.map((kind) => {
       const column = layout.names[kind];

@@ -3,7 +3,7 @@ import { targetKey } from "../data-change";
 import type { Entry, LeftOut } from "./reading";
 import type { LeftOutReason } from "./stored-value";
 
-export type FoundEntry = Entry & { tableId: string; sheetName: string };
+export type FoundEntry = Entry & { tableId: string; sheetName: string; isConfirmed: boolean };
 
 export function mergeEntries(
   entries: readonly FoundEntry[],

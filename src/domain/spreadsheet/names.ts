@@ -2,6 +2,7 @@ import type { Catalog } from "../catalog";
 import {
   areOneSlipApart,
   MAX_NAME_LENGTH,
+  MOST_DISTINCT_TEXTS,
   normalizeText,
   significantWords,
   sizeInGrams,
@@ -21,7 +22,7 @@ export type NameMatchers = Record<NameKind, NameMatcher>;
 type NamedItem = { id: string; names: readonly string[]; unitGrams?: number };
 
 const LEAST_SIMILARITY = 0.5;
-const MOST_COMPARISONS = 5_000;
+const SHORTEST_NAME = 3;
 const UNKNOWN: NameMatch = { kind: "unknown" };
 
 export function createNameMatchers(catalogs: readonly Catalog[], words: SpreadsheetWords): NameMatchers {
@@ -54,7 +55,6 @@ export function createNameMatcher(items: readonly NamedItem[], words: Spreadshee
   const byWords = indexBy(known.map((name) => ({ id: name.id, key: keyOf(name.words) })));
   const byGroup = indexBy(known.map((name) => ({ id: name.id, key: String(groupOf.get(keyOf(name.words))) })));
   const found = new Map<string, NameMatch>();
-  let comparisons = 0;
 
   function match(text: string): NameMatch {
     const own = significantWords(text, words);
@@ -63,8 +63,6 @@ export function createNameMatcher(items: readonly NamedItem[], words: Spreadshee
     const certain =
       byName.get(normalizeText(text)) ?? byWords.get(key) ?? byGroup.get(String(groupOf.get(key) ?? "none"));
     if (certain) return { kind: isOtherSize(text, certain) ? "similar" : "certain", id: certain };
-    if (comparisons >= MOST_COMPARISONS) return UNKNOWN;
-    comparisons += 1;
     const scored = known.map(({ id, words: theirs }) => ({ id, score: similarity(own, theirs) }));
     const best = Math.max(0, ...scored.map(({ score }) => score));
     const ids = new Set(scored.filter(({ score }) => score === best).map(({ id }) => id));
@@ -79,8 +77,10 @@ export function createNameMatcher(items: readonly NamedItem[], words: Spreadshee
   }
 
   return (text) => {
-    if (text.length > MAX_NAME_LENGTH) return UNKNOWN;
-    const result = found.get(text) ?? match(text);
+    if (text.length < SHORTEST_NAME || text.length > MAX_NAME_LENGTH) return UNKNOWN;
+    const known = found.get(text);
+    if (known || found.size >= MOST_DISTINCT_TEXTS) return known ?? UNKNOWN;
+    const result = match(text);
     found.set(text, result);
     return result;
   };

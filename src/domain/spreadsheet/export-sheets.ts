@@ -1,11 +1,17 @@
 import type { IsoDate } from "../calendar";
 import { findById, type Catalog, type Ingredient } from "../catalog";
-import { targetKey, type DataTarget } from "../data-change";
+import { targetKey, type DataKind, type DataTarget } from "../data-change";
 import type { DeliveryRecord } from "../history";
 import type { PlannedDelivery } from "../planning";
 import type { ProductionRun } from "../production-run";
 import type { Stock, StockMovement } from "../stock";
-import type { ColumnFormat, SheetColumn, SheetContent, SheetValue } from "./sheet";
+import {
+  EXPORTED_VALUES_SHEET,
+  type ColumnFormat,
+  type SheetColumn,
+  type SheetContent,
+  type SheetValue,
+} from "./sheet";
 
 export const EXPORT_SHEETS = [
   "orders",
@@ -21,8 +27,6 @@ export const EXPORT_SHEETS = [
 ] as const;
 
 export type ExportSheet = (typeof EXPORT_SHEETS)[number];
-
-export const EXPORTED_VALUES_SHEET = "_exported";
 
 type ColumnTitle =
   | "bakeDate"
@@ -228,7 +232,10 @@ export function exportSheets(data: ExportData, titles: ExportTitles): Record<Exp
   };
 }
 
-export function exportedValues({ catalog, run, plannedDeliveries, stock }: ExportData): SheetContent {
+export function exportedValues(
+  { catalog, run, plannedDeliveries, stock }: ExportData,
+  kinds: readonly DataKind[],
+): SheetContent {
   const values: [DataTarget, number][] = [
     ...run.orders.map(({ customerId, productId, units }): [DataTarget, number] => [
       { kind: "orders", customerId, productId },
@@ -258,6 +265,6 @@ export function exportedValues({ catalog, run, plannedDeliveries, stock }: Expor
     name: EXPORTED_VALUES_SHEET,
     isHidden: true,
     columns: [key, value],
-    rows: values.map(([target, stored]) => [targetKey(target), stored]),
+    rows: values.filter(([{ kind }]) => kinds.includes(kind)).map(([target, stored]) => [targetKey(target), stored]),
   };
 }

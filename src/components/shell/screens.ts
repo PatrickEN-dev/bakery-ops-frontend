@@ -1,4 +1,4 @@
-import { CalendarDays, ChartColumn, ClipboardCheck, NotebookText, Package } from "lucide-react";
+import { CalendarDays, ChartColumn, ClipboardCheck, FileSpreadsheet, NotebookText, Package } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CroissantIcon } from "./croissant-icon";
@@ -10,6 +10,7 @@ const SCREENS = [
   { path: "/inventory", name: "inventory", icon: Package, isTab: true },
   { path: "/recipes", name: "recipes", icon: NotebookText, isTab: false },
   { path: "/charts", name: "charts", icon: ChartColumn, isTab: true },
+  { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isTab: false },
 ] as const;
 
 export function useScreens() {

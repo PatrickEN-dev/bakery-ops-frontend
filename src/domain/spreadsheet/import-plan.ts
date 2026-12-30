@@ -1,4 +1,4 @@
-import { coveredDeliveries, type IsoDate } from "../calendar";
+import { addDays, coveredDeliveries, previousProductionDate, type IsoDate } from "../calendar";
 import type { Catalog } from "../catalog";
 import { MAX_PRICE_CENTS } from "../costing";
 import { currentValue, targetKey, type DataChange, type DataKind } from "../data-change";
@@ -12,19 +12,21 @@ import {
   type Question,
   type Score,
   type SiteData,
+  type TableReading,
 } from "./reading";
 import { recognize, type ExportOnlyKind, type Layout, type Meaning, type MissingColumn } from "./recognition";
-import { EXPORTED_VALUES_SHEET } from "./export-sheets";
-import { textOf, type Sheet } from "./sheet";
+import { EXPORTED_VALUES_SHEET, textOf, type Sheet } from "./sheet";
 import { mergeEntries, type FoundEntry } from "./merge-entries";
 import type { LeftOutReason } from "./stored-value";
 import { findTables, type Table } from "./tables";
 import { createNameMatchers } from "./names";
-import { readDate } from "./values";
+import { isOneOf, readDate, type DateReading } from "./values";
 import { createColumnReader, type SpreadsheetWords } from "./words";
 
 const LEAST_POINTS = 75;
-const UNUSUAL_PRICE_RATIO = 5;
+const UNUSUAL_RATIO = 3;
+const BAKE_QUESTION: BakeQuestion = { id: "which-bake", type: "which-bake" };
+const LEAST_COMPARED_VALUES = 3;
 
 export type MeaningQuestion = {
   id: string;
@@ -35,18 +37,27 @@ export type MeaningQuestion = {
   score: Score | null;
 };
 
+export type BakeQuestion = { id: string; type: "which-bake" };
+
 export type OlderValuesQuestion = { id: string; type: "older-values"; count: number };
 
 export type PriceQuestion = { id: string; type: "unusual-price"; change: PreviewChange };
 
-export type PreviewChange = DataChange & { shownFrom: number; row: number; otherName: string | null };
+export type ValuesQuestion = {
+  id: string;
+  type: "unusual-values";
+  sheetName: string;
+  change: DataChange & { from: number; to: number };
+};
+
+export type PreviewChange = DataChange & { to: number; shownFrom: number; row: number; otherName: string | null };
 
 export function isNewValue({ shownFrom }: PreviewChange): boolean {
   return shownFrom === 0;
 }
 
 export type TableReport = { id: string; sheetName: string; firstRow: number } & (
-  | { status: "recognised"; kind: DataKind; score: Score; hasDate: boolean; unusedColumns: string[] }
+  | { status: "recognised"; kind: DataKind; score: Score; unusedColumns: string[] }
   | { status: "unsure" }
   | { status: "export-only"; kind: ExportOnlyKind }
   | { status: "incomplete"; missing: MissingColumn }
@@ -57,10 +68,11 @@ export type TableReport = { id: string; sheetName: string; firstRow: number } & 
 
 export type ImportPlan = {
   tables: TableReport[];
-  questions: (Question | MeaningQuestion | PriceQuestion | OlderValuesQuestion)[];
+  questions: (Question | MeaningQuestion | BakeQuestion | ValuesQuestion | PriceQuestion | OlderValuesQuestion)[];
   changes: PreviewChange[];
   unchangedCount: number;
   leftOut: LeftOut[];
+  hiddenCount: number;
 };
 
 export type ImportSource = SiteData & { catalogs: readonly Catalog[]; words: SpreadsheetWords };
@@ -74,6 +86,8 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
   const leftOut: LeftOut[] = [];
   const entries: FoundEntry[] = [];
   const exported = exportedBefore(sheets);
+  const isBakeConfirmed = answers.get(BAKE_QUESTION.id) === "yes";
+  let isUndated = false;
 
   for (const sheet of sheets) {
     if (sheet.name === EXPORTED_VALUES_SHEET) continue;
@@ -88,11 +102,12 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
         reports.push({ ...about, ...recognition });
         continue;
       }
-      const { layout, options } = recognition;
+      const { options } = recognition;
       const id = `meaning/${table.id}`;
       const answer = answers.get(id);
       const confirmed = options.find((option) => optionId(option) === answer);
       const meaning = confirmed ?? options[0];
+      const layout = withBakeDay(table, recognition.layout, meaning, context);
       const reading = readTable(table, layout, meaning, context, answers);
       const reason = doubtAbout(recognition.status, table, layout, meaning, reading.score, context);
       if (reason) {
@@ -120,12 +135,20 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
         status: "recognised",
         kind: meaning.kind,
         score: reading.score,
-        hasDate: hasDates(layout),
         unusedColumns: table.columns.flatMap((column) => (used.includes(column) || !column.title ? [] : column.title)),
       });
       questions.push(...reading.questions);
       leftOut.push(...reading.leftOut);
-      entries.push(...reading.entries.map((entry) => ({ ...entry, tableId: table.id, sheetName: table.sheetName })));
+      const change = unusualChange(reading, exported, context);
+      const valuesId = `values/${table.id}`;
+      if (change) questions.push({ id: valuesId, type: "unusual-values", sheetName: table.sheetName, change });
+      const isConfirmed = answers.get(valuesId) === "yes";
+      const needsBake = isUndatedOrder(table, layout, meaning, context);
+      isUndated ||= needsBake;
+      if ((change && !isConfirmed) || (needsBake && !isBakeConfirmed)) continue;
+      entries.push(
+        ...reading.entries.map((entry) => ({ ...entry, tableId: table.id, sheetName: table.sheetName, isConfirmed })),
+      );
     }
   }
 
@@ -139,14 +162,53 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
   if (older.changes.length > 0)
     questions.push({ id: "older-values", type: "older-values", count: older.changes.length });
   const used = restores ? [newer, older] : [newer];
-  const all = [...questions, ...used.flatMap((comparison) => comparison.questions)];
+  const all = [
+    ...(isUndated ? [BAKE_QUESTION] : []),
+    ...questions,
+    ...used.flatMap((comparison) => comparison.questions),
+  ];
   return {
     tables: reports,
     questions: [...new Map(all.map((question) => [question.id, question])).values()],
     changes: used.flatMap((comparison) => comparison.changes),
     unchangedCount: newer.unchangedCount + older.unchangedCount + (restores ? 0 : older.changes.length),
     leftOut: [...leftOut, ...used.flatMap((comparison) => comparison.leftOut)],
+    hiddenCount: sheets.reduce((total, sheet) => total + (sheet.isHidden ? 0 : sheet.hiddenCount), 0),
   };
+}
+
+function withBakeDay(table: Table, layout: Layout, { kind }: Meaning, { words, current }: ImportContext): Layout {
+  const { dates } = layout;
+  if (kind !== "orders" || !dates) return layout;
+  const { productionDate } = current.run;
+  const readings = table.rows.flatMap(({ cells }) => readDate(cells[dates.index], words) ?? []);
+  const isBakeDay = readings.length > 0 && readings.every((reading) => isOneOf(reading, [productionDate]));
+  return isBakeDay ? { ...layout, dates: undefined, bakeDates: dates } : layout;
+}
+
+function unusualChange(
+  { entries, leftOut }: TableReading,
+  exported: ReadonlyMap<string, number>,
+  context: ImportContext,
+): ValuesQuestion["change"] | null {
+  const groups = Map.groupBy(entries, ({ target }) => targetKey(target));
+  const compared = [...groups].flatMap(([key, group]) => {
+    const [first] = group;
+    const to = group.reduce((total, { value }) => total + value, 0);
+    if (!first || exported.get(key) === to) return [];
+    const { target } = first;
+    const from = currentValue(context.current, target) ?? suggestedUnits(target, context);
+    return from > 0 ? [{ target, from, to, ratio: ratioBetween(from, to) }] : [];
+  });
+  const unusual = compared.filter(({ ratio }) => ratio >= UNUSUAL_RATIO).toSorted((a, b) => b.ratio - a.ratio);
+  const isMostlyUnusual = compared.length >= LEAST_COMPARED_VALUES && unusual.length * 2 > compared.length;
+  const hasFraction = leftOut.some(({ reason }) => reason === "not-whole");
+  const [worst] = unusual;
+  return worst && (isMostlyUnusual || hasFraction) ? { target: worst.target, from: worst.from, to: worst.to } : null;
+}
+
+function ratioBetween(from: number, to: number): number {
+  return Math.max(from, to) / Math.min(from, to);
 }
 
 function exportedBefore(sheets: readonly Sheet[]): Map<string, number> {
@@ -162,10 +224,6 @@ function optionId({ kind, unit, amounts }: Meaning): string {
     .join("/");
 }
 
-function hasDates({ dates, bakeDates, across }: Layout): boolean {
-  return dates !== undefined || bakeDates !== undefined || across === "date";
-}
-
 function doubtAbout(
   status: "unsure" | "recognised",
   table: Table,
@@ -175,28 +233,45 @@ function doubtAbout(
   { words, current }: ImportContext,
 ): MeaningQuestion["reason"] | null {
   if (status === "unsure") return "unclear-columns";
-  if (kind === "orders" && !hasDates(layout)) {
+  if (kind === "stock") {
     const { productionDate } = current.run;
-    const own = [productionDate, ...coveredDeliveries(productionDate)];
-    const dates = table.titles.flatMap((cell) => readDate(cell, words) ?? []);
-    if (dates.length > 0 && !dates.some((date) => own.some((day) => isSameDay(date, day)))) return "other-date";
+    const dates = layout.dates;
+    const inRows = dates ? table.rows.flatMap(({ cells }) => dateReading(readDate(cells[dates.index], words))) : [];
+    const recent = daysBetween(previousProductionDate(productionDate), productionDate);
+    if (![...datesAbove(table, words), ...inRows].every((date) => isOneOf(date, recent))) return "other-date";
   }
   return points < LEAST_POINTS ? "few-matches" : null;
 }
 
-function isSameDay(reading: NonNullable<ReturnType<typeof readDate>>, day: IsoDate): boolean {
-  if (reading.kind !== "date") return false;
-  return [reading.dayFirst, reading.monthFirst].some(
-    (partial) => partial !== null && day.endsWith(partial.monthAndDay) && day.startsWith(partial.year),
-  );
+function isUndatedOrder(table: Table, layout: Layout, { kind }: Meaning, { words, current }: ImportContext): boolean {
+  if (kind !== "orders" || layout.dates || layout.across === "date" || layout.bakeDates?.meaning === "bakeDate")
+    return false;
+  const deliveries = coveredDeliveries(current.run.productionDate);
+  return !datesAbove(table, words).some((date) => isOneOf(date, deliveries));
 }
 
-function compare(entries: readonly FoundEntry[], context: ImportContext, answers: Answers): Omit<ImportPlan, "tables"> {
+function datesAbove({ sheetName, titles }: Table, words: SpreadsheetWords): DateReading[] {
+  return [{ kind: "text" as const, text: sheetName }, ...titles].flatMap((cell) => dateReading(readDate(cell, words)));
+}
+
+function dateReading(reading: DateReading | null): DateReading[] {
+  return reading?.kind === "date" ? [reading] : [];
+}
+
+function daysBetween(first: IsoDate, last: IsoDate): IsoDate[] {
+  return first > last ? [] : [first, ...daysBetween(addDays(first, 1), last)];
+}
+
+function compare(
+  entries: readonly FoundEntry[],
+  context: ImportContext,
+  answers: Answers,
+): Omit<ImportPlan, "tables" | "hiddenCount"> {
   const questions: ImportPlan["questions"] = [];
   const leftOut: LeftOut[] = [];
   const changes: PreviewChange[] = [];
   let unchangedCount = 0;
-  for (const { target, value, row, sheetName, otherName } of entries) {
+  for (const { target, value, row, sheetName, otherName, isConfirmed } of entries) {
     const from = currentValue(context.current, target);
     if (from === undefined) continue;
     const shownFrom = from ?? suggestedUnits(target, context);
@@ -215,8 +290,7 @@ function compare(entries: readonly FoundEntry[], context: ImportContext, answers
     }
     const change: PreviewChange = { target, from, to: value, shownFrom, row, otherName };
     const isPrice = target.kind === "pack-prices" || target.kind === "sale-prices";
-    const ratio = Math.max(value, shownFrom) / Math.min(value, shownFrom);
-    if (isPrice && shownFrom > 0 && ratio >= UNUSUAL_PRICE_RATIO) {
+    if (isPrice && !isConfirmed && shownFrom > 0 && ratioBetween(shownFrom, value) >= UNUSUAL_RATIO) {
       const id = `price/${targetKey(target)}`;
       questions.push({ id, type: "unusual-price", change });
       if (answers.get(id) === "no") refuse("refused-price");

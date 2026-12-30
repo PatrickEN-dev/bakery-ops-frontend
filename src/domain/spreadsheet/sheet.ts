@@ -8,7 +8,7 @@ export type Cell =
 
 export type SheetRow = { number: number; cells: (Cell | undefined)[] };
 
-export type Sheet = { name: string; isHidden: boolean; rows: readonly SheetRow[] };
+export type Sheet = { name: string; isHidden: boolean; hiddenCount: number; rows: readonly SheetRow[] };
 
 export type ColumnFormat = "text" | "whole" | "decimal" | "money" | "date";
 
@@ -22,6 +22,8 @@ export type SheetContent = {
   columns: readonly SheetColumn[];
   rows: readonly (readonly SheetValue[])[];
 };
+
+export const EXPORTED_VALUES_SHEET = "_exported";
 
 export function textOf(cell: Cell | undefined): string {
   return cell?.kind === "text" ? cell.text : "";

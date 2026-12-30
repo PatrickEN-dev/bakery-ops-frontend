@@ -16,6 +16,7 @@ export type Column = {
   index: number;
   title: string;
   meaning: ColumnMeaning | null;
+  isClear: boolean;
   heading: Cell | undefined;
   amounts: number;
 };
@@ -46,19 +47,27 @@ export function findTables(sheet: Sheet, vocabulary: Vocabulary): Table[] {
   const rows = sheet.rows.filter(({ cells }) => cells.some((cell) => !isBlank(cell)));
   const headers = rows.flatMap((row, at): Header[] => (isHeader(row, vocabulary) ? [{ row, at }] : []));
   if (headers.length === 0) return withoutHeader(sheet.name, rows, vocabulary);
+  const titleStarts = headers.map(({ at }, index) => firstTitleRow(rows, at, headers[index - 1]?.at));
   return headers.flatMap((header, index) => {
-    const body = rows.slice(header.at + 1, headers[index + 1]?.at);
-    const titles = titleCells(rows.slice((headers[index - 1]?.at ?? -1) + 1, header.at));
+    const body = rows.slice(header.at + 1, titleStarts[index + 1]);
+    const titles = rows.slice(titleStarts[index], header.at).flatMap(({ cells }) => filledCells(cells));
     return columnGroups(header.row, body).map((columns) =>
       createTable(sheet.name, header.row, titles, columns, body, vocabulary),
     );
   });
 }
 
-function titleCells(rowsAbove: readonly SheetRow[]): Cell[] {
-  const filled = rowsAbove.map(({ cells }) => cells.filter((cell) => cell !== undefined && !isBlank(cell)));
-  const lastDataRow = filled.findLastIndex((cells) => cells.length > MOST_TITLE_CELLS);
-  return filled.slice(lastDataRow + 1).flatMap((cells) => cells.flatMap((cell) => cell ?? []));
+function firstTitleRow(rows: readonly SheetRow[], headerAt: number, previousHeaderAt: number | undefined): number {
+  const isTitle = ({ cells }: SheetRow) => {
+    const filled = filledCells(cells);
+    return filled.length <= MOST_TITLE_CELLS && (previousHeaderAt === undefined || !filled.some(hasAmount));
+  };
+  const lastOtherRow = rows.findLastIndex((row, at) => at < headerAt && !isTitle(row));
+  return Math.max(lastOtherRow, previousHeaderAt ?? -1) + 1;
+}
+
+function filledCells(cells: readonly (Cell | undefined)[]): Cell[] {
+  return cells.flatMap((cell) => (cell === undefined || isBlank(cell) ? [] : cell));
 }
 
 function withoutHeader(sheetName: string, rows: SheetRow[], vocabulary: Vocabulary): Table[] {
@@ -81,8 +90,19 @@ function withoutHeader(sheetName: string, rows: SheetRow[], vocabulary: Vocabula
 function isHeader({ cells }: SheetRow, vocabulary: Vocabulary): boolean {
   const filled = cells.filter((cell) => !isBlank(cell));
   if (filled.some((cell) => hasAmount(cell) || textOf(cell).trimEnd().endsWith(":"))) return false;
+  if (isLabelAndValue(filled, vocabulary)) return false;
   const meaningful = headingCells(cells, vocabulary);
   return meaningful >= LEAST_HEADER_CELLS && meaningful / filled.length >= LEAST_HEADER_SHARE;
+}
+
+function isLabelAndValue(
+  [label, value, ...others]: readonly (Cell | undefined)[],
+  { words, meaningOf, names }: Vocabulary,
+): boolean {
+  if (others.length > 0) return false;
+  const { meaning } = meaningOf(textOf(label));
+  if (meaning === "customer") return names.customer(textOf(value)).kind !== "unknown";
+  return (meaning === "deliveryDate" || meaning === "bakeDate") && readDate(value, words) !== null;
 }
 
 function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, names }: Vocabulary): number {
@@ -91,9 +111,10 @@ function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, 
   let named = 0;
   for (const cell of cells) {
     const text = textOf(cell);
+    const { meaning } = meaningOf(text);
     if (names.customer(text).kind === "certain") members.customer += 1;
     else if (names.product(text).kind === "certain") members.product += 1;
-    else if (meaningOf(text)) named += 1;
+    else if (meaning) named += meaning === "unit" ? 0 : 1;
     else if (readDate(cell, words)) members.date += 1;
     else if (names.customer(text).kind === "similar") similar.customer += 1;
     else if (names.product(text).kind === "similar") similar.product += 1;
@@ -139,7 +160,7 @@ function createTable(
       index,
       title,
       heading,
-      meaning: title === "" ? null : meaningOf(title),
+      ...meaningOf(title),
       amounts: rows.filter(({ cells }) => hasAmount(cells[index])).length,
     };
   });

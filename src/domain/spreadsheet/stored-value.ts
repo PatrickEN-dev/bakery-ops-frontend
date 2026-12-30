@@ -1,6 +1,5 @@
 import { findById, type Catalog, type Ingredient, type Product } from "../catalog";
 import type { DataTarget } from "../data-change";
-import { SCALE_PRECISION_GRAMS } from "../production-run";
 import { sizeInGrams, type UnitName } from "./words";
 
 export type LeftOutReason =
@@ -78,7 +77,7 @@ function balanceGrams(
           ? (grams ?? sizeInGrams(nameText) ?? ingredient.packGrams)
           : null;
   if (factor === null) return { failure: "unknown-unit", detail: String(amount) };
-  return Math.round((amount * factor) / SCALE_PRECISION_GRAMS) * SCALE_PRECISION_GRAMS;
+  return Math.round(amount * factor);
 }
 
 function packPriceCents(

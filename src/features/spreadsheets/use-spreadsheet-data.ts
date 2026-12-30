@@ -1,0 +1,54 @@
+import { useSuspenseQueries } from "@tanstack/react-query";
+import { catalogQuery, historyQuery, planAdjustmentsQuery, productionRunQuery, stockQuery } from "@/api/queries";
+import type { Catalog, Ingredient } from "@/domain/catalog";
+import type { CurrentData } from "@/domain/data-change";
+import { planDeliveriesAfterRun } from "@/domain/planning";
+import type { ExportData } from "@/domain/spreadsheet/export-sheets";
+import type { ImportSource } from "@/domain/spreadsheet/import-plan";
+import { describePacks } from "@/i18n/describe-packs";
+import { useLocalization } from "@/i18n/localization-provider";
+import { spreadsheetWords } from "@/i18n/spreadsheet-words";
+
+type SpreadsheetData = { catalog: Catalog; current: CurrentData; exportData: ExportData; importSource: ImportSource };
+
+export function useSpreadsheetData(): SpreadsheetData {
+  const localization = useLocalization();
+  const [english, portuguese, { data: run }, { data: planAdjustments }, { data: stock }, { data: history }] =
+    useSuspenseQueries({
+      queries: [
+        catalogQuery("en"),
+        catalogQuery("pt-BR"),
+        productionRunQuery,
+        planAdjustmentsQuery,
+        stockQuery,
+        historyQuery,
+      ],
+    });
+  const catalog = localization.language === "en" ? english.data : portuguese.data;
+  const plannedDeliveries = planDeliveriesAfterRun({
+    productionDate: run.productionDate,
+    products: catalog.products,
+    history,
+    adjustments: planAdjustments,
+  });
+  const current = { run, planAdjustments, balances: stock.balances, catalog };
+  return {
+    catalog,
+    current,
+    exportData: {
+      catalog,
+      run,
+      plannedDeliveries,
+      stock,
+      history,
+      describePack: (ingredient: Ingredient) => describePacks(localization, ingredient, 1),
+      dateOf: localization.format.bakeryDate,
+    },
+    importSource: {
+      catalogs: [english.data, portuguese.data],
+      words: spreadsheetWords,
+      current,
+      plannedDeliveries,
+    },
+  };
+}

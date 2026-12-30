@@ -45,6 +45,7 @@ export function createFormat(language: Language) {
     timeZone: BAKERY_TIME_ZONE,
   });
 
+  const bakeryDate = new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE });
   const dateRange = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
   const atMidnight = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
 
@@ -54,6 +55,7 @@ export function createFormat(language: Language) {
   const weekdayName = (date: IsoDate) => capitalize(weekdayInSentence(date));
   return {
     units: decimal(0),
+    plainNumber: upToThreeDecimals,
     batches: decimal(0, 1),
     kilograms: (grams: number) => oneDecimal(grams / GRAMS_PER_KILOGRAM),
     scaleKilograms: (grams: number) => twoDecimals(grams / GRAMS_PER_KILOGRAM),
@@ -76,6 +78,7 @@ export function createFormat(language: Language) {
     weekdayName: (weekday: number) => weekdayName(dateOfWeekday(weekday)),
     weekdayAndDate: calendarDate({ weekday: "short", day: "numeric", month: "short" }),
     moment: (isoTimestamp: string) => moment.format(new Date(isoTimestamp)),
+    bakeryDate: (isoTimestamp: string): IsoDate => bakeryDate.format(new Date(isoTimestamp)),
   };
 }
 

@@ -6,7 +6,7 @@ import { cn } from "../cn";
 import { GuardedLink } from "../side-panel/guarded-link";
 import { useKnownPath } from "./screens";
 
-type LanguageSwitchProps = { className?: string };
+type LanguageSwitchProps = { className?: string; onClick?: () => void };
 
 export function LanguageSwitch(props: LanguageSwitchProps) {
   return (
@@ -22,7 +22,7 @@ function LanguageLinksWithQuery(props: LanguageSwitchProps) {
   return <LanguageLinks {...props} query={parameters.toString()} />;
 }
 
-function LanguageLinks({ className, query }: LanguageSwitchProps & { query: string }) {
+function LanguageLinks({ className, onClick, query }: LanguageSwitchProps & { query: string }) {
   const { language: currentLanguage } = useLocalization();
   const path = useKnownPath();
   return LANGUAGES.filter((language) => language !== currentLanguage).map((language) => (
@@ -31,6 +31,7 @@ function LanguageLinks({ className, query }: LanguageSwitchProps & { query: stri
       href={query ? `/${language}${path}?${query}` : `/${language}${path}`}
       hrefLang={language}
       lang={language}
+      onClick={onClick}
       className={cn("inline-flex items-center rounded-control font-medium", className)}
     >
       {LANGUAGE_NAMES[language]}

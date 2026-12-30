@@ -401,3 +401,13 @@ test("the language can be changed without losing the screen or the data", async 
   await page.getByRole("button", { name: /^Mudar Sexta/ }).click();
   await expect(page.getByLabel("Pão de forma para sábado", { exact: true })).toHaveValue("200");
 });
+
+test("the menu does not come back open with the previous language", async ({ page }) => {
+  await page.goto("/en/orders");
+  await openMenuOnPhone(page);
+  await page.getByRole("link", { name: "Português" }).click();
+  await expect(page.getByRole("heading", { name: "Pedidos", level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Orders", level: 1 })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

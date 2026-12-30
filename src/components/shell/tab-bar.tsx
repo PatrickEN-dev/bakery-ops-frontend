@@ -58,7 +58,7 @@ export function TabBar() {
               </GuardedLink>
             ))}
             <div className="mt-1 border-t border-line-soft pt-1 text-soft">
-              <LanguageSwitch className={row} />
+              <LanguageSwitch className={row} onClick={() => setIsMenuOpen(false)} />
               <AboutDemo className={row} />
             </div>
             <div className="px-5 pt-2">

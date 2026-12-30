@@ -10,6 +10,7 @@ export type ApiErrorCode =
   | "insufficient-stock"
   | "dispatch-exceeds-production"
   | "purchase-not-found"
+  | "receipt-used"
   | "storage-unavailable";
 
 export class ApiError extends Error {

@@ -17,7 +17,8 @@ export function OnTheWay({ productionDate, purchases, describe }: OnTheWayProps)
   const text = messages.inventory;
   const panel = usePanel();
   const headingId = useId();
-  const describeArrival = ({ expectedOn }: OpenPurchase) => {
+  const describeArrival = ({ expectedOn, isRest }: OpenPurchase) => {
+    if (isRest) return text.missingFromDelivery;
     if (expectedOn === productionDate) return text.arrivesToday;
     const onDay = messages.onDay(format.fullDate(expectedOn));
     return expectedOn < productionDate ? text.wasDue(onDay) : text.arrives(onDay);

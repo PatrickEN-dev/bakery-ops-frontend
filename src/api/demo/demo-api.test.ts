@@ -290,7 +290,7 @@ describe("demo commands", () => {
     expect(gramsOf(balances, "wheat-flour")).toBe(before);
 
     const purchaseId = openPurchases.at(-1)?.id ?? "";
-    const arrived = { purchaseId, items: [{ ingredientId: "wheat-flour", packs: 3 }] };
+    const arrived = { purchaseId, items: [{ ingredientId: "wheat-flour", packs: 3, packPriceCents: 8_750 }] };
     await api.receivePurchase(arrived);
     const { balances: balancesAfter, movements } = await api.getStock();
     expect(gramsOf(balancesAfter, "wheat-flour")).toBe(before + 75_000);
@@ -302,12 +302,14 @@ describe("demo commands", () => {
     const { balances, openPurchases } = await api.getStock();
     const purchaseId = openPurchases[0]?.id ?? "";
     const receive = (packs: number) =>
-      api.receivePurchase({ purchaseId, items: [{ ingredientId: "fresh-yeast", packs }] });
+      api.receivePurchase({ purchaseId, items: [{ ingredientId: "fresh-yeast", packs, packPriceCents: 18_000 }] });
     await expect(receive(0)).rejects.toEqual(failure("nothing-arrived"));
     await receive(1);
     const after = await api.getStock();
     expect(gramsOf(after.balances, "fresh-yeast")).toBe(gramsOf(balances, "fresh-yeast") + 10_000);
-    expect(after.openPurchases).toEqual([]);
+    expect(after.openPurchases.flatMap(({ items }) => items)).toMatchObject([
+      { ingredientId: "fresh-yeast", packs: 1 },
+    ]);
   });
 
   it("tells which purchase was placed, so exactly that one can be canceled", async () => {
@@ -418,7 +420,7 @@ describe("demo commands", () => {
   const receiveYeast = (...ingredientIds: string[]) =>
     api.receivePurchase({
       purchaseId: "purchase-1042",
-      items: ingredientIds.map((ingredientId) => ({ ingredientId, packs: 1 })),
+      items: ingredientIds.map((ingredientId) => ({ ingredientId, packs: 1, packPriceCents: 18_000 })),
     });
 
   it.each<[string, () => Promise<unknown>]>([
@@ -508,7 +510,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":3}', '{"version":2,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":4}', '{"version":3,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

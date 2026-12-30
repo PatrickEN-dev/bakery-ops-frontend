@@ -85,8 +85,10 @@ function flourForecast({
         supplierId: "mill",
         placedAt: "2026-08-12T10:00:00Z",
         expectedOn: on,
+        isRest: false,
         items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
       })),
+      receipts: [],
       movements: [],
     },
   };

@@ -85,6 +85,7 @@ function attentionWhen({
         { ingredientId: "sugar", grams: sugarGrams },
       ],
       openPurchases,
+      receipts: [],
       movements: [],
     },
   });
@@ -95,6 +96,7 @@ const flourOnTheWay = (packs: number): OpenPurchase => ({
   supplierId: "mill",
   placedAt: "2026-08-11T12:00:00Z",
   expectedOn: "2026-08-13",
+  isRest: false,
   items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
 });
 

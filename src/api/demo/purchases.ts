@@ -2,10 +2,15 @@ import type { PlacePurchase, ReceivePurchase } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
 import { arrivalDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
+import type { DataChange } from "@/domain/data-change";
 import { MAX_UNITS } from "@/domain/production-run";
-import type { OpenPurchase } from "@/domain/stock";
+import { canUndoReceipt, newPackPrices, restOf } from "@/domain/receiving";
+import type { OpenPurchase, Receipt } from "@/domain/stock";
+import { applyChanges } from "./apply-changes";
 import {
   appendMovements,
+  balancesOf,
+  correctionsOf,
   currentCatalog,
   idsOf,
   requireEachOnce,
@@ -36,6 +41,7 @@ export function placePurchase(state: DemoState, { supplierId, items }: PlacePurc
     supplierId,
     placedAt,
     expectedOn: arrivalDate(state.run.productionDate, findById(suppliers, supplierId).leadDays),
+    isRest: false,
     items: items.map((item) => ({
       ...item,
       packPriceCents: findById(ingredients, item.ingredientId).packPriceCents,
@@ -59,23 +65,60 @@ export function receivePurchase(
     purchase.items.map(({ ingredientId }) => ingredientId),
   );
   for (const { packs } of items) requireWholeNumber(packs, MAX_UNITS);
-  if (items.every(({ packs }) => packs === 0)) throw new ApiError("nothing-arrived");
-  const packsByIngredient = new Map(items.map(({ ingredientId, packs }) => [ingredientId, packs]));
+  const arrived = items.filter(({ packs }) => packs > 0);
+  if (arrived.length === 0) throw new ApiError("nothing-arrived");
   const { ingredients } = currentCatalog(state);
-  const movements = purchase.items.map(({ ingredientId, packPriceCents }): NewMovement => {
-    const packs = packsByIngredient.get(ingredientId) ?? 0;
-    return {
-      kind: "purchase",
-      ingredientId,
-      grams: packs * findById(ingredients, ingredientId).packGrams,
-      valueCents: packs * packPriceCents,
-    };
-  });
-  return {
-    ...state,
-    openPurchases: state.openPurchases.filter(({ id }) => id !== purchaseId),
-    movements: appendMovements(state, movements, occurredAt),
+  const newMovements = arrived.map(({ ingredientId, packs, packPriceCents }): NewMovement => ({
+    kind: "purchase",
+    ingredientId,
+    grams: packs * findById(ingredients, ingredientId).packGrams,
+    valueCents: packs * packPriceCents,
+  }));
+  const movements = appendMovements(state, newMovements, occurredAt);
+  const rest = restOf(purchase, arrived);
+  const prices = newPackPrices(purchase, arrived);
+  const receipt: Receipt = {
+    purchase,
+    arrived,
+    movementIds: idsOf(movements.slice(state.movements.length)),
+    balancesAfter: balancesOf({ ...state, movements }).filter(({ ingredientId }) =>
+      arrived.some((item) => item.ingredientId === ingredientId),
+    ),
+    pricesBefore: Object.fromEntries(Object.keys(prices).map((id) => [id, findById(ingredients, id).packPriceCents])),
   };
+  const received = {
+    ...state,
+    movements,
+    openPurchases: state.openPurchases.flatMap((open) => (open.id === purchaseId ? (rest ?? []) : open)),
+    receipts: [...state.receipts, receipt],
+  };
+  return setPackPrices(received, prices, occurredAt);
+}
+
+export function undoReceipt(state: DemoState, purchaseId: string, occurredAt: string): DemoState {
+  const { openPurchases, receipts } = state;
+  const receipt = receipts.findLast(({ purchase }) => purchase.id === purchaseId);
+  const stock = { balances: balancesOf(state), openPurchases };
+  if (!receipt || !canUndoReceipt(receipt, stock, currentCatalog(state).ingredients)) {
+    throw new ApiError("receipt-used");
+  }
+  const undone = {
+    ...state,
+    movements: appendMovements(state, correctionsOf(state, receipt.movementIds), occurredAt),
+    openPurchases: [...openPurchases.filter(({ id }) => id !== purchaseId), receipt.purchase],
+    receipts: receipts.filter((other) => other !== receipt),
+  };
+  return setPackPrices(undone, receipt.pricesBefore, occurredAt);
+}
+
+function setPackPrices(state: DemoState, prices: Record<string, number>, occurredAt: string): DemoState {
+  const { ingredients } = currentCatalog(state);
+  const changes = Object.entries(prices).map(([ingredientId, to]): DataChange => ({
+    target: { kind: "pack-prices", ingredientId },
+    from: findById(ingredients, ingredientId).packPriceCents,
+    to,
+  }));
+  return applyChanges(state, { productionDate: state.run.productionDate, changes }, occurredAt);
 }
 
 export function cancelPurchase(state: DemoState, purchaseId: string): DemoState {

@@ -12,10 +12,11 @@ import {
   unitsOf,
   type ProductionRun,
 } from "@/domain/production-run";
-import { MAX_STOCK_GRAMS, type StockMovement } from "@/domain/stock";
+import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import {
   appendMovements,
   balancesOf,
+  correctionsOf,
   currentCatalog,
   idsOf,
   requireCurrentRun,
@@ -99,11 +100,10 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   const { stage } = state.run;
   if (stage === "open") throw new ApiError("stage-out-of-order");
   const undoneIds = state.stepMovementIds[stage] ?? [];
-  const corrections = state.movements.filter(({ id }) => undoneIds.includes(id)).map(reversed);
   return {
     ...state,
     run: withoutLastStep(state.run),
-    movements: appendMovements(state, corrections, occurredAt),
+    movements: appendMovements(state, correctionsOf(state, undoneIds), occurredAt),
   };
 }
 
@@ -114,13 +114,6 @@ function withoutLastStep(run: ProductionRun): ProductionRun {
   }
   if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked: run.picked };
   return { productionDate, orders, stage: "open" };
-}
-
-function reversed(movement: StockMovement): NewMovement {
-  const valueCents = -movement.valueCents;
-  return "ingredientId" in movement
-    ? { kind: "correction", ingredientId: movement.ingredientId, grams: -movement.grams, valueCents }
-    : { kind: "correction", productId: movement.productId, units: -movement.units, valueCents };
 }
 
 function confirmStep(

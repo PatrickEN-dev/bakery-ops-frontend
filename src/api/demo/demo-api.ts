@@ -10,7 +10,7 @@ import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -53,6 +53,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
       return {
         balances: balancesOf(state),
         openPurchases: state.openPurchases,
+        receipts: state.receipts,
         movements: state.movements.toReversed(),
       };
     },
@@ -65,6 +66,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
       return purchaseId;
     },
     receivePurchase: async (command) => update((state) => purchases.receivePurchase(state, command, timestamp())),
+    undoReceipt: async (purchaseId) => update((state) => purchases.undoReceipt(state, purchaseId, timestamp())),
     cancelPurchase: async (purchaseId) => update((state) => purchases.cancelPurchase(state, purchaseId)),
     restorePurchase: async (purchaseId) => update((state) => purchases.restorePurchase(state, purchaseId)),
     confirmPicking: async (command) => update((state) => runSteps.confirmPicking(state, command, timestamp())),

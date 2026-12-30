@@ -2,6 +2,13 @@ import type { Messages } from "./en";
 
 const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
 
+const packNames = {
+  sack: ["saco", "sacos"],
+  box: ["caixa", "caixas"],
+  pail: ["balde", "baldes"],
+  pack: ["pacote", "pacotes"],
+} as const;
+
 export const ptBR: Messages = {
   bakeryName: "Padaria Modelo",
   description:
@@ -25,6 +32,7 @@ export const ptBR: Messages = {
     "insufficient-stock": "Falta ingrediente no estoque para esta separação.",
     "dispatch-exceeds-production": "A expedição tem mais unidades do que foi produzido.",
     "purchase-not-found": "Esta compra já foi recebida ou cancelada.",
+    "receipt-used": "Algo mudou depois desta entrega, então ela não pode mais ser desfeita.",
     "storage-unavailable": "Este navegador não permite salvar, então a alteração se perdeu.",
     unexpected: "Algo deu errado e a alteração não foi salva. Tente de novo.",
   },
@@ -61,15 +69,7 @@ export const ptBR: Messages = {
   skipToContent: "Ir para o conteúdo",
   onDay: (date) => (MASCULINE_WEEKDAY.test(date) ? `no ${date}` : `na ${date}`),
   unitCount: (count, formattedCount) => `${formattedCount} ${count === 1 ? "pão" : "pães"}`,
-  packs: (kind, count, formattedCount) => {
-    const names = {
-      sack: ["saco", "sacos"],
-      box: ["caixa", "caixas"],
-      pail: ["balde", "baldes"],
-      pack: ["pacote", "pacotes"],
-    } as const;
-    return `${formattedCount} ${names[kind][count === 1 ? 0 : 1]}`;
-  },
+  packs: (kind, count, formattedCount) => `${formattedCount} ${packNames[kind][count === 1 ? 0 : 1]}`,
   packsOf: (packs, ingredient) => `${packs} de ${ingredient}`,
   kilograms: (amount) => `${amount} kg`,
   days: (count) => (count === 1 ? "dia" : "dias"),
@@ -254,14 +254,21 @@ export const ptBR: Messages = {
     arrivesToday: "Chega hoje",
     arrives: (onDay) => `Chega ${onDay}`,
     wasDue: (onDay) => `Era para ter chegado ${onDay}`,
+    missingFromDelivery: "Faltou na entrega",
     receive: "Receber",
     receiveLabel: (purchase) => `Receber ${purchase}`,
     placed: (packs) => `Compra anotada: ${packs}.`,
     cancelled: "Compra cancelada.",
-    received: "Compra recebida.",
+    received: (packs) => `Recebido: ${packs}.`,
+    receivedPart: (packs) => `Recebido: ${packs}. O resto continua a caminho.`,
+    partOf: (part, packs) => `${part} de ${packs}`,
     receiveTitle: "O que chegou?",
-    arrivalNote: "Se chegou menos, mude o número. O que faltou sai da lista e precisa de outra compra.",
+    restStays: "O que faltar continua a caminho.",
     ordered: (packs) => `pedido: ${packs}`,
+    invoicePrice: (kind) => `Preço na nota, R$ por ${packNames[kind][0]}`,
+    priceLabel: (field, ingredient) => `${field}, ${ingredient}`,
+    priceOf: (ingredient) => `Preço de ${ingredient}`,
+    costGoes: (product, before, after) => `O custo de ${product} vai de ${before} para ${after}.`,
     cancelPurchase: "Cancelar compra",
     confirmArrival: "Confirmar chegada",
     inStock: "No estoque, kg",

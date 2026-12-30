@@ -16,6 +16,7 @@ describe("arrivalsOf", () => {
     supplierId: "mill",
     placedAt: "2026-08-11T12:00:00Z",
     expectedOn,
+    isRest: false,
     items: [{ ingredientId, packs, packPriceCents: 8_750 }],
   });
 

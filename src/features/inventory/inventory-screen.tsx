@@ -13,10 +13,12 @@ import { addDays } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
 import { ingredientNeeds, missingToPick, suggestPurchases, weekValue } from "@/domain/purchasing";
+import { canUndoReceipt } from "@/domain/receiving";
 import type { OpenPurchase } from "@/domain/stock";
 import { describeSuggestedPurchases, ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ArrivalEditor } from "./arrival-editor";
+import { describeReceipt } from "./describe-arrival";
 import { IngredientEditor } from "./ingredient-editor";
 import { MovementsPanel } from "./movements-panel";
 import { OnTheWay } from "./on-the-way";
@@ -29,7 +31,7 @@ type Notice =
   | { kind: "saved"; change: SavedChange }
   | { kind: "placed"; purchaseId: string }
   | { kind: "cancelled"; purchaseId: string }
-  | { kind: "received" };
+  | { kind: "received"; purchaseId: string };
 
 export function InventoryScreen() {
   const localization = useLocalization();
@@ -73,13 +75,22 @@ export function InventoryScreen() {
 
   const describePurchaseChange = () => {
     if (notice?.kind === "cancelled") return text.cancelled;
-    const placed = notice?.kind === "placed" && stock.openPurchases.find(({ id }) => id === notice.purchaseId);
-    return placed ? text.placed(describePurchase(placed)) : null;
+    if (notice?.kind === "placed") {
+      const placed = stock.openPurchases.find(({ id }) => id === notice.purchaseId);
+      return placed ? text.placed(describePurchase(placed)) : null;
+    }
+    if (notice?.kind === "received") {
+      const receipt = stock.receipts.findLast(({ purchase }) => purchase.id === notice.purchaseId);
+      const canUndo = receipt && canUndoReceipt(receipt, stock, catalog.ingredients);
+      return canUndo ? describeReceipt(localization, receipt, catalog.ingredients) : null;
+    }
+    return null;
   };
 
   async function undoPurchaseChange() {
     if (notice?.kind === "placed") await bakeryApi.cancelPurchase(notice.purchaseId);
     if (notice?.kind === "cancelled") await bakeryApi.restorePurchase(notice.purchaseId);
+    if (notice?.kind === "received") await bakeryApi.undoReceipt(notice.purchaseId);
   }
 
   function showPlaced(purchaseId: string) {
@@ -96,7 +107,7 @@ export function InventoryScreen() {
           key={item}
           purchase={arriving}
           catalog={catalog}
-          onReceived={() => setNotice({ kind: "received" })}
+          onReceived={() => setNotice({ kind: "received", purchaseId: arriving.id })}
           onCancelled={() => setNotice({ kind: "cancelled", purchaseId: arriving.id })}
         />
       );
@@ -151,9 +162,6 @@ export function InventoryScreen() {
             onUndo={undoPurchaseChange}
             onUndone={() => setNotice(null)}
           />
-          <p role="status" className="px-1 font-medium empty:hidden sheet:px-0">
-            {notice?.kind === "received" && text.received}
-          </p>
         </>
       }
       panel={findPanel()}

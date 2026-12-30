@@ -10,6 +10,8 @@ type RecipeCost = {
   unitCostCents: number;
 };
 
+type UnitCostChange = { product: Product; costBeforeCents: number; costAfterCents: number };
+
 type RawMaterialMargin = { marginCents: number; marginRate: number };
 
 export function ingredientCostCents(ingredient: Ingredient, grams: number): number {
@@ -23,6 +25,20 @@ export function recipeCost(product: Product, ingredients: readonly Ingredient[])
   });
   const batchCostCents = lines.reduce((total, line) => total + line.costCents, 0);
   return { lines, batchCostCents, unitCostCents: batchCostCents / product.recipe.yieldUnits };
+}
+
+export function unitCostChanges(
+  products: readonly Product[],
+  ingredientsBefore: readonly Ingredient[],
+  ingredientsAfter: readonly Ingredient[],
+): UnitCostChange[] {
+  return products
+    .map((product) => ({
+      product,
+      costBeforeCents: recipeCost(product, ingredientsBefore).unitCostCents,
+      costAfterCents: recipeCost(product, ingredientsAfter).unitCostCents,
+    }))
+    .filter(({ costBeforeCents, costAfterCents }) => costBeforeCents !== costAfterCents);
 }
 
 export function rawMaterialMargin(salePriceCents: number, unitCostCents: number): RawMaterialMargin {

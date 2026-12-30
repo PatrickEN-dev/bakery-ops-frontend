@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures";
 import {
   cancelPurchase,
   isPhone,
+  openArrival,
   openEditor,
   openMenuOnPhone,
   openOrdersByBread,
@@ -326,8 +327,8 @@ test("actions that remove their own button lead to the answer of the screen", as
   await cancelPurchase(page, "fresh yeast");
   await expect(answer).toBeFocused();
   await page.getByRole("button", { name: "Undo" }).press("Enter");
-  await page.getByRole("button", { name: /^Receive/ }).press("Enter");
-  await page.getByRole("button", { name: "Confirm arrival" }).press("Enter");
-  await expect(page.getByText("Purchase received.")).toBeVisible();
+  const arrival = await openArrival(page, "fresh yeast");
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(page.getByText("Received: 2 boxes of fresh yeast.")).toBeVisible();
   await expect(answer).toBeFocused();
 });

@@ -4,6 +4,7 @@ import { answerCountQuestion, countStock, openArrival, openEditor, row, type } f
 const FLOUR_COUNT = "Wheat flour in stock, in kilograms";
 const FLOUR_PRICE = "Price of a 25 kg sack, R$";
 const YEAST_PACKS = "Packs of Fresh yeast";
+const YEAST_INVOICE_PRICE = "Price on the invoice, R$ per box, Fresh yeast";
 
 test("a purchase is made, undone and made again", async ({ page }) => {
   await page.goto("/en/inventory");
@@ -111,4 +112,68 @@ test("a purchase that did not arrive is canceled in its panel and comes back", a
   await expect(page.getByRole("heading", { name: "Buy fresh yeast", level: 2 })).toBeFocused();
   await page.getByRole("button", { name: "Undo" }).press("Enter");
   await expect(page.getByText("Arrives today")).toBeVisible();
+});
+
+test("less arrives, the rest stays on the way and the receipt is undone", async ({ page }) => {
+  await page.goto("/en/inventory");
+  const arrival = await openArrival(page, "fresh yeast");
+  await type(arrival.getByLabel(YEAST_PACKS, { exact: true }), "1");
+  await expect(arrival.getByText("What is missing stays on the way.")).toBeVisible();
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  const received = page.getByText("Received: 1 of 2 boxes of fresh yeast. The rest stays on the way.");
+  await expect(received).toBeVisible();
+  await expect(page.getByText("Missing from the delivery")).toBeVisible();
+  await expect(row(page, "Fresh yeast")).toContainText("10 kg on the way");
+
+  await page.getByRole("button", { name: "Undo" }).press("Enter");
+  await expect(received).toHaveCount(0);
+  await expect(page.getByText("Arrives today")).toBeVisible();
+  await expect(row(page, "Fresh yeast")).toContainText("20 kg on the way");
+});
+
+test("the price on the invoice changes the margin of the breads", async ({ page }) => {
+  await page.goto("/en/breads");
+  await expect(row(page, "French roll")).toContainText("74%");
+  await page.goto("/en/inventory");
+  const arrival = await openArrival(page, "fresh yeast");
+  await type(arrival.getByLabel(YEAST_INVOICE_PRICE), "400");
+  await expect(arrival.getByText("R$800.00")).toBeVisible();
+  await expect(arrival.getByText("Changes the cost of 7 products")).toBeVisible();
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(page.getByText("Received: 2 boxes of fresh yeast.")).toBeVisible();
+  await page.goto("/en/breads");
+  await expect(row(page, "French roll")).toContainText("70%");
+});
+
+test("strange numbers of a delivery are asked about", async ({ page }) => {
+  await page.goto("/en/inventory");
+  const arrival = await openArrival(page, "fresh yeast");
+  const packs = arrival.getByLabel(YEAST_PACKS, { exact: true });
+  const confirm = arrival.getByRole("button", { name: "Confirm arrival" });
+  await type(packs, "3");
+  await type(arrival.getByLabel(YEAST_INVOICE_PRICE), "1800");
+  await confirm.press("Enter");
+  const question = page.getByRole("dialog", { name: "Are these 2 differences right?" });
+  await expect(question).toContainText("was 2 boxes");
+  await expect(question).toContainText("was R$180.00");
+  await question.getByRole("button", { name: "Go back" }).press("Enter");
+  await expect(question).toHaveCount(0);
+  await expect(packs).toHaveValue("3");
+  await confirm.press("Enter");
+  await question.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(page.getByText("Received: 3 boxes of fresh yeast.")).toBeVisible();
+});
+
+test("a receipt can no longer be undone when another window uses what arrived", async ({ page, context }) => {
+  await page.goto("/en/inventory");
+  const arrival = await openArrival(page, "fresh yeast");
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeVisible();
+  const other = await context.newPage();
+  await other.clock.setFixedTime(new Date("2026-08-12T12:00:00-03:00"));
+  await other.goto("/en/production");
+  await other.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(other.getByRole("button", { name: "Confirm production" })).toBeVisible();
+  await expect(undo).toHaveCount(0);
 });

@@ -28,14 +28,23 @@ export type StockMovement = IngredientMovement | ProductMovement;
 
 export type PurchaseItem = { ingredientId: string; packs: number };
 
-type OrderedItem = PurchaseItem & { packPriceCents: number };
+export type PricedItem = PurchaseItem & { packPriceCents: number };
 
 export type OpenPurchase = {
   id: string;
   supplierId: string;
   placedAt: string;
   expectedOn: IsoDate;
-  items: OrderedItem[];
+  isRest: boolean;
+  items: PricedItem[];
+};
+
+export type Receipt = {
+  purchase: OpenPurchase;
+  arrived: PricedItem[];
+  movementIds: string[];
+  balancesAfter: IngredientQuantity[];
+  pricesBefore: Record<string, number>;
 };
 
 export type Arrival = { on: IsoDate; grams: number };
@@ -43,6 +52,7 @@ export type Arrival = { on: IsoDate; grams: number };
 export type Stock = {
   balances: IngredientQuantity[];
   openPurchases: OpenPurchase[];
+  receipts: Receipt[];
   movements: StockMovement[];
 };
 

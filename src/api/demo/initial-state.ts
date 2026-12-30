@@ -52,18 +52,20 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     openingBalances: openingBalances(targetBalances(run, catalog), picked, catalog),
     openPurchases: [],
     cancelledPurchases: [],
+    receipts: [],
     nextPurchaseNumber: FIRST_PURCHASE_NUMBER,
     movements: [],
     stepMovementIds: {},
   };
-  const received = receivePurchase(
-    placePurchase(
-      opening,
-      { supplierId: RECEIVED_SUPPLIER_ID, items: RECEIVED_ITEMS },
-      timestamp(previousDate, "08:10"),
-    ),
-    { purchaseId: `purchase-${FIRST_PURCHASE_NUMBER}`, items: RECEIVED_ITEMS },
-    timestamp(previousDate, "10:25"),
+  const placed = placePurchase(
+    opening,
+    { supplierId: RECEIVED_SUPPLIER_ID, items: RECEIVED_ITEMS },
+    timestamp(previousDate, "08:10"),
+  );
+  const received = placed.openPurchases.reduce(
+    (state, { id: purchaseId, items }) =>
+      receivePurchase(state, { purchaseId, items }, timestamp(previousDate, "10:25")),
+    placed,
   );
   const pickedState = confirmPicking(
     received,
@@ -85,7 +87,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );
-  return { ...ordered, run, stepMovementIds: {} };
+  return { ...ordered, run, receipts: [], stepMovementIds: {} };
 }
 
 function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantity[] {
@@ -97,7 +99,7 @@ function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantit
     history,
     adjustments: [],
   });
-  const stock = { balances: [], openPurchases: [], movements: [] };
+  const stock = { balances: [], openPurchases: [], receipts: [], movements: [] };
   return ingredientNeeds({ catalog, run, plannedDeliveries, stock }).map((need) => {
     const ingredientId = need.ingredient.id;
     const neededGrams = need.pendingGrams + need.minimumGrams;

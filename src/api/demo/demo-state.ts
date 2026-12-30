@@ -2,7 +2,7 @@ import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { IngredientQuantity, ProductionRun } from "@/domain/production-run";
-import type { IngredientMovement, OpenPurchase, ProductMovement, StockMovement } from "@/domain/stock";
+import type { IngredientMovement, OpenPurchase, ProductMovement, Receipt, StockMovement } from "@/domain/stock";
 import { buildCatalog, type PriceChanges } from "./catalog-data";
 
 export type DemoState = {
@@ -12,6 +12,7 @@ export type DemoState = {
   openingBalances: IngredientQuantity[];
   openPurchases: OpenPurchase[];
   cancelledPurchases: OpenPurchase[];
+  receipts: Receipt[];
   nextPurchaseNumber: number;
   movements: StockMovement[];
   stepMovementIds: Partial<Record<ConfirmedStage, string[]>>;
@@ -54,6 +55,17 @@ export function appendMovements(
       occurredAt,
     }));
   return [...movements, ...recorded];
+}
+
+export function correctionsOf({ movements }: DemoState, movementIds: readonly string[]): NewMovement[] {
+  return movements.filter(({ id }) => movementIds.includes(id)).map(reversed);
+}
+
+function reversed(movement: StockMovement): NewMovement {
+  const valueCents = -movement.valueCents;
+  return "ingredientId" in movement
+    ? { kind: "correction", ingredientId: movement.ingredientId, grams: -movement.grams, valueCents }
+    : { kind: "correction", productId: movement.productId, units: -movement.units, valueCents };
 }
 
 export function requireCurrentRun({ run }: DemoState, productionDate: IsoDate): void {

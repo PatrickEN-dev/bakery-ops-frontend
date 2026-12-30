@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient, Product } from "./catalog";
-import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "./costing";
+import { leastProfitableFirst, rawMaterialMargin, recipeCost, unitCostChanges } from "./costing";
 
 const flour: Ingredient = {
   id: "flour",
@@ -27,6 +27,16 @@ describe("recipeCost", () => {
       batchCostCents: 17_500,
       unitCostCents: 12.5,
     });
+  });
+});
+
+describe("unitCostChanges", () => {
+  it("has the cost before and after of the products that use what got dearer", () => {
+    const water: Product = { ...roll, id: "water", recipe: { ...roll.recipe, items: [] } };
+    expect(unitCostChanges([roll, water], [flour], [{ ...flour, packPriceCents: 9_450 }])).toEqual([
+      { product: roll, costBeforeCents: 12.5, costAfterCents: 13.5 },
+    ]);
+    expect(unitCostChanges([roll, water], [flour], [flour])).toEqual([]);
   });
 });
 

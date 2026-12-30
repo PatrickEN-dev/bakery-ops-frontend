@@ -249,7 +249,7 @@ test("a counted stock is corrected and a canceled purchase comes back", async ({
   await expect(undone).toHaveCount(1);
   await receive.click();
   await page.getByRole("button", { name: "Confirm arrival" }).click();
-  await expect(page.getByText("Purchase received.")).toBeVisible();
+  await expect(page.getByText("Received: 2 boxes of fresh yeast.")).toBeVisible();
   await expect(undone).toHaveCount(0);
 });
 
@@ -277,7 +277,8 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await receiveFlour.click();
   await page.getByRole("button", { name: "Confirm arrival" }).click();
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
-  await expect(undo).toHaveCount(0);
+  await expect(page.getByText(/^Received: \d+ sacks of wheat flour\./)).toBeVisible();
+  await expect(undo).toHaveCount(1);
 
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await showOrdersByBread(page);
@@ -322,7 +323,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
   await openOrdersByBread(page);
   await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
-    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":3}');
+    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":4}');
     const state = { run: { productionDate: "2026-08-12" } };
     localStorage.setItem("bakery-ops-demo", JSON.stringify({ version, state }));
   });

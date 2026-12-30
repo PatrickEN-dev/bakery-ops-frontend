@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { answerCountQuestion, cancelPurchase, countStock, openEditor, type } from "./steps";
+import { answerCountQuestion, cancelPurchase, countStock, openArrival, openEditor, type } from "./steps";
 
 const screens = [
   { path: "/en", title: "Home", answer: "6,972 units to bake" },
@@ -88,6 +88,19 @@ test("the question about a count and the purchases to make are accessible and fi
   await expectAccessible(page);
   await page.setViewportSize({ width: NARROWEST_PHONE, height: 800 });
   await expectNoSidewaysScroll(page);
+});
+
+test("the panel of an arrival and its question are accessible and fit the window", async ({ page }) => {
+  await page.goto("/en/inventory");
+  const arrival = await openArrival(page, "fresh yeast");
+  await type(arrival.getByLabel("Packs of Fresh yeast", { exact: true }), "3");
+  await type(arrival.getByLabel(/^Price on the invoice/), "1800");
+  await expectAccessible(page);
+  await page.setViewportSize({ width: NARROWEST_PHONE, height: 800 });
+  await expectNoSidewaysScroll(page);
+  await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "Are these 2 differences right?" })).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("the root address follows the language of the browser", async ({ browser }) => {

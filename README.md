@@ -95,7 +95,7 @@ flowchart LR
 - **`src/features`** has one folder per screen. Screens never import each other.
 - **`src/i18n`** has one typed object per language. A missing or extra text does not compile. The other folders use it, and it knows only the rules and the error codes.
 
-ESLint enforces these directions, so a wrong import fails lint, and the CI, instead of waiting for a review.
+ESLint enforces the main directions, so a wrong import fails lint, and the CI, instead of waiting for a review.
 
 ### Connecting the C# API
 
@@ -134,18 +134,18 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 
 ## Decisions
 
-| Decision                                              | Instead of                   | Why                                                                                                           |
-| ----------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Next.js 16 with Cache Components, every page static   | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                     |
-| TanStack Query over a typed interface                 | A global store               | The screens already behave as if the data were remote, including pending and failed changes                   |
-| Invalidate everything after a change                  | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read               |
-| Base UI for the button, menus, tabs and notifications | A styled component library   | Keyboard and focus behavior come tested; the look stays ours                                                  |
-| Charts in HTML, CSS and SVG                           | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency     |
-| Own reader and writer for `.xlsx` and `.csv`          | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy |
-| Recognize a file by the names it contains             | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
-| Lucide for the few icons                              | Drawing them by hand         | Only the icons in use reach the browser                                                                       |
-| Two typed objects for the languages                   | An i18n library              | Two languages, no translators, and the compiler checks the texts                                              |
-| TypeScript 6                                          | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                  |
+| Decision                                                                | Instead of                   | Why                                                                                                                            |
+| ----------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Next.js 16 with Cache Components, every page static                     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                                      |
+| TanStack Query over a typed interface                                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                                    |
+| Invalidate everything after a change                                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read                                |
+| Base UI for the button, tabs, notifications and the dialogs of the menu | A styled component library   | Keyboard and focus behavior come tested; the look stays ours. The editors and their questions use the browser's own `<dialog>` |
+| Charts in HTML, CSS and SVG                                             | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency                      |
+| Own reader and writer for `.xlsx` and `.csv`                            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy                  |
+| Recognize a file by the names it contains                               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt                          |
+| Lucide for the few icons                                                | Drawing them by hand         | Only the icons in use reach the browser                                                                                        |
+| Two typed objects for the languages                                     | An i18n library              | Two languages, no translators, and the compiler checks the texts                                                               |
+| TypeScript 6                                                            | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                                   |
 
 ## Running it
 
@@ -169,6 +169,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 
 - The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
 - Numbers counted in Day close follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
+- The Forward button of the browser, or Back pressed again while the question is open, leaves a screen without saving the numbers in its panel.
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells, and it does not see a unit that exists only in the number format of a cell, nor a date written with the name of the month in a title.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.

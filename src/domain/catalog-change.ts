@@ -5,7 +5,7 @@ import { gramsOf, type ProductionRun } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import type { Stock } from "./stock";
 
-export type Replacement<Item> = { before: Item | null; after: Item | null };
+type Replacement<Item> = { before: Item | null; after: Item | null };
 
 export type CatalogChange = { product: Replacement<Product>; ingredients: Replacement<Ingredient>[] };
 

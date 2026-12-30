@@ -1,7 +1,7 @@
 export type IsoDate = string;
 
 const SUNDAY = 0;
-const DAYS_PER_WEEK = 7;
+export const DAYS_PER_WEEK = 7;
 const PAYDAY_BUSINESS_DAY = 5;
 const DATES_WITHOUT_PRODUCTION = ["01-01", "12-25"];
 const FIXED_NATIONAL_HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];

@@ -3,7 +3,6 @@ import { cn } from "cn";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { NumberField } from "@/components/number-field";
-import { Button } from "@/components/ui/button";
 import type { Catalog } from "@/domain/catalog";
 import {
   gramsOf,
@@ -12,15 +11,15 @@ import {
   type ProductionRun,
 } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
+import { StepForm } from "./step-form";
 
 type PickingFormProps = {
   run: ProductionRun;
   catalog: Catalog;
   balances: IngredientQuantity[];
-  onConfirmed: () => void;
 };
 
-export function PickingForm({ run, catalog, balances, onConfirmed }: PickingFormProps) {
+export function PickingForm({ run, catalog, balances }: PickingFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
   const [typedGrams, setTypedGrams] = useState<Record<string, number>>({});
@@ -35,13 +34,22 @@ export function PickingForm({ run, catalog, balances, onConfirmed }: PickingForm
   });
   const short = rows.filter(({ isShort }) => isShort);
 
-  function confirm() {
-    const picked = rows.map(({ ingredient, grams }) => ({ ingredientId: ingredient.id, grams }));
-    confirmPicking.mutate({ productionDate: run.productionDate, picked }, { onSuccess: onConfirmed });
-  }
-
   return (
-    <>
+    <StepForm
+      problem={
+        short.length > 0
+          ? text.notEnoughStock(format.list(short.map(({ ingredient }) => ingredient.name.toLowerCase())))
+          : undefined
+      }
+      confirmLabel={text.confirmPicking}
+      isSaving={confirmPicking.isPending}
+      onConfirm={() =>
+        confirmPicking.mutate({
+          productionDate: run.productionDate,
+          picked: rows.map(({ ingredient, grams }) => ({ ingredientId: ingredient.id, grams })),
+        })
+      }
+    >
       <table aria-label={text.steps.picking} className="w-full">
         <thead>
           <tr className="h-9 text-right align-bottom text-note font-stretch-88% *:pb-1 *:font-semibold">
@@ -80,13 +88,6 @@ export function PickingForm({ run, catalog, balances, onConfirmed }: PickingForm
           ))}
         </tbody>
       </table>
-      <p role="status" className="mt-4 font-semibold text-alert empty:hidden">
-        {short.length > 0 &&
-          text.notEnoughStock(format.list(short.map(({ ingredient }) => ingredient.name.toLowerCase())))}
-      </p>
-      <Button className="mt-4" disabled={short.length > 0 || confirmPicking.isPending} onClick={confirm}>
-        {text.confirmPicking}
-      </Button>
-    </>
+    </StepForm>
   );
 }

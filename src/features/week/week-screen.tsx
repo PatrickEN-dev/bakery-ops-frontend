@@ -7,11 +7,11 @@ import { catalogQuery, historyQuery, planAdjustmentsQuery, productionRunQuery } 
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import { coveredDeliveries, type IsoDate } from "@/domain/calendar";
 import { planDeliveriesAfterRun } from "@/domain/planning";
-import { batchesFor, unitsOf } from "@/domain/production-run";
+import { batchesFor, totalUnits, unitsOf } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { PlanDetail } from "./plan-detail";
 import { WeekList } from "./week-list";
-import type { SelectedQuantity, WeekViewProps } from "./week-rows";
+import type { SelectedQuantity, WeekViewProps } from "./week-cells";
 import { WeekSheet } from "./week-sheet";
 
 export function WeekScreen() {
@@ -38,7 +38,7 @@ export function WeekScreen() {
       runUnits,
       runBatches: batchesFor(product, runUnits),
       planned,
-      totalUnits: planned.reduce((total, { units }) => total + units, runUnits),
+      weekUnits: runUnits + totalUnits(planned),
     };
   });
   const plan = (deliveryDate: IsoDate, productId: string, units: number | null) =>

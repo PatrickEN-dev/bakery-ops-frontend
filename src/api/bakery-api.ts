@@ -21,11 +21,14 @@ export type SetPlannedQuantity = RunCommand & {
 };
 export type SetPackPrice = { ingredientId: string; packPriceCents: number };
 export type SetSalePrice = { productId: string; salePriceCents: number };
+export type PlacePurchase = { supplierId: string; items: PurchaseItem[] };
 export type ConfirmPicking = RunCommand & { picked: IngredientQuantity[] };
 export type ConfirmProduction = RunCommand & { produced: ProductQuantity[] };
 export type ConfirmDispatch = RunCommand & { dispatched: CustomerQuantity[] };
 
 export interface BakeryApi {
+  onChangeElsewhere(listener: () => void): () => void;
+
   getCatalog(language: Language): Promise<Catalog>;
   getProductionRun(): Promise<ProductionRun>;
   getPlanAdjustments(): Promise<PlanAdjustment[]>;
@@ -36,7 +39,7 @@ export interface BakeryApi {
   setPlannedQuantity(command: SetPlannedQuantity): Promise<void>;
   setPackPrice(command: SetPackPrice): Promise<void>;
   setSalePrice(command: SetSalePrice): Promise<void>;
-  placePurchase(items: PurchaseItem[]): Promise<void>;
+  placePurchase(command: PlacePurchase): Promise<void>;
   receivePurchase(purchaseId: string): Promise<void>;
   confirmPicking(command: ConfirmPicking): Promise<void>;
   confirmProduction(command: ConfirmProduction): Promise<void>;

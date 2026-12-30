@@ -11,7 +11,7 @@ const errorToasts = Toast.createToastManager<ErrorToast>();
 
 export function showError(error: unknown): void {
   const code = error instanceof ApiError ? error.code : "unexpected";
-  errorToasts.add({ id: code, priority: "high", data: { code } });
+  errorToasts.add({ id: code, data: { code } });
 }
 
 export function ErrorToastProvider({ children }: { children: ReactNode }) {

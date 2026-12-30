@@ -7,7 +7,7 @@ import { dispatchedUnits } from "@/domain/history";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import { gramsOf, pickingList, recipeConsumption, unitsOf } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
-import { createDemoApi, clearStoredState } from "./demo-api";
+import { createDemoApi } from "./demo-api";
 
 const WEDNESDAY = "2026-08-12";
 
@@ -16,7 +16,6 @@ function memoryStorage() {
   return {
     getItem: (key: string) => entries.get(key) ?? null,
     setItem: (key: string, value: string) => void entries.set(key, value),
-    removeItem: (key: string) => void entries.delete(key),
     corrupt: (value: string) => entries.forEach((_, key) => entries.set(key, value)),
   };
 }
@@ -106,6 +105,15 @@ describe("demo data", () => {
     }
   });
 
+  it.each([
+    ["a Wednesday", "2026-08-12", "2026-08-11"],
+    ["a Sunday, when the day is not over", "2026-08-16", "2026-08-15"],
+    ["a Christmas Saturday", "2027-12-25", "2027-12-24"],
+  ])("reports only finished deliveries on %s", async (_, today, lastDelivery) => {
+    const history = await createDemoApi({ openStorage: memoryStorage, now: atNoon(today) }).getHistory();
+    expect(history.at(-1)?.deliveryDate).toBe(lastDelivery);
+  });
+
   it("adds up the orders of every delivery a run covers", async () => {
     const saturday = "2026-08-15";
     const deliveryDates = coveredDeliveries(saturday);
@@ -170,8 +178,15 @@ describe("demo commands", () => {
     const { needs } = await readNeeds(api);
     const items = needs
       .filter(({ packsToBuy }) => packsToBuy > 0)
-      .map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy }));
-    await api.placePurchase(items);
+      .map(({ ingredient, packsToBuy }) => ({
+        ingredientId: ingredient.id,
+        supplierId: ingredient.supplierId,
+        packs: packsToBuy,
+      }));
+    for (const { id: supplierId } of (await api.getCatalog("en")).suppliers) {
+      const supplierItems = items.filter((item) => item.supplierId === supplierId);
+      if (supplierItems.length > 0) await api.placePurchase({ supplierId, items: supplierItems });
+    }
     for (const { id } of (await api.getStock()).openPurchases) await api.receivePurchase(id);
     await pickTheoreticalQuantities();
     await produceOrdersPlus(0);
@@ -243,7 +258,7 @@ describe("demo commands", () => {
 
   it("turns a purchase into stock once, when it arrives", async () => {
     const before = gramsOf((await api.getStock()).balances, "wheat-flour");
-    await api.placePurchase([{ ingredientId: "wheat-flour", packs: 3 }]);
+    await api.placePurchase({ supplierId: "mill", items: [{ ingredientId: "wheat-flour", packs: 3 }] });
     await api.setPackPrice({ ingredientId: "wheat-flour", packPriceCents: 99_999 });
     const { balances, openPurchases } = await api.getStock();
     expect(gramsOf(balances, "wheat-flour")).toBe(before);
@@ -256,19 +271,28 @@ describe("demo commands", () => {
     await expect(api.receivePurchase(purchaseId)).rejects.toEqual(failure("purchase-not-found"));
   });
 
+  it("refuses to produce more than the orders of a run can reach", async () => {
+    await pickTheoreticalQuantities();
+    const produced = [{ productId: "french-roll", units: 1_000_000 }];
+    await expect(api.confirmProduction({ productionDate: WEDNESDAY, produced })).rejects.toEqual(
+      failure("invalid-number"),
+    );
+  });
+
+  it("offers every balance as an amount the scale can weigh", async () => {
+    const { balances } = await api.getStock();
+    expect(balances.filter(({ grams }) => grams % 10 !== 0)).toEqual([]);
+  });
+
   it.each([-1, 1.5, Number.NaN, 100_000])("refuses %d as an order quantity", async (units) => {
     const command = { productionDate: WEDNESDAY, customerId: "arco", productId: "french-roll", units };
     await expect(api.setOrderQuantity(command)).rejects.toEqual(failure("invalid-number"));
   });
 
-  it("keeps changes after a reload and forgets them when the initial data is restored", async () => {
-    const initialRun = await api.getProductionRun();
+  it("keeps changes after a reload", async () => {
     await orderMoreFrenchRolls(api, 500);
     const reloaded = createDemoApi({ openStorage: () => storage, now: atNoon(WEDNESDAY) });
     expect(await reloaded.getProductionRun()).toEqual(await api.getProductionRun());
-
-    clearStoredState(storage);
-    expect(await reloaded.getProductionRun()).toEqual(initialRun);
   });
 
   it("keeps the production date when midnight passes with the page open", async () => {

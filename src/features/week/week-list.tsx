@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Chevron } from "@/components/chevron";
 import type { IsoDate } from "@/domain/calendar";
 import { useLocalization } from "@/i18n/localization-provider";
-import { DayFlags, DayScale, longestBatchesIn, PlannedField, type WeekViewProps } from "./week-rows";
+import { DayFlags, DayScale, longestBatchesIn, PlannedField, type WeekViewProps } from "./week-cells";
 
 export function WeekList({
   rows,

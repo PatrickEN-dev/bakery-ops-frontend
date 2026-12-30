@@ -24,7 +24,7 @@ export function StockTable({ needs }: { needs: IngredientNeed[] }) {
             {text.onTheWay}
           </th>
           <th scope="col" className={wideOnly}>
-            {text.nextDays}
+            {text.stillToBake}
           </th>
           <th scope="col">{text.left}</th>
           <th scope="col" className={wideOnly}>
@@ -62,7 +62,6 @@ function Coverage({ need, className }: { need: IngredientNeed; className?: strin
   if (!coverage) return null;
   const { coveredDays, neededDays } = coverage;
   const isShort = need.packsToBuy > 0;
-  const covered = format.days(coveredDays);
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 font-normal sheet:flex-nowrap", className)}>
       <span aria-hidden="true" className="flex h-3 gap-[3px] sheet:w-[207px]">
@@ -83,8 +82,8 @@ function Coverage({ need, className }: { need: IngredientNeed; className?: strin
       </span>
       <span className="text-note whitespace-nowrap text-ink-soft">
         {isShort
-          ? messages.inventory.lastsDaysOf(covered, format.days(neededDays))
-          : messages.inventory.lastsDays(covered)}
+          ? messages.inventory.shortBy(format.missingKilograms(need.missingGrams))
+          : messages.inventory.lastsDays(format.days(coveredDays))}
       </span>
     </div>
   );

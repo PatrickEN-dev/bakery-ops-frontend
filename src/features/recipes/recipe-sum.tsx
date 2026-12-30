@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { bakeryApi } from "@/api/client";
 import { NumberField } from "@/components/number-field";
 import type { Product } from "@/domain/catalog";
-import type { RecipeCost } from "@/domain/costing";
+import { MAX_PRICE_CENTS, type RecipeCost } from "@/domain/costing";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type RecipeSumProps = { product: Product; cost: RecipeCost; margin: number | null };
@@ -55,6 +55,7 @@ export function RecipeSum({ product, cost, margin }: RecipeSumProps) {
                     kind="cents"
                     label={text.packPriceLabel(ingredient.name, pack)}
                     value={ingredient.packPriceCents}
+                    maximum={MAX_PRICE_CENTS}
                     onCommit={(packPriceCents) =>
                       setPackPrice.mutateAsync({ ingredientId: ingredient.id, packPriceCents })
                     }
@@ -94,6 +95,7 @@ export function RecipeSum({ product, cost, margin }: RecipeSumProps) {
               kind="cents"
               label={text.salePriceLabel(product.name)}
               value={product.salePriceCents}
+              maximum={MAX_PRICE_CENTS}
               onCommit={(salePriceCents) => setSalePrice.mutateAsync({ productId: product.id, salePriceCents })}
               className="pr-0"
             />

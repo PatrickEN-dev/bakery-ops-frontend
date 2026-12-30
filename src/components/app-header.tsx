@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LANGUAGE_NAMES } from "@/i18n/languages";
 import { useLocalization } from "@/i18n/localization-provider";
 import { BrandSymbol } from "./brand-symbol";
 
@@ -44,7 +45,7 @@ export function AppHeader() {
         lang={otherLanguage}
         className="py-3 font-medium text-ink-soft hover:text-ink hover:underline sheet:ml-auto"
       >
-        {otherLanguage === "en" ? "English" : "Português"}
+        {LANGUAGE_NAMES[otherLanguage]}
       </Link>
     </header>
   );

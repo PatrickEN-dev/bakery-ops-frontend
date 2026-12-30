@@ -1,4 +1,4 @@
-import { addDays, coveredDeliveries, weekdayOf, type IsoDate } from "@/domain/calendar";
+import { addDays, coveredDeliveries, productionDateFor, weekdayOf, type IsoDate } from "@/domain/calendar";
 import type { Catalog, Customer, CustomerSegment } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { CustomerSale, DeliveryRecord } from "@/domain/history";
@@ -7,7 +7,7 @@ import type { Order } from "@/domain/production-run";
 import { pseudoRandomBetween } from "./pseudo-random";
 
 const HISTORY_DAYS = HISTORY_WEEKS * 7;
-const DAYS_SINCE_OVEN_FAILURE = 11;
+const DAYS_SINCE_OVEN_FAILURE = 10;
 const DEFAULT_ROUNDING = 10;
 
 const ROUNDING_BY_PRODUCT: Record<string, number> = { "french-roll": 50, "white-loaf": 2 };
@@ -108,7 +108,8 @@ export function buildDeliveryRecords(
 }
 
 export function buildHistory(productionDate: IsoDate, catalog: Catalog): DeliveryRecord[] {
-  return Array.from({ length: HISTORY_DAYS }, (_, index) => HISTORY_DAYS - index).flatMap((daysAgo) =>
-    buildDeliveryRecords(addDays(productionDate, -daysAgo), catalog, daysAgo === DAYS_SINCE_OVEN_FAILURE),
+  const lastDeliveryDate = productionDateFor(productionDate);
+  return Array.from({ length: HISTORY_DAYS }, (_, index) => HISTORY_DAYS - 1 - index).flatMap((daysAgo) =>
+    buildDeliveryRecords(addDays(lastDeliveryDate, -daysAgo), catalog, daysAgo === DAYS_SINCE_OVEN_FAILURE),
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
 import { findById, type Catalog } from "@/domain/catalog";
 import type { StockMovement } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -22,7 +22,7 @@ export function MovementTable({ catalog, movements }: MovementTableProps) {
         }
       : {
           item: findById(catalog.products, movement.productId).name,
-          quantity: text.units(format.units(movement.units)),
+          quantity: messages.unitCount(Math.abs(movement.units), format.units(movement.units)),
         };
   }
 
@@ -67,9 +67,9 @@ export function MovementTable({ catalog, movements }: MovementTableProps) {
           })}
         </tbody>
       </table>
-      {!showsAll && movements.length > RECENT_MOVEMENTS && (
-        <Button variant="link" className="mt-3" onClick={() => setShowsAll(true)}>
-          {text.showAll(movements.length)}
+      {movements.length > RECENT_MOVEMENTS && (
+        <Button variant="link" className="mt-3" onClick={() => setShowsAll(!showsAll)}>
+          {showsAll ? text.showRecent(RECENT_MOVEMENTS) : text.showAll(movements.length)}
         </Button>
       )}
     </section>

@@ -1,5 +1,7 @@
 import { findById, type Ingredient, type Product } from "./catalog";
 
+export const MAX_PRICE_CENTS = 9_999_999;
+
 export type RecipeCostLine = { ingredient: Ingredient; grams: number; costCents: number };
 
 export type RecipeCost = {

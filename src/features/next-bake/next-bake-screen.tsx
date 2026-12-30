@@ -5,12 +5,12 @@ import Link from "next/link";
 import { bakeryApi } from "@/api/client";
 import { useIngredientNeeds } from "@/api/use-ingredient-needs";
 import { useSheetLayout } from "@/components/use-sheet-layout";
-import { coveredDeliveries } from "@/domain/calendar";
-import { batchesFor, unitsOf } from "@/domain/production-run";
+import { coveredDeliveries, type IsoDate } from "@/domain/calendar";
+import { batchesFor, totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { IngredientSection } from "./ingredient-section";
 import { OrderList } from "./order-list";
-import type { OrderViewProps } from "./order-rows";
+import type { OrderViewProps } from "./order-cells";
 import { OrderSheet } from "./order-sheet";
 import { ShortageNotice } from "./shortage-notice";
 
@@ -25,7 +25,7 @@ export function NextBakeScreen() {
   const hasEdits = run.orders.some(({ units, originalUnits }) => units !== originalUnits);
   const rows = catalog.products.map((product) => {
     const orders = run.orders.filter(({ productId }) => productId === product.id);
-    const units = unitsOf(orders, product.id);
+    const units = totalUnits(orders);
     return {
       product,
       orders,
@@ -36,18 +36,18 @@ export function NextBakeScreen() {
   });
   const orderView: OrderViewProps = {
     rows,
-    customers: catalog.customers,
+    customers: catalog.customers.toSorted((a, b) => a.segment.localeCompare(b.segment)),
     isOpen,
     onChange: ({ customerId, productId }, units) =>
       setOrderQuantity.mutateAsync({ productionDate: run.productionDate, customerId, productId, units }),
   };
-  const deliveryDates = coveredDeliveries(run.productionDate).map(format.fullDate);
+  const onDay = (date: IsoDate) => messages.onDay(format.fullDate(date));
 
   return (
     <>
       <div className="bg-yolk px-4 pb-3 text-product sheet:px-8 sheet:pb-4">
-        <p>{text.bakeOn(format.fullDate(run.productionDate))}</p>
-        <p>{text.deliverOn(format.list(deliveryDates))}</p>
+        <p>{text.bakeOn(onDay(run.productionDate))}</p>
+        <p>{text.deliverOn(format.list(coveredDeliveries(run.productionDate).map(onDay)))}</p>
       </div>
       <div className="order-first grid content-start gap-1 px-4 py-3 text-ink-soft sheet:order-none sheet:col-start-2 sheet:row-span-2 sheet:row-start-1 sheet:px-6 sheet:pt-7">
         <ShortageNotice needs={needs} />

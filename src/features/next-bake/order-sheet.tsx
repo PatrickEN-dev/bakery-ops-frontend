@@ -1,8 +1,9 @@
 import { cn } from "cn";
 import { SegmentScale } from "@/components/segment-scale";
 import type { Customer } from "@/domain/catalog";
+import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-rows";
+import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-cells";
 
 const planeCell = "sticky z-1 bg-yolk";
 const totalCell = `${planeCell} left-0 text-right text-title font-bold font-stretch-75%`;
@@ -17,7 +18,6 @@ export function OrderSheet({ rows, customers, isOpen, onChange }: OrderViewProps
     customer.segment !== customers[index - 1]?.segment;
   const customerCell = (customer: Customer, index: number) =>
     cn("text-right last:pr-8", startsSegment(customer, index) ? "pl-6" : "pl-2");
-  const totalUnits = rows.reduce((total, { units }) => total + units, 0);
 
   return (
     <div className="overflow-x-auto">
@@ -102,7 +102,7 @@ export function OrderSheet({ rows, customers, isOpen, onChange }: OrderViewProps
         </tbody>
         <tfoot>
           <tr className="h-15 *:border-t-2 *:border-ink">
-            <td className={totalCell}>{format.units(totalUnits)}</td>
+            <td className={totalCell}>{format.units(totalUnits(rows))}</td>
             <th scope="row" colSpan={3} className={`${productCell} text-product font-normal`}>
               {text.unitsForCustomers(customers.length)}
             </th>
@@ -110,10 +110,11 @@ export function OrderSheet({ rows, customers, isOpen, onChange }: OrderViewProps
               <td key={customer.id} className={customerCell(customer, index)}>
                 <span className="pr-1.5 font-semibold">
                   {format.units(
-                    rows
-                      .flatMap(({ orders }) => orders)
-                      .filter(({ customerId }) => customerId === customer.id)
-                      .reduce((total, { units }) => total + units, 0),
+                    totalUnits(
+                      rows
+                        .flatMap(({ orders }) => orders)
+                        .filter(({ customerId }) => customerId === customer.id),
+                    ),
                   )}
                 </span>
               </td>

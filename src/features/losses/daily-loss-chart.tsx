@@ -41,7 +41,7 @@ export function DailyLossChart({ days }: { days: DailyLoss[] }) {
           <LegendItem swatch="bg-ink" name={text.productionLoss} meaning={text.productionLossMeaning} />
           <LegendItem swatch="bg-slate" name={text.salesLoss} meaning={text.salesLossMeaning} />
         </ul>
-        <p>{pointedDay ? read(pointedDay) : `${text.worstDay}: ${read(worstDay)}`}</p>
+        <p>{pointedDay ? read(pointedDay) : text.worstDay(read(worstDay))}</p>
       </div>
       <div aria-hidden="true" className="mt-6 grid grid-cols-[auto_1fr] gap-x-3 text-note text-ink-soft">
         <div className="relative h-60 min-w-12 text-right">

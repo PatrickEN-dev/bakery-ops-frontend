@@ -1,6 +1,6 @@
 import { NumberField } from "@/components/number-field";
 import type { Customer, Product } from "@/domain/catalog";
-import type { Order } from "@/domain/production-run";
+import { MAX_UNITS, type Order } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export type OrderRow = {
@@ -34,6 +34,7 @@ export function OrderQuantity({ row, customer, isOpen, onChange, className }: Or
       kind="units"
       label={messages.nextBake.quantityLabel(row.product.name, customer.name)}
       value={order.units}
+      maximum={MAX_UNITS}
       blankWhenZero
       isEdited={order.units !== order.originalUnits}
       onCommit={(units) => onChange(order, units)}

@@ -2,6 +2,7 @@ import type {
   ConfirmDispatch,
   ConfirmPicking,
   ConfirmProduction,
+  PlacePurchase,
   SetOrderQuantity,
   SetPackPrice,
   SetPlannedQuantity,
@@ -10,21 +11,20 @@ import type {
 import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
-import { ingredientCostCents, recipeCost } from "@/domain/costing";
+import { ingredientCostCents, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
 import type { PlanAdjustment } from "@/domain/planning";
 import {
   dispatchBalance,
   gramsOf,
+  MAX_PRODUCED_UNITS,
   MAX_UNITS,
   runLosses,
   unitsOf,
   type IngredientQuantity,
   type ProductionRun,
 } from "@/domain/production-run";
-import type { IngredientMovement, OpenPurchase, ProductMovement, PurchaseItem, StockMovement } from "@/domain/stock";
+import type { IngredientMovement, OpenPurchase, ProductMovement, StockMovement } from "@/domain/stock";
 import { buildCatalog, type PriceChanges } from "./catalog-data";
-
-const MAX_PRICE_CENTS = 10_000_000;
 
 export type DemoState = {
   run: ProductionRun;
@@ -87,7 +87,11 @@ export function setSalePrice(state: DemoState, { productId, salePriceCents }: Se
   return { ...state, priceChanges: { ...state.priceChanges, salePricesCents } };
 }
 
-export function placePurchase(state: DemoState, items: PurchaseItem[], placedAt: string): DemoState {
+export function placePurchase(
+  state: DemoState,
+  { supplierId, items }: PlacePurchase,
+  placedAt: string,
+): DemoState {
   if (items.length === 0) throw new ApiError("invalid-number");
   for (const { packs } of items) {
     if (packs === 0) throw new ApiError("invalid-number");
@@ -96,6 +100,7 @@ export function placePurchase(state: DemoState, items: PurchaseItem[], placedAt:
   const { ingredients } = currentCatalog(state);
   const purchase: OpenPurchase = {
     id: `purchase-${state.nextPurchaseNumber}`,
+    supplierId,
     placedAt,
     items: items.map((item) => ({
       ...item,
@@ -159,7 +164,7 @@ export function confirmProduction(
   const { products, ingredients } = currentCatalog(state);
   const produced = products.map((product) => {
     const units = unitsOf(command.produced, product.id);
-    if (!isWholeNumber(units)) throw new ApiError("invalid-number");
+    if (!isWholeNumber(units) || units > MAX_PRODUCED_UNITS) throw new ApiError("invalid-number");
     return { productId: product.id, units, unitCostCents: recipeCost(product, ingredients).unitCostCents };
   });
   const movements = produced.map(({ productId, units, unitCostCents }): NewMovement => ({

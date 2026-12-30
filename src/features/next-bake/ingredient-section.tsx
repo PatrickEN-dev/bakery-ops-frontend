@@ -45,7 +45,7 @@ export function IngredientSection({ needs }: { needs: IngredientNeed[] }) {
               {text.thisBake}
             </th>
             <th scope="col" className={wideOnly}>
-              {text.nextDays}
+              {text.stillToBake}
             </th>
             <th scope="col" className={wideOnly}>
               {text.available}
@@ -71,7 +71,7 @@ export function IngredientSection({ needs }: { needs: IngredientNeed[] }) {
               <td className={`${wideOnly} font-normal`}>{format.kilograms(need.runGrams)}</td>
               <td className={`${wideOnly} font-normal`}>{format.kilograms(need.pendingGrams)}</td>
               <td className={`${wideOnly} font-normal`}>
-                {format.kilograms(need.balanceGrams + need.orderedGrams)}
+                {format.kilograms(need.availableGrams)}
               </td>
               <td className={cn(packsToBuy > 0 && "text-alert")}>{format.kilograms(need.projectedGrams)}</td>
               <td className={`${wideOnly} font-normal`}>{format.kilograms(need.minimumGrams)}</td>

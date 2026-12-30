@@ -1,5 +1,6 @@
 import type { IsoDate } from "./calendar";
 import { findById, type Catalog, type Product } from "./catalog";
+import { shareOf } from "./share";
 
 export type ProductQuantity = { productId: string; units: number };
 
@@ -24,16 +25,25 @@ export type ProductionRun = { productionDate: IsoDate; orders: Order[] } & (
 );
 
 export const MAX_UNITS = 99_999;
+export const MAX_PRODUCED_UNITS = 999_999;
 
-const SCALE_PRECISION_GRAMS = 10;
+export const SCALE_PRECISION_GRAMS = 10;
+const FLOATING_POINT_DIGITS = 6;
 
 export type RunLoss = ProductQuantity & { lossCents: number };
 
+export type RunLossSummary = { lostUnits: number; lossCents: number; lossRate: number };
+
+export function totalUnits(quantities: readonly { units: number }[]): number {
+  return quantities.reduce((total, { units }) => total + units, 0);
+}
+
+export function totalGrams(quantities: readonly { grams: number }[]): number {
+  return quantities.reduce((total, { grams }) => total + grams, 0);
+}
+
 export function unitsOf(quantities: readonly ProductQuantity[], productId: string): number {
-  return quantities.reduce(
-    (total, quantity) => (quantity.productId === productId ? total + quantity.units : total),
-    0,
-  );
+  return totalUnits(quantities.filter((quantity) => quantity.productId === productId));
 }
 
 export function gramsOf(quantities: readonly IngredientQuantity[], ingredientId: string): number {
@@ -65,8 +75,13 @@ export function pickingList(
 ): IngredientQuantity[] {
   return recipeConsumption(quantities, catalog).map(({ ingredientId, grams }) => ({
     ingredientId,
-    grams: Math.ceil(grams / SCALE_PRECISION_GRAMS) * SCALE_PRECISION_GRAMS,
+    grams: roundUpToScale(grams),
   }));
+}
+
+export function roundUpToScale(grams: number): number {
+  const steps = Number((grams / SCALE_PRECISION_GRAMS).toFixed(FLOATING_POINT_DIGITS));
+  return Math.ceil(steps) * SCALE_PRECISION_GRAMS;
 }
 
 export function pickingYield(
@@ -96,6 +111,15 @@ export function runLosses(
   });
 }
 
-function totalGrams(quantities: readonly IngredientQuantity[]): number {
-  return quantities.reduce((total, { grams }) => total + grams, 0);
+export function summarizeRunLosses(
+  produced: readonly ProducedQuantity[],
+  dispatched: readonly CustomerQuantity[],
+): RunLossSummary {
+  const losses = runLosses(produced, dispatched);
+  const lostUnits = totalUnits(losses);
+  return {
+    lostUnits,
+    lossCents: losses.reduce((total, { lossCents }) => total + lossCents, 0),
+    lossRate: shareOf(lostUnits, totalUnits(produced)),
+  };
 }

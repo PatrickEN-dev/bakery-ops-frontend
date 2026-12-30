@@ -12,7 +12,7 @@ export function ShortageNotice({ needs }: { needs: IngredientNeed[] }) {
         <p className="font-semibold text-alert">
           {text.shortage(
             firstShort.ingredient.name,
-            format.kilograms(firstShort.minimumGrams - firstShort.projectedGrams),
+            format.missingKilograms(firstShort.missingGrams),
           )}{" "}
           {othersShort.length > 0 && `${text.otherShortages(othersShort.length)} `}
           <Link

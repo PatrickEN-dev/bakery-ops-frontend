@@ -38,7 +38,8 @@ export function RecipesScreen() {
               <li key={product.id}>
                 <button
                   type="button"
-                  aria-expanded={isSelected}
+                  aria-expanded={isSheetLayout ? undefined : isSelected}
+                  aria-current={isSheetLayout && isSelected}
                   onClick={() => setSelectedId(isSelected && !isSheetLayout ? undefined : product.id)}
                   className={cn(
                     "grid w-full grid-cols-[1fr_auto] gap-x-4 px-4 py-2 text-left -outline-offset-2 hover:underline",

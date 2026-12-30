@@ -12,9 +12,14 @@ type ButtonProps = Omit<BaseButton.Props, "className"> & {
   className?: string;
 };
 
-export function Button({ variant = "primary", className, ...props }: ButtonProps) {
+export function Button({ variant = "primary", className, onClick, ...props }: ButtonProps) {
   return (
     <BaseButton
+      onClick={(event) => {
+        const isSecondClickOfDoubleClick = event.detail > 1;
+        if (isSecondClickOfDoubleClick) event.preventDefault();
+        else onClick?.(event);
+      }}
       className={cn("inline-flex items-center justify-center whitespace-nowrap", variants[variant], className)}
       {...props}
     />

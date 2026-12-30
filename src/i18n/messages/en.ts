@@ -17,7 +17,7 @@ const segments: Record<CustomerSegment, string> = {
 };
 
 const errors: Record<ApiErrorCode | "unexpected", string> = {
-  "invalid-number": "That is not a valid number. The previous value was kept.",
+  "invalid-number": "That number was not accepted, so nothing changed.",
   "run-locked": "Picking was already confirmed, so these orders can no longer change.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
   "stale-run": "The production day changed in another tab. The screen now shows the current one.",
@@ -34,6 +34,13 @@ export const en = {
     "Production, stock and cost for a wholesale bakery. A demonstration that runs in the browser with fictional data.",
   segments,
   errors,
+  numberProblems: {
+    units: (maximum: string) => `Type a whole number up to ${maximum}.`,
+    grams: () => "Type kilograms, such as 12.50.",
+    cents: () => "Type a price, such as 12.50.",
+  },
+  onDay: (date: string) => `on ${date}`,
+  unitCount: (count: number, formattedCount: string) => `${formattedCount} ${count === 1 ? "unit" : "units"}`,
   packs: (kind: PackKind, count: number, formattedCount: string) =>
     `${formattedCount} ${packNames[kind][count === 1 ? 0 : 1]}`,
   packSize: (formattedPacks: string, formattedKilograms: string) =>
@@ -50,7 +57,7 @@ export const en = {
     home: "Next bake, home",
     mainNavigation: "Main",
     loading: "Loading the demonstration data",
-    notice: "Demonstration with fictional data. What you change stays in this browser.",
+    notice: "Demonstration with fictional data. What you change stays in this browser and starts over on the next production day.",
     sourceCode: "Source code",
     restore: "Restore initial data",
     restoreTitle: "Restore the initial data?",
@@ -71,8 +78,8 @@ export const en = {
   },
   nextBake: {
     title: "Next bake",
-    bakeOn: (date: string) => `Bake on ${date}`,
-    deliverOn: (dates: string) => `Deliver on ${dates}`,
+    bakeOn: (day: string) => `Bake ${day}`,
+    deliverOn: (days: string) => `Deliver ${days}`,
     toBake: "To bake",
     product: "Product",
     batches: "Batches",
@@ -92,13 +99,13 @@ export const en = {
     reviewPurchase: "Review purchase",
     ingredientsTitle: "Ingredients",
     ingredientsRule:
-      "What is available, in stock or on the way, has to last the next 7 delivery days and leave one average day as a minimum.",
+      "What is available, in stock or on the way, has to cover what is still to bake in the next 7 delivery days and leave one average day as a minimum.",
     enough: "The stock and the purchases on the way are enough.",
     purchaseCost: (cost: string, suppliers: number) =>
       suppliers === 1 ? `Buying it costs ${cost}, from one supplier.` : `Buying it costs ${cost}, from ${suppliers} suppliers.`,
     ingredient: "Ingredient, kg",
     thisBake: "This bake",
-    nextDays: "Next 7 days",
+    stillToBake: "Still to bake",
     available: "Available",
     left: "Left",
     minimum: "Minimum",
@@ -109,7 +116,6 @@ export const en = {
     tableLabel: "Planned units by product and delivery day",
     product: "Product",
     bake: (date: string) => `Bake on ${date}`,
-    currentRun: "Next bake",
     delivery: (dates: string) => `Deliver on ${dates}`,
     holiday: "Holiday",
     payday: "Pay day",
@@ -124,15 +130,15 @@ export const en = {
     useAverage: "Go back to the average",
   },
   inventory: {
-    rule: "Each mark is an average day of use. The dark ones cover the next 7 delivery days and the minimum.",
+    rule: "Each mark is an average day of use, counting what is on the way. The dark ones cover what is still to bake and the minimum.",
     tableLabel: "Stock by ingredient, in kilograms",
     ingredient: "Ingredient",
     lasts: "Lasts",
     lastsDays: (covered: string) => `${covered} days`,
-    lastsDaysOf: (covered: string, needed: string) => `${covered} of ${needed} days`,
+    shortBy: (kilograms: string) => `${kilograms} kg short`,
     inStock: "In stock, kg",
     onTheWay: "On the way",
-    nextDays: "Next 7 days",
+    stillToBake: "Still to bake",
     left: "Left",
     minimum: "Minimum",
     toBuyTitle: "To buy",
@@ -159,8 +165,8 @@ export const en = {
       loss: "Loss",
     } satisfies Record<StockMovement["kind"], string>,
     kilograms: (amount: string) => `${amount} kg`,
-    units: (amount: string) => `${amount} units`,
     showAll: (count: number) => `Show all ${count} movements`,
+    showRecent: (count: number) => `Show only the last ${count}`,
   },
   recipes: {
     note: "Illustrative prices. Labour, energy and delivery are left out.",
@@ -188,10 +194,10 @@ export const en = {
     period: (date: string) => `Bake of ${date}`,
     steps: { picking: "Picking", production: "Production", dispatch: "Dispatch" },
     pickingInstruction:
-      "Weigh what leaves the stock room. Amounts start at what the recipes ask for. Confirming locks the orders.",
-    productionInstruction: "Count what came out of the oven. The cost per unit is recorded now.",
+      "Weigh what leaves the stock room. Amounts start at what the recipes ask for. Nothing is saved until you confirm, and confirming locks the orders.",
+    productionInstruction: "Count what came out of the oven. Confirming saves the numbers and the cost per unit of today.",
     dispatchInstruction:
-      "Check what goes to each customer. What was produced and does not leave becomes production loss.",
+      "Check what goes to each customer. What was produced and does not leave becomes production loss when you confirm.",
     ingredient: "Ingredient",
     recipeAmount: "By the recipe, kg",
     inStock: "In stock, kg",
@@ -206,17 +212,17 @@ export const en = {
     dispatchedLabel: (product: string, customer: string) => `${product} for ${customer}`,
     notEnoughStock: (ingredients: string) => `There is not enough stock of ${ingredients}.`,
     notEnoughProduced: (products: string) => `Not enough was produced: ${products}. Choose who gets less.`,
-    missingUnits: (product: string, units: string) => `${product} (${units} units)`,
+    missingUnits: (product: string, units: string) => `${product} (${units})`,
     confirmPicking: "Confirm picking",
     confirmProduction: "Confirm production",
     confirmDispatch: "Confirm dispatch",
     pickingDone: (kilograms: string) => `${kilograms} kg picked`,
-    productionDone: (units: string, pickingYield: string) => `${units} units, ${pickingYield} yield`,
-    dispatchDone: (units: string) => `${units} units dispatched`,
+    productionDone: (units: string, pickingYield: string) => `${units}, ${pickingYield} yield`,
+    dispatchDone: (units: string) => `${units} dispatched`,
     waiting: "Waits for the step before",
     closedTitle: "Day closed",
     closedSummary: (lostUnits: string, rate: string, value: string) =>
-      `Production lost ${lostUnits} units, ${rate} of what was baked, worth ${value}.`,
+      `Production lost ${lostUnits}, ${rate} of what was baked, worth ${value}.`,
     yieldExplanation: (pickingYield: string) =>
       `Yield of ${pickingYield}: what the recipes ask for this production, compared with what was picked.`,
     seeLosses: "See losses",
@@ -232,7 +238,7 @@ export const en = {
     salesLossMeaning: "dispatched and not sold",
     dayReading: (date: string, production: string, sales: string) =>
       `${date}: production ${production}, sales ${sales}`,
-    worstDay: "Worst day",
+    worstDay: (reading: string) => `Worst day, ${reading}`,
     showTable: "See the 28 days as a table",
     dailyLabel: "Losses by delivery day",
     day: "Day",
@@ -244,7 +250,7 @@ export const en = {
     ofDispatched: "Sales, % of dispatched",
     value: "Value",
     currentRun: (date: string, units: string, value: string) =>
-      `The bake of ${date} is already closed with ${units} units lost, worth ${value}. It enters this report after the delivery.`,
+      `The bake of ${date} is already closed with a loss of ${units}, worth ${value}. It enters this report after the delivery.`,
   },
 };
 

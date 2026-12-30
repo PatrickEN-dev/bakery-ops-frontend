@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Catalog } from "./catalog";
-import { gramsOf, pickingList, pickingYield, recipeConsumption, runLosses } from "./production-run";
+import {
+  gramsOf,
+  pickingList,
+  pickingYield,
+  recipeConsumption,
+  roundUpToScale,
+  runLosses,
+  summarizeRunLosses,
+} from "./production-run";
 
 const catalog: Pick<Catalog, "products" | "ingredients"> = {
   ingredients: ["flour", "yeast", "cheese"].map((id) => ({
@@ -64,6 +72,11 @@ describe("pickingList", () => {
     expect(gramsOf(list, "flour")).toBe(52_540);
     expect(gramsOf(list, "yeast")).toBe(1_510);
   });
+
+  it("keeps an exact amount in spite of floating-point noise", () => {
+    expect(roundUpToScale(7_400.000000000001)).toBe(7_400);
+    expect(roundUpToScale(7_400.01)).toBe(7_410);
+  });
 });
 
 describe("pickingYield", () => {
@@ -86,5 +99,14 @@ describe("runLosses", () => {
       { customerId: "b", productId: "roll", units: 380 },
     ];
     expect(runLosses(produced, dispatched)).toEqual([{ productId: "roll", units: 20, lossCents: 300 }]);
+    expect(summarizeRunLosses(produced, dispatched)).toEqual({
+      lostUnits: 20,
+      lossCents: 300,
+      lossRate: 0.02,
+    });
+  });
+
+  it("has a loss rate of zero when nothing was produced", () => {
+    expect(summarizeRunLosses([], [])).toEqual({ lostUnits: 0, lossCents: 0, lossRate: 0 });
   });
 });

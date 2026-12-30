@@ -1,5 +1,7 @@
 import type { Messages } from "./en";
 
+const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
+
 export const ptBR: Messages = {
   bakeryName: "Padaria Modelo",
   description:
@@ -11,7 +13,7 @@ export const ptBR: Messages = {
     hospitality: "Hotel e café",
   },
   errors: {
-    "invalid-number": "Esse número não é válido. O valor anterior foi mantido.",
+    "invalid-number": "Esse número não foi aceito, então nada mudou.",
     "run-locked": "A separação já foi confirmada, então estes pedidos não mudam mais.",
     "stage-out-of-order": "Esta etapa já foi confirmada ou ainda não está aberta.",
     "stale-run": "O dia de produção mudou em outra aba. A tela agora mostra o atual.",
@@ -21,6 +23,13 @@ export const ptBR: Messages = {
     "storage-unavailable": "Este navegador não permite salvar, então a alteração se perdeu.",
     unexpected: "Algo deu errado e a alteração não foi salva.",
   },
+  numberProblems: {
+    units: (maximum) => `Digite um número inteiro até ${maximum}.`,
+    grams: () => "Digite os quilos, por exemplo 12,50.",
+    cents: () => "Digite um preço, por exemplo 12,50.",
+  },
+  onDay: (date) => (MASCULINE_WEEKDAY.test(date) ? `no ${date}` : `na ${date}`),
+  unitCount: (count, formattedCount) => `${formattedCount} ${count === 1 ? "unidade" : "unidades"}`,
   packs: (kind, count, formattedCount) => {
     const names = {
       sack: ["saco", "sacos"],
@@ -43,7 +52,7 @@ export const ptBR: Messages = {
     home: "Próxima fornada, início",
     mainNavigation: "Principal",
     loading: "Carregando os dados da demonstração",
-    notice: "Demonstração com dados fictícios. O que você muda fica só neste navegador.",
+    notice: "Demonstração com dados fictícios. O que você muda fica só neste navegador e recomeça no próximo dia de produção.",
     sourceCode: "Código-fonte",
     restore: "Restaurar dados iniciais",
     restoreTitle: "Restaurar os dados iniciais?",
@@ -64,14 +73,14 @@ export const ptBR: Messages = {
   },
   nextBake: {
     title: "Próxima fornada",
-    bakeOn: (date) => `Fornada de ${date}`,
-    deliverOn: (dates) => `Entrega de ${dates}`,
+    bakeOn: (day) => `Assar ${day}`,
+    deliverOn: (days) => `Entregar ${days}`,
     toBake: "Assar",
     product: "Produto",
     batches: "Receitas",
     tableLabel: "Pedidos da próxima fornada, por produto e cliente",
     unitGrams: (grams) => `${grams} g`,
-    was: "era",
+    was: "antes",
     unitsForCustomers: (count) => `unidades para ${count} clientes`,
     quantityLabel: (product, customer) => `${product}, ${customer}`,
     invitation: "Mude qualquer pedido. Tente 500 pães franceses a mais para o Arco do Vale.",
@@ -84,7 +93,7 @@ export const ptBR: Messages = {
     reviewPurchase: "Ver compra",
     ingredientsTitle: "Ingredientes",
     ingredientsRule:
-      "O disponível, em estoque ou a caminho, precisa cobrir os próximos 7 dias de entrega e deixar um dia médio como mínimo.",
+      "O disponível, em estoque ou a caminho, precisa cobrir o que falta assar nos próximos 7 dias de entrega e deixar um dia médio como mínimo.",
     enough: "O estoque e as compras a caminho bastam.",
     purchaseCost: (cost, suppliers) =>
       suppliers === 1
@@ -92,7 +101,7 @@ export const ptBR: Messages = {
         : `Comprar custa ${cost}, de ${suppliers} fornecedores.`,
     ingredient: "Ingrediente, kg",
     thisBake: "Esta fornada",
-    nextDays: "Próximos 7 dias",
+    stillToBake: "Falta assar",
     available: "Disponível",
     left: "Sobra",
     minimum: "Mínimo",
@@ -103,7 +112,6 @@ export const ptBR: Messages = {
     tableLabel: "Unidades planejadas por produto e dia de entrega",
     product: "Produto",
     bake: (date) => `Fornada de ${date}`,
-    currentRun: "Próxima fornada",
     delivery: (dates) => `Entrega de ${dates}`,
     holiday: "Feriado",
     payday: "Dia de pagamento",
@@ -118,24 +126,24 @@ export const ptBR: Messages = {
     useAverage: "Voltar para a média",
   },
   inventory: {
-    rule: "Cada marca é um dia médio de uso. As escuras cobrem os próximos 7 dias de entrega e o mínimo.",
+    rule: "Cada marca é um dia médio de uso, contando o que está a caminho. As escuras cobrem o que falta assar e o mínimo.",
     tableLabel: "Estoque por ingrediente, em quilos",
     ingredient: "Ingrediente",
     lasts: "Dura",
     lastsDays: (covered) => `${covered} dias`,
-    lastsDaysOf: (covered, needed) => `${covered} de ${needed} dias`,
+    shortBy: (kilograms) => `faltam ${kilograms} kg`,
     inStock: "Em estoque, kg",
     onTheWay: "A caminho",
-    nextDays: "Próximos 7 dias",
+    stillToBake: "Falta assar",
     left: "Sobra",
     minimum: "Mínimo",
     toBuyTitle: "Comprar",
     nothingToBuy: "Nada para comprar agora.",
-    placePurchase: "Fazer pedido",
-    placePurchaseLabel: (supplier) => `Fazer pedido para ${supplier}`,
+    placePurchase: "Registrar compra",
+    placePurchaseLabel: (supplier) => `Registrar compra de ${supplier}`,
     onTheWayTitle: "A caminho",
     nothingOnTheWay: "Nenhuma compra a caminho.",
-    placedAt: (moment) => `Pedido em ${moment}`,
+    placedAt: (moment) => `Comprado em ${moment}`,
     receive: "Receber",
     receiveLabel: (supplier) => `Receber a compra de ${supplier}`,
     movementsTitle: "Movimentações",
@@ -153,8 +161,8 @@ export const ptBR: Messages = {
       loss: "Perda",
     },
     kilograms: (amount) => `${amount} kg`,
-    units: (amount) => `${amount} un.`,
     showAll: (count) => `Mostrar as ${count} movimentações`,
+    showRecent: (count) => `Mostrar só as últimas ${count}`,
   },
   recipes: {
     note: "Preços ilustrativos. Mão de obra, energia e entrega ficam fora da conta.",
@@ -175,17 +183,17 @@ export const ptBR: Messages = {
     costPerUnit: (units) => `Dividido por ${units} unidades`,
     salePrice: "Preço de venda, R$",
     salePriceLabel: (product) => `Preço de venda de ${product}`,
-    rawMaterialMargin: "Margem sobre a matéria-prima",
+    rawMaterialMargin: "Margem após matéria-prima",
     noMargin: "Sem preço de venda",
   },
   dayClose: {
     period: (date) => `Fornada de ${date}`,
     steps: { picking: "Separação", production: "Produção", dispatch: "Expedição" },
     pickingInstruction:
-      "Pese o que sai do estoque. As quantidades começam pelo que as receitas pedem. Confirmar trava os pedidos.",
-    productionInstruction: "Conte o que saiu do forno. O custo por unidade fica registrado agora.",
+      "Pese o que sai do estoque. As quantidades começam pelo que as receitas pedem. Nada é salvo até você confirmar, e confirmar trava os pedidos.",
+    productionInstruction: "Conte o que saiu do forno. Confirmar salva os números e o custo por unidade de hoje.",
     dispatchInstruction:
-      "Confira o que vai para cada cliente. O que foi produzido e não sai vira perda de produção.",
+      "Confira o que vai para cada cliente. O que foi produzido e não sai vira perda de produção quando você confirma.",
     ingredient: "Ingrediente",
     recipeAmount: "Pela receita, kg",
     inStock: "Em estoque, kg",
@@ -200,17 +208,17 @@ export const ptBR: Messages = {
     dispatchedLabel: (product, customer) => `${product} para ${customer}`,
     notEnoughStock: (ingredients) => `Não há estoque suficiente de ${ingredients}.`,
     notEnoughProduced: (products) => `Falta produto: ${products}. Escolha quem recebe menos.`,
-    missingUnits: (product, units) => `${product} (${units} un.)`,
+    missingUnits: (product, units) => `${product} (${units})`,
     confirmPicking: "Confirmar separação",
     confirmProduction: "Confirmar produção",
     confirmDispatch: "Confirmar expedição",
     pickingDone: (kilograms) => `${kilograms} kg separados`,
-    productionDone: (units, pickingYield) => `${units} unidades, rendimento de ${pickingYield}`,
-    dispatchDone: (units) => `${units} unidades expedidas`,
+    productionDone: (units, pickingYield) => `${units}, rendimento de ${pickingYield}`,
+    dispatchDone: (units) => `${units} para os clientes`,
     waiting: "Aguarda a etapa anterior",
     closedTitle: "Dia fechado",
     closedSummary: (lostUnits, rate, value) =>
-      `A produção perdeu ${lostUnits} unidades, ${rate} do que foi assado, no valor de ${value}.`,
+      `A produção perdeu ${lostUnits}, ${rate} do que foi assado, no valor de ${value}.`,
     yieldExplanation: (pickingYield) =>
       `Rendimento de ${pickingYield}: o que as receitas pedem para essa produção, comparado ao que foi separado.`,
     seeLosses: "Ver perdas",
@@ -225,7 +233,7 @@ export const ptBR: Messages = {
     salesLoss: "Perda de vendas",
     salesLossMeaning: "expedido e não vendido",
     dayReading: (date, production, sales) => `${date}: produção ${production}, vendas ${sales}`,
-    worstDay: "Pior dia",
+    worstDay: (reading) => `Pior dia, ${reading}`,
     showTable: "Ver os 28 dias em tabela",
     dailyLabel: "Perdas por dia de entrega",
     day: "Dia",
@@ -237,6 +245,6 @@ export const ptBR: Messages = {
     ofDispatched: "Vendas, % do expedido",
     value: "Valor",
     currentRun: (date, units, value) =>
-      `A fornada de ${date} já foi fechada com ${units} unidades perdidas, no valor de ${value}. Ela entra neste relatório depois da entrega.`,
+      `A fornada de ${date} já foi fechada com perda de ${units}, no valor de ${value}. Ela entra neste relatório depois da entrega.`,
   },
 };

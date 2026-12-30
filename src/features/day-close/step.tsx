@@ -7,7 +7,7 @@ type StepProps = {
   instruction: string;
   isCurrent: boolean;
   result: string | undefined;
-  headingRef?: Ref<HTMLHeadingElement>;
+  headingRef: Ref<HTMLHeadingElement>;
   children: ReactNode;
 };
 
@@ -23,7 +23,7 @@ export function Step({ title, instruction, isCurrent, result, headingRef, childr
         )}
       >
         <h2
-          ref={headingRef}
+          ref={isCurrent ? headingRef : undefined}
           tabIndex={-1}
           className={cn(isCurrent ? "text-section font-bold" : "w-32 text-product font-semibold")}
         >

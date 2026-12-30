@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { useLocalization } from "@/i18n/localization-provider";
-import { DayFlags, DayScale, longestBatchesIn, PlannedField, type WeekViewProps } from "./week-rows";
+import { DayFlags, DayScale, longestBatchesIn, PlannedField, type WeekViewProps } from "./week-cells";
 
 const nameCell = "sticky left-0 z-1 bg-white pl-8 text-left";
 const runCell = "bg-yolk pr-6 pl-4 text-right";
@@ -78,7 +78,7 @@ export function WeekSheet({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ product, runUnits, runBatches, planned, totalUnits }) => (
+          {rows.map(({ product, runUnits, runBatches, planned, weekUnits }) => (
             <tr key={product.id} className="h-17 align-top *:pt-2">
               <th scope="row" className={`${nameCell} text-product leading-8 font-semibold`}>
                 {product.name}
@@ -101,7 +101,7 @@ export function WeekSheet({
                   <DayScale batches={cell.batches} longest={longest} />
                 </td>
               ))}
-              <td className="pr-8 text-right leading-8 text-ink-soft">{format.units(totalUnits)}</td>
+              <td className="pr-8 text-right leading-8 text-ink-soft">{format.units(weekUnits)}</td>
             </tr>
           ))}
         </tbody>
@@ -119,7 +119,7 @@ export function WeekSheet({
               </td>
             ))}
             <td className="pr-8 text-right font-semibold">
-              {format.units(rows.reduce((total, { totalUnits }) => total + totalUnits, 0))}
+              {format.units(rows.reduce((total, { weekUnits }) => total + weekUnits, 0))}
             </td>
           </tr>
         </tfoot>

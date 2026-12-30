@@ -3,6 +3,7 @@ import { SegmentScale } from "@/components/segment-scale";
 import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
 import type { Product } from "@/domain/catalog";
 import type { PlannedDelivery, PlannedQuantity } from "@/domain/planning";
+import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export type PlannedCell = PlannedQuantity & { deliveryDate: IsoDate; batches: number };
@@ -12,7 +13,7 @@ export type WeekRow = {
   runUnits: number;
   runBatches: number;
   planned: PlannedCell[];
-  totalUnits: number;
+  weekUnits: number;
 };
 
 export type SelectedQuantity = { deliveryDate: IsoDate; productId: string };
@@ -46,6 +47,7 @@ export function PlannedField({ product, cell, onPlan, onSelect, className }: Pla
       kind="units"
       label={messages.week.quantityLabel(product.name, format.fullDate(deliveryDate))}
       value={units}
+      maximum={MAX_UNITS}
       isEdited={isAdjusted}
       onCommit={(typedUnits) => onPlan(deliveryDate, product.id, typedUnits)}
       onClear={() => onPlan(deliveryDate, product.id, null)}

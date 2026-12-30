@@ -1,6 +1,6 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { PlanQuantity, SelectedQuantity, WeekRow } from "./week-rows";
+import type { PlanQuantity, SelectedQuantity, WeekRow } from "./week-cells";
 
 type PlanDetailProps = { rows: WeekRow[]; selected: SelectedQuantity | null; onPlan: PlanQuantity };
 

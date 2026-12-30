@@ -51,6 +51,7 @@ function flourNeed(balanceGrams: number, packsOnTheWay = 0, run = openRun) {
           ? [
               {
                 id: "purchase-1",
+                supplierId: "mill",
                 placedAt: "2026-08-12T10:00:00Z",
                 items: [{ ingredientId: "flour", packs: packsOnTheWay, packPriceCents: 8_750 }],
               },
@@ -74,7 +75,15 @@ describe("ingredientNeeds", () => {
   });
 
   it("rounds a one-gram shortage up to a whole pack", () => {
-    expect(flourNeed(279_999)?.packsToBuy).toBe(1);
+    expect(flourNeed(279_999)).toMatchObject({ missingGrams: 1, packsToBuy: 1 });
+  });
+
+  it("plans in steps of 100 g, so the columns on the screen add up", () => {
+    const need = flourNeed(283_337);
+    expect(need?.pendingGrams).toBe(245_000);
+    expect(need?.projectedGrams).toBe(38_337);
+    const oddRun = { ...openRun, orders: [{ customerId: "a", productId: "roll", units: 1_001, originalUnits: 1_001 }] };
+    expect(flourNeed(283_337, 0, oddRun)).toMatchObject({ runGrams: 35_000, minimumGrams: 35_000 });
   });
 
   it("needs seven delivery days plus the minimum before picking", () => {
@@ -84,7 +93,7 @@ describe("ingredientNeeds", () => {
 
   it("stops asking once the purchase is on the way", () => {
     expect(flourNeed(230_000)?.packsToBuy).toBe(2);
-    expect(flourNeed(230_000, 2)?.packsToBuy).toBe(0);
+    expect(flourNeed(230_000, 2)).toMatchObject({ availableGrams: 280_000, missingGrams: 0, packsToBuy: 0 });
   });
 
   it("does not count the current run twice after picking", () => {

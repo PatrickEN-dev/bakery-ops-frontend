@@ -7,12 +7,16 @@ export type IngredientNeed = {
   ingredient: Ingredient;
   balanceGrams: number;
   orderedGrams: number;
+  availableGrams: number;
   runGrams: number;
   pendingGrams: number;
   minimumGrams: number;
   projectedGrams: number;
+  missingGrams: number;
   packsToBuy: number;
 };
+
+const PLANNING_PRECISION_GRAMS = 100;
 
 export type StockCoverage = { coveredDays: number; neededDays: number };
 
@@ -30,32 +34,39 @@ export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: Need
     catalog,
   );
   return catalog.ingredients.map((ingredient) => {
-    const runGrams = gramsOf(runConsumption, ingredient.id);
-    const windowGrams = runGrams + gramsOf(plannedConsumption, ingredient.id);
-    const minimumGrams = windowGrams / PLANNED_DELIVERY_DAYS;
+    const runGrams = roundForPlanning(gramsOf(runConsumption, ingredient.id));
+    const windowGrams = runGrams + roundForPlanning(gramsOf(plannedConsumption, ingredient.id));
+    const minimumGrams = roundForPlanning(windowGrams / PLANNED_DELIVERY_DAYS);
     const pendingGrams = run.stage === "open" ? windowGrams : windowGrams - runGrams;
     const balanceGrams = gramsOf(stock.balances, ingredient.id);
     const incomingGrams = orderedGrams(stock.openPurchases, ingredient);
-    const projectedGrams = balanceGrams + incomingGrams - pendingGrams;
+    const availableGrams = balanceGrams + incomingGrams;
+    const projectedGrams = availableGrams - pendingGrams;
     const missingGrams = Math.max(0, minimumGrams - projectedGrams);
     return {
       ingredient,
       balanceGrams,
       orderedGrams: incomingGrams,
+      availableGrams,
       runGrams,
       pendingGrams,
       minimumGrams,
       projectedGrams,
+      missingGrams,
       packsToBuy: Math.ceil(missingGrams / ingredient.packGrams),
     };
   });
+}
+
+function roundForPlanning(grams: number): number {
+  return Math.round(grams / PLANNING_PRECISION_GRAMS) * PLANNING_PRECISION_GRAMS;
 }
 
 export function stockCoverage(need: IngredientNeed): StockCoverage | null {
   const averageDayGrams = need.minimumGrams;
   if (averageDayGrams === 0) return null;
   return {
-    coveredDays: (need.balanceGrams + need.orderedGrams) / averageDayGrams,
+    coveredDays: need.availableGrams / averageDayGrams,
     neededDays: (need.pendingGrams + need.minimumGrams) / averageDayGrams,
   };
 }

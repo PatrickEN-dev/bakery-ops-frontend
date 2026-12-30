@@ -25,7 +25,12 @@ export type PurchaseItem = { ingredientId: string; packs: number };
 
 export type OrderedItem = PurchaseItem & { packPriceCents: number };
 
-export type OpenPurchase = { id: string; placedAt: string; items: OrderedItem[] };
+export type OpenPurchase = {
+  id: string;
+  supplierId: string;
+  placedAt: string;
+  items: OrderedItem[];
+};
 
 export type Stock = {
   balances: IngredientQuantity[];

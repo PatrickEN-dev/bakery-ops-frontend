@@ -1,22 +1,18 @@
-import { addDays, type IsoDate } from "./calendar";
+import { addDays, productionDateFor, type IsoDate } from "./calendar";
 import { dispatchedUnits, soldUnits, type DeliveryRecord } from "./history";
+import { shareOf } from "./share";
 
 const LOSS_REPORT_DAYS = 28;
 
 export type LossSummary = {
-  producedUnits: number;
-  dispatchedUnits: number;
-  soldUnits: number;
+  productionLossRate: number;
   productionLossCents: number;
+  salesLossRate: number;
   salesLossCents: number;
+  totalLossCents: number;
 };
 
-export type CustomerLoss = {
-  customerId: string;
-  dispatchedUnits: number;
-  soldUnits: number;
-  salesLossCents: number;
-};
+export type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
 
 export type DailyLoss = {
   deliveryDate: IsoDate;
@@ -28,45 +24,44 @@ export function recordsInLossReport(
   history: readonly DeliveryRecord[],
   productionDate: IsoDate,
 ): DeliveryRecord[] {
-  const firstDate = addDays(productionDate, -LOSS_REPORT_DAYS);
-  return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate < productionDate);
+  const lastDate = productionDateFor(productionDate);
+  const firstDate = addDays(lastDate, 1 - LOSS_REPORT_DAYS);
+  return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= lastDate);
 }
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
-  const summary: LossSummary = {
-    producedUnits: 0,
-    dispatchedUnits: 0,
-    soldUnits: 0,
-    productionLossCents: 0,
-    salesLossCents: 0,
-  };
+  let produced = 0;
+  let dispatched = 0;
+  let sold = 0;
+  let productionLossCents = 0;
+  let salesLossCents = 0;
   for (const record of records) {
-    const dispatched = dispatchedUnits(record);
-    const sold = soldUnits(record);
-    summary.producedUnits += record.producedUnits;
-    summary.dispatchedUnits += dispatched;
-    summary.soldUnits += sold;
-    summary.productionLossCents += (record.producedUnits - dispatched) * record.unitCostCents;
-    summary.salesLossCents += (dispatched - sold) * record.unitCostCents;
+    const recordDispatched = dispatchedUnits(record);
+    const recordSold = soldUnits(record);
+    produced += record.producedUnits;
+    dispatched += recordDispatched;
+    sold += recordSold;
+    productionLossCents += (record.producedUnits - recordDispatched) * record.unitCostCents;
+    salesLossCents += (recordDispatched - recordSold) * record.unitCostCents;
   }
-  return summary;
+  productionLossCents = Math.round(productionLossCents);
+  salesLossCents = Math.round(salesLossCents);
+  return {
+    productionLossRate: shareOf(produced - dispatched, produced),
+    productionLossCents,
+    salesLossRate: shareOf(dispatched - sold, dispatched),
+    salesLossCents,
+    totalLossCents: productionLossCents + salesLossCents,
+  };
 }
 
-export function lossesByCustomer(records: readonly DeliveryRecord[]): CustomerLoss[] {
-  const losses = new Map<string, CustomerLoss>();
-  for (const { sales, unitCostCents } of records) {
-    for (const sale of sales) {
-      const accumulated = losses.get(sale.customerId);
-      losses.set(sale.customerId, {
-        customerId: sale.customerId,
-        dispatchedUnits: (accumulated?.dispatchedUnits ?? 0) + sale.dispatchedUnits,
-        soldUnits: (accumulated?.soldUnits ?? 0) + sale.soldUnits,
-        salesLossCents:
-          (accumulated?.salesLossCents ?? 0) + (sale.dispatchedUnits - sale.soldUnits) * unitCostCents,
-      });
-    }
-  }
-  return [...losses.values()];
+export function customerLoss(records: readonly DeliveryRecord[], customerId: string): CustomerLoss {
+  const ownRecords = records.map((record) => ({
+    ...record,
+    sales: record.sales.filter((sale) => sale.customerId === customerId),
+  }));
+  const { salesLossRate, salesLossCents } = summarizeLosses(ownRecords);
+  return { customerId, salesLossRate, salesLossCents };
 }
 
 export function lossesByDay(records: readonly DeliveryRecord[]): DailyLoss[] {
@@ -77,8 +72,4 @@ export function lossesByDay(records: readonly DeliveryRecord[]): DailyLoss[] {
     );
     return { deliveryDate, productionLossCents, salesLossCents };
   });
-}
-
-export function lossRate(lostUnits: number, totalUnits: number): number | null {
-  return totalUnits > 0 ? lostUnits / totalUnits : null;
 }

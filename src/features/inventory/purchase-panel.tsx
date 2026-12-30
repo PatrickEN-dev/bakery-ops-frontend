@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { bakeryApi } from "@/api/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/button";
 import { findById, type Catalog } from "@/domain/catalog";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
 import type { OpenPurchase } from "@/domain/stock";
@@ -17,8 +17,9 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const onTheWayHeading = useRef<HTMLHeadingElement>(null);
-  const placePurchase = useMutation({ mutationFn: bakeryApi.placePurchase });
-  const receivePurchase = useMutation({ mutationFn: bakeryApi.receivePurchase });
+  const focusOnTheWay = () => onTheWayHeading.current?.focus();
+  const placePurchase = useMutation({ mutationFn: bakeryApi.placePurchase, onSuccess: focusOnTheWay });
+  const receivePurchase = useMutation({ mutationFn: bakeryApi.receivePurchase, onSuccess: focusOnTheWay });
   const isSaving = placePurchase.isPending || receivePurchase.isPending;
 
   const purchases = catalog.suppliers
@@ -66,13 +67,13 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
               disabled={isSaving}
               aria-label={text.placePurchaseLabel(supplier.name)}
               onClick={() =>
-                placePurchase.mutate(
-                  supplierNeeds.map(({ ingredient, packsToBuy }) => ({
+                placePurchase.mutate({
+                  supplierId: supplier.id,
+                  items: supplierNeeds.map(({ ingredient, packsToBuy }) => ({
                     ingredientId: ingredient.id,
                     packs: packsToBuy,
                   })),
-                  { onSuccess: () => onTheWayHeading.current?.focus() },
-                )
+                })
               }
             >
               {text.placePurchase}
@@ -86,18 +87,11 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
         </h2>
         {openPurchases.length === 0 && <p className="mt-2 text-ink-soft">{text.nothingOnTheWay}</p>}
         {openPurchases.map((purchase) => {
-          const supplierNames = [
-            ...new Set(
-              purchase.items.map(({ ingredientId }) => {
-                const { supplierId } = findById(catalog.ingredients, ingredientId);
-                return findById(catalog.suppliers, supplierId).name;
-              }),
-            ),
-          ];
+          const supplier = findById(catalog.suppliers, purchase.supplierId);
           return (
             <div key={purchase.id} className="mt-3 flex items-end justify-between gap-4">
               <div>
-                <h3 className="font-semibold">{format.list(supplierNames)}</h3>
+                <h3 className="font-semibold">{supplier.name}</h3>
                 <ul>
                   {purchase.items.map(({ ingredientId, packs }) => (
                     <li key={ingredientId}>
@@ -110,12 +104,8 @@ export function PurchasePanel({ catalog, needs, openPurchases }: PurchasePanelPr
               <Button
                 variant="link"
                 disabled={isSaving}
-                aria-label={text.receiveLabel(format.list(supplierNames))}
-                onClick={() =>
-                  receivePurchase.mutate(purchase.id, {
-                    onSuccess: () => onTheWayHeading.current?.focus(),
-                  })
-                }
+                aria-label={text.receiveLabel(supplier.name)}
+                onClick={() => receivePurchase.mutate(purchase.id)}
               >
                 {text.receive}
               </Button>

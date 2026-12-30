@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
 import type { DeliveryRecord } from "./history";
-import { lossesByCustomer, lossesByDay, recordsInLossReport, summarizeLosses } from "./losses";
+import { customerLoss, lossesByDay, recordsInLossReport, summarizeLosses } from "./losses";
 
 const records: DeliveryRecord[] = [
   {
@@ -40,19 +40,36 @@ describe("losses", () => {
 
   it("separates production loss from sales loss and values each day at its own cost", () => {
     expect(summarizeLosses(records)).toEqual({
-      producedUnits: 1_100,
-      dispatchedUnits: 1_070,
-      soldUnits: 1_030,
+      productionLossRate: 30 / 1_100,
       productionLossCents: 400,
+      salesLossRate: 40 / 1_070,
       salesLossCents: 400,
+      totalLossCents: 800,
     });
   });
 
-  it("charges customers only for what they received and did not sell", () => {
-    expect(lossesByCustomer(records)).toEqual([
-      { customerId: "a", dispatchedUnits: 790, soldUnits: 780, salesLossCents: 100 },
-      { customerId: "b", dispatchedUnits: 280, soldUnits: 250, salesLossCents: 300 },
-    ]);
+  it("adds up to the cent the values it shows side by side", () => {
+    const fractional = records.map((record) => ({ ...record, unitCostCents: 10.013 }));
+    const { productionLossCents, salesLossCents, totalLossCents } = summarizeLosses(fractional);
+    expect(Number.isInteger(productionLossCents) && Number.isInteger(salesLossCents)).toBe(true);
+    expect(totalLossCents).toBe(productionLossCents + salesLossCents);
+  });
+
+  it("charges a customer only for what it received and did not sell", () => {
+    expect(customerLoss(records, "a")).toEqual({
+      customerId: "a",
+      salesLossRate: 10 / 790,
+      salesLossCents: 100,
+    });
+    expect(customerLoss(records, "b")).toMatchObject({ salesLossRate: 30 / 280, salesLossCents: 300 });
+  });
+
+  it("has no loss for a customer without deliveries", () => {
+    expect(customerLoss(records, "nobody")).toEqual({
+      customerId: "nobody",
+      salesLossRate: 0,
+      salesLossCents: 0,
+    });
   });
 
   it("orders days from the oldest to the newest", () => {

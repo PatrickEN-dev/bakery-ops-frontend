@@ -1,8 +1,8 @@
 "use client";
 
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
-import { restartDemo } from "@/api/demo/restart-demo";
-import { Button } from "@/components/ui/button";
+import { restartDemo } from "@/api/demo/demo-api";
+import { Button } from "@/components/button";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export default function ScreenError({ retry }: { retry: () => void }) {

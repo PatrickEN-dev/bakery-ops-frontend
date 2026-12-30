@@ -4,6 +4,7 @@ import { planDeliveriesAfterRun } from "@/domain/planning";
 import {
   gramsOf,
   pickingList,
+  roundUpToScale,
   type IngredientQuantity,
   type ProductionRun,
 } from "@/domain/production-run";
@@ -23,10 +24,12 @@ import { pseudoRandomBetween } from "./pseudo-random";
 const FIRST_PURCHASE_NUMBER = 1_041;
 const FLOUR_SLACK_GRAMS = 10_000;
 const YEAST_ON_THE_WAY = { ingredientId: "fresh-yeast", packs: 2 };
+const YEAST_SUPPLIER_ID = "yeast-maker";
+const RECEIVED_SUPPLIER_ID = "mill";
 const YEAST_SHORTAGE_GRAMS = 8_000;
 const RECEIVED_ITEMS = [
   { ingredientId: "wheat-flour", packs: 40 },
-  { ingredientId: "sugar", packs: 2 },
+  { ingredientId: "brioche-premix", packs: 3 },
 ];
 
 export function createInitialState(productionDate: IsoDate): DemoState {
@@ -60,7 +63,11 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     movements: [],
   };
   const received = receivePurchase(
-    placePurchase(opening, RECEIVED_ITEMS, timestamp(previousDate, "08:10")),
+    placePurchase(
+      opening,
+      { supplierId: RECEIVED_SUPPLIER_ID, items: RECEIVED_ITEMS },
+      timestamp(previousDate, "08:10"),
+    ),
     `purchase-${FIRST_PURCHASE_NUMBER}`,
     timestamp(previousDate, "10:25"),
   );
@@ -79,7 +86,11 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     { productionDate: previousDate, dispatched },
     timestamp(previousDate, "23:15"),
   );
-  return placePurchase({ ...closed, run }, [YEAST_ON_THE_WAY], timestamp(previousDate, "16:30"));
+  return placePurchase(
+    { ...closed, run },
+    { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
+    timestamp(previousDate, "16:30"),
+  );
 }
 
 function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantity[] {
@@ -95,7 +106,7 @@ function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantit
   return ingredientNeeds({ catalog, run, plannedDeliveries, stock }).map((need) => {
     const ingredientId = need.ingredient.id;
     const neededGrams = need.pendingGrams + need.minimumGrams;
-    return { ingredientId, grams: Math.ceil(targetGrams(ingredientId, neededGrams)) };
+    return { ingredientId, grams: roundUpToScale(targetGrams(ingredientId, neededGrams)) };
   });
 }
 

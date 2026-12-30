@@ -35,6 +35,14 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
   const timestamp = () => now().toISOString();
 
   return {
+    onChangeElsewhere: (listener) => {
+      const notify = ({ key }: StorageEvent) => {
+        if (key === STORAGE_KEY || key === null) listener();
+      };
+      addEventListener("storage", notify);
+      return () => removeEventListener("storage", notify);
+    },
+
     getCatalog: async (language) => buildCatalog(language, read().priceChanges),
     getProductionRun: async () => read().run,
     getPlanAdjustments: async () => read().planAdjustments,
@@ -52,7 +60,8 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     setPlannedQuantity: async (command) => update((state) => commands.setPlannedQuantity(state, command)),
     setPackPrice: async (command) => update((state) => commands.setPackPrice(state, command)),
     setSalePrice: async (command) => update((state) => commands.setSalePrice(state, command)),
-    placePurchase: async (items) => update((state) => commands.placePurchase(state, items, timestamp())),
+    placePurchase: async (command) =>
+      update((state) => commands.placePurchase(state, command, timestamp())),
     receivePurchase: async (purchaseId) =>
       update((state) => commands.receivePurchase(state, purchaseId, timestamp())),
     confirmPicking: async (command) =>
@@ -64,8 +73,12 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
   };
 }
 
-export function clearStoredState(storage: Pick<Storage, "removeItem">): void {
-  storage.removeItem(STORAGE_KEY);
+export function restartDemo(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } finally {
+    location.reload();
+  }
 }
 
 function readStored(openStorage: () => DemoStorage, earliestProductionDate: IsoDate): DemoState | null {

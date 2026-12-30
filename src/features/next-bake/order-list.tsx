@@ -1,14 +1,14 @@
 import { Chevron } from "@/components/chevron";
 import { SegmentScale } from "@/components/segment-scale";
+import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-rows";
+import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-cells";
 
 const totalText = "text-right text-title-compact font-bold font-stretch-75%";
 
 export function OrderList({ rows, customers, isOpen, onChange }: OrderViewProps) {
   const { messages, format } = useLocalization();
   const longestBatches = Math.max(...rows.map(({ batches }) => batches));
-  const totalUnits = rows.reduce((total, { units }) => total + units, 0);
   return (
     <div>
       {rows.map((row) => (
@@ -35,7 +35,7 @@ export function OrderList({ rows, customers, isOpen, onChange }: OrderViewProps)
         </details>
       ))}
       <p className="grid grid-cols-[68px_1fr] items-center gap-x-3 border-t-2 border-ink bg-yolk px-4 py-2.5 text-product">
-        <span className={totalText}>{format.units(totalUnits)}</span>
+        <span className={totalText}>{format.units(totalUnits(rows))}</span>
         {messages.nextBake.unitsForCustomers(customers.length)}
       </p>
     </div>

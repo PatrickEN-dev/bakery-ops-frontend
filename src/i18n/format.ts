@@ -40,7 +40,7 @@ export function createFormat(language: Language) {
   const moment = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     timeZone: BAKERY_TIME_ZONE,
   });
@@ -50,6 +50,7 @@ export function createFormat(language: Language) {
     batches: (batches: number) => twoDecimals.format(batches),
     days: (days: number) => oneDecimal.format(days),
     kilograms: (grams: number) => oneDecimal.format(grams / GRAMS_PER_KILOGRAM),
+    missingKilograms: (grams: number) => oneDecimal.format(Math.ceil(grams / 100) / 10),
     scaleKilograms: (grams: number) => twoDecimals.format(grams / GRAMS_PER_KILOGRAM),
     recipeKilograms: (grams: number) => upToThreeDecimals.format(grams / GRAMS_PER_KILOGRAM),
     price: (cents: number) => price.format(cents / CENTS_PER_REAL),

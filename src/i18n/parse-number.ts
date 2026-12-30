@@ -1,16 +1,28 @@
 import type { Language } from "./languages";
 
-const GROUPED_NUMBER: Record<Language, RegExp> = {
-  en: /^\d{1,3}(,\d{3})+(\.\d+)?$/,
-  "pt-BR": /^\d{1,3}(\.\d{3})+(,\d+)?$/,
-};
-const PLAIN_NUMBER = /^\d+([.,]\d+)?$/;
+type NumberNotation = { groupSeparator: string; decimalSeparator: string; grouped: RegExp };
 
-export function parseNumber(text: string, language: Language): number | null {
+const NOTATIONS: Record<Language, NumberNotation> = {
+  en: { groupSeparator: ",", decimalSeparator: ".", grouped: /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/ },
+  "pt-BR": { groupSeparator: ".", decimalSeparator: ",", grouped: /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/ },
+};
+const DIGITS = /^\d+$/;
+const PLAIN_DECIMAL = /^\d+[.,]\d+$/;
+
+export function parseWholeNumber(text: string, language: Language): number | null {
+  const { groupSeparator, decimalSeparator, grouped } = NOTATIONS[language];
   const compact = text.replace(/\s/g, "");
-  if (GROUPED_NUMBER[language].test(compact)) {
-    const [groupSeparator, decimalSeparator] = language === "en" ? [",", "."] : [".", ","];
+  const isGrouped = grouped.test(compact) && !compact.includes(decimalSeparator);
+  const digits = isGrouped ? compact.replaceAll(groupSeparator, "") : compact;
+  return DIGITS.test(digits) ? Number(digits) : null;
+}
+
+export function parseDecimal(text: string, language: Language): number | null {
+  const { groupSeparator, decimalSeparator, grouped } = NOTATIONS[language];
+  const compact = text.replace(/\s/g, "");
+  if (grouped.test(compact)) {
     return Number(compact.replaceAll(groupSeparator, "").replace(decimalSeparator, "."));
   }
-  return PLAIN_NUMBER.test(compact) ? Number(compact.replace(",", ".")) : null;
+  const isPlain = DIGITS.test(compact) || PLAIN_DECIMAL.test(compact);
+  return isPlain ? Number(compact.replace(",", ".")) : null;
 }

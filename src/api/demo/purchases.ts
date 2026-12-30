@@ -14,6 +14,10 @@ import {
   type NewMovement,
 } from "./demo-state";
 
+export function nextPurchaseId({ nextPurchaseNumber }: DemoState): string {
+  return `purchase-${nextPurchaseNumber}`;
+}
+
 export function placePurchase(state: DemoState, { supplierId, items }: PlacePurchase, placedAt: string): DemoState {
   if (items.length === 0) throw new ApiError("nothing-bought");
   const { ingredients } = currentCatalog(state);
@@ -27,7 +31,7 @@ export function placePurchase(state: DemoState, { supplierId, items }: PlacePurc
     requireWholeNumber(packs, MAX_UNITS);
   }
   const purchase: OpenPurchase = {
-    id: `purchase-${state.nextPurchaseNumber}`,
+    id: nextPurchaseId(state),
     supplierId,
     placedAt,
     items: items.map((item) => ({

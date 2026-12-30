@@ -28,9 +28,9 @@ import { StockList } from "./stock-list";
 
 type Notice =
   | { kind: "counted"; change: SavedChange }
+  | { kind: "placed"; purchaseId: string }
   | { kind: "cancelled"; purchaseId: string }
-  | { kind: "received" }
-  | { kind: "placed" };
+  | { kind: "received" };
 
 export function InventoryScreen() {
   const localization = useLocalization();
@@ -80,17 +80,30 @@ export function InventoryScreen() {
     .map((supplier) => ({ supplier, needs: short.filter(({ ingredient }) => ingredient.supplierId === supplier.id) }))
     .filter((suggestion) => suggestion.needs.length > 0);
 
-  function replacePurchaseNotice() {
-    setNotice((current) => (current?.kind === "counted" ? current : { kind: "placed" }));
+  const describePurchase = ({ items }: OpenPurchase) =>
+    packsInSentence(
+      localization,
+      items.map(({ ingredientId, packs }) => ({ ingredient: findById(catalog.ingredients, ingredientId), packs })),
+    );
+
+  const describePurchaseChange = () => {
+    if (notice?.kind === "cancelled") return text.cancelled;
+    const placed = notice?.kind === "placed" && stock.openPurchases.find(({ id }) => id === notice.purchaseId);
+    return placed ? text.placed(describePurchase(placed)) : null;
+  };
+
+  async function undoPurchaseChange() {
+    if (notice?.kind === "placed") await bakeryApi.cancelPurchase(notice.purchaseId);
+    if (notice?.kind === "cancelled") await bakeryApi.restorePurchase(notice.purchaseId);
   }
 
-  async function restorePurchase() {
-    if (notice?.kind === "cancelled") await bakeryApi.restorePurchase(notice.purchaseId);
+  function showPlaced(purchaseId: string) {
+    setNotice({ kind: "placed", purchaseId });
   }
 
   function findPanel() {
     const suggestion = suggestions.find(({ supplier }) => panelItems.purchase(supplier) === item);
-    if (suggestion) return <PurchaseEditor key={item} {...suggestion} onPlaced={replacePurchaseNotice} />;
+    if (suggestion) return <PurchaseEditor key={item} {...suggestion} onPlaced={showPlaced} />;
     const arriving = stock.openPurchases.find((purchase) => panelItems.arrival(purchase) === item);
     if (arriving)
       return (
@@ -132,8 +145,8 @@ export function InventoryScreen() {
               key={suggestion.supplier.id}
               {...suggestion}
               isMain={index === 0}
-              onPlaced={() => {
-                replacePurchaseNotice();
+              onPlaced={(purchaseId) => {
+                showPlaced(purchaseId);
                 title.current?.focus();
               }}
             />
@@ -141,15 +154,7 @@ export function InventoryScreen() {
           {stock.openPurchases.length > 0 && (
             <OnTheWay
               purchases={stock.openPurchases}
-              describe={({ items }) =>
-                packsInSentence(
-                  localization,
-                  items.map(({ ingredientId, packs }) => ({
-                    ingredient: findById(catalog.ingredients, ingredientId),
-                    packs,
-                  })),
-                )
-              }
+              describe={describePurchase}
               isCancelling={cancelPurchase.isPending}
               onCancel={(purchase) => cancelPurchase.mutate(purchase)}
             />
@@ -160,9 +165,9 @@ export function InventoryScreen() {
             onUndone={() => setNotice(null)}
           />
           <UndoNotice
-            text={notice?.kind === "cancelled" ? text.cancelled : null}
+            text={describePurchaseChange()}
             isReplaced={notice !== null}
-            onUndo={restorePurchase}
+            onUndo={undoPurchaseChange}
             onUndone={() => setNotice(null)}
           />
           <p role="status" className="px-1 font-medium empty:hidden sheet:px-0">

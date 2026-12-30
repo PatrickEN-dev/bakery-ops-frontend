@@ -12,7 +12,12 @@ import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 import { panelItems } from "./panel-items";
 
-type PurchaseCardProps = { supplier: Supplier; needs: IngredientNeed[]; isMain: boolean; onPlaced: () => void };
+type PurchaseCardProps = {
+  supplier: Supplier;
+  needs: IngredientNeed[];
+  isMain: boolean;
+  onPlaced: (purchaseId: string) => void;
+};
 
 export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCardProps) {
   const localization = useLocalization();
@@ -23,7 +28,7 @@ export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCard
   const supplierId = useId();
   const placePurchase = useMutation({
     mutationFn: (command: PlacePurchase) => bakeryApi.placePurchase(command),
-    onSuccess: onPlaced,
+    onSuccess: (purchaseId) => onPlaced(purchaseId),
   });
   const softText = isMain ? "text-on-action" : "text-soft";
   return (

@@ -27,7 +27,7 @@ export interface BakeryApi {
   getHistory(): Promise<DeliveryRecord[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
-  placePurchase(command: PlacePurchase): Promise<void>;
+  placePurchase(command: PlacePurchase): Promise<string>;
   receivePurchase(command: ReceivePurchase): Promise<void>;
   cancelPurchase(purchaseId: string): Promise<void>;
   restorePurchase(purchaseId: string): Promise<void>;

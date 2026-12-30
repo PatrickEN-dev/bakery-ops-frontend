@@ -8,7 +8,7 @@ import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type PurchaseEditorProps = { supplier: Supplier; needs: IngredientNeed[]; onPlaced: () => void };
+type PurchaseEditorProps = { supplier: Supplier; needs: IngredientNeed[]; onPlaced: (purchaseId: string) => void };
 
 export function PurchaseEditor({ supplier, needs, onPlaced }: PurchaseEditorProps) {
   const localization = useLocalization();
@@ -18,13 +18,13 @@ export function PurchaseEditor({ supplier, needs, onPlaced }: PurchaseEditorProp
   const chosen = needs.map((need) => ({ ...need, packsToBuy: changes[need.ingredient.id] ?? need.packsToBuy }));
 
   async function place() {
-    await bakeryApi.placePurchase({
+    const purchaseId = await bakeryApi.placePurchase({
       supplierId: supplier.id,
       items: chosen
         .map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy }))
         .filter(({ packs }) => packs > 0),
     });
-    onPlaced();
+    onPlaced(purchaseId);
   }
 
   return (

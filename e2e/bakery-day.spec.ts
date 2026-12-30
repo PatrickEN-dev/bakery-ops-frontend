@@ -250,9 +250,14 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await expect(editor.getByText("Missing")).toBeVisible();
   await editor.getByRole("button", { name: "Save count" }).click();
   await expect(undo).toBeVisible();
-  await page.getByRole("button", { name: /^Record purchase from/ }).click();
-  await expect(undo).toBeVisible();
-  await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).click();
+  const placeFlour = page.getByRole("button", { name: /^Record purchase from/ });
+  const receiveFlour = page.getByRole("button", { name: /^Receive .* of wheat flour$/i });
+  await placeFlour.click();
+  await expect(page.getByText(/^Purchase noted: \d+ sacks of wheat flour\./)).toBeVisible();
+  await undo.click();
+  await expect(receiveFlour).toHaveCount(0);
+  await placeFlour.click();
+  await receiveFlour.click();
   await page.getByRole("button", { name: "Confirm arrival" }).click();
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
   await expect(undo).toHaveCount(0);
@@ -267,6 +272,18 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await expect(page.getByText(/^The ingredients were already picked/)).toBeVisible();
   await expect(undo).toHaveCount(0);
+});
+
+test("only the first save of a visit says until when it lasts", async ({ page }) => {
+  await openOrdersByBread(page);
+  const duration = page.getByText("Saved only in this browser, until Thursday at noon.");
+  await changeOrder(page, "Ciabatta", "Farol de Papel", "60");
+  await expect(duration).toBeVisible();
+  await changeOrder(page, "Ciabatta", "Farol de Papel", "70");
+  await expect(duration).toHaveCount(0);
+  await page.reload();
+  await changeOrder(page, "French roll", "Arco do Vale", "2000");
+  await expect(duration).toBeVisible();
 });
 
 test("a double click records one purchase, not two", async ({ page }) => {

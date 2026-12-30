@@ -310,6 +310,17 @@ describe("demo commands", () => {
     expect(after.openPurchases).toEqual([]);
   });
 
+  it("tells which purchase was placed, so exactly that one can be canceled", async () => {
+    const { openPurchases } = await api.getStock();
+    const place = () => api.placePurchase({ supplierId: "mill", items: [{ ingredientId: "wheat-flour", packs: 3 }] });
+    const purchaseId = await place();
+    await place();
+    await api.cancelPurchase(purchaseId);
+    const ids = (await api.getStock()).openPurchases.map(({ id }) => id);
+    expect(ids).toHaveLength(openPurchases.length + 1);
+    expect(ids).not.toContain(purchaseId);
+  });
+
   it("cancels a purchase and brings it back", async () => {
     const { openPurchases } = await api.getStock();
     const purchaseId = openPurchases[0]?.id ?? "";

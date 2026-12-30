@@ -59,7 +59,11 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
-    placePurchase: async (command) => update((state) => purchases.placePurchase(state, command, timestamp())),
+    placePurchase: async (command) => {
+      const purchaseId = purchases.nextPurchaseId(read());
+      update((state) => purchases.placePurchase(state, command, timestamp()));
+      return purchaseId;
+    },
     receivePurchase: async (command) => update((state) => purchases.receivePurchase(state, command, timestamp())),
     cancelPurchase: async (purchaseId) => update((state) => purchases.cancelPurchase(state, purchaseId)),
     restorePurchase: async (purchaseId) => update((state) => purchases.restorePurchase(state, purchaseId)),

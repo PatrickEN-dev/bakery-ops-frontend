@@ -2,7 +2,7 @@ import { NAME_KINDS, type NameKind, type NameMatchers, type Vocabulary } from ".
 import { customerIn, datesIn, labelIn, sectionsOf, type Heading, type Section } from "./sections";
 import { textOf, type Cell, type Sheet, type SheetRow } from "./sheet";
 import { hasAmount, isBlank, readDate, type DateReading, type StatedDates } from "./values";
-import { cleanText, isTotal, normalizeText, type ColumnMeaning, type SpreadsheetWords } from "./words";
+import { cleanText, isTotal, normalizeText, unitIn, type ColumnMeaning, type SpreadsheetWords } from "./words";
 
 export type Column = {
   index: number;
@@ -10,6 +10,7 @@ export type Column = {
   meaning: ColumnMeaning | null;
   isClear: boolean;
   heading: Cell | undefined;
+  unitBelow: string;
   amounts: number;
 };
 
@@ -26,6 +27,7 @@ type Block = Pick<Table, "sheetName" | "titles"> & {
   above: Heading;
   header: SheetRow;
   rowAbove?: SheetRow;
+  units?: SheetRow;
   body: readonly SheetRow[];
 };
 
@@ -58,6 +60,8 @@ export function findTables(sheet: Sheet, vocabulary: Vocabulary): Table[] {
   const tables: Table[] = [];
   for (const [index, { row: header, at }] of headers.entries()) {
     const titles = rows.slice(titleStarts[index], at).flatMap(({ cells }) => filledCells(cells));
+    const [first, ...others] = rows.slice(at + 1, titleStarts[index + 1]);
+    const units = first && holdsOnlyUnits(first, vocabulary) ? first : undefined;
     const ownDates = datesIn(titles, vocabulary.words);
     const lastDates = tables.at(-1)?.sections.at(-1)?.dates ?? [];
     const onlyNamesCustomers = titles.every((title) => customerIn([title], vocabulary) !== null);
@@ -68,7 +72,8 @@ export function findTables(sheet: Sheet, vocabulary: Vocabulary): Table[] {
       above: headingAbove(titles, ownDates.length > 0 ? ownDates : datesFromAbove),
       header,
       rowAbove: rows[at - 1],
-      body: rows.slice(at + 1, titleStarts[index + 1]),
+      units,
+      body: units || !first ? others : [first, ...others],
     };
     tables.push(...columnGroups(block, vocabulary).map((group) => createTable(block, group, vocabulary)));
   }
@@ -107,6 +112,13 @@ function withoutHeader(sheetName: string, above: Heading, rows: SheetRow[], voca
       vocabulary,
     ),
   ];
+}
+
+function holdsOnlyUnits({ cells }: SheetRow, { words }: Vocabulary): boolean {
+  return filledCells(cells).every((cell) => {
+    const text = normalizeText(textOf(cell));
+    return !text.includes(" ") && unitIn(text, words) !== null;
+  });
 }
 
 function isHeader({ cells }: SheetRow, vocabulary: Vocabulary): boolean {
@@ -186,7 +198,7 @@ function columnGroups({ header, body }: Block, { meaningOf }: Vocabulary): numbe
 }
 
 function createTable(
-  { sheetName, titles, above, header, rowAbove, body }: Block,
+  { sheetName, titles, above, header, rowAbove, units, body }: Block,
   indexes: readonly number[],
   vocabulary: Vocabulary,
 ): Table {
@@ -209,6 +221,7 @@ function createTable(
       index,
       title,
       heading: isDated ? dayAbove : heading,
+      unitBelow: textOf(units?.cells[index]),
       ...meaningOf(title),
       amounts: rows.filter(({ cells }) => hasAmount(cells[index])).length,
     };

@@ -412,13 +412,40 @@ describe("a unit in the title above the orders", () => {
     ["Pedidos em dúzias, entrega 11/03/2027", "orders/dozen", 96],
     ["Pedidos por cento, entrega 11/03/2027", "orders/hundred", 800],
     ["Pedidos em dúzias, entrega 11/03/2027", "orders/count", 8],
+    ["Orders in dozens - delivery 2027-03-11", "orders/dozen", 96],
+    ["Orders in hundreds - delivery 2027-03-11", "orders/hundred", 800],
   ])("asks what the numbers count: %s, answered with %s", async (title, answer, units) => {
     expect(await read(text(title))).toEqual(expect.objectContaining({ changes: {}, questions: ["meaning/file/2/0"] }));
     const { changes } = await read(text(title), { "meaning/file/2/0": answer });
     expect(changes).toMatchObject({ "orders/lua/ciabatta": units });
   });
 
-  it("does not ask when each number has its own unit, or when the title only names packs", async () => {
+  it("asks when only some of the numbers have their own unit", async () => {
+    const [sheet] = await sheetsIn("Pedidos em dúzias, entrega 11/03/2027\nCliente;Ciabatta\nLua de Quintal;8 dz");
+    const eight = {
+      number: 4,
+      cells: [{ kind: "text", text: "Arco do Vale" } as const, { kind: "number", number: 8 } as const],
+    };
+    const sheets = sheet ? [{ ...sheet, rows: [...sheet.rows, eight] }] : [];
+    const { changes, questions } = planWith(sheets, await untouchedSource(WEDNESDAY_BAKE));
+    expect(changes).toEqual([]);
+    expect(questions).toMatchObject([{ type: "meaning", options: [{ unit: "dozen" }, { unit: "count" }] }]);
+  });
+
+  it("asks about a weight above the orders", async () => {
+    const byWeight = lines(
+      "Pedidos em kg - entrega 11/03/2027",
+      "Cliente;Ciabatta;Pão de queijo",
+      "Lua de Quintal;17;6",
+    );
+    expect(await read(byWeight)).toEqual(expect.objectContaining({ changes: {}, questions: ["meaning/file/2/0"] }));
+    expect((await read(byWeight, { "meaning/file/2/0": "orders/kilogram" })).changes).toEqual({
+      "orders/lua/ciabatta": 200,
+      "orders/lua/cheese-bread": 200,
+    });
+  });
+
+  it("does not ask when each number has its own unit, or when the title has no unit of a bread", async () => {
     const withUnits = lines("Pedidos em dúzias, entrega 11/03/2027", "Cliente;Ciabatta", "Lua de Quintal;8 dz");
     expect(await read(withUnits)).toEqual(expect.objectContaining(allApplied({ "orders/lua/ciabatta": 96 })));
     const withColumn = lines(
@@ -428,6 +455,61 @@ describe("a unit in the title above the orders", () => {
     );
     expect(await read(withColumn)).toEqual(expect.objectContaining(allApplied({ "orders/lua/ciabatta": 80 })));
     expect((await read(text("Pedidos, caixa 3, entrega 11/03/2027"))).questions).toEqual([]);
+    expect((await read(text("Pedidos da loja G, entrega 11/03/2027"))).questions).toEqual([]);
+  });
+});
+
+describe("a unit above the prices", () => {
+  it.each([
+    ["Tabela de venda (preço por kg)\nProduto;Preço\nPão de forma;12,00", "sale-prices", "white-loaf", 600, 1_200],
+    ["Preços por kg\nIngrediente;Preço\nSal;1,80", "pack-prices", "salt", 4_500, 180],
+  ])("asks what the price is of: %s", async (text, kind, item, byWeight, byItem) => {
+    const id = "meaning/file/2/0";
+    expect(await read(text)).toEqual(expect.objectContaining({ changes: {}, questions: [id] }));
+    const target = `${kind}/${item}`;
+    const answered = async (unit: string) =>
+      (await read(text, { [id]: `${kind}/${unit}/1`, [`value/${target}`]: "yes" })).changes;
+    expect(await answered("kilogram")).toEqual({ [target]: byWeight });
+    expect(await answered(kind === "sale-prices" ? "count" : "pack")).toEqual({ [target]: byItem });
+  });
+});
+
+describe("a row of units below the titles", () => {
+  it("is the unit of each column", async () => {
+    const text = lines(
+      "Entrega 11/03/2027",
+      "Cliente;Ciabatta;Pão de queijo;Pão francês",
+      ";dz;kg;",
+      "Lua de Quintal;8;3;950",
+    );
+    expect(await read(text)).toEqual(
+      expect.objectContaining(
+        allApplied({ "orders/lua/ciabatta": 96, "orders/lua/cheese-bread": 100, "orders/lua/french-roll": 950 }),
+      ),
+    );
+  });
+
+  it("wins over the unit in the title", async () => {
+    const text = lines("Pedidos em dúzias, entrega 11/03/2027", "Cliente;Ciabatta", ";un", "Lua de Quintal;80");
+    expect(await read(text)).toEqual(expect.objectContaining(allApplied({ "orders/lua/ciabatta": 80 })));
+  });
+
+  it("is not a customer whose name has a unit", async () => {
+    const text = lines(
+      "Cliente: Arco do Vale",
+      "Entrega: 11/03/2027",
+      "Produto;Quantidade",
+      "Restaurante a Quilo;",
+      "Pão francês;1700",
+    );
+    expect(await read(text)).toEqual(
+      expect.objectContaining({ changes: {}, questions: ["one-customer/file/3/0/arco"] }),
+    );
+  });
+
+  it("is used in a list too", async () => {
+    const text = lines("Cliente;Produto;Entrega;Quantidade", ";;;dz", "Lua de Quintal;Ciabatta;11/03/2027;8");
+    expect(await read(text)).toEqual(expect.objectContaining(allApplied({ "orders/lua/ciabatta": 96 })));
   });
 });
 

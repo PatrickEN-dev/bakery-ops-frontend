@@ -318,9 +318,9 @@ export const spreadsheetWords: SpreadsheetWords = {
       "piece",
       "pieces",
     ],
-    dozen: ["dz", "duzia", "duzias", "dozen", "doz"],
-    hundred: ["cento", "centos", "hundred"],
-    thousand: ["milheiro", "milheiros", "thousand"],
+    dozen: ["dz", "duzia", "duzias", "dozen", "dozens", "doz"],
+    hundred: ["cento", "centos", "hundred", "hundreds"],
+    thousand: ["milheiro", "milheiros", "thousand", "thousands"],
     kilogram: ["kg", "kgs", "quilo", "quilos", "quilograma", "quilogramas", "kilogram", "kilograms", "kilo", "kilos"],
     gram: ["g", "gr", "grs", "grama", "gramas", "gram", "grams"],
     pack: [

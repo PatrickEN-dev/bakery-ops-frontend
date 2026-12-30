@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openEditor, openMenuOnPhone, type } from "./steps";
+import { openEditor, openMenuOnPhone, showOrdersByBread, type } from "./steps";
 
 const ORDERS = [
   "Cliente;Produto;Entrega;Quantidade",
@@ -40,17 +40,18 @@ test("orders from a spreadsheet are checked, applied and undone with the keyboar
   await question.getByRole("radio", { name: "Yes" }).press("Space");
   await expect(answerOf(page)).toHaveText("2 changes to check");
   await expect(question.getByRole("radio", { name: "Yes" })).toBeFocused();
-  await page.locator("summary", { hasText: "Name not found on the site" }).press("Enter");
+  await page.locator("summary", { hasText: "Name not registered" }).press("Enter");
   await expect(page.getByText(/row 4: .*Mercado Desconhecido/)).toBeVisible();
 
   await page.getByRole("button", { name: "Apply 2 changes" }).press("Enter");
   await expect(answerOf(page)).toHaveText("2 changes applied");
   await expect(answerOf(page)).toBeFocused();
   await expect(page.getByText("1 value was left out.")).toBeVisible();
-  await expect(page.getByText("Name not found on the site")).toBeVisible();
+  await expect(page.getByText("Name not registered")).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "Next bake", exact: true }).press("Enter");
+  await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
+  await showOrdersByBread(page);
   const rolls = await openEditor(page, "French roll");
   await expect(rolls.getByLabel("Arco do Vale, French roll", { exact: true })).toHaveValue("2,100");
   await page.keyboard.press("Escape");
@@ -80,19 +81,19 @@ test("everything that is downloaded can come back, and only what was edited chan
   await expect(page.getByRole("button", { name: /^Apply/ })).toHaveCount(0);
 
   await openMenuOnPhone(page);
-  await page.getByRole("link", { name: "Recipes" }).click();
+  await page.getByRole("link", { name: "Breads and prices" }).click();
   const editor = await openEditor(page, "French roll");
   await type(editor.getByLabel(/^Sale price of French roll/), "0.95");
   await editor.getByRole("button", { name: "Save prices" }).click();
   await expect(page.getByText(/^Prices saved/)).toBeVisible();
   await openMenuOnPhone(page);
-  await page.getByRole("link", { name: "Spreadsheets" }).click();
+  await page.getByRole("link", { name: "Import and export" }).click();
   await expect(answerOf(page)).toHaveText("1 question to answer first");
-  const question = page.getByRole("group", { name: /changed on the site after you downloaded this file/ });
+  const question = page.getByRole("group", { name: /changed here after you downloaded this file/ });
   await expect(question).toHaveAccessibleDescription(/French roll: from R\$0\.95 to R\$0\.58/);
   await question.getByText("No").click();
   await expect(answerOf(page)).toHaveText("Nothing to change");
-  await expect(page.getByText("You kept the value on the site")).toBeVisible();
+  await expect(page.getByText("You kept the current value")).toBeVisible();
   await question.getByText("Yes").click();
   await expect(page.getByRole("region", { name: "Sale prices" }).getByRole("listitem")).toContainText("R$0.95");
   await page.getByRole("button", { name: "Apply 1 change" }).click();
@@ -114,9 +115,7 @@ for (const { name, content, problem } of [
   });
 }
 
-test("a spreadsheet about something else shows what the site reads and lets the person choose again", async ({
-  page,
-}) => {
+test("a spreadsheet about something else is refused and lets the person choose again", async ({ page }) => {
   await page.goto("/en/spreadsheets");
   await choose(page, fileOf("payroll.csv", PAYROLL));
   await expect(answerOf(page)).toHaveText("This spreadsheet is not from this bakery");
@@ -199,14 +198,14 @@ test("orders dated for another day wait for an answer and say which date the fil
   await page.goto("/en/spreadsheets");
   await choose(page, fileOf("orders.csv", orders));
   await expect(answerOf(page)).toHaveText("2 questions to answer first");
-  const bake = page.getByRole("group", { name: /says .*20\/08\/2026.* the bake of Wednesday, August 12\?/ });
+  const bake = page.getByRole("group", { name: /says .*20\/08\/2026.* the night of Wednesday, August 12\?/ });
   const untitled = page.getByRole("group", { name: /^Column C of .* has numbers but no title/ });
   await expectAccessible(page);
   await untitled.getByRole("radio", { name: "Yes" }).press("Space");
   await bake.getByRole("radio", { name: "Yes" }).press("Space");
   await expect(answerOf(page)).toHaveText("2 changes to check");
   await bake.getByRole("radio", { name: "No" }).press("Space");
-  await page.locator("summary", { hasText: "only taken for the next bake" }).press("Enter");
+  await page.locator("summary", { hasText: "only taken for the night shown in Orders" }).press("Enter");
   await expect(page.getByText(/row 3: .*20\/08\/2026/).first()).toBeVisible();
 });
 
@@ -241,7 +240,7 @@ test("a spreadsheet can be dropped on the page, one at a time", async ({ page })
       },
       { content: ORDERS, names },
     );
-    await page.getByText(/^Excel \(\.xlsx\) or CSV/).dispatchEvent("drop", { dataTransfer });
+    await page.getByText("or drop it here").dispatchEvent("drop", { dataTransfer });
   };
   await drop("monday.csv", "tuesday.csv");
   await expect(page.getByText("Choose one file at a time.")).toBeVisible();

@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 const SHEET_LAYOUT_WIDTH = 900;
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < SHEET_LAYOUT_WIDTH;
@@ -20,6 +20,21 @@ export async function type(field: Locator, value: string) {
   await field.focus();
   await field.pressSequentially(value);
   await field.press("Enter");
+}
+
+export async function choose(page: Page, option: string) {
+  const radio = page.getByRole("radio", { name: option });
+  await radio.click({ force: true });
+  await expect(radio).toBeChecked();
+}
+
+export async function showOrdersByBread(page: Page) {
+  await choose(page, "By bread");
+}
+
+export async function openOrdersByBread(page: Page) {
+  await page.goto("/en/orders");
+  await showOrdersByBread(page);
 }
 
 export async function changeOrder(page: Page, bread: string, customer: string, units: string) {

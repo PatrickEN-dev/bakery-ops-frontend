@@ -4,20 +4,22 @@ import { expect, test } from "./fixtures";
 import { openEditor, type } from "./steps";
 
 const screens = [
-  { path: "/en", title: "Next bake", answer: "Bake 6,972 units" },
-  { path: "/en/day-close", title: "Day close", answer: "Pick the ingredients" },
-  { path: "/en/week", title: "Week", answer: "Saturday is the busiest night" },
+  { path: "/en", title: "Home", answer: "6,972 units to bake" },
+  { path: "/en/orders", title: "Orders", answer: "8 customers ordered 6,972 units" },
+  { path: "/en/production", title: "Production", answer: "Pick the ingredients" },
+  { path: "/en/production/next-nights", title: "Next nights", answer: "Saturday is the busiest night" },
   { path: "/en/inventory", title: "Inventory", answer: "Nothing to buy" },
-  { path: "/en/recipes", title: "Recipes", answer: "Cheese bread earns the least" },
-  { path: "/en/charts", title: "Charts", answer: "Sales are almost the same as in the 28 days before" },
-  { path: "/en/spreadsheets", title: "Spreadsheets", answer: "Import a spreadsheet" },
-  { path: "/pt-BR", title: "Fornada", answer: "Assar 6.972 unidades" },
-  { path: "/pt-BR/day-close", title: "Fechamento", answer: "Separar os ingredientes" },
-  { path: "/pt-BR/week", title: "Semana", answer: "Sábado é a noite mais pesada" },
+  { path: "/en/results", title: "Results", answer: "Sales are almost the same as in the 28 days before" },
+  { path: "/en/breads", title: "Breads and prices", answer: "Cheese bread has the lowest margin" },
+  { path: "/en/spreadsheets", title: "Import and export", answer: "Import a spreadsheet" },
+  { path: "/pt-BR", title: "Início", answer: "6.972 pães para assar" },
+  { path: "/pt-BR/orders", title: "Pedidos", answer: "8 clientes pediram 6.972 pães" },
+  { path: "/pt-BR/production", title: "Produção", answer: "Separar os ingredientes" },
+  { path: "/pt-BR/production/next-nights", title: "Próximas noites", answer: "Sábado é a noite mais pesada" },
   { path: "/pt-BR/inventory", title: "Estoque", answer: "Nada para comprar" },
-  { path: "/pt-BR/recipes", title: "Receitas", answer: "Pão de queijo é o que menos rende" },
-  { path: "/pt-BR/charts", title: "Gráficos", answer: "Vendemos quase o mesmo que nos 28 dias anteriores" },
-  { path: "/pt-BR/spreadsheets", title: "Planilhas", answer: "Importar planilha" },
+  { path: "/pt-BR/results", title: "Resultados", answer: "Vendemos quase o mesmo que nos 28 dias anteriores" },
+  { path: "/pt-BR/breads", title: "Pães e preços", answer: "Pão de queijo deixa a menor margem" },
+  { path: "/pt-BR/spreadsheets", title: "Importar e exportar", answer: "Importar planilha" },
 ];
 
 const NARROWEST_PHONE = 320;
@@ -37,7 +39,7 @@ async function expectAccessible(page: Page) {
 for (const { path, title, answer } of screens) {
   test(`${path} answers its question, is accessible and fits the window`, async ({ page }) => {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 2, name: answer })).toBeVisible();
     await expect(page).toHaveTitle(`${title} | Padaria Modelo`);
     await expectAccessible(page);
@@ -50,10 +52,10 @@ for (const { path, title, answer } of screens) {
 }
 
 const editors = [
-  { path: "/en", row: "French roll", field: "Arco do Vale, French roll" },
-  { path: "/en/week", row: "Saturday", field: "White loaf for Sunday" },
+  { path: "/en/orders", row: "Supermercado Arco do Vale", field: "Arco do Vale, French roll" },
+  { path: "/en/production/next-nights", row: "Saturday", field: "White loaf for Sunday" },
   { path: "/en/inventory", row: "Wheat flour", field: "Wheat flour in stock, in kilograms" },
-  { path: "/en/recipes", row: "Cheese bread", field: "Sale price of Cheese bread, in reais" },
+  { path: "/en/breads", row: "Cheese bread", field: "Sale price of Cheese bread, in reais" },
 ];
 
 for (const { path, row, field } of editors) {
@@ -87,3 +89,17 @@ test("the root address follows the language of the browser", async ({ browser })
     await context.close();
   }
 });
+
+for (const [before, now] of [
+  ["/en/day-close", "/en/production"],
+  ["/pt-BR/week", "/pt-BR/production/next-nights"],
+  ["/en/recipes", "/en/breads"],
+  ["/pt-BR/charts?topic=losses", "/pt-BR/results?topic=losses"],
+  ["/en/charts?topic=earnings", "/en/results?topic=margin"],
+] as const) {
+  test(`the old address ${before} leads to ${now}`, async ({ request }) => {
+    const response = await request.get(before, { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    expect(response.headers()["location"]).toBe(now);
+  });
+}

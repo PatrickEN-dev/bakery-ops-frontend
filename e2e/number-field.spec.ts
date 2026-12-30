@@ -1,8 +1,8 @@
 import { expect, test } from "./fixtures";
-import { openEditor, type } from "./steps";
+import { openEditor, openOrdersByBread, type } from "./steps";
 
 test("a number field explains what it refuses and keeps the saved value", async ({ page }) => {
-  await page.goto("/en");
+  await openOrdersByBread(page);
   const editor = await openEditor(page, "French roll");
   const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
   const saved = await order.inputValue();
@@ -19,8 +19,20 @@ test("a number field explains what it refuses and keeps the saved value", async 
   await expect(editor).toBeVisible();
 });
 
+test("the reason of a refused count is never behind the bar that confirms the step", async ({ page }) => {
+  await page.goto("/en/production");
+  const fields = page.getByRole("main").getByRole("textbox");
+  const barTop = async () => (await page.getByRole("button", { name: "Confirm picking" }).boundingBox())?.y ?? 0;
+  for (const field of await fields.all()) {
+    await type(field, "x");
+    const reason = await page.getByRole("alert").filter({ hasText: "Type" }).boundingBox();
+    expect(reason && reason.y + reason.height).toBeLessThanOrEqual(await barTop());
+    await field.press("Escape");
+  }
+});
+
 test("an erased price is refused instead of becoming zero", async ({ page }) => {
-  await page.goto("/en/recipes");
+  await page.goto("/en/breads");
   const editor = await openEditor(page, "French roll");
   const flourPrice = editor.getByLabel(/^Price of Wheat flour/);
   await flourPrice.fill("");
@@ -30,14 +42,14 @@ test("an erased price is refused instead of becoming zero", async ({ page }) => 
 });
 
 test("a refused number never counts, not even its first digits", async ({ page }) => {
-  await page.goto("/en");
+  await openOrdersByBread(page);
   const editor = await openEditor(page, "French roll");
   await type(editor.getByLabel("Arco do Vale, French roll", { exact: true }), "3.500");
   await expect(editor.getByText("3,900")).toBeVisible();
 });
 
 test("a second number typed after Enter replaces the first", async ({ page }) => {
-  await page.goto("/en");
+  await openOrdersByBread(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await type(order, "1500");
@@ -48,7 +60,7 @@ test("a second number typed after Enter replaces the first", async ({ page }) =>
 });
 
 test("a click selects the number, so typing replaces it", async ({ page }) => {
-  await page.goto("/en");
+  await openOrdersByBread(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await order.click();
@@ -64,7 +76,7 @@ test("a click selects the number, so typing replaces it", async ({ page }) => {
 test("a click after going back to the average replaces the number, and a second click places the cursor", async ({
   page,
 }) => {
-  await page.goto("/en/week");
+  await page.goto("/en/production/next-nights");
   const editor = await openEditor(page, "Saturday");
   const planned = editor.getByLabel("White loaf for Sunday", { exact: true });
   await type(planned, "100");
@@ -82,7 +94,7 @@ test("a click after going back to the average replaces the number, and a second 
 });
 
 test("typing after Escape replaces the number that came back", async ({ page }) => {
-  await page.goto("/en");
+  await openOrdersByBread(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await type(order, "7x");
@@ -93,7 +105,7 @@ test("typing after Escape replaces the number that came back", async ({ page }) 
 });
 
 test("the buttons beside a number change it by one tray", async ({ page }) => {
-  await page.goto("/en");
+  await openOrdersByBread(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await type(order, "15");
@@ -104,7 +116,7 @@ test("the buttons beside a number change it by one tray", async ({ page }) => {
 });
 
 test("going back to the average clears a refused number", async ({ page }) => {
-  await page.goto("/en/week");
+  await page.goto("/en/production/next-nights");
   const editor = await openEditor(page, "Saturday");
   const planned = editor.getByLabel("White loaf for Sunday", { exact: true });
   const average = await planned.inputValue();
@@ -118,7 +130,7 @@ test("going back to the average clears a refused number", async ({ page }) => {
 });
 
 test("prices typed one after the other are kept as typed", async ({ page }) => {
-  await page.goto("/en/recipes");
+  await page.goto("/en/breads");
   const editor = await openEditor(page, "French roll");
   const flourPrice = editor.getByLabel(/^Price of Wheat flour/);
   await flourPrice.click();

@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { choose, isPhone, openMenuOnPhone } from "./steps";
 
-test("every topic of the charts is accessible and fits the window", async ({ page }) => {
-  await page.goto("/pt-BR/charts");
-  for (const topic of [/^O que sobra/, /^Perdas/, /^Vendas/]) {
+test("every topic of the results is accessible and fits the window", async ({ page }) => {
+  await page.goto("/pt-BR/results");
+  for (const topic of [/^Margem/, /^Perdas/, /^Vendas/]) {
     await page.getByRole("tab", { name: topic }).click();
     const tables = page.getByRole("tabpanel", { name: topic }).getByText("Ver em tabela");
     await expect(tables.first()).toBeVisible();
@@ -17,11 +18,11 @@ test("every topic of the charts is accessible and fits the window", async ({ pag
 });
 
 test("the period changes the figures, the charts and their tables together", async ({ page }) => {
-  await page.goto("/en/charts");
+  await page.goto("/en/results");
   const sales = page.getByRole("tab", { name: /^Sales/ });
   const monthOfSales = await sales.textContent();
-  await page.getByRole("radio", { name: "7 days" }).check({ force: true });
-  await expect(page.getByText(/^August 5 – 11$/)).toBeVisible();
+  await choose(page, "7 days");
+  await expect(page.getByText(/^August 5 – 11, compared with the 7 days before$/)).toBeVisible();
   expect(await sales.textContent()).not.toBe(monthOfSales);
   const daily = page.getByRole("region", { name: /^Sales are/ });
   await daily.getByText("See as a table").click();
@@ -29,9 +30,9 @@ test("the period changes the figures, the charts and their tables together", asy
 });
 
 test("the breads and the customers are ranked in every period", async ({ page }) => {
-  await page.goto("/en/charts");
-  for (const days of ["7 days", "14 days", "28 days"]) {
-    await page.getByRole("radio", { name: days }).check({ force: true });
+  await page.goto("/en/results");
+  for (const days of ["7 days", "28 days"]) {
+    await choose(page, days);
     for (const name of [/^French roll leads, with \d+% of sales$/, /^Arco do Vale buys \d+% of what we sell$/]) {
       const bars = page.getByRole("region", { name }).getByRole("listitem");
       await expect(bars).toHaveCount(8);
@@ -44,17 +45,12 @@ test("the breads and the customers are ranked in every period", async ({ page })
 test("the losses are compared with the period before, and the day that explains the change is named", async ({
   page,
 }) => {
-  await page.goto("/en/charts?topic=losses");
+  await page.goto("/en/results?topic=losses");
   const answers = [
     {
       days: "28 days",
       title: "Losses are 6% above the 28 days before, largely because of August 1",
       note: "Had August 1 been an ordinary day, losses would have hardly changed.",
-    },
-    {
-      days: "14 days",
-      title: "Losses are 22% above the 14 days before, largely because of August 1",
-      note: "Had August 1 been an ordinary day, losses would have risen 8%.",
     },
     {
       days: "7 days",
@@ -63,13 +59,13 @@ test("the losses are compared with the period before, and the day that explains 
     },
   ];
   for (const { days, title, note } of answers) {
-    await page.getByRole("radio", { name: days }).check({ force: true });
+    await choose(page, days);
     await expect(page.getByRole("region", { name: title, exact: true }).getByText(note)).toBeVisible();
   }
 });
 
 test("opening a table does not stretch the chart above it or the one beside it", async ({ page }) => {
-  await page.goto("/en/charts");
+  await page.goto("/en/results");
   const daily = page.getByRole("region", { name: /^Sales are/ });
   const breads = page.getByRole("region", { name: /^French roll leads/ });
   const plot = daily.getByRole("slider", { name: "Day" });
@@ -81,7 +77,7 @@ test("opening a table does not stretch the chart above it or the one beside it",
 });
 
 test("the days of a chart can be read with the keyboard", async ({ page }) => {
-  await page.goto("/en/charts?topic=losses");
+  await page.goto("/en/results?topic=losses");
   const day = page.getByRole("slider", { name: "Day" });
   await day.focus();
   await expect(day).toHaveAttribute("aria-valuetext", /^Saturday, August 1: Left in the bakery R\$/);
@@ -90,19 +86,22 @@ test("the days of a chart can be read with the keyboard", async ({ page }) => {
   await expect(page.getByText("Sun, Aug 2").first()).toBeVisible();
 });
 
-test("the topic is part of the address, so reloading and going back keep it", async ({ page }) => {
-  await page.goto("/en/charts");
-  await page.getByRole("tab", { name: /^What is left/ }).click();
-  await expect(page).toHaveURL(/\?topic=earnings$/);
+test("the topic and the period are part of the address, so reloading and going back keep them", async ({ page }) => {
+  await page.goto("/en/results?topic=sales&days=7");
+  await expect(page.getByRole("radio", { name: "7 days" })).toBeChecked();
+  await choose(page, "28 days");
+  await expect(page).toHaveURL(/\?topic=sales&days=28$/);
+  await page.getByRole("tab", { name: /^Margin/ }).click();
+  await expect(page).toHaveURL(/\?topic=margin&days=28$/);
   await page.getByRole("tab", { name: /^Losses/ }).click();
   await page.reload();
   await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
   await page.goBack();
-  await expect(page.getByRole("tab", { name: /^What is left/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: /^Margin/ })).toHaveAttribute("aria-selected", "true");
 });
 
 test("the breads of the chosen day open beside the chart and add up to its loss", async ({ page }) => {
-  await page.goto("/en/charts?topic=losses");
+  await page.goto("/en/results?topic=losses");
   const open = page.getByRole("button", { name: "See the breads of this day" });
   const day = page.getByRole("slider", { name: "Day" });
   await day.press("ArrowRight");
@@ -118,4 +117,38 @@ test("the breads of the chosen day open beside the chart and add up to its loss"
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/\?topic=losses$/);
   await expect(open).toBeFocused();
+});
+
+test("the open day stays marked in the chart after a reload and gives the focus back", async ({ page }) => {
+  await page.goto("/en/results?topic=losses&days=7&item=2026-08-06");
+  const panel = page.getByRole("dialog", { name: "Thursday, August 6" });
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("slider", { name: "Day" })).toHaveAttribute("aria-valuetext", /^Thursday, August 6: /);
+  await expect(page.getByRole("button", { name: "See the breads of this day" })).toBeFocused();
+});
+
+test("another language keeps the topic and the period", async ({ page }) => {
+  await page.goto("/en/results?topic=losses&days=7");
+  await expect(page.getByRole("tab", { name: /^Losses/ })).toBeVisible();
+  await openMenuOnPhone(page);
+  await page.getByRole("link", { name: "Português" }).click();
+  await expect(page).toHaveURL(/\/pt-BR\/results\?topic=losses&days=7$/);
+  await expect(page.getByRole("tab", { name: /^Perdas/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("the losses of a day stay open while text is selected and close with a click outside", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the screen on phones");
+  await page.goto("/en/results?topic=losses&item=2026-08-06");
+  const panel = page.getByRole("dialog", { name: "Thursday, August 6" });
+  const name = await panel.getByRole("listitem").first().boundingBox();
+  const { x, y } = name ?? { x: 0, y: 0 };
+  await page.mouse.move(x + 40, y + 5);
+  await page.mouse.down();
+  await page.mouse.move(x - 200, y + 5, { steps: 5 });
+  await page.mouse.up();
+  await expect(panel).toBeVisible();
+  await page.mouse.click(x - 200, y + 5);
+  await expect(panel).toHaveCount(0);
 });

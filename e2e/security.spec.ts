@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 
 const unknownAddresses = {
-  "/en/not-found": ["/en/a-1", "/en/week/b-2", "/fr/week", "/icon.svg-3", "/_next/d-4"],
+  "/en/not-found": ["/en/a-1", "/en/production/b-2", "/fr/production", "/icon.svg-3", "/_next/d-4"],
   "/pt-BR/not-found": ["/pt-BR/a-1", "/pt-BR/b/2/c"],
   "/_next/static/a-1.js": ["/_next/static/b-2.js", "/_next/static/chunks/c-3.js"],
 };
@@ -19,7 +19,7 @@ for (const [stored, addresses] of Object.entries(unknownAddresses)) {
 }
 
 test("every answer carries the security headers", async ({ request }) => {
-  for (const address of ["/", "/en", "/en/week", "/en/a-1", "/icon.svg"]) {
+  for (const address of ["/", "/en", "/en/production/next-nights", "/en/a-1", "/icon.svg"]) {
     const headers = (await request.get(address, { maxRedirects: 0 })).headers();
     expect(headers["content-security-policy"], address).toContain("default-src 'none'");
     expect(headers["content-security-policy"], address).toContain("frame-ancestors 'none'");
@@ -40,7 +40,7 @@ for (const home of ["/en", "/pt-BR"]) {
     const addresses = await page
       .locator("header nav a")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-    expect(addresses).toContain(`${home}/week`);
+    expect(addresses).toContain(`${home}/results`);
     for (const address of addresses) {
       const response = await page.goto(address);
       expect(response?.status(), address).toBe(200);

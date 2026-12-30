@@ -318,7 +318,7 @@ describe("a day that is written in words", () => {
   const matrix = (day: string) =>
     lines("Entrega 11/03/2027", "Cliente;Pão francês", "Arco do Vale;1800", day, "Campo Sereno;330");
 
-  it.each(["Sexta-feira, 12 de março", "12-Mar", "Pedidos de sexta"])(
+  it.each(["Sexta-feira, 12 de março", "12-Mar", "Pedidos de sexta", "Amanhã", "Next week"])(
     "is asked about before the orders below it are taken: %s",
     async (day) => {
       const id = `which-bake/file/${day}`;
@@ -584,7 +584,7 @@ describe("one date above the forms of several customers", () => {
       "Produto;Quantidade",
       "Pão francês;1700",
       "Cliente: Farol de Papel",
-      "Pedidos da próxima semana",
+      "Pedidos especiais",
       "Produto;Quantidade",
       "Ciabatta;80",
     );

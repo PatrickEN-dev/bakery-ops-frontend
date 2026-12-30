@@ -37,6 +37,7 @@ export type SpreadsheetWords = {
   plainTitleWords: readonly string[];
   weekdays: readonly (readonly string[])[];
   months: readonly (readonly string[])[];
+  relativeDays: readonly string[];
   totals: readonly string[];
   fillers: readonly string[];
   shortForms: ReadonlyMap<string, string>;
@@ -152,10 +153,10 @@ export function unitIn(
   return among.find((name) => units[name].some((word) => own.includes(word))) ?? null;
 }
 
-export function mentionsDay(text: string, { weekdays, months, fillers }: SpreadsheetWords): boolean {
-  const own = normalizeText(text)
-    .split(" ")
-    .filter((word) => !fillers.includes(word));
+export function mentionsDay(text: string, { weekdays, months, relativeDays, fillers }: SpreadsheetWords): boolean {
+  const normalized = normalizeText(text);
+  if (relativeDays.some((phrase) => ` ${normalized} `.includes(` ${phrase} `))) return true;
+  const own = normalized.split(" ").filter((word) => !fillers.includes(word));
   const isNumber = (word = "") => /^\d/.test(word);
   return own.some(
     (word, at) =>

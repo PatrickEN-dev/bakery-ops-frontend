@@ -145,7 +145,7 @@ export const en = {
     stayed: (_count: number, units: string, loss: string) => `${units} stayed in the bakery, a loss of ${loss}.`,
     nextNight: (weekday: string, units: string) => `The next night is ${weekday}, with ${units}.`,
     stepNotes: {
-      open: "Orders are locked after this.",
+      open: "After this, tonight's orders can no longer change.",
       picked: "Everything is weighed and in the kitchen.",
       produced: "Say what goes to each customer.",
     } satisfies Record<Exclude<ProductionRun["stage"], "dispatched">, string>,
@@ -183,7 +183,8 @@ export const en = {
   },
   orders: {
     ordered: (_count: number, customers: string, units: string) => `${customers} ordered ${units}`,
-    canChange: "You can change them until the ingredients are picked.",
+    canChange: (weekday: string) => `Only ${weekday} night. You can change them until the ingredients are picked.`,
+    planOtherNights: "Plan other nights",
     locked: "The ingredients were already picked. To change an order, correct the picking in Production.",
     closed: (date: string) => `The night is closed. The next one is ${date}.`,
     usual: (units: string) => `usual ${units}`,
@@ -226,7 +227,7 @@ export const en = {
     delivery: "Delivery day",
     nightOf: (date: string) => date,
     deliveredOn: (days: string) => `Delivery ${days}`,
-    average: (units: string) => `average ${units}`,
+    average: (units: string) => `sold ${units} on average`,
     quantityLabel: (product: string, day: string) => `${product} for ${day}`,
     useAverage: (product: string, units: string) => `Go back to the average of ${product}, ${units}`,
     allToAverage: "Set everything back to the average",
@@ -353,7 +354,7 @@ export const en = {
     useExpected: (name: string, expected: string) => `Go back to ${expected}, ${name}`,
     onlyInStock: (kilograms: string) => `only ${kilograms} in stock`,
     notEnoughStock: (ingredients: string) => `There is not enough ${ingredients} in stock.`,
-    pickingEffect: "Once confirmed, the orders are locked.",
+    pickingEffect: "Once confirmed, tonight's orders can no longer change.",
     productionEffect: "The numbers and the cost of this night are recorded.",
     leftOver: (count: number, units: string) =>
       count === 1
@@ -593,7 +594,7 @@ export const en = {
       "other-count": "Stock is only taken from the latest count",
       "partial-run":
         "This night has more than one delivery day, and one is missing. Write 0 if nothing goes out that day",
-      locked: "Orders locked: picking was confirmed",
+      locked: "Orders can no longer change: picking was confirmed",
       "refused-value": "You did not confirm this value",
       "kept-value": "You kept the current value",
       repeated: "Repeated row, counted once",

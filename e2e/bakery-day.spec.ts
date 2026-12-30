@@ -114,10 +114,13 @@ test("picking more than there is in stock leads to the ingredient", async ({ pag
 });
 
 test("a planned night keeps a typed number, goes back to the average and undoes a save", async ({ page }) => {
-  await page.goto("/en/production/next-nights");
+  await page.goto("/en/orders");
+  await expect(page.getByText(/^Only Wednesday night\. You can change them until/)).toBeVisible();
+  await page.getByRole("link", { name: "Plan other nights" }).click();
   const loaf = page.getByLabel("White loaf for Sunday", { exact: true });
   let editor = await openEditor(page, "Saturday");
   const average = await loaf.inputValue();
+  await expect(editor.getByText(`sold ${average} on average`, { exact: true })).toBeVisible();
   await type(loaf, "200");
   await editor.getByRole("button", { name: "Save plan" }).click();
   await expect(row(page, "Saturday")).toContainText("changed by you");

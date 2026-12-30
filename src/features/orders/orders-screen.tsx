@@ -5,8 +5,11 @@ import { useState } from "react";
 import { useForecast } from "@/api/use-forecast";
 import { replaceAddress } from "@/components/address";
 import { Answer } from "@/components/answer";
+import { buttonStyles } from "@/components/button";
+import { cn } from "@/components/cn";
 import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
 import { SegmentedControl } from "@/components/segmented-control";
+import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanelState } from "@/components/side-panel/panel-provider";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
@@ -26,7 +29,7 @@ const GROUPING_PARAMETER = "by";
 
 export function OrdersScreen() {
   const localization = useLocalization();
-  const { messages, format } = localization;
+  const { language, messages, format } = localization;
   const text = messages.orders;
   const { item } = usePanel();
   const { draft, setDeparture } = usePanelState();
@@ -44,7 +47,16 @@ export function OrdersScreen() {
   const customers = ordersByCustomer(run.orders, catalog.customers, history, coveredDeliveries(run.productionDate));
   const customersWithOrders = customers.filter(({ units }) => units > 0).length;
   const describeStage = () => {
-    if (run.stage === "open") return text.canChange;
+    if (run.stage === "open") {
+      return (
+        <>
+          {text.canChange(format.weekdayInSentence(run.productionDate))}{" "}
+          <GuardedLink href={`/${language}/production/next-nights`} className={cn(buttonStyles.link, "-my-3")}>
+            {text.planOtherNights}
+          </GuardedLink>
+        </>
+      );
+    }
     if (run.stage !== "dispatched") return text.locked;
     return text.closed(format.fullDate(firstProductionDateFrom(addDays(run.productionDate, 1))));
   };

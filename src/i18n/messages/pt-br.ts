@@ -134,7 +134,7 @@ export const ptBR: Messages = {
     stayed: (count, units, loss) => `${count === 1 ? "Ficou" : "Ficaram"} ${units} na padaria, uma perda de ${loss}.`,
     nextNight: (weekday, units) => `A próxima noite é ${weekday}, com ${units}.`,
     stepNotes: {
-      open: "Depois disso, os pedidos travam.",
+      open: "Depois disso, os pedidos desta noite não mudam mais.",
       picked: "Está tudo pesado e na cozinha.",
       produced: "Diga o que vai para cada cliente.",
     },
@@ -172,7 +172,8 @@ export const ptBR: Messages = {
   },
   orders: {
     ordered: (count, customers, units) => `${customers} ${count === 1 ? "pediu" : "pediram"} ${units}`,
-    canChange: "Dá para mudar até separar os ingredientes.",
+    canChange: (weekday) => `Só a noite de ${weekday}. Dá para mudar até separar os ingredientes.`,
+    planOtherNights: "Planejar outras noites",
     locked: "Os ingredientes já foram separados. Para mudar um pedido, corrija a separação em Produção.",
     closed: (date) => `A noite está fechada. A próxima é ${date}.`,
     usual: (units) => `normal ${units}`,
@@ -215,7 +216,7 @@ export const ptBR: Messages = {
     delivery: "Dia da entrega",
     nightOf: (date) => `Noite de ${date}`,
     deliveredOn: (days) => `Entrega ${days}`,
-    average: (units) => `média ${units}`,
+    average: (units) => `vendeu em média ${units}`,
     quantityLabel: (product, day) => `${product} para ${day}`,
     useAverage: (product, units) => `Voltar para a média de ${product}, ${units}`,
     allToAverage: "Voltar tudo para a média",
@@ -341,7 +342,7 @@ export const ptBR: Messages = {
     useExpected: (name, expected) => `Voltar para ${expected}, ${name}`,
     onlyInStock: (kilograms) => `só tem ${kilograms} no estoque`,
     notEnoughStock: (ingredients) => `Não tem estoque suficiente de ${ingredients}.`,
-    pickingEffect: "Depois de confirmar, os pedidos travam.",
+    pickingEffect: "Depois de confirmar, os pedidos desta noite não mudam mais.",
     productionEffect: "Os números e o custo desta noite ficam registrados.",
     leftOver: (count, units) =>
       count === 1
@@ -569,7 +570,7 @@ export const ptBR: Messages = {
       "other-week": "O plano só vale para as entregas depois das que estão em Pedidos, até 7 dias à frente",
       "other-count": "O estoque só é lido da contagem mais recente",
       "partial-run": "Esta noite faz mais de um dia de entrega, e falta um. Escreva 0 se não sai nada nesse dia",
-      locked: "Pedidos travados: a separação foi confirmada",
+      locked: "Os pedidos não mudam mais: a separação foi confirmada",
       "refused-value": "Você não confirmou este valor",
       "kept-value": "Você manteve o valor atual",
       repeated: "Linha repetida, contada uma vez",

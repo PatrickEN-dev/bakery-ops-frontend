@@ -38,7 +38,9 @@ export function NightProgress({ forecast }: { forecast: Forecast }) {
             >
               <span className="min-w-36 flex-1">
                 <span className="block text-section font-semibold">{name}</span>
-                <span className="block text-note text-on-action sheet:mt-0.5 sheet:text-body">{noteOf(step)}</span>
+                <span className="block text-note text-pretty text-on-action sheet:mt-0.5 sheet:text-body">
+                  {noteOf(step)}
+                </span>
               </span>
               <GuardedLink
                 href={waitsForStock ? `/${language}/inventory` : `/${language}/production`}

@@ -50,6 +50,9 @@ const need = (of: Ingredient): IngredientNeed => ({
   packsToBuy: 1,
 });
 
+const flourAbove = { ingredientId: "flour", grams: 38_000, costCents: 13_300 };
+const sugarAbove = { ingredientId: "sugar", grams: 400, costCents: 1_000 };
+
 const order = (customerId: string, units: number, usualUnits: number): CustomerOrderItem => ({
   customerId,
   units,
@@ -85,6 +88,23 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     en: ["2 customers did not get everything they ordered", "Moon and Sun."],
     pt: ["2 clientes não receberam tudo o que pediram", "Moon e Sun."],
     link: "/orders",
+  },
+  {
+    name: "one ingredient above the recipe",
+    item: { kind: "above-recipe", difference: { costliest: flourAbove, others: [], costCents: 13_300, isLarge: true } },
+    en: ["38 kg of flour more than the recipe", "Worth R$133."],
+    pt: ["38 kg de flour a mais que a receita", "Valem R$ 133."],
+    link: "/production",
+  },
+  {
+    name: "several ingredients above the recipe",
+    item: {
+      kind: "above-recipe",
+      difference: { costliest: flourAbove, others: [sugarAbove], costCents: 14_300, isLarge: true },
+    },
+    en: ["38 kg of flour more than the recipe", "Worth R$143, with the other extra ingredients."],
+    pt: ["38 kg de flour a mais que a receita", "Valem R$ 143, com os outros ingredientes a mais."],
+    link: "/production",
   },
   {
     name: "one ingredient that does not last",
@@ -175,7 +195,7 @@ describe.each(cases)("$name", ({ item, en, pt, link }) => {
     ["pt-BR", "quinta", pt],
   ] as const)("is told in %s and leads to the right place", (language, deliveryDays, [fact, reason]) => {
     const row = describeAttention(localizationFor(language), item, catalog, deliveryDays);
-    expect([row.fact, row.reason]).toEqual([fact, reason]);
+    expect([row.fact, row.reason.replaceAll("\u00a0", " ")]).toEqual([fact, reason]);
     expect(row.item ? `${row.page}?item=${row.item}` : row.page).toBe(link);
   });
 });

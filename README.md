@@ -77,8 +77,10 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - Averages skip national holidays with a fixed date. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Sales that fall, or losses that rise, are marked from 10%.
-- Confirming picking locks the orders. Confirming production freezes the cost per unit, so a later price change never rewrites a past loss.
+- Confirming picking locks the orders. Confirming production freezes the cost per unit and the ingredients used above or below the recipes, so a later price change never rewrites a past loss.
+- The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
+- In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
 
 ## Architecture
 

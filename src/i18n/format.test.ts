@@ -21,6 +21,12 @@ it("does not touch the dates in English", () => {
   expect(createFormat("en").dayAndMonth("2026-08-01")).toBe("August 1");
 });
 
+it("rounds a weight and a price to what a person reads, without hiding a small one", () => {
+  const { roundedKilograms, roundedPrice } = createFormat("en");
+  expect([360_400, 38_100, 9_940, 430, 40].map(roundedKilograms)).toEqual(["360", "38", "9.9", "0.4", "0.04"]);
+  expect([14_316, 1_000, 774, 5].map(roundedPrice)).toEqual(["R$143", "R$10", "R$7.74", "R$0.05"]);
+});
+
 it("shortens a price only from one thousand on, and never shows a single decimal of a real", () => {
   const plain = (text: string) => text.replaceAll("\u00a0", " ");
   const { shortPrice } = createFormat("pt-BR");

@@ -67,6 +67,25 @@ test("the losses are compared with the period before, and the day that explains 
   }
 });
 
+test("the losses open with the path of the ingredients, and every step of it adds up", async ({ page }) => {
+  await page.goto("/en/results?topic=losses");
+  const path = page.getByRole("region", { name: /^Of every R\$100 in ingredients, R\$\d\d was sold$/ });
+  const steps = path.getByRole("listitem");
+  for (const days of ["7 days", "28 days"]) {
+    await choose(page, days);
+    await expect(steps).toHaveText([
+      /^Produced/,
+      /^Left in the bakery/,
+      /^Delivered/,
+      /^Not sold by customers/,
+      /^SoldR\$/,
+    ]);
+    const reais = (await steps.locator("b").allTextContents()).map((text) => Number(text.replaceAll(/\D/g, "")));
+    const [produced = 0, inTheBakery = 0, delivered = 0, withCustomers = 0, sold = 0] = reais;
+    expect([produced - inTheBakery, delivered - withCustomers], days).toEqual([delivered, sold]);
+  }
+});
+
 test("the customers that lose the most money come first, and the table also has their rate", async ({ page }) => {
   await page.goto("/en/results?topic=losses");
   const customers = page.getByRole("region", { name: /^Arco do Vale has \d+% of what customers do not sell$/ });

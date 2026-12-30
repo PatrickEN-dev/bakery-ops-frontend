@@ -1,6 +1,5 @@
 import type { IsoDate } from "./calendar";
 import { findById, type Catalog, type Product } from "./catalog";
-import { shareOf } from "./share";
 
 export type ProductQuantity = { productId: string; units: number };
 
@@ -10,18 +9,22 @@ export type Order = CustomerQuantity & { originalUnits: number };
 
 export type IngredientQuantity = { ingredientId: string; grams: number };
 
+export type IngredientUse = IngredientQuantity & { costCents: number };
+
 export type ProducedQuantity = ProductQuantity & { unitCostCents: number };
+
+type Production = {
+  picked: IngredientQuantity[];
+  produced: ProducedQuantity[];
+  pickedCostCents: number;
+  extraUse: IngredientUse[];
+};
 
 export type ProductionRun = { productionDate: IsoDate; orders: Order[] } & (
   | { stage: "open" }
   | { stage: "picked"; picked: IngredientQuantity[] }
-  | { stage: "produced"; picked: IngredientQuantity[]; produced: ProducedQuantity[] }
-  | {
-      stage: "dispatched";
-      picked: IngredientQuantity[];
-      produced: ProducedQuantity[];
-      dispatched: CustomerQuantity[];
-    }
+  | ({ stage: "produced" } & Production)
+  | ({ stage: "dispatched"; dispatched: CustomerQuantity[] } & Production)
 );
 
 export const MAX_UNITS = 99_999;
@@ -32,7 +35,7 @@ const FLOATING_POINT_DIGITS = 6;
 
 type RunLoss = ProductQuantity & { lossCents: number };
 
-type RunLossSummary = { lostUnits: number; lossCents: number; lossRate: number };
+type RunLossSummary = { lostUnits: number; lossCents: number };
 
 export function orderKey({ customerId, productId }: Pick<CustomerQuantity, "customerId" | "productId">): string {
   return `${customerId}/${productId}`;
@@ -88,15 +91,6 @@ export function roundUpToScale(grams: number): number {
   return Math.ceil(steps) * SCALE_PRECISION_GRAMS;
 }
 
-export function pickingYield(
-  picked: readonly IngredientQuantity[],
-  produced: readonly ProductQuantity[],
-  catalog: Pick<Catalog, "products" | "ingredients">,
-): number | null {
-  const pickedGrams = totalGrams(picked);
-  return pickedGrams > 0 ? totalGrams(recipeConsumption(produced, catalog)) / pickedGrams : null;
-}
-
 export function unbakedUnits(orders: readonly ProductQuantity[], produced: readonly ProductQuantity[]): number {
   const productIds = new Set(orders.map(({ productId }) => productId));
   return Array.from(productIds, (id) => Math.max(0, unitsOf(orders, id) - unitsOf(produced, id))).reduce(
@@ -125,10 +119,8 @@ export function summarizeRunLosses(
   dispatched: readonly CustomerQuantity[],
 ): RunLossSummary {
   const losses = runLosses(produced, dispatched);
-  const lostUnits = totalUnits(losses);
   return {
-    lostUnits,
+    lostUnits: totalUnits(losses),
     lossCents: losses.reduce((total, { lossCents }) => total + lossCents, 0),
-    lossRate: shareOf(lostUnits, totalUnits(produced)),
   };
 }

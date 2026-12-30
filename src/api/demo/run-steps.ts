@@ -2,6 +2,7 @@ import type { ConfirmDispatch, ConfirmPicking, ConfirmProduction, ReopenLastStep
 import { ApiError } from "@/api/api-error";
 import { findById } from "@/domain/catalog";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
+import { compareWithRecipes } from "@/domain/night-path";
 import {
   dispatchBalance,
   gramsOf,
@@ -52,7 +53,8 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
 export function confirmProduction(state: DemoState, command: ConfirmProduction, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "picked") throw new ApiError("stage-out-of-order");
-  const { products, ingredients } = currentCatalog(state);
+  const catalog = currentCatalog(state);
+  const { products, ingredients } = catalog;
   requireEachOnce(
     command.produced.map(({ productId }) => productId),
     idsOf(products),
@@ -68,7 +70,8 @@ export function confirmProduction(state: DemoState, command: ConfirmProduction, 
     units,
     valueCents: units * unitCostCents,
   }));
-  return confirmStep(state, { ...state.run, stage: "produced", produced }, movements, occurredAt);
+  const comparison = compareWithRecipes(state.run.picked, produced, catalog);
+  return confirmStep(state, { ...state.run, stage: "produced", produced, ...comparison }, movements, occurredAt);
 }
 
 export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occurredAt: string): DemoState {
@@ -110,7 +113,8 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
 function withoutLastStep(run: ProductionRun): ProductionRun {
   const { productionDate, orders } = run;
   if (run.stage === "dispatched") {
-    return { productionDate, orders, stage: "produced", picked: run.picked, produced: run.produced };
+    const { picked, produced, pickedCostCents, extraUse } = run;
+    return { productionDate, orders, stage: "produced", picked, produced, pickedCostCents, extraUse };
   }
   if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked: run.picked };
   return { productionDate, orders, stage: "open" };

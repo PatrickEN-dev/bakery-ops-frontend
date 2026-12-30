@@ -1,8 +1,9 @@
 import type { IsoDate } from "./calendar";
 import type { Customer } from "./catalog";
 import { dispatchedUnits, recordsOfCustomer, soldUnits, type DeliveryRecord } from "./history";
-import { trendBetween, type Trend } from "./sales";
+import { summarizeEarnings, trendBetween, type Trend } from "./sales";
 import { shareOf } from "./share";
+import { toWholeReais } from "./units";
 
 const EXTRAORDINARY_TIMES = 2;
 const EVEN_DAYS_TIMES = 1.25;
@@ -12,7 +13,15 @@ type LossSummary = {
   salesLossRate: number;
   salesLossCents: number;
   totalLossCents: number;
-  unsoldRate: number;
+};
+
+type PeriodPath = {
+  producedCents: number;
+  leftInTheBakeryCents: number;
+  deliveredCents: number;
+  leftWithCustomersCents: number;
+  soldCents: number;
+  soldRate: number;
 };
 
 type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
@@ -24,7 +33,6 @@ export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
 type LossChange = { trend: Trend; decisiveDate: IsoDate | null };
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
-  let produced = 0;
   let dispatched = 0;
   let sold = 0;
   let productionLossCents = 0;
@@ -32,7 +40,6 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
   for (const record of records) {
     const recordDispatched = dispatchedUnits(record);
     const recordSold = soldUnits(record);
-    produced += record.producedUnits;
     dispatched += recordDispatched;
     sold += recordSold;
     productionLossCents += (record.producedUnits - recordDispatched) * record.unitCostCents;
@@ -45,7 +52,23 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
     salesLossRate: shareOf(dispatched - sold, dispatched),
     salesLossCents,
     totalLossCents: productionLossCents + salesLossCents,
-    unsoldRate: shareOf(produced - sold, produced),
+  };
+}
+
+export function periodPath(records: readonly DeliveryRecord[]): PeriodPath {
+  const { productionLossCents, salesLossCents } = summarizeLosses(records);
+  const producedCents = toWholeReais(summarizeEarnings(records).ingredientsCents);
+  const leftInTheBakeryCents = toWholeReais(productionLossCents);
+  const leftWithCustomersCents = toWholeReais(salesLossCents);
+  const deliveredCents = producedCents - leftInTheBakeryCents;
+  const soldCents = deliveredCents - leftWithCustomersCents;
+  return {
+    producedCents,
+    leftInTheBakeryCents,
+    deliveredCents,
+    leftWithCustomersCents,
+    soldCents,
+    soldRate: shareOf(soldCents, producedCents),
   };
 }
 

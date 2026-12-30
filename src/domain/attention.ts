@@ -2,6 +2,7 @@ import { needsCheck } from "./bake-nights";
 import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
 import type { Customer, Ingredient } from "./catalog";
 import type { DeliveryRecord } from "./history";
+import { nightPath, type RecipeDifference } from "./night-path";
 import { totalUnits, unitsOf } from "./production-run";
 import { ingredientNeeds, missingToPick, type Forecast, type IngredientNeed } from "./purchasing";
 import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
@@ -12,6 +13,7 @@ type AwaitedItem = { ingredient: Ingredient; packs: number; needWithout: Ingredi
 
 type AttentionItem =
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
+  | { kind: "above-recipe"; difference: RecipeDifference }
   | { kind: "short-stock"; needs: IngredientNeed[] }
   | { kind: "unusual-orders"; orders: CustomerOrder[]; holiday?: IsoDate }
   | {
@@ -28,6 +30,7 @@ type AttentionInput = Forecast & { customers: readonly Customer[]; history: read
 export function findAttention(input: AttentionInput): AttentionItem[] {
   return [
     ...shortDeliveries(input),
+    ...ingredientsAboveRecipe(input),
     ...shortStock(input),
     ...unusualOrders(input),
     ...specialDay(input),
@@ -47,6 +50,12 @@ function shortDeliveries({ run, customers }: AttentionInput): AttentionItem[] {
     return { customerId, missingUnits: totalUnits(missing), productIds: missing.map(({ productId }) => productId) };
   });
   return deliveries.length > 0 ? [{ kind: "short-delivery", deliveries }] : [];
+}
+
+function ingredientsAboveRecipe({ run }: AttentionInput): AttentionItem[] {
+  if (run.stage !== "dispatched") return [];
+  const { above } = nightPath(run);
+  return above?.isLarge ? [{ kind: "above-recipe", difference: above }] : [];
 }
 
 function shortStock(input: AttentionInput): AttentionItem[] {

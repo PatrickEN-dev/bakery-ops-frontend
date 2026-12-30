@@ -44,9 +44,10 @@ test("the home screen follows the night step by step", async ({ page }) => {
 
   await current.getByRole("link", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm and close the night" }).click();
-  await expect(page.getByRole("heading", { name: "Night closed" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Night closed, without loss" })).toBeFocused();
   await goHome();
   await expect(page.getByRole("heading", { name: "6,972 units shipped to 8 customers" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /more than the recipe/ })).toHaveCount(0);
   await expect(current).toHaveCount(0);
 });
 

@@ -3,7 +3,6 @@ import type { Catalog } from "./catalog";
 import {
   gramsOf,
   pickingList,
-  pickingYield,
   recipeConsumption,
   roundUpToScale,
   runLosses,
@@ -82,18 +81,6 @@ describe("pickingList", () => {
   });
 });
 
-describe("pickingYield", () => {
-  const produced = [{ productId: "loaf", units: 90 }];
-
-  it("compares what the recipe asks for with what left the stock room", () => {
-    expect(pickingYield([{ ingredientId: "flour", grams: 30_000 }], produced, catalog)).toBe(0.9);
-  });
-
-  it("has no value when nothing was picked", () => {
-    expect(pickingYield([], produced, catalog)).toBeNull();
-  });
-});
-
 describe("unbakedUnits", () => {
   it("adds what is short of the orders and ignores what was baked in excess", () => {
     const orders = [
@@ -117,14 +104,6 @@ describe("runLosses", () => {
       { customerId: "b", productId: "roll", units: 380 },
     ];
     expect(runLosses(produced, dispatched)).toEqual([{ productId: "roll", units: 20, lossCents: 300 }]);
-    expect(summarizeRunLosses(produced, dispatched)).toEqual({
-      lostUnits: 20,
-      lossCents: 300,
-      lossRate: 0.02,
-    });
-  });
-
-  it("has a loss rate of zero when nothing was produced", () => {
-    expect(summarizeRunLosses([], [])).toEqual({ lostUnits: 0, lossCents: 0, lossRate: 0 });
+    expect(summarizeRunLosses(produced, dispatched)).toEqual({ lostUnits: 20, lossCents: 300 });
   });
 });

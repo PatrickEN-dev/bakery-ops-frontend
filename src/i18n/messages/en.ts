@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from "@/api/api-error";
 import type { CustomerSegment, PackKind } from "@/domain/catalog";
-import type { ProductionRun } from "@/domain/production-run";
+import type { NightStep } from "@/domain/night-steps";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
 import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
@@ -149,7 +149,7 @@ export const en = {
       open: "After this, tonight's orders can no longer change.",
       picked: "Everything is weighed and in the kitchen.",
       produced: "Say what goes to each customer.",
-    } satisfies Record<Exclude<ProductionRun["stage"], "dispatched">, string>,
+    } satisfies Record<NightStep, string>,
     whoGetsLess: (_count: number, units: string) => `${units} missing. Choose who gets less.`,
     waitForStock: "Wait for the missing ingredients to arrive.",
     start: "Start",
@@ -325,19 +325,17 @@ export const en = {
       open: "Pick the ingredients",
       picked: "Count what was baked",
       produced: "Check what ships",
-      dispatched: "Night closed",
-    } satisfies Record<ProductionRun["stage"], string>,
+    } satisfies Record<NightStep, string>,
     notes: {
       open: "The amounts come from the recipes. Change only what is different on the scale.",
       picked: "The numbers come from the orders. Change only what came out different.",
       produced: "Every customer starts with what they ordered.",
-      dispatched: "The loss is already in the stock history.",
-    } satisfies Record<ProductionRun["stage"], string>,
+    } satisfies Record<NightStep, string>,
     reopenedNotes: {
       open: "The ingredients are back in stock, and the orders can change. Confirm again when it is right.",
       picked: "The production was undone. What you counted is still here. Confirm again when it is right.",
       produced: "The night is open again. Confirm again when it is right.",
-    } satisfies Record<Exclude<ProductionRun["stage"], "dispatched">, string>,
+    } satisfies Record<NightStep, string>,
     views: "Nights",
     steps: "Steps of the night",
     toDo: "To do",
@@ -377,12 +375,27 @@ export const en = {
     reviewTitle: (count: number) =>
       count === 1 ? "Is this difference right?" : `Are these ${count} differences right?`,
     goBack: "Go back",
-    lossValue: "Loss",
-    lostUnits: "Units left over",
-    unbaked: "Units not baked",
-    yield: "Yield",
-    yieldExplanation: "What the recipes ask for, compared with what was picked.",
-    seeLosses: "See the losses",
+    aboveRecipe: (ingredient: string) => `${ingredient} more than the recipe`,
+    belowRecipe: (ingredient: string) => `${ingredient} less than the recipe`,
+    worth: (value: string) => `Worth ${value}.`,
+    worthWithOthers: (value: string) => `Worth ${value}, with the other extra ingredients.`,
+    gave: (rate: string) => `Production gave ${rate} of what the recipes give.`,
+    checkScale: "Check the scale or the recipe.",
+    closedWithLoss: (value: string) => `Night closed, with a loss of ${value}`,
+    closedWithoutLoss: "Night closed, without loss",
+    stayed: (_count: number, units: string) => `${units} stayed in the bakery.`,
+    rightNight: "Production gave what the recipes ask for, and everything was shipped.",
+    almostRightNight: "The difference from the recipes was small, and everything was shipped.",
+    path: "Path of the night",
+    leftTheStock: "Taken from stock",
+    usedAbove: "Above the recipes",
+    usedBelow: "Below the recipes",
+    usedAsAsked: "Production gave what the recipes ask for.",
+    ready: "Made",
+    fewerThanOrders: (units: string) => `${units} fewer than ordered`,
+    nothingStayed: "Nothing stayed in the bakery.",
+    toCustomers: "Shipped to customers",
+    unsoldGoesToResults: "What customers do not sell appears in Results.",
   },
   results: {
     periodLabel: "Period",
@@ -405,8 +418,10 @@ export const en = {
     change: "Change",
     lost: "Lost",
     ingredients: "Ingredients and losses",
+    produced: "Produced",
     lostInTheBakery: "Left in the bakery",
-    leftWithCustomers: "Left with customers",
+    delivered: "Delivered",
+    leftWithCustomers: "Not sold by customers",
     average: (value: string) => `average ${value}`,
     dailySales: "Sales by day",
     salesTrend: (direction: Trend["direction"], rate: string, days: number) =>
@@ -439,6 +454,8 @@ export const en = {
     currentRun: (weekday: string, date: string, value: string) =>
       `${weekday} night, ${date}, closed with a loss of ${value}. It will show up here after the delivery.`,
     downloadData: "Download the data as a spreadsheet",
+    path: "Path of the period",
+    soldOfEachHundred: (hundred: string, sold: string) => `Of every ${hundred} in ingredients, ${sold} was sold`,
     dailyLosses: "Losses by day",
     lossTrend: (direction: Trend["direction"], rate: string, days: number, decisiveDate: string | null) =>
       ({
@@ -448,8 +465,6 @@ export const en = {
       })[direction],
     worstDay: (date: string) => `The worst day was ${date}.`,
     evenLosses: "Losses were similar every day.",
-    unsoldShare: (rate: string, bakery: string, customers: string) =>
-      `${rate} of what was baked was not sold: ${bakery} in the bakery and ${customers} with customers.`,
     seeBreadsOfTheDay: "See the breads of this day",
     dayLossNote: "Cost of the bread that was not sold",
     lossPlaces: (bakery: string, customers: string) => `${bakery} in the bakery, ${customers} with customers`,

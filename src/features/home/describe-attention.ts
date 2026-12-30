@@ -2,6 +2,7 @@ import type { findAttention } from "@/domain/attention";
 import { findById, type Catalog } from "@/domain/catalog";
 import { stockCoverage } from "@/domain/purchasing";
 import { ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
+import { describeAboveRecipe } from "@/i18n/describe-recipe-difference";
 import { describeUnits } from "@/i18n/describe-units";
 import type { Localization } from "@/i18n/localization";
 
@@ -12,7 +13,7 @@ type AttentionItem = ReturnType<typeof findAttention>[number];
 type AttentionRow = {
   fact: string;
   reason: string;
-  page: "/orders" | "/inventory" | "/production/next-nights";
+  page: "/orders" | "/production" | "/inventory" | "/production/next-nights";
   item?: string;
   isUrgent?: boolean;
 };
@@ -43,6 +44,10 @@ export function describeAttention(
         page: "/orders",
         item: first.customerId,
       };
+    }
+    case "above-recipe": {
+      const { fact, worth } = describeAboveRecipe(localization, attention.difference, catalog.ingredients);
+      return { fact, reason: worth, page: "/production" };
     }
     case "short-stock": {
       const { needs } = attention;

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openEditor, type } from "./steps";
+import { confirmStep, openEditor, type } from "./steps";
 
 const screens = [
   { path: "/en", title: "Home", answer: "6,972 units to bake" },
@@ -50,6 +50,20 @@ for (const { path, title, answer } of screens) {
     }
   });
 }
+
+test("a closed night is accessible and its path fits the window", async ({ page }) => {
+  await page.goto("/pt-BR/production");
+  for (const step of ["Confirmar separação", "Confirmar produção", "Confirmar e fechar a noite"]) {
+    await confirmStep(page, step);
+  }
+  await expect(page.getByRole("heading", { name: "Noite fechada, sem perda" })).toBeFocused();
+  await expect(page.getByRole("list", { name: "Caminho da noite" }).getByRole("listitem")).toHaveCount(5);
+  await expectAccessible(page);
+  for (const width of [NARROWEST_PHONE, SMALLEST_SIDE_BY_SIDE]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectNoSidewaysScroll(page);
+  }
+});
 
 const editors = [
   { path: "/en/orders", row: "Supermercado Arco do Vale", field: "Arco do Vale, French roll" },

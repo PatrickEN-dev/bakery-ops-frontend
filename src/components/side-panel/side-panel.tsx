@@ -22,10 +22,12 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
     return () => element?.close();
   }, [isSheetLayout]);
 
+  useLayoutEffect(() => heading.current?.focus(), [item]);
+
   useEffect(() => {
     const screen = heading.current?.closest("main");
-    heading.current?.focus();
     return () => {
+      if (screen?.querySelector("dialog[open]")) return;
       const trigger = item !== null && screen?.querySelector<HTMLElement>(`#${CSS.escape(panelTriggerId(item))}`);
       (trigger || screen?.querySelector("h2"))?.focus();
     };

@@ -1,6 +1,5 @@
-import type { DataKind, DataTarget } from "../data-change";
+import type { DataKind, DataTarget, DatedKind } from "../data-change";
 import type { NameKind } from "./names";
-import type { DatedKind } from "./objections";
 import type { Meaning } from "./recognition";
 import type { DecimalMark, MonthAndDay } from "./values";
 

@@ -58,6 +58,7 @@ const SEPARATORS = /[^\p{L}\p{N}$%]+/gu;
 const SIZE = /(?:(\d{1,4})\s*x\s*)?(\d{1,6}(?:[.,]\d{1,3})?)\s*(kg|gr?|l|ml)\b/gi;
 const SHORTEST_WORD_WITH_SLIPS = 5;
 const SHORTEST_DAY_IN_A_TEXT = 5;
+const SHORTEST_MONTH_IN_A_TEXT = 4;
 
 export const MAX_NAME_LENGTH = 100;
 
@@ -178,7 +179,8 @@ export function mentionsOtherDay(
   const dayNames = [...columns.anyDate, ...weekdays.flat().flatMap((name) => name.split(" "))];
   return own.some(
     (word, at) =>
-      (months.some((names) => names.includes(word)) && (isNumber(own[at - 1]) || isNumber(own[at + 1]))) ||
+      ((isNumber(own[at - 1]) || isNumber(own[at + 1])) &&
+        months.flat().some((name) => normalizeText(name) === word)) ||
       (dayNames.includes(word) && isNumber(own[at + 1])),
   );
 }
@@ -186,6 +188,16 @@ export function mentionsOtherDay(
 export function weekdaysIn(text: string, { weekdays }: SpreadsheetWords): number[] {
   const isLong = ({ length }: string) => length >= SHORTEST_DAY_IN_A_TEXT;
   return weekdays.flatMap((names, weekday) => (mentions(text, names.filter(isLong)) ? weekday : []));
+}
+
+export function monthsIn(text: string, { months }: SpreadsheetWords): { lead: string; months: number[] } {
+  const own = cleanText(text)
+    .toLowerCase()
+    .split(/[^\p{L}]+/u);
+  const monthOf = (word: string) =>
+    word.length < SHORTEST_MONTH_IN_A_TEXT ? 0 : months.findIndex((names) => names.includes(word)) + 1;
+  const first = own.findIndex((word) => monthOf(word) > 0);
+  return { lead: own.slice(0, Math.max(first, 0)).join(" "), months: own.map(monthOf).filter((month) => month > 0) };
 }
 
 export function withoutTotal(text: string, { totals }: SpreadsheetWords): string {

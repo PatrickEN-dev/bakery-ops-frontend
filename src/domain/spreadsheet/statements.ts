@@ -6,6 +6,7 @@ import {
   DAY_ROLES,
   mentions,
   mentionsOtherDay,
+  monthsIn,
   normalizeText,
   unitIn,
   weekdaysIn,
@@ -16,12 +17,20 @@ import {
   type UnitName,
 } from "./words";
 
-export type StatedDay = { text: string; dates: DateReading[]; role: DayRole | "mention" | null; canVouch: boolean };
+export type StatedDay = {
+  text: string;
+  dates: DateReading[];
+  months: number[];
+  role: DayRole | "mention" | null;
+  canVouch: boolean;
+};
 
 const CELL_BREAK = "|";
 const DAY_LABELS: readonly (ColumnMeaning | null)[] = ["deliveryDate", "bakeDate", "anyDate"];
 const HEADING_LABELS: readonly (ColumnMeaning | null)[] = ["customer", ...DAY_LABELS];
 const UNITS_ABOVE = ["dozen", "hundred", "thousand", "kilogram", "gram"] as const;
+const MONTH_AND_YEAR = /(?<![\d/.-])(0?[1-9]|1[0-2])[/-]20\d{2}(?![/.-]?\d)/;
+const ONLY_DIGITS = /^\d+$/;
 const LONE_LETTER = /(?<!\p{L})\p{L}(?!\p{L})/gu;
 
 export function daysIn(cells: readonly (Cell | undefined)[], words: SpreadsheetWords): StatedDay[] {
@@ -33,6 +42,7 @@ function datedDaysIn(texts: readonly string[], words: SpreadsheetWords): StatedD
   return datesInText(texts.join(CELL_BREAK), words).map(({ text, lead, dates }) => ({
     text: text.replaceAll(CELL_BREAK, " "),
     dates,
+    months: [],
     role: roleOf(lead, words),
     canVouch: true,
   }));
@@ -40,14 +50,21 @@ function datedDaysIn(texts: readonly string[], words: SpreadsheetWords): StatedD
 
 function dayInWords(cellText: string, words: SpreadsheetWords): StatedDay | null {
   const text = afterLabel(withoutDates(cellText, words));
-  const inWords = { text: afterLabel(cellText), dates: [], role: null, canVouch: true };
+  const inWords = { text: afterLabel(cellText), dates: [], months: [], role: null, canVouch: true };
   if (datedDaysIn([cellText], words).some(({ role }) => role !== "writtenOn")) return null;
   const reading = readDate({ kind: "text", text }, words);
   if (reading?.kind === "weekday") return { ...inWords, dates: [reading] };
   if (mentions(text, words.dayRoles.today)) return { ...inWords, role: "today" };
   if (mentionsOtherDay(text, words)) return inWords;
   const weekdays = weekdaysIn(text, words).map((weekday) => ({ kind: "weekday", weekday }) as const);
-  return weekdays.length > 0 ? { ...inWords, dates: weekdays, role: "mention" } : null;
+  if (weekdays.length > 0) return { ...inWords, dates: weekdays, role: "mention" };
+  const isWritten = (lead: string) => roleOf(lead, words) === "writtenOn";
+  const { lead, months } = monthsIn(text, words);
+  if (months.length > 0) return { ...inWords, months, role: isWritten(lead) ? "writtenOn" : "mention" };
+  const numbered = mentions(text, words.dayRoles.week) ? null : MONTH_AND_YEAR.exec(text);
+  if (!numbered) return null;
+  const role = isWritten(text.slice(0, numbered.index)) ? "writtenOn" : null;
+  return { ...inWords, months: [Number(numbered[1])], role };
 }
 
 export function roleOf(label: string, { dayRoles }: SpreadsheetWords): DayRole | null {
@@ -69,14 +86,20 @@ export function isHeadingLabel(text: string, vocabulary: Vocabulary): boolean {
   return HEADING_LABELS.includes(labelIn(text, vocabulary));
 }
 
-export function isOnlyADay(text: string, vocabulary: Vocabulary): boolean {
+export function isPlainHeading(text: string, vocabulary: Vocabulary): boolean {
   const { words, meaningOf } = vocabulary;
   const { weekdays, fillers, orderTitles, planTitles, dayRoles } = words;
   if (isHeadingLabel(text, vocabulary) && meaningOf(text.split(":")[0] ?? "").isClear) return true;
   if (knownCustomerIn(text, vocabulary) !== null) return true;
   const known = [...weekdays.flat(), ...fillers, ...orderTitles, ...planTitles, ...dayRoles.delivery, ...dayRoles.week];
   const others = normalizeText(withoutDates(text, words)).split(" ");
-  return others.every((word) => word.length <= 1 || known.some((phrase) => phrase.split(" ").includes(word)));
+  const hasOrderNumber = mentions(text, dayRoles.delivery);
+  return others.every(
+    (word) =>
+      word.length <= 1 ||
+      (hasOrderNumber && ONLY_DIGITS.test(word)) ||
+      known.some((phrase) => phrase.split(" ").includes(word)),
+  );
 }
 
 export function customerIn(cells: readonly Cell[], vocabulary: Vocabulary): string | null {

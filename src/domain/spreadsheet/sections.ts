@@ -4,18 +4,18 @@ import {
   customerIn,
   daysIn,
   isHeadingLabel,
-  isOnlyADay,
+  isPlainHeading,
   knownCustomerIn,
   labelIn,
   statesDate,
   type StatedDay,
 } from "./statements";
 import { hasAmount, isBlank, readDate } from "./values";
-import { cleanText } from "./words";
+import { cleanText, mentions } from "./words";
 
 type Heading = { customer: string | null; unknownName: string | null; days: StatedDay[] };
 
-export type Section = Heading & { rows: SheetRow[] };
+export type Section = Heading & { rows: SheetRow[]; daysAbove: StatedDay[] };
 
 type Cells = SheetRow["cells"];
 
@@ -52,7 +52,7 @@ export function sectionsOf(
     (cells, index) => names.customer(textOf(cells[index])).kind === "certain" && !hasOtherAmount(cells, index),
   );
 
-  function headingIn(cells: Cells, { customer, unknownName, days }: Heading): Heading | null {
+  function headingIn(cells: Cells, { customer, unknownName, days, daysAbove, rows: orders }: Section): Section | null {
     const filled = indexes.filter((index) => !isBlank(cells[index]));
     const [first] = filled;
     const own = filled.flatMap((index) => cells[index] ?? []);
@@ -61,12 +61,19 @@ export function sectionsOf(
     const isFree = customer !== null || !namesCustomers(first);
     const isRemark = text.includes(":") && labelIn(text, vocabulary) === "ignored";
     const holdsNumbers = own.some(hasNumber);
-    const startSection = (who: Pick<Heading, "customer" | "unknownName">): Heading | null => {
+    const startSection = (who: Pick<Heading, "customer" | "unknownName">): Section | null => {
       if (own.some(isItem)) return null;
-      const isNote = own.some((cell) => statesDate(cell, words) && !isOnlyADay(textOf(cell), vocabulary));
       const ownDays = daysIn(own, words);
-      if (isNote) return { ...who, days: [...days, ...ownDays.map((day) => ({ ...day, canVouch: false }))] };
-      return { ...who, days: ownDays.length > 0 ? ownDays : days };
+      const isNote =
+        ownDays.some(({ months }) => months.length > 0) ||
+        own.some((cell) => statesDate(cell, words) && !isPlainHeading(textOf(cell), vocabulary));
+      const startsOrder = customerIn(own, vocabulary) !== null || mentions(text, words.orderTitles);
+      const daysBefore = orders.length > 0 && startsOrder ? daysAbove : days;
+      const notes = ownDays.map((day) => ({ ...day, canVouch: false }));
+      if (isNote) return { ...who, daysAbove, days: [...daysBefore, ...notes], rows: [] };
+      return ownDays.length > 0
+        ? { ...who, daysAbove: ownDays, days: ownDays, rows: [] }
+        : { ...who, daysAbove, days, rows: [] };
     };
 
     const startsDay = statesDate(cells[first], words) && !namesDays(first);
@@ -93,12 +100,12 @@ export function sectionsOf(
     return indexes.some((index) => hasNumber(cells[index]) && (isListed || countsItems(index)));
   }
 
-  let section: Section = { ...above, rows: [] };
+  let section: Section = { ...above, daysAbove: above.days, rows: [] };
   const sections = [section];
   for (const row of rows) {
     const heading = headingIn(row.cells, section);
     if (heading) {
-      section = { ...heading, rows: [] };
+      section = heading;
       sections.push(section);
     }
     if (!heading || holdsOrders(row.cells)) section.rows.push(row);

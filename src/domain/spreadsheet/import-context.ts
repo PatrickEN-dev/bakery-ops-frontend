@@ -1,7 +1,6 @@
 import type { Catalog } from "../catalog";
-import type { CurrentData } from "../data-change";
+import type { CurrentData, DatedKind } from "../data-change";
 import type { PlannedDelivery } from "../planning";
-import type { DatedKind } from "./objections";
 import { createCustomerFinder, createNameMatchers, type Vocabulary } from "./names";
 import { createColumnReader, type SpreadsheetWords } from "./words";
 

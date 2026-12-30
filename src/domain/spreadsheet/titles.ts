@@ -27,12 +27,12 @@ export function titlesOver(
     const own = (inRange.length > 0 ? inRange : row.cells).map(({ cell }) => cell);
     const isWhole = own.length === row.cells.length;
     const ownDays = isWhole || row.days.length === 0 ? row.days : daysIn(own, vocabulary.words);
-    return { row, own, isWhole, days: ownDays.length > 0 ? ownDays : row.days.map(cannotVouch) };
+    return { own, days: ownDays.length > 0 ? ownDays : row.days.map(cannotVouch) };
   });
   const cells = parts.flatMap(({ own }) => own);
-  const beside = parts.find(({ row }) => row.namesCustomer);
   const days = parts.flatMap((part) => part.days);
   const customerAt = rows.findIndex(({ namesCustomer }) => namesCustomer);
+  const beside = parts[customerAt];
   const daysOfAll =
     days.length > 0
       ? parts.slice(0, customerAt === -1 ? undefined : customerAt).flatMap((part) => part.days)

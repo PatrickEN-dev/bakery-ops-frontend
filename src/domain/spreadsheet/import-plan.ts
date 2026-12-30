@@ -1,9 +1,9 @@
 import { coveredDeliveries } from "../calendar";
-import { targetKey, type DataChange, type DataKind } from "../data-change";
+import { DATED_KINDS, targetKey, type DataChange, type DataKind, type DatedKind } from "../data-change";
 import { doubtsAbout } from "./doubts";
 import { createImportContext, type ImportSource, type ReadingContext } from "./import-context";
 import { mergeEntries, type FoundEntry } from "./merge-entries";
-import { DATED_KINDS, otherSubjects, type DatedKind } from "./objections";
+import { otherSubjects } from "./objections";
 import type { Answers, DoubtReason, Question } from "./questions";
 import { readTable, type LeftOut, type Score, type TableReading } from "./reading";
 import {

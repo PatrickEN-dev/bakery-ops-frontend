@@ -900,6 +900,80 @@ describe("the rows between and around the tables", () => {
   ])("belong to the right one: %s", (_, text, expected) => check(text, WEDNESDAY_BAKE, expected));
 });
 
+describe("orders with a number and a date of their own", () => {
+  const ordersOf = (first: number, second: number, ...titles: string[]) =>
+    lines(
+      ...titles,
+      "Produto;Quantidade",
+      "Cliente: Arco do Vale;Pedido 1001 - entrega 14/03/2027",
+      `Ciabatta;${first}`,
+      "Cliente: Arco do Vale;Pedido 1002 - entrega 15/03/2027",
+      `Ciabatta;${second}`,
+    );
+
+  it.each<[string, string, IsoDate, Outcome]>([
+    ["two days", ordersOf(10, 20), SATURDAY_BAKE, { changes: { "orders/arco/ciabatta": 30 } }],
+    [
+      "two days with the same number, below both dates",
+      ordersOf(20, 20, "Entrega domingo 14/03/2027", "Entrega segunda 15/03/2027"),
+      SATURDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 40 } },
+    ],
+    [
+      "two days with the same number, below one title",
+      ordersOf(20, 20, "Pedidos - entregas de 14/03/2027 e 15/03/2027"),
+      SATURDAY_BAKE,
+      { changes: { "orders/arco/ciabatta": 40 } },
+    ],
+    [
+      "the day of the order and not of its delivery",
+      lines(
+        "Entrega 12/03/2027",
+        "Produto;Quantidade",
+        "Cliente: Arco do Vale;Pedido 1002 de 11/03/2027",
+        "Ciabatta;20",
+      ),
+      WEDNESDAY_BAKE,
+      { questions: ["stated-day/orders/file/12/03/2027"] },
+    ],
+    [
+      "routes, each with a question about its own day",
+      ordersOf(10, 20).replaceAll(/Pedido \d+/g, "Rota 2"),
+      SATURDAY_BAKE,
+      { questions: ["stated-day/orders/file/14/03/2027", "stated-day/orders/file/15/03/2027"] },
+    ],
+  ])("keep their own day: %s", (_, text, bake, expected) => check(text, bake, expected));
+});
+
+describe("a period or a competitor in a title", () => {
+  const count = ["Insumo;Un;Saldo", "Farinha de trigo;kg;1400"];
+  const counted = { "stock/wheat-flour": 1_400_000 };
+  const orders = ["Cliente;Produto;Quantidade", "Arco do Vale;Pão francês;1800"];
+  const ordered = { "orders/arco/french-roll": 1_800 };
+  const prices = ["Produto;Preço de venda", "Pão francês;0,50", "Pão de forma;5,10"];
+  const priced = { "sale-prices/french-roll": 50, "sale-prices/white-loaf": 510 };
+  const asksAboutPrices = { tables: ["unsure"], questions: ["meaning/file/2/0"] };
+
+  it.each<[string, readonly string[], Outcome]>([
+    ["Inventário 02/2027", count, { questions: ["stated-day/stock/file/Inventário 02/2027"] }],
+    ["Inventário 03/2027", count, { changes: counted }],
+    ["Entrega 11/03/2027 - Pedido 12/2027", orders, { changes: ordered }],
+    ["Entrega 11/03/2027;Pedido 12/2027", orders, { changes: ordered }],
+    ["Entrega 11/03/2027;Tabela atualizada em fevereiro", orders, { changes: ordered }],
+    ["Entrega 11/03/2027;Pedidos até 10/03/2027 às 16h", orders, { changes: ordered }],
+    ["Pedidos até 10/03/2027 às 16h", orders, { questions: ["stated-day/orders/file/10/03/2027"] }],
+    ["Tabela válida até 31/12/2026", prices, asksAboutPrices],
+    ["Tabela de 01/12/2026 a 31/12/2026", prices, asksAboutPrices],
+    ["Histórico de preços", prices, asksAboutPrices],
+    ["Preços da concorrência", prices, asksAboutPrices],
+    ["Tabela válida até 31/12/2027", prices, { changes: priced }],
+    ["Tabela vigente desde 01/08/2026", prices, { changes: priced }],
+    ["Preços de vendas", prices, { changes: priced }],
+  ])("is compared with the table: %s", (title, table, expected) =>
+    check(lines(title, ...table), WEDNESDAY_BAKE, expected),
+  );
+});
+
 describe("a size, a count or a total beside a name", () => {
   it.each<[string, string, Outcome]>([
     [
@@ -921,6 +995,30 @@ describe("a size, a count or a total beside a name", () => {
         "Arco do Vale;Pão francês;1700",
       ),
       { changes: { "orders/arco/french-roll": 1_700 }, questions: ["name/product/pao de hot dog cento"] },
+    ],
+    [
+      "the unit of each bread of a table across",
+      lines("Entrega 11/03/2027", "Cliente;Pão francês (un);Pão doce (un)", "Arco do Vale;1800;200"),
+      { changes: { "orders/arco/french-roll": 1_800, "orders/arco/sweet-bun": 200 } },
+    ],
+    [
+      "kilograms of a bread",
+      lines("Entrega 11/03/2027", "Cliente;Produto;Quantidade", "Arco do Vale;Pão francês (kg);90"),
+      { changes: { "orders/arco/french-roll": 1_800 } },
+    ],
+    [
+      "kilograms of every ingredient",
+      lines("Contagem 10/03/2027", "Insumo;Saldo", "Farinha de trigo (kg);1700", "Sal (kg);50"),
+      { tables: ["unsure"], questions: ["meaning/file/2/0"] },
+    ],
+    [
+      "the price of a unit, abbreviated",
+      lines(
+        "Entrega 11/03/2027",
+        "Cliente;Produto;Qtd;Vlr. Unit.;Vlr. Total",
+        "Arco do Vale;Pão francês;1800;0,58;1.044,00",
+      ),
+      { changes: { "orders/arco/french-roll": 1_800 } },
     ],
     [
       "totals of customers",

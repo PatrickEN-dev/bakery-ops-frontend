@@ -14,6 +14,10 @@ export type DataTarget =
 
 export type DataKind = DataTarget["kind"];
 
+export const DATED_KINDS = ["orders", "plan", "stock"] as const;
+
+export type DatedKind = (typeof DATED_KINDS)[number];
+
 export type DataChange = { target: DataTarget; from: number | null; to: number | null };
 
 export type CurrentData = {

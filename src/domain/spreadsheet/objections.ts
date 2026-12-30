@@ -6,9 +6,8 @@ import {
   weekdayOf,
   type IsoDate,
 } from "../calendar";
-import { isPriceKind } from "../data-change";
+import { isPriceKind, type DatedKind } from "../data-change";
 import type { ImportContext } from "./import-context";
-import type { Vocabulary } from "./names";
 import type { Layout, Meaning } from "./recognition";
 import { pastIn, type StatedDay } from "./statements";
 import { distinctTexts, type Table } from "./tables";
@@ -24,10 +23,6 @@ import {
   type DateReading,
 } from "./values";
 import { mentions } from "./words";
-
-export const DATED_KINDS = ["orders", "plan", "stock"] as const;
-
-export type DatedKind = (typeof DATED_KINDS)[number];
 
 export type ExpectedDays = {
   kind: DatedKind;
@@ -74,7 +69,7 @@ export function compareDays(
   const order = expected.order ?? dateOrderOf(stated.flatMap(({ dates }) => dates));
   const judged = stated.map((day) => ({ day, verdict: verdictOn(day, expected, order) }));
   const isVouched = judged.some(({ day, verdict }) => verdict === "agrees" && day.canVouch);
-  const told = judged.filter(({ day }) => day.role !== "writtenOn");
+  const told = judged.filter(({ day }) => day.role !== "writtenOn" && !isLastDayToOrder(day, expected, order));
   const isObjection = ({ verdict }: { verdict: Verdict }) => verdict === "unclear" || verdict === "disagrees";
   const objections = (isVouched ? told : judged).filter(isObjection);
   const isAnswered = objections.length === 0 && daysInWeeks(stated, expected).length > 0;
@@ -83,6 +78,13 @@ export function compareDays(
   if (isAnswered && (isVouched || !needsAnswer(expected))) return { answer: "yes", isVouched, quoted };
   const isOther = told.length > 0 && told.every(({ verdict }) => verdict === "disagrees" || verdict === "recent");
   return { answer: isStatedElsewhere && isOther ? "no" : "ask", isVouched: false, quoted };
+}
+
+function isLastDayToOrder({ dates, role }: StatedDay, expected: ExpectedDays, order: DateOrder | null): boolean {
+  const { kind, productionDate } = expected;
+  const [first] = dates;
+  const date = first ? dayNear(first, order ?? "dayFirst", productionDate) : null;
+  return kind === "orders" && role === "lastDay" && date !== null && recentDays(productionDate).includes(date);
 }
 
 export function daysInWeeks(stated: readonly StatedDay[], expected: ExpectedDays): readonly IsoDate[] {
@@ -132,6 +134,11 @@ function verdictAs(day: StatedDay, expected: ExpectedDays, order: DateOrder): Ve
   const { kind, days, hasWeekdays, productionDate } = expected;
   const [first, ...others] = day.dates;
   if (day.role === "today") return "possible";
+  if (day.months.length > 0) {
+    const isThisMonth = [productionDate, ...days].some((date) => day.months.includes(Number(date.slice(5, 7))));
+    const mayBeAnOrderNumber = kind === "orders" && day.role === null;
+    return isThisMonth || mayBeAnOrderNumber ? "possible" : "disagrees";
+  }
   if (!first) return "unclear";
   if (first.kind === "weekday") {
     if (hasWeekdays || day.dates.some((date) => mayBeOneOf(date, days))) return "possible";
@@ -182,8 +189,14 @@ export function otherSubjects(
   table: Table,
   { names: nameColumns, across }: Layout,
   { kind, amounts }: Meaning,
-  { names, customersIn, words }: Vocabulary,
+  { names, customersIn, words, current }: ImportContext,
 ): string[] {
+  const { texts: titles, days } = table.titles;
+  if (isPriceKind(kind))
+    return [
+      ...titles.filter((text) => mentions(text, words.otherTitles)),
+      ...days.filter((day) => hasEnded(day, current.run.productionDate)).map(({ text }) => text),
+    ];
   const pastTitles = [
     ...table.pastTitles,
     ...pastIn(
@@ -191,7 +204,6 @@ export function otherSubjects(
       words,
     ),
   ];
-  const { texts: titles } = table.titles;
   const namesCustomer = (text: string) => customersIn(text).length > 0;
   if (kind === "orders") {
     const column = nameColumns.customer;
@@ -207,9 +219,15 @@ export function otherSubjects(
     });
     return [...pastTitles, ...(isOther ? titles.filter(namesCustomer) : [])];
   }
-  if (isPriceKind(kind)) return [];
   if (kind === "stock") return [...pastTitles, ...titles.filter(namesCustomer)];
   const isOrder = (text: string) =>
     namesCustomer(text) || (mentions(text, words.orderTitles) && !mentions(text, words.planTitles));
   return [...pastTitles, ...titles.filter(isOrder)];
+}
+
+function hasEnded({ dates, role }: StatedDay, productionDate: IsoDate): boolean {
+  const last = dates.at(-1);
+  if (!last || (role !== "lastDay" && dates.length === 1)) return false;
+  const date = dayNear(last, dateOrderOf(dates) ?? "dayFirst", productionDate);
+  return date !== null && date < productionDate;
 }

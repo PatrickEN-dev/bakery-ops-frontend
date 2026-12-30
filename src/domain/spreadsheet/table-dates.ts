@@ -1,7 +1,7 @@
 import { coveredDeliveries, type IsoDate } from "../calendar";
-import type { DataKind } from "../data-change";
+import type { DataKind, DatedKind } from "../data-change";
 import type { ImportContext, ReadingContext } from "./import-context";
-import { compareDays, daysInWeeks, expectedDays, otherYears, type DatedKind, type ExpectedDays } from "./objections";
+import { compareDays, daysInWeeks, expectedDays, otherYears, type ExpectedDays } from "./objections";
 import type { Ask } from "./questions";
 import type { Layout } from "./recognition";
 import type { Section } from "./sections";
@@ -44,7 +44,7 @@ export function createDayReader(
   const unusedDays = table.columns.filter((column) => !amounts.includes(column) && headingDate(column, words) !== null);
   const daysInTitle = [
     ...(isAcross ? [] : amounts.flatMap(({ heading }) => daysIn([heading], words))),
-    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [] })),
+    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [], months: [] })),
   ];
   const daysInRow = rowDayReader(table, layout, amounts, kind, context);
   const statedIn = new Map<Section, Stated>();
@@ -83,8 +83,10 @@ export function createDayReader(
 
   return (cells, { heading }, section) => {
     const { answer, days } = statedFor(section, cells);
-    if (answer === "no") return { failure: FAILURES[kind], detail: days.map(({ text }) => text).join(", ") };
+    if (answer === "no")
+      return { failure: FAILURES[kind], detail: [...new Set(days.map(({ text }) => text))].join(", ") };
     const isWaiting = answer === undefined;
+    if (kind === "stock") return { day: null, isWaiting };
     const statedDay = onlyDeliveryOf(days, deliveries);
     if (!isAcross && !dateColumn) return { day: statedDay, isWaiting };
 

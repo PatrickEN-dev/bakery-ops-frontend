@@ -229,7 +229,7 @@ function headingsAcross(
   { columns }: Table,
   { names, words }: Vocabulary,
 ): { across: HeadingKind | null; headings: Column[] } {
-  const free = columns.filter(({ meaning }) => meaning === null || isDeliveryTitle(meaning));
+  const free = columns.filter(({ meaning }) => meaning === null || meaning === "unit" || isDeliveryTitle(meaning));
   const members: Record<HeadingKind, Column[]> = {
     product: free.filter(({ title }) => names.product(title).kind === "certain"),
     customer: free.filter(({ title }) => names.customer(title).kind === "certain"),

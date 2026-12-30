@@ -35,7 +35,7 @@ export async function choose(page: Page, option: string) {
 }
 
 export async function showOrdersByBread(page: Page) {
-  await choose(page, "By bread");
+  await choose(page, "By product");
 }
 
 export async function openOrdersByBread(page: Page) {

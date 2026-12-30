@@ -19,8 +19,8 @@ It is a complete, interactive template with fictional data. There is no login an
 2. **Orders.** Open _Supermercado Arco do Vale_, type 9,000 for _French roll_ and save. Back on Home, the order is pointed out as unusual, and flour no longer lasts the week.
 3. **Inventory.** Record the purchase, then receive it. The flour warning leaves Home, and the purchase is in the stock history.
 4. **Production.** Confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less.
-5. **Results.** Under _Losses_, pick a day and see which breads were lost.
-6. **Breads and prices.** Double the price of flour. The margin of every bread that uses it changes.
+5. **Results.** Under _Losses_, pick a day and see which products were lost.
+6. **Breads and prices.** Double the price of flour. The margin of every product that uses it changes.
 7. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
 _Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese.
@@ -30,19 +30,19 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Screen                  | The question it answers  | What can be done there                                                                               |
 | ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
 | Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days |
-| Orders                  | Who ordered what?        | Change the orders by customer or by bread, next to what each customer usually orders                 |
-| Production              | What is the next step?   | Pick the ingredients, count what was baked, check what ships, and correct the last step              |
+| Orders                  | Who ordered what?        | Change the orders by customer or by product, next to what each customer usually orders               |
+| Production              | What is the next step?   | Pick the ingredients, count what was made, check what ships, and correct the last step               |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
 | Inventory               | What do we have to buy?  | Record, receive and cancel purchases, correct a count, read the stock history                        |
-| Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, bread and ingredient                   |
-| Breads and prices       | Which bread earns least? | Change the price of a bread or of an ingredient and see the margin                                   |
+| Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
+| Breads and prices       | What earns us the least? | Change the price of a product or of an ingredient and see the margin                                 |
 | Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
 
 The last two sit below a line in the menu, because nobody opens them every day.
 
 <table>
   <tr>
-    <td width="74%"><img src="docs/images/results.png" alt="Results: sales, margin and losses of the last 28 days against the 28 before, with the sales by day, by customer and by bread"></td>
+    <td width="74%"><img src="docs/images/results.png" alt="Results: sales, margin and losses of the last 28 days against the 28 before, with the sales by day, by customer and by product"></td>
     <td rowspan="2"><img src="docs/images/home-phone.png" alt="Home on a phone: the units to bake, the steps of the night and what needs attention"></td>
   </tr>
   <tr>
@@ -61,10 +61,10 @@ The last two sit below a line in the menu, because nobody opens them every day.
 
 ## Spreadsheets
 
-The import reads `.xlsx` and `.csv` files that were not made for it. It looks for the names of this bakery's breads, ingredients and customers, works out what each column means, and accepts names written another way, tables with titles above them, customers as rows or as columns, and numbers and dates in both notations.
+The import reads `.xlsx` and `.csv` files that were not made for it. It looks for the names of this bakery's products, ingredients and customers, works out what each column means, and accepts names written another way, tables with titles above them, customers as rows or as columns, and numbers and dates in both notations.
 
 - **It asks instead of guessing.** An unclear column, a similar name, a date that could be two days, a title that names another week or customer, a price three times higher or a stock ten times smaller becomes a question of its own, and a question without an answer stays out.
-- **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll, or orders of customers this bakery does not have, are refused. A price list of another bakery with the same breads looks like one of this bakery, so check the review.
+- **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll, or orders of customers this bakery does not have, are refused. A price list of another bakery with the same products looks like one of this bakery, so check the review.
 - **Nothing changes before the review.** All the changes are applied together or not at all. What was not used is listed with the reason, and undo keeps what somebody changed later.
 - **The export is the template.** It remembers the values it was made with, so an old file cannot bring old numbers back without asking.
 - **A file is not trusted.** It is read inside the browser, in a worker that is stopped after 10 seconds, with limits for size, rows and expanded content. Macros, passwords, damaged files and XML entities are refused, and formulas are never evaluated.

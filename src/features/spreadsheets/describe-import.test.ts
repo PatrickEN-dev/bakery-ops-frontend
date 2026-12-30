@@ -151,15 +151,15 @@ describe("a sheet that needs an explanation", () => {
     expect(ask(question, language).legend).toBe(legend);
   });
 
-  it("lists the names that are not registered and asks whose breads are below them", () => {
+  it("lists the names that are not registered and asks whose products are below them", () => {
     const question = (names: string[]): Question => ({ id: "one", type: "one-customer", customerId: "moon", names });
     expect(ask(question(["Confeitaria"]))).toEqual({
-      legend: "This name is not registered. Are the breads below it for Moon Market?",
+      legend: "This name is not registered. Are the products below it for Moon Market?",
       values: ["“Confeitaria”"],
       options: ["Yes", "No"],
     });
     expect(ask(question(["Confeitaria", "Lanches"]), "pt-BR")).toMatchObject({
-      legend: "Estes nomes não estão no cadastro. Os pães abaixo deles são de Moon Market?",
+      legend: "Estes nomes não estão no cadastro. Os produtos abaixo deles são de Moon Market?",
       values: ["“Confeitaria”", "“Lanches”"],
     });
   });

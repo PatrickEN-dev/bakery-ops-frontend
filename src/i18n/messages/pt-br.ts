@@ -1,6 +1,14 @@
+import type { ProductKind } from "@/domain/catalog";
 import type { Messages } from "./en";
 
 const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
+
+const productNames: Record<ProductKind, [singular: string, plural: string]> = {
+  bread: ["pão", "pães"],
+  pizza: ["pizza", "pizzas"],
+  savory: ["salgado", "salgados"],
+  sweet: ["doce", "doces"],
+};
 
 export const ptBR: Messages = {
   bakeryName: "Padaria Modelo",
@@ -40,7 +48,6 @@ export const ptBR: Messages = {
   decrease: (step, label) => `Diminuir ${step}, ${label}`,
   increase: (step, label) => `Aumentar ${step}, ${label}`,
   previously: (value) => `era ${value}`,
-  units: (count) => (count === 1 ? "pão" : "pães"),
   batches: (count, formattedCount) => `${formattedCount} ${count < 1.95 ? "receita" : "receitas"}`,
   isMissing: (count, ingredients) => {
     if (count > 2) return `Faltam ${count} ingredientes`;
@@ -60,7 +67,8 @@ export const ptBR: Messages = {
   },
   skipToContent: "Ir para o conteúdo",
   onDay: (date) => (MASCULINE_WEEKDAY.test(date) ? `no ${date}` : `na ${date}`),
-  unitCount: (count, formattedCount) => `${formattedCount} ${count === 1 ? "pão" : "pães"}`,
+  unitCount: (count, formattedCount) => `${formattedCount} ${count === 1 ? "unidade" : "unidades"}`,
+  unitsOfKind: (kind, count, formattedCount) => `${formattedCount} ${productNames[kind][count === 1 ? 0 : 1]}`,
   packs: (kind, count, formattedCount) => {
     const names = {
       sack: ["saco", "sacos"],
@@ -119,11 +127,12 @@ export const ptBR: Messages = {
     back: "Ir para o início",
   },
   home: {
-    toBake: (units) => `${units} para assar`,
+    toBake: (quantities) => `${quantities} para assar`,
+    toMake: (quantities) => `${quantities} para fazer`,
     inProduction: (units) => `${units} em produção`,
-    baked: (count, units) => `${units} ${count === 1 ? "assado" : "assados"}`,
+    ready: (count, quantities) => `${quantities} ${count === 1 ? "pronto" : "prontos"}`,
     shipped: (count, units, customers) => `${units} ${count === 1 ? "saiu" : "saíram"} para ${customers}`,
-    stockIsShort: (units) => `O estoque não dá para os ${units} pedidos.`,
+    stockIsShort: (quantities) => `O estoque não dá para ${quantities}.`,
     forCustomers: (customers) => `Para ${customers}.`,
     againstUsual: (customers, direction, rate, days) =>
       direction === "level"
@@ -148,7 +157,8 @@ export const ptBR: Messages = {
     nothingToCheck: "Nada precisa de atenção",
     weekIsCovered: "O estoque cobre a semana, e a próxima noite não tem nada para conferir.",
     gotLess: (customer, units) => `${customer} não recebeu ${units} do pedido`,
-    missingBreads: (count, breads) => `${count === 1 ? "Faltou" : "Faltaram"} ${breads.toLowerCase()} na entrega.`,
+    missingProducts: (count, products) =>
+      `${count === 1 ? "Faltou" : "Faltaram"} ${products.toLowerCase()} na entrega.`,
     manyGotLess: (count) => `${count} clientes não receberam tudo o que pediram`,
     stockIsShortForTheWeek: "O que tem no estoque não cobre a semana.",
     orderedUnusual: (customer, direction, rate) =>
@@ -184,14 +194,14 @@ export const ptBR: Messages = {
     shippedOtherwise: "saiu diferente do pedido",
     unitsShipped: (count, units) => `${count === 1 ? "saiu" : "saíram"} ${units}`,
     grouping: "Ver os pedidos",
-    byProduct: "Por pão",
+    byProduct: "Por produto",
     byCustomer: "Por cliente",
     listLabel: "Pedidos da noite",
-    kindsOfBread: (count) => `${count} ${count === 1 ? "tipo" : "tipos"} de pão`,
+    productCount: (count) => `${count} ${count === 1 ? "produto" : "produtos"}`,
     quantityLabel: (product, customer) => `${customer}, ${product}`,
     save: "Salvar pedidos",
     saved: (item) => `Pedidos salvos: ${item}.`,
-    add: { product: "Adicionar cliente", customer: "Adicionar pão" },
+    add: { product: "Adicionar cliente", customer: "Adicionar produto" },
     remove: (name) => `Remover ${name}`,
     removed: (name) => `${name}: removido`,
     bringBack: (name) => `Desfazer, trazer ${name} de volta`,
@@ -269,7 +279,7 @@ export const ptBR: Messages = {
     movementsTitle: "Entradas e saídas",
     movementsNote: "Tudo que entrou e saiu, do mais novo para o mais antigo.",
     ingredients: "Ingredientes",
-    products: "Pães",
+    products: "Produtos",
     kinds: {
       purchase: "Compra recebida",
       picking: "Separação",
@@ -281,17 +291,17 @@ export const ptBR: Messages = {
     },
   },
   breads: {
-    period: "Margem de cada pão, depois dos ingredientes",
+    period: "Margem de 1 unidade, depois dos ingredientes",
     lowestMargin: (product) => `${product} deixa a menor margem`,
     losesMoney: (product) => `${product} dá prejuízo`,
     outOfEachReal: (left) => `De cada R$ 1,00 vendido, sobram ${left}.`,
     note: "Não conta mão de obra, energia, entrega e perdas.",
     importPrices: "Importar preços de uma planilha",
-    products: "Pães, do que menos rende para o que mais rende",
+    products: "Produtos, do que menos rende para o que mais rende",
     soldAt: (price) => `vendido a ${price}`,
     costs: (price) => `custa ${price}`,
     margin: "Margem depois dos ingredientes:",
-    batchOf: (units, grams) => `Uma receita rende ${units} pães de ${grams} g`,
+    batchOf: (units, grams) => `Uma receita rende ${units} unidades de ${grams} g`,
     salePrice: "Preço de venda, R$",
     perUnit: "por unidade",
     salePriceLabel: (product) => `Preço de venda de ${product}, em reais`,
@@ -311,7 +321,7 @@ export const ptBR: Messages = {
     periodAndStep: (date, step) => `${date}. Etapa ${step} de 3.`,
     tasks: {
       open: "Separar os ingredientes",
-      picked: "Contar o que foi assado",
+      picked: "Contar o que ficou pronto",
       produced: "Conferir a saída",
       dispatched: "Noite fechada",
     },
@@ -329,17 +339,16 @@ export const ptBR: Messages = {
     views: "Noites",
     steps: "Etapas da noite",
     toDo: "A fazer",
-    whatToBake: "O que assar",
-    whatToBakeUnits: (units) => `O que assar: ${units}`,
+    whatToMake: "O que fazer",
+    whatToMakeTotal: (quantities) => `O que fazer: ${quantities}`,
     pickingDone: (kilograms) => `${kilograms} kg separados`,
-    productionDone: (count, units) => `${units} ${count === 1 ? "assado" : "assados"}`,
     withYield: (step, rate) => `${step}, rendimento de ${rate}`,
     dispatchDone: (units) => `${units} para os clientes`,
     reopen: "Corrigir",
     inKilograms: "em quilos",
-    inUnits: "número de pães",
+    inUnits: "em unidades",
     pickedLabel: (ingredient) => `Quantidade separada, ${ingredient}, em quilos`,
-    producedLabel: (product) => `Pães assados, ${product}`,
+    producedLabel: (product) => `Quantidade pronta, ${product}`,
     dispatchedLabel: (product, customer) => `${product} para ${customer}`,
     useExpected: (name, expected) => `Voltar para ${expected}, ${name}`,
     onlyInStock: (kilograms) => `só tem ${kilograms} no estoque`,
@@ -350,14 +359,14 @@ export const ptBR: Messages = {
       count === 1
         ? `Fica na padaria ${units}, que conta como perda.`
         : `Ficam na padaria ${units}, que contam como perda.`,
-    nothingLeftOver: "Tudo que foi assado sai.",
-    allShipped: "Tudo que foi assado saiu.",
-    notEnoughProduced: (products) => `Falta pão: ${products}. Escolha quem recebe menos.`,
+    nothingLeftOver: "Tudo que foi feito sai.",
+    allShipped: "Tudo que foi feito saiu.",
+    notEnoughProduced: (products) => `Faltou na produção: ${products}. Escolha quem recebe menos.`,
     missingUnits: (count, units) => `${count === 1 ? "falta" : "faltam"} ${units}`,
     asOrdered: "como pedido",
     changedLines: (count) => `${count} ${count === 1 ? "mudança" : "mudanças"}`,
     orderedUnits: (units) => `pediu ${units}`,
-    bakedUnits: (units) => `Total assado: ${units}`,
+    madeUnits: (units) => `Total pronto: ${units}`,
     useNumbers: "Usar estes números",
     confirmPicking: "Confirmar separação",
     confirmProduction: "Confirmar produção",
@@ -366,7 +375,7 @@ export const ptBR: Messages = {
     goBack: "Voltar",
     lossValue: "Perda",
     lostUnits: "Sobraram",
-    unbaked: "Pães que faltou assar",
+    notMade: "Faltou fazer",
     yield: "Rendimento",
     yieldExplanation: "O que as receitas pedem, comparado com o que foi separado.",
     seeLosses: "Ver as perdas",
@@ -378,7 +387,7 @@ export const ptBR: Messages = {
     shareOfSales: (share) => `${share} das vendas`,
     showTable: "Ver em tabela",
     day: "Dia",
-    product: "Pão",
+    product: "Produto",
     customer: "Cliente",
     ingredient: "Ingrediente",
     before: (days) => `${days} dias antes`,
@@ -403,14 +412,14 @@ export const ptBR: Messages = {
         level: `Vendemos quase o mesmo que nos ${days} dias anteriores`,
       })[direction],
     dailySalesNote: "Quanto foi vendido em cada dia.",
-    productSales: "Vendas por pão",
+    productSales: "Vendas por produto",
     bestProduct: (product, share) => `${product} lidera, com ${share} das vendas`,
-    productSalesNote: "Quanto cada pão vendeu.",
+    productSalesNote: "Quanto cada produto vendeu.",
     customerSales: "Vendas por cliente",
     bestCustomer: (customer, share) => `${customer} compra ${share} do que vendemos`,
     customerSalesNote: (segment, share) => `Quanto cada cliente comprou. ${segment} são ${share} das vendas.`,
     largestEarner: (product, share) => `${product} responde por ${share} da margem`,
-    earningsNote: "A soma do que cada pão vendeu. A margem de 1 unidade está em Pães e preços.",
+    earningsNote: "A soma do que cada produto vendeu. A margem de 1 unidade está em Pães e preços.",
     largestIngredient: (ingredient, share, total) => `${ingredient} é ${share} dos ${total} em ingredientes`,
     spendingNote: "Aos preços atuais.",
     others: (count) => `Outros ${count}`,
@@ -418,7 +427,7 @@ export const ptBR: Messages = {
     saleBreakdown: "Para onde vai a venda",
     marginNote:
       "Margem é o que fica da venda depois dos ingredientes e das perdas. Mão de obra, energia e entrega não entram.",
-    soldIngredients: "Ingredientes do pão vendido",
+    soldIngredients: "Ingredientes do que foi vendido",
     part: "Parte da venda",
     value: "Valor",
     currentRun: (weekday, date, value) =>
@@ -434,9 +443,9 @@ export const ptBR: Messages = {
     worstDay: (date) => `O pior dia foi ${date}.`,
     evenLosses: "A perda foi parecida todos os dias.",
     unsoldShare: (rate, bakery, customers) =>
-      `${rate} do que foi assado não foi vendido: ${bakery} na padaria e ${customers} no cliente.`,
-    seeBreadsOfTheDay: "Ver os pães desse dia",
-    dayLossNote: "Custo do pão que não foi vendido",
+      `${rate} do que foi feito não foi vendido: ${bakery} na padaria e ${customers} no cliente.`,
+    seeProductsOfTheDay: "Ver os produtos desse dia",
+    dayLossNote: "Custo do que não foi vendido",
     lossPlaces: (bakery, customers) => `${bakery} na padaria, ${customers} no cliente`,
     whereLossesComeFrom:
       "O que sobra na padaria é registrado em Produção. O que o cliente não vende não é cobrado dele, por isso também é perda.",
@@ -472,7 +481,7 @@ export const ptBR: Messages = {
     questionsFirst: (count) => `${count} ${count === 1 ? "pergunta" : "perguntas"} para responder antes`,
     unrelated: "Esta planilha não é desta padaria",
     unrelatedNote:
-      "Ela não tem nenhum pão ou ingrediente daqui com um número ao lado, então nada mudou. Para ver o formato certo, baixe os dados.",
+      "Ela não tem nenhum produto ou ingrediente daqui com um número ao lado, então nada mudou. Para ver o formato certo, baixe os dados.",
     nothingNew: "Nada para mudar",
     nothingUsable: "Nada neste arquivo pôde ser usado",
     nothingUsableNote: "Nada foi alterado. Os motivos estão abaixo.",
@@ -512,8 +521,8 @@ export const ptBR: Messages = {
       "sheet-stock": (sheet) => `“${sheet}” é o estoque que você tem agora?`,
       "one-customer": (customer, count) =>
         count === 1
-          ? `Este nome não está no cadastro. Os pães abaixo dele são de ${customer}?`
-          : `Estes nomes não estão no cadastro. Os pães abaixo deles são de ${customer}?`,
+          ? `Este nome não está no cadastro. Os produtos abaixo dele são de ${customer}?`
+          : `Estes nomes não estão no cadastro. Os produtos abaixo deles são de ${customer}?`,
       "untitled-columns": (sheet, columns, count) =>
         count === 1
           ? `A coluna ${columns} de “${sheet}” tem números, mas não tem título. Importar sem eles?`
@@ -586,8 +595,8 @@ export const ptBR: Messages = {
       recipes: "receitas não são importadas. Os preços delas você muda em Pães e preços.",
       history: "o histórico de produção, vendas e estoque não é importado.",
       amount: "os nomes são desta padaria, mas não há coluna com quantidade ou preço.",
-      "customer-or-date": "há pães e quantidades, mas falta o cliente ou a data de entrega.",
-      "known-customer": "há pães e quantidades, mas nenhum cliente é desta padaria.",
+      "customer-or-date": "há produtos e quantidades, mas falta o cliente ou a data de entrega.",
+      "known-customer": "há produtos e quantidades, mas nenhum cliente é desta padaria.",
     },
     columnsNotUsed: (sheet, titles) => `Colunas não usadas em ${sheet}: ${titles}`,
     untitledColumn: (letters) => `${letters} (sem título)`,

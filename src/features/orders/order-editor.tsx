@@ -8,11 +8,11 @@ import { UnitsTotal } from "@/components/side-panel/units-total";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { SavedChange } from "@/components/saved-change-notice";
 import type { DataChange } from "@/domain/data-change";
-import { MAX_UNITS, orderKey, totalUnits, type Order } from "@/domain/production-run";
+import { MAX_UNITS, orderKey, type Order } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeOrders, type OrderGroup, type OrderLine } from "./order-groups";
+import { describeOrders, originalQuantities, type OrderGroup, type OrderLine } from "./order-groups";
 
 type OrderEditorProps = {
   group: OrderGroup;
@@ -82,7 +82,7 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
       savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
       onSave={save}
     >
-      <UnitsTotal units={totalUnits(draftOrders)} previousUnits={group.originalUnits} />
+      <UnitsTotal quantities={draftOrders} previousQuantities={originalQuantities(group)} products={catalog.products} />
       <ul>
         {group.lines.filter(isShown).map((line) => {
           const { order, name, label, step } = line;

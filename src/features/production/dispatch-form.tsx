@@ -4,9 +4,9 @@ import { bakeryApi } from "@/api/client";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
-import type { Catalog } from "@/domain/catalog";
-import { dispatchBalance, totalUnits, type ProducedQuantity } from "@/domain/production-run";
-import { describeUnits } from "@/i18n/describe-units";
+import { findById, type Catalog } from "@/domain/catalog";
+import { quantitiesBeyond, totalUnits, type ProducedQuantity } from "@/domain/production-run";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { DispatchLine } from "./dispatch-lines";
 import { StepForm } from "./step-form";
@@ -31,23 +31,26 @@ export function DispatchForm({ productionDate, produced, catalog, lines, isNewSt
   });
 
   const dispatched = lines.map(({ order: { customerId, productId }, units }) => ({ customerId, productId, units }));
-  const balances = catalog.products.map((product) => ({
-    product,
-    units: dispatchBalance(produced, dispatched, product.id),
+  const missing = quantitiesBeyond(dispatched, produced).map((quantity) => ({
+    ...quantity,
+    name: findById(catalog.products, quantity.productId).name,
   }));
-  const short = balances.filter(({ units }) => units < 0);
-  const [firstShort] = short;
-  const leftOver = totalUnits(balances.filter(({ units }) => units > 0));
+  const [firstMissing] = missing;
+  const leftOver = quantitiesBeyond(produced, dispatched);
 
   return (
     <StepForm
       label={text.tasks.produced}
       confirmLabel={text.confirmDispatch}
-      effect={leftOver > 0 ? text.leftOver(leftOver, describeUnits(localization, leftOver)) : text.nothingLeftOver}
+      effect={
+        leftOver.length > 0
+          ? text.leftOver(totalUnits(leftOver), describeQuantities(localization, leftOver, catalog.products))
+          : text.nothingLeftOver
+      }
       problem={
-        firstShort && {
-          text: text.notEnoughProduced(format.list(short.map(({ product }) => product.name))),
-          show: () => panel.open(firstShort.product.id),
+        firstMissing && {
+          text: text.notEnoughProduced(format.list(missing.map(({ name }) => name))),
+          show: () => panel.open(firstMissing.productId),
         }
       }
       differences={lines
@@ -61,12 +64,12 @@ export function DispatchForm({ productionDate, produced, catalog, lines, isNewSt
       onConfirm={() => confirmDispatch.mutate({ productionDate, dispatched })}
     >
       <ul className="divide-y divide-line-soft overflow-hidden rounded-t-panel">
-        {short.map(({ product, units }) => (
-          <li key={product.id} className="bg-alert-pale">
-            <ItemRow item={product.id} action="change" className="grid min-h-15 content-center">
-              <span className="font-medium">{product.name}</span>
+        {missing.map(({ productId, name, units }) => (
+          <li key={productId} className="bg-alert-pale">
+            <ItemRow item={productId} action="change" className="grid min-h-15 content-center">
+              <span className="font-medium">{name}</span>
               <span className="text-note font-semibold text-alert">
-                {text.missingUnits(-units, describeUnits(localization, -units))}
+                {text.missingUnits(units, describeQuantities(localization, [{ productId, units }], catalog.products))}
               </span>
             </ItemRow>
           </li>

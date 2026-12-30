@@ -19,7 +19,7 @@ export function StepList({ run, catalog, isReopening, onReopen }: StepListProps)
   const ratio = "produced" in run ? pickingYield(run.picked, run.produced, catalog) : null;
 
   const resultOf = (step: NightStep) => {
-    const result = describeFinishedStep(localization, run, step);
+    const result = describeFinishedStep(localization, run, step, catalog.products);
     return result && step === "picked" && ratio !== null ? text.withYield(result, format.percent(ratio)) : result;
   };
 

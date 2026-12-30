@@ -12,7 +12,7 @@ import {
 
 test("one bakery day, from a changed order to the loss report, with the keyboard", async ({ page }) => {
   await page.goto("/en");
-  await expect(page.getByRole("heading", { name: "6,972 units to bake" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads to bake" })).toBeVisible();
   await expect(page.getByText("Wednesday night, August 12. Delivery on Thursday.")).toBeVisible();
   await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
   await showOrdersByBread(page);
@@ -37,8 +37,8 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await page.getByRole("link", { name: "Production", exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeVisible();
   await confirmStep(page, "Confirm picking");
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
-  await type(page.getByLabel("French roll baked", { exact: true }), "4300");
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
+  await type(page.getByLabel("French roll made", { exact: true }), "4300");
   await confirmStep(page, "Confirm production");
   const question = page.getByRole("dialog", { name: "Is this difference right?" });
   await expect(question).toContainText("was 4,400");
@@ -49,11 +49,11 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   const shortBread = page.getByRole("dialog", { name: "French roll" });
   await type(shortBread.getByLabel("French roll for Arco do Vale", { exact: true }), "2440");
   await shortBread.getByRole("button", { name: "Use these numbers" }).press("Enter");
-  await expect(page.getByText("10 units stay in the bakery and count as a loss.")).toBeVisible();
+  await expect(page.getByText("10 breads stay in the bakery and count as a loss.")).toBeVisible();
   await confirmStep(page, "Confirm and close the night");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Night closed" })).toBeFocused();
-  await expect(page.getByRole("definition").filter({ hasText: "10 (0.1%)" })).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "10 breads (0.1%)" })).toBeVisible();
 
   await page.getByRole("link", { name: "See the losses" }).press("Enter");
   await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
@@ -67,14 +67,14 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Home", exact: true }).press("Enter");
   await expect(
-    page.getByRole("link", { name: /^Supermercado Arco do Vale did not get 110 units of the order/ }),
+    page.getByRole("link", { name: /^Supermercado Arco do Vale did not get 110 breads of the order/ }),
   ).toBeVisible();
 
   await openMenuOnPhone(page);
   await page.getByRole("button", { name: "Demo data" }).press("Enter");
   await page.getByRole("button", { name: "Restore initial data" }).press("Enter");
   await page.getByRole("button", { name: "Restore", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "6,972 units to bake" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads to bake" })).toBeVisible();
 });
 
 test("a double tap confirms one step, not the next one too", async ({ page }) => {
@@ -84,7 +84,7 @@ test("a double tap confirms one step, not the next one too", async ({ page }) =>
   await expect(next).toBeDisabled();
   await next.click({ force: true });
   await expect(next).toBeEnabled();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeVisible();
 });
 
 test("a confirmed step can be corrected and starts with the numbers it had", async ({ page }) => {
@@ -93,21 +93,21 @@ test("a confirmed step can be corrected and starts with the numbers it had", asy
   await type(salt, "4.5");
   await page.getByRole("button", { name: "Confirm picking" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm picking" }).click();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
   await page.getByRole("button", { name: "Fix" }).click();
   await expect(page.getByRole("heading", { name: "Pick the ingredients" })).toBeFocused();
   await expect(salt).toHaveValue("4.50");
   await page.getByRole("button", { name: /^Go back to 4\.82, Salt/ }).click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeVisible();
 });
 
 test("a corrected picking keeps the bread that was already counted", async ({ page }) => {
   await page.goto("/en/production");
   const correct = page.getByRole("button", { name: "Fix" });
-  const rolls = page.getByLabel("French roll baked", { exact: true });
+  const rolls = page.getByLabel("French roll made", { exact: true });
   await page.getByRole("button", { name: "Confirm picking" }).click();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
   await type(rolls, "3860");
   await page.getByRole("button", { name: "Confirm production" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm production" }).click();
@@ -118,7 +118,7 @@ test("a corrected picking keeps the bread that was already counted", async ({ pa
   await expect(page.getByText(/^The ingredients are back in stock/)).toBeVisible();
   await page.getByRole("button", { name: "Confirm picking" }).click();
   await expect(rolls).toHaveValue("3,860");
-  await expect(page.getByLabel("Hot dog bun baked", { exact: true })).toHaveValue("600");
+  await expect(page.getByLabel("Hot dog bun made", { exact: true })).toHaveValue("600");
 });
 
 test("picking more than there is in stock leads to the ingredient", async ({ page }) => {
@@ -199,7 +199,7 @@ test("the back button closes an editor without leaving the screen", async ({ pag
   await openEditor(page, "Ciabatta");
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "8 customers ordered 6,972 units" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "8 customers ordered 6,972 breads" })).toBeVisible();
   await expect(row(page, "Ciabatta")).toBeFocused();
 });
 
@@ -286,7 +286,7 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await expect(undo).toBeVisible();
   await page.getByRole("link", { name: "Production", exact: true }).click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeVisible();
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await expect(page.getByText(/^The ingredients were already picked/)).toBeVisible();
   await expect(undo).toHaveCount(0);

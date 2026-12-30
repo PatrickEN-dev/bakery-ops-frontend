@@ -119,6 +119,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "french-roll",
     name: { en: "French roll", "pt-BR": "Pão francês" },
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 58,
     orderStep: 50,
@@ -136,6 +137,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "mini-french-roll",
     name: { en: "Mini French roll", "pt-BR": "Mini francês" },
+    kind: "bread",
     bakedGrams: 25,
     salePriceCents: 32,
     orderStep: 10,
@@ -153,6 +155,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "hot-dog-bun",
     name: { en: "Hot dog bun", "pt-BR": "Pão de hot dog" },
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 72,
     orderStep: 10,
@@ -173,6 +176,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "brioche-bun",
     name: { en: "Brioche burger bun", "pt-BR": "Pão brioche" },
+    kind: "bread",
     bakedGrams: 70,
     salePriceCents: 165,
     orderStep: 10,
@@ -190,6 +194,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "white-loaf",
     name: { en: "White loaf", "pt-BR": "Pão de forma" },
+    kind: "bread",
     bakedGrams: 500,
     salePriceCents: 590,
     orderStep: 2,
@@ -210,6 +215,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "ciabatta",
     name: { en: "Ciabatta", "pt-BR": "Ciabatta" },
+    kind: "bread",
     bakedGrams: 85,
     salePriceCents: 95,
     orderStep: 10,
@@ -228,6 +234,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "sweet-bun",
     name: { en: "Sweet bun", "pt-BR": "Pão doce" },
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 78,
     orderStep: 10,
@@ -249,6 +256,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "cheese-bread",
     name: { en: "Cheese bread", "pt-BR": "Pão de queijo" },
+    kind: "bread",
     bakedGrams: 30,
     salePriceCents: 115,
     orderStep: 10,

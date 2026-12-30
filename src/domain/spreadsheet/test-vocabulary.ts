@@ -63,6 +63,7 @@ export const testWords: SpreadsheetWords = {
 const roll = {
   id: "roll",
   name: "French roll",
+  kind: "bread" as const,
   bakedGrams: 50,
   salePriceCents: 60,
   orderStep: 10,

@@ -6,7 +6,7 @@ import { findAttention } from "@/domain/attention";
 import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { DeliveryRecord } from "@/domain/history";
-import { unbakedUnits } from "@/domain/production-run";
+import { quantitiesBeyond } from "@/domain/production-run";
 import { missingToPick, type Forecast } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeAttention } from "./describe-attention";
@@ -24,8 +24,8 @@ export function AttentionList({ forecast, catalog, history }: AttentionListProps
   );
 
   const { run } = forecast;
-  const isShortOfBread = run.stage === "produced" && unbakedUnits(run.orders, run.produced) > 0;
-  const hasProblemInTheNight = isShortOfBread || missingToPick(forecast).length > 0;
+  const madeLess = run.stage === "produced" && quantitiesBeyond(run.orders, run.produced).length > 0;
+  const hasProblemInTheNight = madeLess || missingToPick(forecast).length > 0;
   if (rows.length === 0 && hasProblemInTheNight) return null;
   if (rows.length === 0) {
     return (

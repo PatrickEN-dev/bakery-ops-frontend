@@ -4,8 +4,8 @@ import { expect, test } from "./fixtures";
 import { openEditor, type } from "./steps";
 
 const screens = [
-  { path: "/en", title: "Home", answer: "6,972 units to bake" },
-  { path: "/en/orders", title: "Orders", answer: "8 customers ordered 6,972 units" },
+  { path: "/en", title: "Home", answer: "6,972 breads to bake" },
+  { path: "/en/orders", title: "Orders", answer: "8 customers ordered 6,972 breads" },
   { path: "/en/production", title: "Production", answer: "Pick the ingredients" },
   { path: "/en/production/next-nights", title: "Next nights", answer: "Saturday is the busiest night" },
   { path: "/en/inventory", title: "Inventory", answer: "Nothing to buy" },

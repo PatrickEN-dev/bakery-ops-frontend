@@ -32,21 +32,21 @@ test("the home screen follows the night step by step", async ({ page }) => {
 
   await current.getByRole("link", { name: "Start" }).click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
   await goHome();
-  await expect(page.getByRole("heading", { name: "6,972 units in production" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads in production" })).toBeVisible();
 
   await current.getByRole("link", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm production" }).click();
   await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
   await goHome();
-  await expect(page.getByRole("heading", { name: "6,972 units baked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads ready" })).toBeVisible();
 
   await current.getByRole("link", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm and close the night" }).click();
   await expect(page.getByRole("heading", { name: "Night closed" })).toBeFocused();
   await goHome();
-  await expect(page.getByRole("heading", { name: "6,972 units shipped to 8 customers" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads shipped to 8 customers" })).toBeVisible();
   await expect(current).toHaveCount(0);
 });
 

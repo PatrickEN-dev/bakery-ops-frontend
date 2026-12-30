@@ -6,6 +6,7 @@ import { averageUnits, lastSalesOnSameWeekday, planDeliveriesAfterRun } from "./
 const product = {
   id: "roll",
   name: "Roll",
+  kind: "bread" as const,
   bakedGrams: 50,
   salePriceCents: 58,
   orderStep: 10,

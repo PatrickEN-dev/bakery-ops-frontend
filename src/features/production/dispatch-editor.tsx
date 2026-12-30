@@ -2,8 +2,9 @@ import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { UnitsTotal } from "@/components/side-panel/units-total";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { MAX_UNITS } from "@/domain/production-run";
-import { describeUnits } from "@/i18n/describe-units";
+import type { Product } from "@/domain/catalog";
+import { MAX_UNITS, quantitiesBeyond, totalUnits, type ProductQuantity } from "@/domain/production-run";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { CountedRow } from "./counted-numbers";
 import type { DispatchLine } from "./dispatch-lines";
@@ -12,29 +13,34 @@ type DispatchEditorProps = {
   title: string;
   lines: DispatchLine[];
   nameOf: (line: DispatchLine) => string;
-  producedUnits?: number;
+  products: Product[];
+  produced?: ProductQuantity;
   onSaved: (rows: CountedRow[]) => void;
 };
 
-export function DispatchEditor({ title, lines, nameOf, producedUnits, onSaved }: DispatchEditorProps) {
+export function DispatchEditor({ title, lines, nameOf, products, produced, onSaved }: DispatchEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
   const { changes, change } = usePanel();
   const unitsOf = ({ key, units }: DispatchLine) => changes[key] ?? units;
-  const total = lines.reduce((sum, line) => sum + unitsOf(line), 0);
-  const missing = producedUnits === undefined ? 0 : total - producedUnits;
+  const quantities = lines.map((line) => ({ productId: line.product.id, units: unitsOf(line) }));
+  const missing = produced ? quantitiesBeyond(quantities, [produced]) : [];
   return (
     <EditorPanel
       title={title}
-      description={producedUnits === undefined ? undefined : text.bakedUnits(format.units(producedUnits))}
+      description={produced && text.madeUnits(format.units(produced.units))}
       saveLabel={text.useNumbers}
-      warning={missing > 0 ? text.missingUnits(missing, describeUnits(localization, missing)) : undefined}
+      warning={
+        missing.length > 0
+          ? text.missingUnits(totalUnits(missing), describeQuantities(localization, missing, products))
+          : undefined
+      }
       onSave={async () =>
         onSaved(lines.map((line) => ({ key: line.key, counted: unitsOf(line), expected: line.order.units })))
       }
     >
-      <UnitsTotal units={total} />
+      <UnitsTotal quantities={quantities} products={products} />
       <ul>
         {lines
           .filter(({ order }) => order.units > 0)

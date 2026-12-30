@@ -1,5 +1,5 @@
 import type { ApiErrorCode } from "@/api/api-error";
-import type { CustomerSegment, PackKind } from "@/domain/catalog";
+import type { CustomerSegment, PackKind, ProductKind } from "@/domain/catalog";
 import type { ProductionRun } from "@/domain/production-run";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
@@ -13,6 +13,13 @@ const packNames: Record<PackKind, [singular: string, plural: string]> = {
   box: ["box", "boxes"],
   pail: ["pail", "pails"],
   pack: ["pack", "packs"],
+};
+
+const productNames: Record<ProductKind, [singular: string, plural: string]> = {
+  bread: ["bread", "breads"],
+  pizza: ["pizza", "pizzas"],
+  savory: ["savory snack", "savory snacks"],
+  sweet: ["sweet", "sweets"],
 };
 
 const segments: Record<CustomerSegment, string> = {
@@ -56,7 +63,6 @@ export const en = {
   decrease: (step: string, label: string) => `Decrease ${step}, ${label}`,
   increase: (step: string, label: string) => `Increase ${step}, ${label}`,
   previously: (value: string) => `was ${value}`,
-  units: (count: number): string => (count === 1 ? "unit" : "units"),
   batches: (_count: number, formattedCount: string) =>
     `${formattedCount} ${formattedCount === "1" ? "batch" : "batches"}`,
   isMissing: (count: number, ingredients: string) =>
@@ -76,6 +82,8 @@ export const en = {
   skipToContent: "Skip to the content",
   onDay: (date: string) => `on ${date}`,
   unitCount: (count: number, formattedCount: string) => `${formattedCount} ${count === 1 ? "unit" : "units"}`,
+  unitsOfKind: (kind: ProductKind, count: number, formattedCount: string) =>
+    `${formattedCount} ${productNames[kind][count === 1 ? 0 : 1]}`,
   packs: (kind: PackKind, count: number, formattedCount: string) =>
     `${formattedCount} ${packNames[kind][count === 1 ? 0 : 1]}`,
   packsOf: (packs: string, ingredient: string) => `${packs} of ${ingredient}`,
@@ -129,9 +137,10 @@ export const en = {
     back: "Go to the home page",
   },
   home: {
-    toBake: (units: string) => `${units} to bake`,
+    toBake: (quantities: string) => `${quantities} to bake`,
+    toMake: (quantities: string) => `${quantities} to make`,
     inProduction: (units: string) => `${units} in production`,
-    baked: (_count: number, units: string) => `${units} baked`,
+    ready: (_count: number, quantities: string) => `${quantities} ready`,
     shipped: (_count: number, units: string, customers: string) => `${units} shipped to ${customers}`,
     stockIsShort: (units: string) => `The stock does not cover the ${units} ordered.`,
     forCustomers: (customers: string) => `For ${customers}.`,
@@ -159,7 +168,7 @@ export const en = {
     nothingToCheck: "Nothing needs attention",
     weekIsCovered: "The stock covers the week, and the next night has nothing to check.",
     gotLess: (customer: string, units: string) => `${customer} did not get ${units} of the order`,
-    missingBreads: (_count: number, breads: string) => `Missing: ${breads}.`,
+    missingProducts: (_count: number, products: string) => `Missing: ${products}.`,
     manyGotLess: (count: number) => `${count} customers did not get everything they ordered`,
     stockIsShortForTheWeek: "What is in stock does not cover the week.",
     orderedUnusual: (customer: string, direction: Trend["direction"], rate: string) =>
@@ -195,14 +204,14 @@ export const en = {
     shippedOtherwise: "not shipped as ordered",
     unitsShipped: (_count: number, units: string) => `${units} shipped`,
     grouping: "Show the orders",
-    byProduct: "By bread",
+    byProduct: "By product",
     byCustomer: "By customer",
     listLabel: "Orders of the night",
-    kindsOfBread: (count: number) => `${count} ${count === 1 ? "kind" : "kinds"} of bread`,
+    productCount: (count: number) => `${count} ${count === 1 ? "product" : "products"}`,
     quantityLabel: (product: string, customer: string) => `${customer}, ${product}`,
     save: "Save orders",
     saved: (item: string) => `Orders saved: ${item}.`,
-    add: { product: "Add a customer", customer: "Add a bread" },
+    add: { product: "Add a customer", customer: "Add a product" },
     remove: (name: string) => `Remove ${name}`,
     removed: (name: string) => `${name} removed`,
     bringBack: (name: string) => `Undo, bring back ${name}`,
@@ -217,7 +226,7 @@ export const en = {
     bakesFor: (days: string) => `The bread for ${days} is baked that night.`,
     rule: (firstNight: string) =>
       `${firstNight} uses the orders. The other nights use the average of the last 4 sales on the same weekday, holidays left out.`,
-    nights: "Units to bake each night",
+    nights: "Breads to bake each night",
     seeOrders: "See the orders of",
     holiday: (onDay: string) => `Holiday ${onDay}`,
     payday: (onDay: string) => `Payday ${onDay}`,
@@ -281,7 +290,7 @@ export const en = {
     movementsTitle: "Stock history",
     movementsNote: "Everything that came in and went out, newest first.",
     ingredients: "Ingredients",
-    products: "Breads",
+    products: "Products",
     kinds: {
       purchase: "Purchase received",
       picking: "Picking",
@@ -293,13 +302,13 @@ export const en = {
     } satisfies Record<StockMovement["kind"], string>,
   },
   breads: {
-    period: "Margin of each bread, after the ingredients",
+    period: "Margin of 1 unit, after the ingredients",
     lowestMargin: (product: string) => `${product} has the lowest margin`,
     losesMoney: (product: string) => `${product} loses money`,
     outOfEachReal: (left: string) => `For every R$1.00 sold, ${left} is left.`,
     note: "Labor, energy, delivery and losses are not included.",
     importPrices: "Import prices from a spreadsheet",
-    products: "Breads, the least profitable first",
+    products: "Products, the least profitable first",
     soldAt: (price: string) => `sells for ${price}`,
     costs: (price: string) => `costs ${price}`,
     margin: "Margin after the ingredients:",
@@ -323,7 +332,7 @@ export const en = {
     periodAndStep: (date: string, step: number) => `${date}. Step ${step} of 3.`,
     tasks: {
       open: "Pick the ingredients",
-      picked: "Count what was baked",
+      picked: "Count what was made",
       produced: "Check what ships",
       dispatched: "Night closed",
     } satisfies Record<ProductionRun["stage"], string>,
@@ -341,17 +350,16 @@ export const en = {
     views: "Nights",
     steps: "Steps of the night",
     toDo: "To do",
-    whatToBake: "What to bake",
-    whatToBakeUnits: (units: string) => `What to bake: ${units}`,
+    whatToMake: "What to make",
+    whatToMakeTotal: (quantities: string) => `What to make: ${quantities}`,
     pickingDone: (kilograms: string) => `${kilograms} kg picked`,
-    productionDone: (_count: number, units: string) => `${units} baked`,
     withYield: (step: string, rate: string) => `${step}, ${rate} yield`,
     dispatchDone: (units: string) => `${units} to the customers`,
     reopen: "Fix",
     inKilograms: "in kilograms",
     inUnits: "in units",
     pickedLabel: (ingredient: string) => `${ingredient} picked, in kilograms`,
-    producedLabel: (product: string) => `${product} baked`,
+    producedLabel: (product: string) => `${product} made`,
     dispatchedLabel: (product: string, customer: string) => `${product} for ${customer}`,
     useExpected: (name: string, expected: string) => `Go back to ${expected}, ${name}`,
     onlyInStock: (kilograms: string) => `only ${kilograms} in stock`,
@@ -362,14 +370,14 @@ export const en = {
       count === 1
         ? `${units} stays in the bakery and counts as a loss.`
         : `${units} stay in the bakery and count as a loss.`,
-    nothingLeftOver: "Everything baked will be shipped.",
-    allShipped: "Everything baked was shipped.",
-    notEnoughProduced: (products: string) => `Not enough bread: ${products}. Choose who gets less.`,
+    nothingLeftOver: "Everything made will be shipped.",
+    allShipped: "Everything made was shipped.",
+    notEnoughProduced: (products: string) => `Not enough made: ${products}. Choose who gets less.`,
     missingUnits: (_count: number, units: string) => `${units} missing`,
     asOrdered: "as ordered",
     changedLines: (count: number) => `${count} ${count === 1 ? "change" : "changes"}`,
     orderedUnits: (units: string) => `ordered ${units}`,
-    bakedUnits: (units: string) => `${units} baked`,
+    madeUnits: (units: string) => `${units} made`,
     useNumbers: "Use these numbers",
     confirmPicking: "Confirm picking",
     confirmProduction: "Confirm production",
@@ -379,7 +387,7 @@ export const en = {
     goBack: "Go back",
     lossValue: "Loss",
     lostUnits: "Units left over",
-    unbaked: "Units not baked",
+    notMade: "Units not made",
     yield: "Yield",
     yieldExplanation: "What the recipes ask for, compared with what was picked.",
     seeLosses: "See the losses",
@@ -391,7 +399,7 @@ export const en = {
     shareOfSales: (share: string) => `${share} of sales`,
     showTable: "See as a table",
     day: "Day",
-    product: "Bread",
+    product: "Product",
     customer: "Customer",
     ingredient: "Ingredient",
     before: (days: number) => `${days} days before`,
@@ -416,15 +424,15 @@ export const en = {
         level: `Sales are almost the same as in the ${days} days before`,
       })[direction],
     dailySalesNote: "What was sold on each day.",
-    productSales: "Sales by bread",
+    productSales: "Sales by product",
     bestProduct: (product: string, share: string) => `${product} leads, with ${share} of sales`,
-    productSalesNote: "Total sales of each bread.",
+    productSalesNote: "Total sales of each product.",
     customerSales: "Sales by customer",
     bestCustomer: (customer: string, share: string) => `${customer} buys ${share} of what we sell`,
     customerSalesNote: (segment: string, share: string) =>
       `What each customer bought. ${segment} are ${share} of sales.`,
     largestEarner: (product: string, share: string) => `${product} brings in ${share} of the margin`,
-    earningsNote: "Everything each bread sold. The margin of 1 unit is in Breads and prices.",
+    earningsNote: "Everything each product sold. The margin of 1 unit is in Breads and prices.",
     largestIngredient: (ingredient: string, share: string, total: string) =>
       `${ingredient} is ${share} of the ${total} spent on ingredients`,
     spendingNote: "At the current prices.",
@@ -433,7 +441,7 @@ export const en = {
     saleBreakdown: "Where the sales go",
     marginNote:
       "Margin is what is left of the sales after the ingredients and the losses. Labor, energy and delivery are not included.",
-    soldIngredients: "Ingredients of the bread sold",
+    soldIngredients: "Ingredients of what was sold",
     part: "Part",
     value: "Value",
     currentRun: (weekday: string, date: string, value: string) =>
@@ -449,9 +457,9 @@ export const en = {
     worstDay: (date: string) => `The worst day was ${date}.`,
     evenLosses: "Losses were similar every day.",
     unsoldShare: (rate: string, bakery: string, customers: string) =>
-      `${rate} of what was baked was not sold: ${bakery} in the bakery and ${customers} with customers.`,
-    seeBreadsOfTheDay: "See the breads of this day",
-    dayLossNote: "Cost of the bread that was not sold",
+      `${rate} of what was made was not sold: ${bakery} in the bakery and ${customers} with customers.`,
+    seeProductsOfTheDay: "See the products of this day",
+    dayLossNote: "Cost of what was not sold",
     lossPlaces: (bakery: string, customers: string) => `${bakery} in the bakery, ${customers} with customers`,
     whereLossesComeFrom:
       "What is left in the bakery is recorded in Production. Customers are not charged for what they do not sell, so that is a loss too.",
@@ -488,7 +496,7 @@ export const en = {
     questionsFirst: (count: number) => `${count} ${count === 1 ? "question" : "questions"} to answer first`,
     unrelated: "This spreadsheet is not from this bakery",
     unrelatedNote:
-      "It has no bread or ingredient from this bakery with a number next to it, so nothing was changed. To see the right format, download the data.",
+      "It has no product or ingredient from this bakery with a number next to it, so nothing was changed. To see the right format, download the data.",
     nothingNew: "Nothing to change",
     nothingUsable: "Nothing in this file can be used",
     nothingUsableNote: "Nothing was changed. The reasons are below.",
@@ -532,8 +540,8 @@ export const en = {
       "sheet-stock": (sheet: string) => `Is “${sheet}” the stock you have now?`,
       "one-customer": (customer: string, count: number) =>
         count === 1
-          ? `This name is not registered. Are the breads below it for ${customer}?`
-          : `These names are not registered. Are the breads below them for ${customer}?`,
+          ? `This name is not registered. Are the products below it for ${customer}?`
+          : `These names are not registered. Are the products below them for ${customer}?`,
       "untitled-columns": (sheet: string, columns: string, count: number) =>
         count === 1
           ? `Column ${columns} of “${sheet}” has numbers but no title. Import the sheet without them?`
@@ -604,15 +612,15 @@ export const en = {
     notUsed: (sheets: string, count: number, reason: string) =>
       `${sheets} ${count === 1 ? "was" : "were"} not used: ${reason}`,
     notUsedBecause: {
-      unrelated: "there is no bread or ingredient from this bakery.",
+      unrelated: "there is no product or ingredient from this bakery.",
       hidden: "hidden sheets are not read.",
       refused: "left out by you.",
       purchases: "purchases are not imported.",
       recipes: "recipes are not imported. You can change their prices in Breads and prices.",
       history: "past production, sales, and stock movements are not imported.",
       amount: "the names are from this bakery, but there is no column with quantities or prices.",
-      "customer-or-date": "there are breads and quantities, but no customer or delivery date.",
-      "known-customer": "there are breads and quantities, but no customer of this bakery.",
+      "customer-or-date": "there are products and quantities, but no customer or delivery date.",
+      "known-customer": "there are products and quantities, but no customer of this bakery.",
     },
     columnsNotUsed: (sheet: string, titles: string) => `Columns not used in ${sheet}: ${titles}`,
     untitledColumn: (letters: string) => `${letters} (no title)`,

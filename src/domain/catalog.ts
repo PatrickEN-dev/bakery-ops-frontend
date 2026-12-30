@@ -19,9 +19,14 @@ export type Recipe = {
   items: RecipeItem[];
 };
 
+export const PRODUCT_KINDS = ["bread", "pizza", "savory", "sweet"] as const;
+
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
+
 export type Product = {
   id: string;
   name: string;
+  kind: ProductKind;
   bakedGrams: number;
   salePriceCents: number;
   orderStep: number;

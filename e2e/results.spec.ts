@@ -125,7 +125,7 @@ test("the topic and the period are part of the address, so reloading and going b
 
 test("the breads of the chosen day open beside the chart and add up to its loss", async ({ page }) => {
   await page.goto("/en/results?topic=losses&days=28");
-  const open = page.getByRole("button", { name: "See the breads of this day" });
+  const open = page.getByRole("button", { name: "See the products of this day" });
   const day = page.getByRole("slider", { name: "Day" });
   await day.press("ArrowRight");
   await open.press("Enter");
@@ -149,7 +149,7 @@ test("the open day stays marked in the chart after a reload and gives the focus 
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("slider", { name: "Day" })).toHaveAttribute("aria-valuetext", /^Thursday, August 6: /);
-  await expect(page.getByRole("button", { name: "See the breads of this day" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "See the products of this day" })).toBeFocused();
 });
 
 test("the link to download the data leads to the download, not to the import", async ({ page }) => {

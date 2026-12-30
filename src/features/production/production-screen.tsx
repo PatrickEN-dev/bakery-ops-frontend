@@ -29,7 +29,7 @@ import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
 import { RunSummary } from "./run-summary";
 import { StepList } from "./step-list";
-import { WhatToBake } from "./what-to-bake";
+import { WhatToMake } from "./what-to-make";
 
 const ACCIDENTAL_TAP_MS = 1_000;
 const STAGE_BEFORE = { open: null, picked: "open", produced: "picked", dispatched: "produced" } as const;
@@ -110,7 +110,7 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
         <>
           <StepList run={run} catalog={catalog} isReopening={reopen.isPending} onReopen={correctLastStep} />
           {(run.stage === "open" || run.stage === "picked") && (
-            <WhatToBake orders={run.orders} products={catalog.products} />
+            <WhatToMake orders={run.orders} products={catalog.products} />
           )}
         </>
       }
@@ -122,6 +122,7 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
             title={openedCustomer.shortName}
             lines={lines.filter(({ order }) => order.customerId === openedCustomer.id)}
             nameOf={({ product }) => product.name}
+            products={catalog.products}
             onSaved={saveDispatched}
           />
         ) : (
@@ -131,7 +132,8 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
               title={openedProduct.name}
               lines={lines.filter(({ order }) => order.productId === openedProduct.id)}
               nameOf={({ customer }) => customer.shortName}
-              producedUnits={run.produced.find(({ productId }) => productId === openedProduct.id)?.units}
+              products={catalog.products}
+              produced={run.produced.find(({ productId }) => productId === openedProduct.id)}
               onSaved={saveDispatched}
             />
           )

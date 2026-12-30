@@ -102,7 +102,7 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
         highlightedIndex={openedIndex >= 0 ? openedIndex : Math.max(0, indexOf(worst?.deliveryDate))}
         actionFor={(date) => (
           <Button variant="quiet" {...panel.triggerFor(date)}>
-            {text.seeBreadsOfTheDay}
+            {text.seeProductsOfTheDay}
           </Button>
         )}
       />

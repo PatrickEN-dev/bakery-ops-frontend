@@ -55,7 +55,7 @@ const editors = [
   { path: "/en/orders", row: "Supermercado Arco do Vale", field: "Arco do Vale, French roll" },
   { path: "/en/production/next-nights", row: "Saturday", field: "White loaf for Sunday" },
   { path: "/en/inventory", row: "Wheat flour", field: "Wheat flour in stock, in kilograms" },
-  { path: "/en/products", row: "Cheese bread", field: "Sale price of Cheese bread, in reais" },
+  { path: "/en/products", row: "Cheese bread", field: "Sale price, R$ per unit" },
 ];
 
 for (const { path, row, field } of editors) {
@@ -76,6 +76,18 @@ for (const { path, row, field } of editors) {
     await expectAccessible(page);
   });
 }
+
+test("the panel of a new product is accessible with an open ingredient and with a problem", async ({ page }) => {
+  await page.goto("/en/products?item=new");
+  const editor = page.getByRole("dialog", { name: "New product" });
+  await editor.getByRole("button", { name: "Add an ingredient" }).press("Enter");
+  await expectAccessible(page);
+  await editor.getByRole("button", { name: "New ingredient", exact: true }).press("Enter");
+  await editor.getByRole("button", { name: "Create product" }).press("Enter");
+  await expect(editor.getByText("Give it a name.")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});
 
 test("the root address follows the language of the browser", async ({ browser }) => {
   for (const [locale, address] of [

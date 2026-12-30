@@ -176,9 +176,8 @@ test("a price changes the margin and can be undone", async ({ page }) => {
   await page.goto("/en/products");
   await expect(row(page, "French roll")).toContainText("74%");
   const editor = await openEditor(page, "French roll");
-  await type(editor.getByLabel(/^Price of Wheat flour/), "175");
-  await expect(editor.getByText(/^This also changes the cost of/)).toBeVisible();
-  await editor.getByRole("button", { name: "Save prices" }).click();
+  await type(editor.getByLabel("Sale price, R$ per unit", { exact: true }), "0.95");
+  await editor.getByRole("button", { name: "Save recipe" }).click();
   await expect(row(page, "French roll")).not.toContainText("74%");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row(page, "French roll")).toContainText("74%");

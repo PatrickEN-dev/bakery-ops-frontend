@@ -34,10 +34,10 @@ test("the reason of a refused count is never behind the bar that confirms the st
 test("an erased price is refused instead of becoming zero", async ({ page }) => {
   await page.goto("/en/products");
   const editor = await openEditor(page, "French roll");
-  const flourPrice = editor.getByLabel(/^Price of Wheat flour/);
-  await flourPrice.fill("");
-  await editor.getByRole("button", { name: "Save prices" }).click();
-  await expect(flourPrice).toBeFocused();
+  const salePrice = editor.getByLabel("Sale price, R$ per unit", { exact: true });
+  await salePrice.fill("");
+  await editor.getByRole("button", { name: "Save recipe" }).click();
+  await expect(salePrice).toBeFocused();
   await expect(page.getByText("Type a price from 0.01 to 99,999.99.")).toBeVisible();
 });
 
@@ -132,11 +132,11 @@ test("going back to the average clears a refused number", async ({ page }) => {
 test("prices typed one after the other are kept as typed", async ({ page }) => {
   await page.goto("/en/products");
   const editor = await openEditor(page, "French roll");
-  const flourPrice = editor.getByLabel(/^Price of Wheat flour/);
-  await flourPrice.click();
+  const salePrice = editor.getByLabel("Sale price, R$ per unit", { exact: true });
+  await salePrice.click();
   for (const price of ["95", "98", "101", "87.5"]) {
     await page.keyboard.type(price, { delay: 20 });
     await page.keyboard.press("Enter");
   }
-  await expect(flourPrice).toHaveValue("87.50");
+  await expect(salePrice).toHaveValue("87.50");
 });

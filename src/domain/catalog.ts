@@ -1,6 +1,8 @@
 export type Supplier = { id: string; name: string };
 
-export type PackKind = "sack" | "box" | "pail" | "pack";
+export const PACK_KINDS = ["sack", "box", "pail", "pack"] as const;
+
+export type PackKind = (typeof PACK_KINDS)[number];
 
 export type Ingredient = {
   id: string;

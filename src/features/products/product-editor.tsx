@@ -1,149 +1,154 @@
+import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { cn } from "@/components/cn";
-import { NumberField } from "@/components/number-field";
+import { focusFieldInside } from "@/components/move-focus";
+import { ShowAllButton } from "@/components/show-all-button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { SavedChange } from "@/components/saved-change-notice";
-import type { IsoDate } from "@/domain/calendar";
-import { findById, type Catalog, type Product } from "@/domain/catalog";
-import { MAX_PRICE_CENTS, rawMaterialMargin, recipeCost } from "@/domain/costing";
-import type { DataChange } from "@/domain/data-change";
-import { describePacks } from "@/i18n/describe-packs";
+import type { Catalog, Ingredient, Product } from "@/domain/catalog";
+import type { CatalogChange, CatalogUse } from "@/domain/catalog-change";
+import { doughGramsPerUnit, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
+import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
+import type { SavedCatalogChange } from "./catalog-notice";
+import { DeleteProduct } from "./delete-product";
+import { describeMissingField } from "./describe-missing-field";
+import { NameAndKind } from "./name-and-kind";
+import { BLANK_PRODUCT, changesRecipe, entriesOf, productFields, withEntries } from "./product-draft";
+import { RecipeList } from "./recipe-list";
+import { UnitResult } from "./unit-result";
 
 type ProductEditorProps = {
-  product: Product;
-  catalog: Catalog;
-  productionDate: IsoDate;
-  onSaved: (change: SavedChange) => void;
+  product: Product | null;
+  use: CatalogUse & { catalog: Catalog };
+  onSaved: (change: SavedCatalogChange) => void;
 };
 
-export function ProductEditor({ product, catalog, productionDate, onSaved }: ProductEditorProps) {
+export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
   const localization = useLocalization();
-  const { messages, format } = localization;
+  const { language, messages, format } = localization;
   const text = messages.products;
-  const { changes, change, valueSeen } = usePanel();
+  const { changes, texts, seen, change } = usePanel();
+  const [newIngredients, setNewIngredients] = useState<Ingredient[]>([]);
+  const [isNaming, setIsNaming] = useState(false);
+  const { catalog, run } = use;
+  const isNew = product === null;
+  const saved = product ?? BLANK_PRODUCT;
+  const edited = withEntries(saved, { changes, texts });
+  const { bakedGrams, salePriceCents, recipe } = edited;
+  const savedEntries = entriesOf(saved);
 
-  const ingredients = catalog.ingredients.map((ingredient) => ({
-    ...ingredient,
-    packPriceCents: changes[ingredient.id] ?? ingredient.packPriceCents,
-  }));
-  const salePriceCents = changes[product.id] ?? product.salePriceCents;
-  const cost = recipeCost(product, ingredients);
-  const { marginCents } = rawMaterialMargin(salePriceCents, cost.unitCostCents);
-  const changedIngredients = catalog.ingredients.filter(({ id }) => id in changes);
-  const otherProducts = catalog.products.filter(
-    ({ id, recipe }) =>
-      id !== product.id &&
-      recipe.items.some(({ ingredientId }) => changedIngredients.some((one) => one.id === ingredientId)),
-  );
-
-  const savedPrices = Object.fromEntries([
-    [product.id, product.salePriceCents],
-    ...catalog.ingredients.map(({ id, packPriceCents }) => [id, packPriceCents]),
-  ]);
+  const missing = describeMissingField(localization, edited, newIngredients, catalog);
+  const isNameMissing = missing?.field === productFields.name;
+  const isPriced =
+    recipe.items.length > 0 &&
+    newIngredients.every(({ packGrams, packPriceCents }) => packGrams > 0 && packPriceCents > 0);
+  const cost = isPriced ? recipeCost(edited, [...catalog.ingredients, ...newIngredients]) : null;
+  const doughGrams = doughGramsPerUnit(recipe);
+  const wasPickedBefore =
+    product !== null &&
+    changesRecipe(changes) &&
+    run.stage !== "open" &&
+    run.recipes.some(({ productId }) => productId === product.id);
 
   async function save() {
-    const packPriceChanges = changedIngredients.map(({ id, packPriceCents }): DataChange => ({
-      target: { kind: "pack-prices", ingredientId: id },
-      from: valueSeen(id, packPriceCents),
-      to: changes[id] ?? packPriceCents,
-    }));
-    const salePriceChange: DataChange = {
-      target: { kind: "sale-prices", productId: product.id },
-      from: valueSeen(product.id, product.salePriceCents),
-      to: salePriceCents,
+    const after = { ...edited, id: product?.id ?? crypto.randomUUID() };
+    const catalogChange: CatalogChange = {
+      product: { before: product && withEntries(product, seen), after },
+      ingredients: newIngredients.map((ingredient) => ({
+        before: null,
+        after: { ...ingredient, name: ingredient.name.trim() },
+      })),
     };
-    const priceChanges = product.id in changes ? [salePriceChange, ...packPriceChanges] : packPriceChanges;
-    await bakeryApi.applyChanges({ productionDate, changes: priceChanges });
-    onSaved({ text: text.saved(product.name), changes: priceChanges });
+    await bakeryApi.changeCatalog({ productionDate: run.productionDate, language, ...catalogChange });
+    onSaved({ text: isNew ? text.created(after.name) : text.saved(after.name), change: catalogChange });
   }
 
+  const nameAndKind = <NameAndKind saved={saved} edited={edited} isNew={isNew} />;
   return (
     <EditorPanel
-      title={product.name}
-      description={text.batchOf(format.units(product.recipe.yieldUnits), product.bakedGrams)}
-      saveLabel={text.save}
-      note={otherProducts.length > 0 ? text.alsoChanges(format.list(otherProducts.map(({ name }) => name))) : undefined}
-      savedValues={savedPrices}
+      title={product?.name ?? text.newProduct}
+      description={product && text.batchOf(format.units(product.recipe.yieldUnits), format.units(product.bakedGrams))}
+      saveLabel={isNew ? text.create : text.save}
+      problem={missing ? { text: missing.text, show: () => focusFieldInside(missing.field) } : undefined}
+      warning={
+        missing === null && doughGrams < bakedGrams
+          ? text.lightDough(format.units(Math.floor(doughGrams)), format.units(bakedGrams))
+          : undefined
+      }
+      note={wasPickedBefore ? text.pickedBefore(format.weekdayInSentence(run.productionDate)) : undefined}
+      savedValues={savedEntries.changes}
+      savedTexts={savedEntries.texts}
       onSave={save}
     >
-      <PriceRow
-        name={text.salePrice}
-        note={text.perUnit}
-        label={text.salePriceLabel(product.name)}
-        cents={salePriceCents}
-        savedCents={product.salePriceCents}
-        onChange={(cents, isRefused) => change(product.id, cents, product.salePriceCents, isRefused)}
-      />
-      <p role="status" className="border-y border-line-soft py-3">
-        <span className={cn("text-result font-semibold", marginCents <= 0 && "text-alert")}>
-          {marginCents <= 0 ? text.loses(format.price(-marginCents)) : text.leaves(format.price(marginCents))}
-        </span>
-        <span className="block text-soft">{text.unitCost(format.price(cost.unitCostCents))}</span>
-      </p>
-      <h3 className="mt-6 font-semibold">{text.ingredients}</h3>
-      <p className="text-soft">{text.batchCost(format.price(cost.batchCostCents))}</p>
-      <ul className="mt-1 divide-y divide-line-soft">
-        {cost.lines.map(({ ingredient, grams, costCents }) => {
-          const pack = describePacks(localization, ingredient, 1);
-          const savedCents = findById(catalog.ingredients, ingredient.id).packPriceCents;
-          return (
-            <li key={ingredient.id}>
-              <PriceRow
-                name={ingredient.name}
-                note={text.amountAndCost(format.recipeKilograms(grams), format.price(costCents))}
-                hint={pack}
-                label={text.packPriceLabel(ingredient.name, pack)}
-                cents={ingredient.packPriceCents}
-                savedCents={savedCents}
-                onChange={(cents, isRefused) => change(ingredient.id, cents, savedCents, isRefused)}
-              />
-            </li>
-          );
-        })}
-        <li className="flex min-h-13 items-center justify-between gap-4 text-soft">
-          {text.water}
-          <span>{messages.kilograms(format.recipeKilograms(product.recipe.waterGrams))}</span>
-        </li>
-      </ul>
-    </EditorPanel>
-  );
-}
-
-type PriceRowProps = {
-  name: string;
-  note: string;
-  hint?: string;
-  label: string;
-  cents: number;
-  savedCents: number;
-  onChange: (cents: number, isRefused?: boolean) => void;
-};
-
-function PriceRow({ name, note, hint, label, cents, savedCents, onChange }: PriceRowProps) {
-  const { messages, format } = useLocalization();
-  const isEdited = cents !== savedCents;
-  return (
-    <div className="makes-room-for-problem flex items-start justify-between gap-4 py-3">
-      <p className="pt-0.5">
-        <span className="font-medium">{name}</span>
-        <span className="block text-note text-soft">{note}</span>
-      </p>
-      <div className="w-32 shrink-0">
-        <NumberField
+      {isNew && nameAndKind}
+      <div id={productFields.salePrice}>
+        <NumberRow
           kind="cents"
-          label={label}
-          value={cents}
+          name={text.salePrice}
+          label={text.salePrice}
+          value={salePriceCents}
+          savedValue={product?.salePriceCents}
+          savedText={format.priceInput(saved.salePriceCents)}
           maximum={MAX_PRICE_CENTS}
-          isEdited={isEdited}
-          onChange={onChange}
+          onChange={(cents, isRefused) => change(productFields.salePrice, cents, saved.salePriceCents, isRefused)}
         />
-        <p className="mt-1 text-right text-note text-soft empty:hidden">
-          {hint}
-          {isEdited && <span className="block">{messages.previously(format.priceInput(savedCents))}</span>}
-        </p>
       </div>
-    </div>
+      <UnitResult
+        salePriceCents={salePriceCents}
+        unitCostCents={cost && recipe.yieldUnits > 0 ? cost.unitCostCents : null}
+        savedUnitCostCents={product && recipeCost(product, catalog.ingredients).unitCostCents}
+      />
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 className="font-semibold">{text.recipe}</h3>
+        {cost && <p className="text-soft">{text.batchCost(format.price(cost.batchCostCents))}</p>}
+      </div>
+      <RecipeList
+        saved={saved}
+        edited={edited}
+        isNew={isNew}
+        catalog={catalog}
+        newIngredients={newIngredients}
+        onNewIngredientsChange={setNewIngredients}
+      />
+      <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">
+        <div id={productFields.yieldUnits}>
+          <NumberRow
+            kind="units"
+            name={text.yield}
+            label={text.yield}
+            value={recipe.yieldUnits}
+            savedValue={product?.recipe.yieldUnits}
+            savedText={format.units(saved.recipe.yieldUnits)}
+            maximum={MAX_UNITS}
+            onChange={(units, isRefused) => change(productFields.yieldUnits, units, saved.recipe.yieldUnits, isRefused)}
+          />
+        </div>
+        <div id={productFields.bakedGrams}>
+          <NumberRow
+            kind="units"
+            name={text.unitWeight}
+            label={text.unitWeight}
+            value={bakedGrams}
+            savedValue={product?.bakedGrams}
+            savedText={format.units(saved.bakedGrams)}
+            maximum={MAX_UNITS}
+            onChange={(grams, isRefused) => change(productFields.bakedGrams, grams, saved.bakedGrams, isRefused)}
+          />
+        </div>
+      </div>
+      {!isNew && (
+        <div className="border-t border-line-soft py-1">
+          <ShowAllButton
+            isOpen={isNaming || isNameMissing}
+            label={text.nameAndKind}
+            onToggle={() => setIsNaming(!isNaming)}
+          />
+          {(isNaming || isNameMissing) && nameAndKind}
+        </div>
+      )}
+      <p className="border-t border-line-soft pt-3 text-note text-soft">{text.ingredientPrices}</p>
+      {product && <DeleteProduct product={product} use={use} onDeleted={onSaved} />}
+    </EditorPanel>
   );
 }

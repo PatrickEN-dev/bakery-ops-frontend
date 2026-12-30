@@ -1,29 +1,34 @@
 "use client";
 
 import { useSuspenseQueries } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import { useState } from "react";
-import { catalogQuery, productionRunQuery } from "@/api/queries";
+import { catalogQuery, historyQuery, planAdjustmentsQuery, productionRunQuery, stockQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
+import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { WorkArea } from "@/components/work-area";
 import { findById } from "@/domain/catalog";
 import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { CENTS_PER_REAL } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
+import { CatalogNotice, type SavedCatalogChange } from "./catalog-notice";
+import { BLANK_PRODUCT } from "./product-draft";
 import { ProductEditor } from "./product-editor";
 
 export function ProductsScreen() {
   const { language, messages, format } = useLocalization();
   const text = messages.products;
-  const { item } = usePanel();
-  const [{ data: catalog }, { data: run }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery],
-  });
-  const [lastChange, setLastChange] = useState<SavedChange | null>(null);
+  const { item, triggerFor } = usePanel();
+  const [{ data: catalog }, { data: run }, { data: planAdjustments }, { data: stock }, { data: history }] =
+    useSuspenseQueries({
+      queries: [catalogQuery(language), productionRunQuery, planAdjustmentsQuery, stockQuery, historyQuery],
+    });
+  const use = { catalog, run, planAdjustments, stock, history };
+  const [lastChange, setLastChange] = useState<SavedCatalogChange | null>(null);
   const [idsAsOpened] = useState(() => leastProfitableFirst(catalog).map(({ id }) => id));
 
   const marginOf = (productId: string) => {
@@ -37,7 +42,9 @@ export function ProductsScreen() {
     if (!weakest) return messages.screens.products;
     return weakestRate <= 0 ? text.losesMoney(weakest.name) : text.lowestMargin(weakest.name);
   };
-  const opened = catalog.products.find(({ id }) => id === item);
+  const createdFirst = catalog.products.filter(({ id }) => !idsAsOpened.includes(id)).toReversed();
+  const asOpened = idsAsOpened.flatMap((openedId) => catalog.products.find(({ id }) => id === openedId) ?? []);
+  const opened = catalog.products.find(({ id }) => id === item) ?? null;
 
   return (
     <WorkArea
@@ -51,21 +58,20 @@ export function ProductsScreen() {
         </Answer>
       }
       panel={
-        opened && (
-          <ProductEditor
-            key={opened.id}
-            product={opened}
-            catalog={catalog}
-            productionDate={run.productionDate}
-            onSaved={setLastChange}
-          />
+        (opened || item === BLANK_PRODUCT.id) && (
+          <ProductEditor key={item} product={opened} use={use} onSaved={setLastChange} />
         )
       }
     >
-      <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
+      <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+        <Button variant="secondary" {...triggerFor(BLANK_PRODUCT.id)}>
+          <Plus aria-hidden="true" className="mr-1.5 size-4.5" />
+          {text.newProduct}
+        </Button>
+        <CatalogNotice saved={lastChange} use={use} onUndone={() => setLastChange(null)} />
+      </div>
       <ul aria-label={text.products} className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
-        {idsAsOpened.map((id) => {
-          const { name, salePriceCents } = findById(catalog.products, id);
+        {[...createdFirst, ...asOpened].map(({ id, name, salePriceCents }) => {
           const { marginRate: rate, unitCostCents } = marginOf(id);
           return (
             <li key={id}>

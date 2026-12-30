@@ -300,7 +300,8 @@ describe("demo commands", () => {
     await api.reopenLastStep({ productionDate: WEDNESDAY });
     expect(await api.getProductionRun()).toMatchObject({ stage: "produced", extraUse: [extraFlour] });
     await api.reopenLastStep({ productionDate: WEDNESDAY });
-    expect(await api.getProductionRun()).toEqual({ ...run, stage: "picked", picked });
+    const recipes = catalog.products.map(({ id: productId, recipe }) => ({ productId, recipe }));
+    expect(await api.getProductionRun()).toEqual({ ...run, stage: "picked", picked, recipes });
   });
 
   it("uses exactly what the recipes ask for on a right night", async () => {

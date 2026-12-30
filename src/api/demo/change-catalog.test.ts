@@ -5,6 +5,7 @@ import { findById, type Ingredient, type Product } from "@/domain/catalog";
 import { undoOfCatalogChange, type CatalogChange } from "@/domain/catalog-change";
 import { recipeCost } from "@/domain/costing";
 import { catalogOfNight, gramsOf, pickingList, unitsOf } from "@/domain/production-run";
+import type { SpecialOrder } from "@/domain/special-order";
 import type { Language } from "@/i18n/languages";
 import { createDemoApi } from "./demo-api";
 import { setValues } from "./test-changes";
@@ -221,6 +222,7 @@ describe("a night that was already picked", () => {
     const run = await api.getProductionRun();
     const rolls = "produced" in run && run.produced.find(({ productId }) => productId === "french-roll");
     expect(rolls).toMatchObject({ unitCostCents: costBefore });
+    expect(run).toMatchObject({ extraUse: [] });
   });
 
   it("does not make what was created later, until it is reopened", async () => {
@@ -251,6 +253,21 @@ describe("removing a product", () => {
     await setValues(api, [order, 50]);
     await expect(change(removal)).rejects.toEqual(failure("item-in-use"));
     await setValues(api, [order, 0]);
+    await change(removal);
+    expect((await api.getCatalog("en")).products.map(({ id }) => id)).not.toContain("pie");
+  });
+
+  it("refuses one that is in a special order, and accepts it once the special order is gone", async () => {
+    const party: SpecialOrder = {
+      id: "party",
+      customerName: "Clube Vento Sul",
+      deliveryDate: "2026-08-18",
+      items: [{ productId: "pie", units: 200 }],
+    };
+    await change(creation);
+    await api.saveSpecialOrder({ productionDate, before: null, after: party });
+    await expect(change(removal)).rejects.toEqual(failure("item-in-use"));
+    await api.saveSpecialOrder({ productionDate, before: party, after: null });
     await change(removal);
     expect((await api.getCatalog("en")).products.map(({ id }) => id)).not.toContain("pie");
   });

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiErrorCode } from "@/api/api-error";
 import type { BakeryApi } from "@/api/bakery-api";
 import { findById } from "@/domain/catalog";
+import { rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { gramsOf, pickingList } from "@/domain/production-run";
 import { openBakery } from "./test-bakery";
 import { setValues } from "./test-changes";
@@ -52,6 +53,20 @@ describe("receiving a purchase", () => {
     expect(gramsOf(balances, YEAST)).toBe(gramsOf(before.balances, YEAST) + 20_000);
     expect(movements[0]).toMatchObject({ kind: "purchase", grams: 20_000, valueCents: 42_000 });
     expect(openPurchases).toEqual([]);
+  });
+
+  it("makes the coxinha cost more when the chicken arrives at a higher price", async () => {
+    const coxinha = async () => {
+      const { products, ingredients } = await api.getCatalog("en");
+      const product = findById(products, "chicken-coxinha");
+      const { unitCostCents } = recipeCost(product, ingredients);
+      return [unitCostCents, 100 * rawMaterialMargin(product.salePriceCents, unitCostCents).marginRate].map(Math.round);
+    };
+    const chicken = { ingredientId: "chicken", packs: 1 };
+    const boxId = await api.placePurchase({ supplierId: "butcher", items: [chicken] });
+    expect(await coxinha()).toEqual([46, 58]);
+    await api.receivePurchase({ purchaseId: boxId, items: [{ ...chicken, packPriceCents: 39_000 }] });
+    expect(await coxinha()).toEqual([49, 55]);
   });
 
   it("keeps a price that changed after the order when the invoice has the ordered one", async () => {

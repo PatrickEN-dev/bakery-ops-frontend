@@ -65,7 +65,6 @@ export function createFormat(language: Language) {
     shortPrice: (cents: number) => shortPrice(cents / CENTS_PER_REAL),
     percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     wholePercent: number({ style: "percent", maximumFractionDigits: 0 }),
-    times: oneDecimal,
     list: (items: string[]) => list.format(items),
     fullDate: calendarDate({ weekday: "long", day: "numeric", month: "long" }),
     dateRange: (first: IsoDate, last: IsoDate) =>

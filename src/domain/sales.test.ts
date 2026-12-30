@@ -3,14 +3,13 @@ import type { Customer, Ingredient, Product } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import {
   averageSalesByWeekday,
-  customerSalesCents,
   ingredientSpending,
+  salesByCustomer,
   salesByDay,
+  salesByProduct,
   salesBySegment,
-  strongestWeekday,
   summarizeEarnings,
   trendBetween,
-  weekdayAverages,
   weekdayContrast,
 } from "./sales";
 
@@ -93,25 +92,35 @@ describe("sales", () => {
       { segment: "supermarket", salesCents: 5_500, share: 5_500 / 7_500 },
       { segment: "institution", salesCents: 2_000, share: 2_000 / 7_500 },
     ]);
-    expect(customerSalesCents(records, "corner")).toBe(3_000);
   });
 
-  it("compares each weekday with the average day of the product, Monday first", () => {
-    const [monday, tuesday, wednesday] = weekdayAverages(records, "roll");
-    expect(monday).toEqual({ weekday: 1, units: 90, ratioToAverage: (90 * 7) / 140 });
-    expect(tuesday).toMatchObject({ weekday: 2, units: 50 });
-    expect(wednesday).toMatchObject({ units: 0, ratioToAverage: 0 });
+  it("ranks the products by the money they brought in, not by the units", () => {
+    const bun = { ...records[0], productId: "bun", salePriceCents: 10 };
+    expect(
+      salesByProduct([
+        ...records,
+        {
+          ...bun,
+          deliveryDate: MONDAY,
+          producedUnits: 500,
+          unitCostCents: 2,
+          sales: [{ customerId: "market", dispatchedUnits: 500, soldUnits: 250 }],
+        },
+      ]),
+    ).toEqual([
+      { productId: "roll", units: 140, salesCents: 7_500, share: 0.75 },
+      { productId: "bun", units: 250, salesCents: 2_500, share: 0.25 },
+    ]);
   });
 
-  it("leaves holidays out of the weekday averages", () => {
-    const holiday = records.map((record) => ({ ...record, deliveryDate: "2026-09-07" }));
-    expect(weekdayAverages(holiday, "roll").every(({ units }) => units === 0)).toBe(true);
-  });
-
-  it("finds the weekday on which most products sell best", () => {
-    const profile = weekdayAverages(records, "roll");
-    expect(strongestWeekday([profile, profile, []])).toEqual({ weekday: 1, productCount: 2 });
-    expect(strongestWeekday([weekdayAverages([], "roll")])).toBeNull();
+  it("ranks the customers, also the ones that bought nothing", () => {
+    const newcomer: Customer = { id: "new", name: "New", shortName: "New", segment: "restaurant" };
+    expect(salesByCustomer(records, [newcomer, ...customers])).toEqual([
+      { customerId: "corner", salesCents: 3_000, share: 0.4 },
+      { customerId: "market", salesCents: 2_500, share: 2_500 / 7_500 },
+      { customerId: "school", salesCents: 2_000, share: 2_000 / 7_500 },
+      { customerId: "new", salesCents: 0, share: 0 },
+    ]);
   });
 
   it("orders the ingredients by what was spent on them", () => {
@@ -124,7 +133,8 @@ describe("sales", () => {
   it("answers with zeros for a period without records", () => {
     expect(summarizeEarnings([])).toEqual({ salesCents: 0, ingredientsCents: 0, leftCents: 0 });
     expect(salesBySegment([], customers).every(({ share }) => share === 0)).toBe(true);
-    expect(weekdayAverages([], "roll").every(({ ratioToAverage }) => ratioToAverage === 0)).toBe(true);
+    expect(salesByProduct([])).toEqual([]);
+    expect(salesByCustomer([], customers).every(({ share }) => share === 0)).toBe(true);
   });
 
   it("calls a change under one percent level and compares with nothing when there is no past", () => {

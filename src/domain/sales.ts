@@ -2,7 +2,6 @@ import { isHoliday, weekdayOf, type IsoDate } from "./calendar";
 import { findById, type Catalog, type Customer, type CustomerSegment } from "./catalog";
 import { ingredientCostCents } from "./costing";
 import { datesIn, recordsIn, soldUnits, type DeliveryRecord, type Period } from "./history";
-import { averageUnits } from "./planning";
 import { recipeConsumption } from "./production-run";
 import { shareOf } from "./share";
 
@@ -13,15 +12,15 @@ export type Earnings = { salesCents: number; ingredientsCents: number; leftCents
 
 export type DailySales = { deliveryDate: IsoDate; salesCents: number };
 
-export type SegmentSales = { segment: CustomerSegment; salesCents: number; share: number };
+export type ProductSales = { productId: string; units: number; salesCents: number; share: number };
 
-export type WeekdayAverage = { weekday: number; units: number; ratioToAverage: number };
+export type CustomerSales = { customerId: string; salesCents: number; share: number };
+
+export type SegmentSales = { segment: CustomerSegment; salesCents: number; share: number };
 
 export type WeekdaySales = { weekday: number; averageCents: number };
 
 export type WeekdayContrast = { strongest: WeekdaySales; weakest: WeekdaySales; rate: number };
-
-export type StrongestWeekday = { weekday: number; productCount: number };
 
 export type IngredientSpend = { ingredientId: string; costCents: number };
 
@@ -46,17 +45,37 @@ export function salesByDay(history: readonly DeliveryRecord[], period: Period): 
   }));
 }
 
-export function customerSalesCents(records: readonly DeliveryRecord[], customerId: string): number {
-  return records.reduce((total, { sales, salePriceCents }) => {
-    const units = sales.find((sale) => sale.customerId === customerId)?.soldUnits ?? 0;
-    return total + units * salePriceCents;
-  }, 0);
+export function salesByProduct(records: readonly DeliveryRecord[]): ProductSales[] {
+  const { salesCents: totalCents } = summarizeEarnings(records);
+  const productIds = [...new Set(records.map(({ productId }) => productId))];
+  return productIds
+    .map((productId) => {
+      const ownRecords = records.filter((record) => record.productId === productId);
+      const { salesCents } = summarizeEarnings(ownRecords);
+      const units = ownRecords.reduce((total, record) => total + soldUnits(record), 0);
+      return { productId, units, salesCents, share: shareOf(salesCents, totalCents) };
+    })
+    .toSorted((a, b) => b.salesCents - a.salesCents);
+}
+
+export function salesByCustomer(records: readonly DeliveryRecord[], customers: readonly Customer[]): CustomerSales[] {
+  const { salesCents: totalCents } = summarizeEarnings(records);
+  return customers
+    .map(({ id: customerId }) => {
+      const salesCents = records.reduce((total, { sales, salePriceCents }) => {
+        const units = sales.find((sale) => sale.customerId === customerId)?.soldUnits ?? 0;
+        return total + units * salePriceCents;
+      }, 0);
+      return { customerId, salesCents, share: shareOf(salesCents, totalCents) };
+    })
+    .toSorted((a, b) => b.salesCents - a.salesCents);
 }
 
 export function salesBySegment(records: readonly DeliveryRecord[], customers: readonly Customer[]): SegmentSales[] {
   const totals = new Map<CustomerSegment, number>();
-  for (const { id, segment } of customers) {
-    totals.set(segment, (totals.get(segment) ?? 0) + customerSalesCents(records, id));
+  for (const { customerId, salesCents } of salesByCustomer(records, customers)) {
+    const { segment } = findById(customers, customerId);
+    totals.set(segment, (totals.get(segment) ?? 0) + salesCents);
   }
   const { salesCents: totalCents } = summarizeEarnings(records);
   return Array.from(totals, ([segment, salesCents]) => ({
@@ -64,23 +83,6 @@ export function salesBySegment(records: readonly DeliveryRecord[], customers: re
     salesCents,
     share: shareOf(salesCents, totalCents),
   })).toSorted((a, b) => b.salesCents - a.salesCents);
-}
-
-export function weekdayAverages(records: readonly DeliveryRecord[], productId: string): WeekdayAverage[] {
-  const usualDays = records.filter((record) => record.productId === productId && !isHoliday(record.deliveryDate));
-  const averages = WEEKDAYS_FROM_MONDAY.map((weekday) => ({
-    weekday,
-    units: averageUnits(
-      usualDays
-        .filter(({ deliveryDate }) => weekdayOf(deliveryDate) === weekday)
-        .map((record) => ({ deliveryDate: record.deliveryDate, units: soldUnits(record) })),
-    ),
-  }));
-  const weekUnits = averages.reduce((total, { units }) => total + units, 0);
-  return averages.map((average) => ({
-    ...average,
-    ratioToAverage: shareOf(average.units * WEEKDAYS_FROM_MONDAY.length, weekUnits),
-  }));
 }
 
 export function averageSalesByWeekday(days: readonly DailySales[]): WeekdaySales[] {
@@ -100,18 +102,6 @@ export function weekdayContrast(weekdays: readonly WeekdaySales[]): WeekdayContr
   const weakest = sorted.at(-1);
   if (!strongest || !weakest || strongest === weakest) return null;
   return { strongest, weakest, rate: strongest.averageCents / weakest.averageCents - 1 };
-}
-
-export function strongestWeekday(products: readonly WeekdayAverage[][]): StrongestWeekday | null {
-  const productCounts = new Map<number, number>();
-  for (const averages of products) {
-    const [best] = averages.toSorted((a, b) => b.units - a.units);
-    if (best && best.units > 0) productCounts.set(best.weekday, (productCounts.get(best.weekday) ?? 0) + 1);
-  }
-  const [strongest] = Array.from(productCounts, ([weekday, productCount]) => ({ weekday, productCount })).toSorted(
-    (a, b) => b.productCount - a.productCount,
-  );
-  return strongest ?? null;
 }
 
 export function ingredientSpending(

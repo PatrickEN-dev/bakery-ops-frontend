@@ -1,13 +1,12 @@
 import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useId, type ReactNode } from "react";
-import { Panel } from "@/components/panel";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type ChartFigureProps = {
   title: string;
   note: string;
-  table?: { columns: string[]; rows: { id: string; cells: string[] }[] };
+  table: { columns: string[]; rows: { id: string; cells: string[] }[] };
   className?: string;
   children: ReactNode;
 };
@@ -16,51 +15,52 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
   const { messages } = useLocalization();
   const titleId = useId();
   return (
-    <Panel aria-labelledby={titleId} className={cn("flex flex-col", className)}>
-      <div className="flex grow flex-col px-4 pt-4 pb-5 sheet:px-6 sheet:pt-5">
+    <section aria-labelledby={titleId} className={cn("row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
+      <div className="flex flex-col rounded-t-panel bg-white px-4 pt-4 pb-5 sheet:px-6 sheet:pt-5">
         <h2 id={titleId} className="text-section font-semibold text-balance">
           {title}
         </h2>
         <p className="mt-0.5 text-small text-pretty text-soft">{note}</p>
         <div className="mt-4 flex grow flex-col">{children}</div>
       </div>
-      {table && (
-        <details className="group border-t border-line-soft">
-          <summary className="flex h-11 items-center gap-1.5 rounded-b-panel px-4 text-small font-medium text-soft -outline-offset-2 hover:bg-tint hover:text-ink sheet:px-6">
-            {messages.charts.showTable}
-            <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
-          </summary>
-          <table aria-labelledby={titleId} className="w-full max-sheet:text-small max-[22.5rem]:text-note">
-            <thead className="border-y border-line-soft bg-tint text-note text-soft">
-              <tr>
-                {table.columns.map((column) => (
-                  <th
-                    key={column}
-                    scope="col"
-                    className="h-8 px-2 py-1.5 text-right font-medium first:pl-4 first:text-left last:pr-4 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6"
+      <details className="group self-start rounded-b-panel border-t border-line-soft bg-white">
+        <summary className="flex h-11 items-center gap-1.5 rounded-b-panel px-4 text-small font-medium text-soft -outline-offset-2 hover:bg-tint hover:text-ink sheet:px-6">
+          {messages.charts.showTable}
+          <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
+        </summary>
+        <table aria-labelledby={titleId} className="w-full max-sheet:text-small max-[22.5rem]:text-note">
+          <thead className="border-y border-line-soft bg-tint text-note text-soft">
+            <tr>
+              {table.columns.map((column) => (
+                <th
+                  key={column}
+                  scope="col"
+                  className="h-8 px-2 py-1.5 text-right max-[22.5rem]:px-1 font-medium first:pl-4 first:text-left last:pr-4 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6"
+                >
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft">
+            {table.rows.map(({ id, cells: [name, ...values] }) => (
+              <tr key={id} className="h-10 sheet:h-9">
+                <th scope="row" className="px-2 pl-4 text-left font-medium first-letter:uppercase sheet:pl-6">
+                  {name}
+                </th>
+                {values.map((value, index) => (
+                  <td
+                    key={table.columns[index + 1]}
+                    className="px-2 text-right max-[22.5rem]:px-1 last:pr-4 sheet:px-3 sheet:last:pr-6"
                   >
-                    {column}
-                  </th>
+                    {value}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft">
-              {table.rows.map(({ id, cells: [name, ...values] }) => (
-                <tr key={id} className="h-10 sheet:h-9">
-                  <th scope="row" className="px-2 pl-4 text-left font-medium first-letter:uppercase sheet:pl-6">
-                    {name}
-                  </th>
-                  {values.map((value, index) => (
-                    <td key={table.columns[index + 1]} className="px-2 text-right last:pr-4 sheet:px-3 sheet:last:pr-6">
-                      {value}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
-    </Panel>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </section>
   );
 }

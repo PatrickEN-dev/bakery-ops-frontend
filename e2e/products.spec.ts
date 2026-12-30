@@ -28,6 +28,17 @@ async function createMeatPie(page: Page) {
   await expect(page.getByText("Product created: Meat pie.")).toBeVisible();
 }
 
+async function bookMeatPies(page: Page) {
+  const editor = page.getByRole("dialog", { name: "New special order" });
+  await editor.getByLabel("Customer", { exact: true }).fill("Vento Sul Club");
+  await editor.getByLabel("Delivery", { exact: true }).fill("2026-08-18");
+  await editor.getByRole("button", { name: "Add a product" }).press("Enter");
+  await editor.getByRole("button", { name: "Meat pie" }).press("Enter");
+  await expect(editor.getByText(/^Not enough ground beef: 1 sack of 5 kg\./)).toBeVisible();
+  await editor.getByRole("button", { name: "Save special order" }).press("Enter");
+  await expect(page.getByText("Special order saved: Vento Sul Club.")).toBeVisible();
+}
+
 async function orderMeatPie(page: Page, orders: Locator) {
   await orders.getByRole("button", { name: "Add a customer" }).press("Enter");
   await orders.getByRole("button", { name: "Arco do Vale", exact: true }).press("Enter");
@@ -70,7 +81,9 @@ test("an ingredient leaves a recipe, comes back, and another one joins", async (
   await expect(page.getByText("Recipe saved: Brigadeiro.")).toBeVisible();
 });
 
-test("a new product with a new ingredient can be ordered, and the ingredient has to be bought", async ({ page }) => {
+test("a new product with a new ingredient joins a special order, and the ingredient has to be bought", async ({
+  page,
+}) => {
   await createMeatPie(page);
   await expect(
     page
@@ -78,11 +91,12 @@ test("a new product with a new ingredient can be ordered, and the ingredient has
       .getByRole("button")
       .first(),
   ).toContainText("Meat pie");
-  await page.getByRole("link", { name: "Put it in an order" }).click();
-  await orderMeatPie(page, page.getByRole("dialog", { name: "Meat pie" }));
+  await page.getByRole("link", { name: "Put it in a special order" }).click();
+  await bookMeatPies(page);
   await page.goto("/en/inventory");
   const purchase = page.getByRole("region", { name: /^Buy .*Moinho Espiga de Vidro$/ });
   await expect(purchase).toContainText("Ground beef");
+  await expect(purchase).toContainText("1 sack of 5 kg, for Vento Sul Club");
 });
 
 test("a new product says what is still missing, one thing at a time", async ({ page }) => {
@@ -118,6 +132,36 @@ test("a product nobody ordered can be deleted and brought back, and one in an or
   const editor = await openEditor(page, "Meat pie");
   await expect(editor.getByText(/^This product is already in the orders/)).toBeVisible();
   await expect(editor.getByRole("button", { name: "Delete product" })).toHaveCount(0);
+});
+
+test("a product in a special order says where to remove it first", async ({ page }) => {
+  await createMeatPie(page);
+  await page.getByRole("link", { name: "Put it in a special order" }).click();
+  await bookMeatPies(page);
+  await page.goto("/en/products");
+  const editor = await openEditor(page, "Meat pie");
+  await expect(
+    editor.getByText("This product is in 1 special order. Remove it there first.", { exact: true }),
+  ).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Delete product" })).toHaveCount(0);
+});
+
+test("a new bread is put in an order of the night", async ({ page }) => {
+  const editor = await openNewProduct(page);
+  await editor.getByLabel("Name", { exact: true }).fill("Rye loaf");
+  await type(editor.getByLabel("Sale price, R$ per unit", { exact: true }), "6");
+  await editor.getByRole("button", { name: "Add an ingredient" }).press("Enter");
+  await editor.getByRole("button", { name: "Wheat flour", exact: true }).press("Enter");
+  await type(editor.getByLabel("Wheat flour, in kilograms", { exact: true }), "6");
+  await type(editor.getByLabel("Makes, units", { exact: true }), "10");
+  await type(editor.getByLabel("Weight of 1 finished unit, g", { exact: true }), "500");
+  await editor.getByRole("button", { name: "Create product" }).press("Enter");
+  await page.getByRole("link", { name: "Put it in an order" }).click();
+  const orders = page.getByRole("dialog", { name: "Rye loaf" });
+  await orders.getByRole("button", { name: "Add a customer" }).press("Enter");
+  await orders.getByRole("button", { name: "Arco do Vale", exact: true }).press("Enter");
+  await orders.getByRole("button", { name: "Save orders" }).press("Enter");
+  await expect(row(page, "Rye loaf")).toContainText("10");
 });
 
 test("a night that was already picked keeps the recipe it was picked with", async ({ page }) => {

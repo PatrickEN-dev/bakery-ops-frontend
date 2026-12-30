@@ -9,7 +9,7 @@ import { MAX_PRICE_CENTS } from "@/domain/costing";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 import { newIngredientField } from "./describe-missing-field";
-import { productFields } from "./product-draft";
+import { MAX_ITEM_NAME_LENGTH, productFields } from "./product-draft";
 
 type NewIngredientFieldsProps = {
   ingredient: Ingredient;
@@ -47,6 +47,7 @@ export function NewIngredientFields({
           <TextField
             label={text.name}
             value={name}
+            maxLength={MAX_ITEM_NAME_LENGTH}
             autoFocus
             onChange={(typed) => onChange({ ...ingredient, name: typed })}
           />

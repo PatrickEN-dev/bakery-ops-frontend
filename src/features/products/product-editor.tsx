@@ -31,6 +31,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
   const { changes, texts, seen, change } = usePanel();
   const [newIngredients, setNewIngredients] = useState<Ingredient[]>([]);
   const [isNaming, setIsNaming] = useState(false);
+  const [newId] = useState(() => crypto.randomUUID());
   const { catalog, run } = use;
   const isNew = product === null;
   const saved = product ?? BLANK_PRODUCT;
@@ -52,7 +53,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
     run.recipes.some(({ productId }) => productId === product.id);
 
   async function save() {
-    const after = { ...edited, id: product?.id ?? crypto.randomUUID() };
+    const after = { ...edited, id: product?.id ?? newId };
     const catalogChange: CatalogChange = {
       product: { before: product && withEntries(product, seen), after },
       ingredients: newIngredients.map((ingredient) => ({
@@ -79,6 +80,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
       note={wasPickedBefore ? text.pickedBefore(format.weekdayInSentence(run.productionDate)) : undefined}
       savedValues={savedEntries.changes}
       savedTexts={savedEntries.texts}
+      savedItem={product?.id ?? newId}
       onSave={save}
     >
       {isNew && nameAndKind}

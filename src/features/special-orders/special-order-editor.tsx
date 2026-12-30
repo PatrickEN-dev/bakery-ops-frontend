@@ -99,28 +99,31 @@ export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEdi
       title={order?.customerName ?? text.add}
       saveLabel={text.save}
       {...describeDraft()}
+      savedItem={saved.id}
       onSubmit={() => setShowsProblems(true)}
       onSave={save}
     >
-      <TextField
-        label={text.customer}
-        value={draft.customerName}
-        maxLength={MAX_NAME_LENGTH}
-        isEdited={order !== null && draft.customerName !== order.customerName}
-        problem={describeProblem("no-name")}
-        onChange={(typed) => changeText("customerName", typed, saved.customerName)}
-      />
-      <TextField
-        type="date"
-        label={text.delivery}
-        value={draft.deliveryDate}
-        min={dates.first}
-        max={dates.last}
-        isEdited={order !== null && draft.deliveryDate !== order.deliveryDate}
-        problem={describeProblem("too-early", "too-late")}
-        hint={hasDate ? describeNight() : undefined}
-        onChange={(typed) => changeText("deliveryDate", typed, saved.deliveryDate)}
-      />
+      <div className="grid gap-4 py-2">
+        <TextField
+          label={text.customer}
+          value={draft.customerName}
+          maxLength={MAX_NAME_LENGTH}
+          isEdited={order !== null && draft.customerName !== order.customerName}
+          problem={describeProblem("no-name")}
+          onChange={(typed) => changeText("customerName", typed, saved.customerName)}
+        />
+        <TextField
+          type="date"
+          label={text.delivery}
+          value={draft.deliveryDate}
+          min={dates.first}
+          max={dates.last}
+          isEdited={order !== null && draft.deliveryDate !== order.deliveryDate}
+          problem={describeProblem("too-early", "too-late")}
+          hint={hasDate ? describeNight() : undefined}
+          onChange={(typed) => changeText("deliveryDate", typed, saved.deliveryDate)}
+        />
+      </div>
       <p role="status" className="border-b border-line-soft pt-2 pb-3 text-total">
         {format.price(salesValueCents(draft.items, catalog.products))}
       </p>

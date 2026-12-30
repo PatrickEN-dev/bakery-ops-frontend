@@ -8,8 +8,11 @@ type ItemPickerProps<Item> = {
   items: readonly Item[];
   keyOf: (item: Item) => string;
   problem?: string;
+  newItem?: { label: string; onAdd: () => void };
   onPick: (item: Item) => void;
 };
+
+const bringIntoView = (list: HTMLElement | null) => list?.scrollIntoView({ block: "nearest" });
 
 export function ItemPicker<Item extends { name: string }>({
   ref,
@@ -17,11 +20,12 @@ export function ItemPicker<Item extends { name: string }>({
   items,
   keyOf,
   problem,
+  newItem,
   onPick,
 }: ItemPickerProps<Item>) {
   const problemId = useId();
   const [isOpen, setIsOpen] = useState(false);
-  if (items.length === 0) return null;
+  if (items.length === 0 && !newItem) return null;
   return (
     <>
       <Button
@@ -41,7 +45,7 @@ export function ItemPicker<Item extends { name: string }>({
         </p>
       )}
       {isOpen && (
-        <ul aria-label={label} className="flex flex-wrap gap-2 pt-1">
+        <ul ref={bringIntoView} aria-label={label} className="flex flex-wrap gap-2 pt-1 pb-3">
           {items.map((item) => (
             <li key={keyOf(item)}>
               <Button
@@ -55,6 +59,21 @@ export function ItemPicker<Item extends { name: string }>({
               </Button>
             </li>
           ))}
+          {newItem && (
+            <li>
+              <Button
+                variant="secondary"
+                className="gap-1.5"
+                onClick={() => {
+                  setIsOpen(false);
+                  newItem.onAdd();
+                }}
+              >
+                <Plus aria-hidden="true" className="size-4.5" />
+                {newItem.label}
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </>

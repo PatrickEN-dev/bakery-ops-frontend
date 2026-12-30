@@ -4,7 +4,7 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import { TextField } from "@/components/text-field";
 import { PRODUCT_KINDS, type Product } from "@/domain/catalog";
 import { useLocalization } from "@/i18n/localization-provider";
-import { productFields } from "./product-draft";
+import { MAX_ITEM_NAME_LENGTH, productFields } from "./product-draft";
 
 type NameAndKindProps = { saved: Product; edited: Product; isNew: boolean };
 
@@ -19,6 +19,7 @@ export function NameAndKind({ saved, edited, isNew }: NameAndKindProps) {
         <TextField
           label={text.name}
           value={name}
+          maxLength={MAX_ITEM_NAME_LENGTH}
           isEdited={!isNew && name !== saved.name}
           onChange={(typed) => changeText(productFields.name, typed, saved.name)}
         />

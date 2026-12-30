@@ -1,11 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
-import { Button } from "@/components/button";
+import { NEW_ITEM, NewItemButton } from "@/components/new-item-button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
@@ -19,14 +18,13 @@ import { SpecialOrderDetail } from "./special-order-detail";
 import { SpecialOrderEditor, type SpecialOrderChange } from "./special-order-editor";
 import { SpecialOrderList } from "./special-order-list";
 
-const NEW_ORDER = "new";
 const DAYS_NAMED_BY_WEEKDAY = 6;
 
 export function SpecialOrdersScreen() {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.specialOrders;
-  const { item, triggerFor } = usePanel();
+  const { item } = usePanel();
   const forecast = useForecast();
   const { catalog, run, specialOrders } = forecast;
   const [lastChange, setLastChange] = useState<SpecialOrderChange | null>(null);
@@ -78,7 +76,7 @@ export function SpecialOrdersScreen() {
   }
 
   function findPanel() {
-    if (item === NEW_ORDER)
+    if (item === NEW_ITEM)
       return <SpecialOrderEditor key={item} order={null} forecast={forecast} onSaved={setLastChange} />;
     if (!opened) return null;
     return opened.canChange ? (
@@ -92,15 +90,12 @@ export function SpecialOrdersScreen() {
     <WorkArea
       usesFullWidth
       answer={
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <Answer note={first ? text.count(orders.length, describeDay(first.order.deliveryDate)) : text.madeToOrder}>
-            {describeOrders()}
-          </Answer>
-          <Button variant="secondary" {...triggerFor(NEW_ORDER)} className="gap-2 max-sheet:w-full">
-            <Plus aria-hidden="true" className="size-4.5" />
-            {text.add}
-          </Button>
-        </div>
+        <Answer
+          note={first ? text.count(orders.length, describeDay(first.order.deliveryDate)) : text.madeToOrder}
+          action={<NewItemButton label={text.add} />}
+        >
+          {describeOrders()}
+        </Answer>
       }
       panel={findPanel()}
     >

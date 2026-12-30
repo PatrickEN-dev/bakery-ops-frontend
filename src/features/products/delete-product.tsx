@@ -5,7 +5,14 @@ import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Product } from "@/domain/catalog";
-import { isIngredientUsed, isProductUsed, type CatalogChange, type CatalogUse } from "@/domain/catalog-change";
+import {
+  isIngredientUsed,
+  isProductUsed,
+  specialOrdersOf,
+  type CatalogChange,
+  type CatalogUse,
+} from "@/domain/catalog-change";
+import { isOpenToChanges } from "@/domain/special-order";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { SavedCatalogChange } from "./catalog-notice";
 
@@ -33,7 +40,11 @@ export function DeleteProduct({ product, use, onDeleted }: DeleteProductProps) {
   });
 
   if (use.history.some(({ productId }) => productId === product.id)) return null;
-  if (isProductUsed(use, product.id)) return <p className="mt-6 text-soft">{text.inUse}</p>;
+  if (isProductUsed(use, product.id)) {
+    const specialOrders = specialOrdersOf(product.id, use.specialOrders);
+    const canLeaveThem = specialOrders.length > 0 && specialOrders.every((order) => isOpenToChanges(order, use.run));
+    return <p className="mt-6 text-soft">{canLeaveThem ? text.inSpecialOrders(specialOrders.length) : text.inUse}</p>;
+  }
   return (
     <div className="mt-4">
       <Button

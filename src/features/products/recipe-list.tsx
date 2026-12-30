@@ -1,6 +1,7 @@
-import { Plus, Trash2, Undo2 } from "lucide-react";
+import { Trash2, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/button";
+import { ItemPicker } from "@/components/side-panel/item-picker";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, PACK_KINDS, type Catalog, type Ingredient, type Product } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
@@ -9,8 +10,6 @@ import { ADD_INGREDIENT } from "./describe-missing-field";
 import { NewIngredientFields } from "./new-ingredient-fields";
 import { productFields } from "./product-draft";
 import { RecipeRow } from "./recipe-row";
-
-const bringIntoView = (list: HTMLElement | null) => list?.scrollIntoView({ block: "nearest" });
 
 type RecipeListProps = {
   saved: Product;
@@ -25,7 +24,6 @@ export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNe
   const { messages, format } = useLocalization();
   const text = messages.products;
   const { change } = usePanel();
-  const [isAdding, setIsAdding] = useState(false);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
 
@@ -38,7 +36,6 @@ export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNe
   function add(id: string) {
     change(productFields.amount(id), 0, null);
     setLastAddedId(id);
-    setIsAdding(false);
   }
 
   function addNew() {
@@ -120,28 +117,15 @@ export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNe
         />
       </ul>
       <div id={ADD_INGREDIENT}>
-        <Button ref={addButton} variant="quiet" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)}>
-          <Plus aria-hidden="true" className="size-4.5" />
-          {text.addIngredient}
-        </Button>
+        <ItemPicker
+          ref={addButton}
+          label={text.addIngredient}
+          items={ingredientsToAdd}
+          keyOf={({ id }) => id}
+          newItem={{ label: text.newIngredient, onAdd: addNew }}
+          onPick={({ id }) => add(id)}
+        />
       </div>
-      {isAdding && (
-        <ul ref={bringIntoView} aria-label={text.addIngredient} className="flex flex-wrap gap-2 pt-1 pb-3">
-          {ingredientsToAdd.map(({ id, name }) => (
-            <li key={id}>
-              <Button variant="secondary" onClick={() => add(id)}>
-                {name}
-              </Button>
-            </li>
-          ))}
-          <li>
-            <Button variant="secondary" onClick={addNew}>
-              <Plus aria-hidden="true" className="mr-1.5 size-4.5" />
-              {text.newIngredient}
-            </Button>
-          </li>
-        </ul>
-      )}
     </>
   );
 }

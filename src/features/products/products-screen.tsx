@@ -1,7 +1,6 @@
 "use client";
 
 import { useSuspenseQueries } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
 import { useState } from "react";
 import {
   catalogQuery,
@@ -12,8 +11,8 @@ import {
   stockQuery,
 } from "@/api/queries";
 import { Answer } from "@/components/answer";
-import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
+import { NEW_ITEM, NewItemButton } from "@/components/new-item-button";
 import { RowList } from "@/components/row-list";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -24,13 +23,12 @@ import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "@/domain/co
 import { CENTS_PER_REAL } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CatalogNotice, type SavedCatalogChange } from "./catalog-notice";
-import { BLANK_PRODUCT } from "./product-draft";
 import { ProductEditor } from "./product-editor";
 
 export function ProductsScreen() {
   const { language, messages, format } = useLocalization();
   const text = messages.products;
-  const { item, triggerFor } = usePanel();
+  const { item } = usePanel();
   const [
     { data: catalog },
     { data: run },
@@ -74,21 +72,16 @@ export function ProductsScreen() {
         <Answer
           period={text.period}
           note={weakestRate > 0 && text.outOfEachReal(format.price(weakestRate * CENTS_PER_REAL))}
+          action={<NewItemButton label={text.newProduct} />}
         >
           {describeWeakest()}
         </Answer>
       }
       panel={
-        (opened || item === BLANK_PRODUCT.id) && (
-          <ProductEditor key={item} product={opened} use={use} onSaved={setLastChange} />
-        )
+        (opened || item === NEW_ITEM) && <ProductEditor key={item} product={opened} use={use} onSaved={setLastChange} />
       }
     >
-      <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
-        <Button variant="secondary" {...triggerFor(BLANK_PRODUCT.id)}>
-          <Plus aria-hidden="true" className="mr-1.5 size-4.5" />
-          {text.newProduct}
-        </Button>
+      <div className="has-[p]:mb-3">
         <CatalogNotice saved={lastChange} use={use} onUndone={() => setLastChange(null)} />
       </div>
       <RowList aria-label={text.products}>

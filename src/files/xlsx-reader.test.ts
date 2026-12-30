@@ -33,6 +33,8 @@ describe("the cells of a workbook", () => {
     ["the saved result of a formula", '<c r="A1"><f>1500+300</f><v>1800</v></c>', number(1_800)],
     ["the saved text of a formula", '<c r="A1" t="str"><f>"Sal"</f><v>Sal</v></c>', text("Sal")],
     ["a formula without a saved result", '<c r="A1"><f>1+1</f></c>', unreadable],
+    ["a formula that saved an empty text", '<c r="A1" t="str"><f>""</f><v></v></c>', unreadable],
+    ["an empty text", '<c r="A1" t="inlineStr"><is> <t/></is></c>', undefined],
     ["an error", '<c r="A1" t="e"><f>NA()</f><v>#N/A</v></c>', unreadable],
     ["a true or false", '<c r="A1" t="b"><v>1</v></c>', unreadable],
     ["a date written as text by another program", '<c r="A1" t="d"><v>2027-03-11T00:00:00</v></c>', date("2027-03-11")],

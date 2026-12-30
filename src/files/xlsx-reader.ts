@@ -12,6 +12,12 @@ const NOTHING_READ: SheetRows = { rows: [], hiddenCount: 0 };
 
 type Lookup = { strings: string[]; dateStyles: boolean[]; startsIn1904: boolean };
 
+type Attributes = ReadonlyMap<string, string>;
+
+type OpenRow = { number: number; isHidden: boolean; cells: (Cell | undefined)[] };
+
+type OpenCell = { column: number; attributes: Attributes; content: string; isFormula: boolean };
+
 export async function readXlsx(bytes: Uint8Array<ArrayBuffer>): Promise<Sheet[]> {
   const archive = openArchive(bytes);
   if (archive.has("content.xml") || archive.has("xl/vbaProject.bin")) throw new FileError("other-format");
@@ -115,59 +121,78 @@ function readDateStyles(xml: string): boolean[] {
 }
 
 function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRows {
-  const rows: SheetRow[] = [];
-  let number = 0;
-  let cells: (Cell | undefined)[] = [];
-  let column = 0;
-  let attributes = new Map<string, string>();
-  let content = "";
-  let isFormula = false;
-  let insidePhonetic = false;
-  let hiddenCount = 0;
-  let isHiddenRow = false;
-  const hiddenColumns = new Set<number>();
+  const hiddenColumns = hiddenColumnsIn(xml);
   const usedHiddenColumns = new Set<number>();
-  for (const tag of xmlTags(xml)) {
-    if (tag.name === "col" && !tag.closing) {
-      const { first, last, isHidden } = columnRange(attributesOf(tag));
-      for (let index = first; isHidden && index <= Math.min(last, MAX_COLUMNS); index += 1) hiddenColumns.add(index);
-    } else if (tag.name === "row") {
-      if (!tag.closing) {
-        const row = attributesOf(tag);
-        number = Number(row.get("r") ?? number + 1);
-        isHiddenRow = isTrue(row.get("hidden"));
-        cells = [];
-        column = 0;
-      }
-      if (!tag.closing && !tag.empty) continue;
-      if (!isHiddenRow) collector.add(rows, number, cells);
-      else if (cells.some((cell) => cell !== undefined)) hiddenCount += 1;
-    } else if (tag.name === "c") {
-      if (!tag.closing) {
-        attributes = attributesOf(tag);
-        column = columnOf(attributes.get("r")) ?? column + 1;
-        content = "";
-        isFormula = false;
-      }
-      if ((tag.closing || tag.empty) && column <= MAX_COLUMNS) {
-        const cell = cellFrom(attributes, content, lookup) ?? (isFormula ? { kind: "unreadable" as const } : undefined);
-        if (cell && hiddenColumns.has(column)) usedHiddenColumns.add(column);
-        else if (cell) cells[column - 1] = cell;
-      }
-    } else if (tag.name === "f") isFormula = true;
-    else if (tag.name === "rPh") insidePhonetic = !tag.closing;
-    else if (tag.name === "mergeCell" && !tag.closing) fillMerge(rows, attributesOf(tag).get("ref"));
-    else if (tag.closing && !insidePhonetic && (tag.name === "v" || tag.name === "t")) content += tag.text;
+  const rows: SheetRow[] = [];
+  let hiddenRowCount = 0;
+  let row = openRow(new Map(), 0);
+  let cell = openCell(new Map(), 0);
+  let insidePhonetic = false;
+
+  function closeCell() {
+    const value: Cell | undefined = cellFrom(cell, lookup) ?? (cell.isFormula ? { kind: "unreadable" } : undefined);
+    if (!value || cell.column > MAX_COLUMNS) return;
+    if (hiddenColumns.has(cell.column)) usedHiddenColumns.add(cell.column);
+    else row.cells[cell.column - 1] = value;
   }
-  return { rows, hiddenCount: hiddenCount + usedHiddenColumns.size };
+
+  function closeRow() {
+    if (!row.isHidden) collector.add(rows, row.number, row.cells);
+    else if (row.cells.some((value) => value !== undefined)) hiddenRowCount += 1;
+  }
+
+  for (const tag of xmlTags(xml)) {
+    const opens = !tag.closing;
+    const closes = tag.closing || tag.empty;
+    switch (tag.name) {
+      case "row":
+        if (opens) {
+          row = openRow(attributesOf(tag), row.number + 1);
+          cell = openCell(new Map(), 0);
+        }
+        if (closes) closeRow();
+        break;
+      case "c":
+        if (opens) cell = openCell(attributesOf(tag), cell.column + 1);
+        if (closes) closeCell();
+        break;
+      case "f":
+        cell.isFormula = true;
+        break;
+      case "v":
+      case "t":
+        if (tag.closing && !insidePhonetic) cell.content += tag.text;
+        break;
+      case "rPh":
+        insidePhonetic = opens;
+        break;
+      case "mergeCell":
+        if (opens) fillMerge(rows, attributesOf(tag).get("ref"));
+        break;
+    }
+  }
+  return { rows, hiddenCount: hiddenRowCount + usedHiddenColumns.size };
 }
 
-function columnRange(attributes: ReadonlyMap<string, string>) {
-  return {
-    first: Number(attributes.get("min")),
-    last: Number(attributes.get("max")),
-    isHidden: isTrue(attributes.get("hidden")),
-  };
+function hiddenColumnsIn(xml: string): Set<number> {
+  const hidden = new Set<number>();
+  for (const tag of xmlTags(xml)) {
+    if (tag.name === "sheetData") break;
+    if (tag.name !== "col" || tag.closing) continue;
+    const attributes = attributesOf(tag);
+    if (!isTrue(attributes.get("hidden"))) continue;
+    const last = Math.min(Number(attributes.get("max")), MAX_COLUMNS);
+    for (let column = Number(attributes.get("min")); column <= last; column += 1) hidden.add(column);
+  }
+  return hidden;
+}
+
+function openRow(attributes: Attributes, nextNumber: number): OpenRow {
+  return { number: Number(attributes.get("r") ?? nextNumber), isHidden: isTrue(attributes.get("hidden")), cells: [] };
+}
+
+function openCell(attributes: Attributes, nextColumn: number): OpenCell {
+  return { column: columnOf(attributes.get("r")) ?? nextColumn, attributes, content: "", isFormula: false };
 }
 
 function fillMerge(rows: readonly SheetRow[], reference = ""): void {
@@ -184,7 +209,7 @@ function fillMerge(rows: readonly SheetRow[], reference = ""): void {
   }
 }
 
-function cellFrom(attributes: Map<string, string>, content: string, lookup: Lookup): Cell | undefined {
+function cellFrom({ attributes, content }: OpenCell, lookup: Lookup): Cell | undefined {
   const type = attributes.get("t") ?? "n";
   if (type === "s") return textCell(lookup.strings[Number(content)] ?? "");
   if (type === "str" || type === "inlineStr") return textCell(plainText(content));

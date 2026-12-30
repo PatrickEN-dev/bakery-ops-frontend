@@ -401,13 +401,13 @@ export const en = {
     share: "Share",
     unsold: "Not sold",
     margin: "Margin",
+    marginRate: "Margin,\u00a0%",
     change: "Change",
     lost: "Lost",
     ingredients: "Ingredients and losses",
     lostInTheBakery: "Left in the bakery",
     leftWithCustomers: "Left with customers",
     average: (value: string) => `average ${value}`,
-    averageAndBefore: (value: string, before: string) => `average ${value}, before ${before}`,
     dailySales: "Sales by day",
     salesTrend: (direction: Trend["direction"], rate: string, days: number) =>
       ({
@@ -424,9 +424,9 @@ export const en = {
     customerSalesNote: (segment: string, share: string) =>
       `What each customer bought. ${segment} are ${share} of sales.`,
     largestEarner: (product: string, share: string) => `${product} brings in ${share} of the margin`,
-    earningsNote: "The sales of each bread: the margin and what went to ingredients and losses.",
-    largestIngredient: (ingredient: string, share: string) =>
-      `${ingredient} is ${share} of what we spend on ingredients`,
+    earningsNote: "Everything each bread sold. The margin of 1 unit is in Breads and prices.",
+    largestIngredient: (ingredient: string, share: string, total: string) =>
+      `${ingredient} is ${share} of the ${total} spent on ingredients`,
     spendingNote: "At the current prices.",
     others: (count: number) => `${count} others`,
     outOfEachReal: (left: string) => `For every R$1.00 sold, ${left} is left`,
@@ -446,10 +446,6 @@ export const en = {
         down: `Losses are ${rate} below the ${days} days before${decisiveDate ? `, which had the heavy loss of ${decisiveDate}` : ""}`,
         level: `Losses are almost the same as in the ${days} days before`,
       })[direction],
-    ordinaryLoss: (date: string, direction: Trend["direction"], rate: string) => {
-      const change = { up: `risen ${rate}`, down: `fallen ${rate}`, level: "hardly changed" }[direction];
-      return `With an ordinary loss on ${date}, losses would have ${change}.`;
-    },
     worstDay: (date: string) => `The worst day was ${date}.`,
     evenLosses: "Losses were similar every day.",
     unsoldShare: (rate: string, bakery: string, customers: string) =>
@@ -461,8 +457,8 @@ export const en = {
       "What is left in the bakery is recorded in Production. Customers are not charged for what they do not sell, so that is a loss too.",
     mostLostProduct: (product: string, share: string) => `${share} of what we lose is ${product}`,
     productLossNote: "Cost of what was lost.",
-    mostLeftCustomer: (customer: string, rate: string) => `${customer} leaves ${rate} of its bread unsold`,
-    customerLossNote: "The part of each delivery that was not sold.",
+    mostLeftCustomer: (customer: string, share: string) => `${customer} has ${share} of what customers do not sell`,
+    customerLossNote: "Cost of what each customer received and did not sell.",
   },
   spreadsheets: {
     start: "Import a spreadsheet",

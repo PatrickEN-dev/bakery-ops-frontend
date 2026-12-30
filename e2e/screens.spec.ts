@@ -9,7 +9,7 @@ const screens = [
   { path: "/en/production", title: "Production", answer: "Pick the ingredients" },
   { path: "/en/production/next-nights", title: "Next nights", answer: "Saturday is the busiest night" },
   { path: "/en/inventory", title: "Inventory", answer: "Nothing to buy" },
-  { path: "/en/results", title: "Results", answer: "Sales are almost the same as in the 28 days before" },
+  { path: "/en/results", title: "Results", answer: /^Sales are \d+% below the 7 days before$/ },
   { path: "/en/breads", title: "Breads and prices", answer: "Cheese bread has the lowest margin" },
   { path: "/en/spreadsheets", title: "Import and export", answer: "Import a spreadsheet" },
   { path: "/pt-BR", title: "Início", answer: "6.972 pães para assar" },
@@ -17,7 +17,7 @@ const screens = [
   { path: "/pt-BR/production", title: "Produção", answer: "Separar os ingredientes" },
   { path: "/pt-BR/production/next-nights", title: "Próximas noites", answer: "Sábado é a noite mais pesada" },
   { path: "/pt-BR/inventory", title: "Estoque", answer: "Nada para comprar" },
-  { path: "/pt-BR/results", title: "Resultados", answer: "Vendemos quase o mesmo que nos 28 dias anteriores" },
+  { path: "/pt-BR/results", title: "Resultados", answer: /^Vendemos \d+% a menos que nos 7 dias anteriores$/ },
   { path: "/pt-BR/breads", title: "Pães e preços", answer: "Pão de queijo deixa a menor margem" },
   { path: "/pt-BR/spreadsheets", title: "Importar e exportar", answer: "Importar planilha" },
 ];

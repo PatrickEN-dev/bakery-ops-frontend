@@ -17,7 +17,7 @@ import { LossCharts } from "./loss-charts";
 import { MarginCharts } from "./margin-charts";
 import { SalesCharts } from "./sales-charts";
 
-const PERIOD_DAYS = [28, 7] as const;
+const PERIOD_DAYS = [7, 28] as const;
 const TOPICS = ["sales", "margin", "losses"] as const;
 
 type Topic = (typeof TOPICS)[number];
@@ -67,7 +67,7 @@ export function ResultsScreen() {
         <p className="px-1 text-soft sheet:px-0">{describeComparedPeriod(localization, period)}</p>
         <SegmentedControl
           legend={text.periodLabel}
-          options={PERIOD_DAYS.toReversed().map((value) => ({ value, label: text.days(value) }))}
+          options={PERIOD_DAYS.map((value) => ({ value, label: text.days(value) }))}
           value={days}
           onChange={(chosen) => window.history.replaceState(null, "", addressOf(topic, chosen))}
         />

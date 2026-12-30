@@ -7,7 +7,7 @@ import { shareOf } from "./share";
 
 const LEVEL_CHANGE_RATE = 0.01;
 
-type Earnings = { salesCents: number; ingredientsCents: number; leftCents: number };
+type Earnings = { salesCents: number; ingredientsCents: number; leftCents: number; leftRate: number };
 
 export type DailySales = { deliveryDate: IsoDate; salesCents: number; salesCentsBefore: number };
 
@@ -29,7 +29,8 @@ export function summarizeEarnings(records: readonly DeliveryRecord[]): Earnings 
     ingredientsCents += record.producedUnits * record.unitCostCents;
   }
   ingredientsCents = Math.round(ingredientsCents);
-  return { salesCents, ingredientsCents, leftCents: salesCents - ingredientsCents };
+  const leftCents = salesCents - ingredientsCents;
+  return { salesCents, ingredientsCents, leftCents, leftRate: shareOf(leftCents, salesCents) };
 }
 
 export function salesByDay(history: readonly DeliveryRecord[], period: Period): DailySales[] {

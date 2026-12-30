@@ -388,13 +388,13 @@ export const ptBR: Messages = {
     share: "Parte",
     unsold: "Não vendido",
     margin: "Margem",
+    marginRate: "Margem,\u00a0%",
     change: "Mudança",
     lost: "Perdido",
     ingredients: "Ingredientes e perdas",
     lostInTheBakery: "Sobrou na padaria",
     leftWithCustomers: "Sobrou no cliente",
     average: (value) => `média ${value}`,
-    averageAndBefore: (value, before) => `média ${value}, antes ${before}`,
     dailySales: "Vendas por dia",
     salesTrend: (direction, rate, days) =>
       ({
@@ -410,8 +410,8 @@ export const ptBR: Messages = {
     bestCustomer: (customer, share) => `${customer} compra ${share} do que vendemos`,
     customerSalesNote: (segment, share) => `Quanto cada cliente comprou. ${segment} são ${share} das vendas.`,
     largestEarner: (product, share) => `${product} responde por ${share} da margem`,
-    earningsNote: "As vendas de cada pão: a margem e o que foi para ingredientes e perdas.",
-    largestIngredient: (ingredient, share) => `${ingredient} leva ${share} do que gastamos com ingredientes`,
+    earningsNote: "A soma do que cada pão vendeu. A margem de 1 unidade está em Pães e preços.",
+    largestIngredient: (ingredient, share, total) => `${ingredient} é ${share} dos ${total} em ingredientes`,
     spendingNote: "Aos preços atuais.",
     others: (count) => `Outros ${count}`,
     outOfEachReal: (left) => `De cada R$ 1,00 vendido, sobram ${left}`,
@@ -431,10 +431,6 @@ export const ptBR: Messages = {
         down: `Perdemos ${rate} a menos que nos ${days} dias anteriores${decisiveDate ? `, que tiveram a perda alta de ${decisiveDate}` : ""}`,
         level: `Perdemos quase o mesmo que nos ${days} dias anteriores`,
       })[direction],
-    ordinaryLoss: (date, direction, rate) => {
-      const change = { up: `subido ${rate}`, down: `caído ${rate}`, level: "mudado pouco" }[direction];
-      return `Com uma perda comum em ${date}, o total teria ${change}.`;
-    },
     worstDay: (date) => `O pior dia foi ${date}.`,
     evenLosses: "A perda foi parecida todos os dias.",
     unsoldShare: (rate, bakery, customers) =>
@@ -446,8 +442,8 @@ export const ptBR: Messages = {
       "O que sobra na padaria é registrado em Produção. O que o cliente não vende não é cobrado dele, por isso também é perda.",
     mostLostProduct: (product, share) => `${share} do que perdemos é ${product.toLowerCase()}`,
     productLossNote: "Custo do que se perdeu.",
-    mostLeftCustomer: (customer, rate) => `${customer} deixa de vender ${rate} do pão que recebe`,
-    customerLossNote: "A parte de cada entrega que não foi vendida.",
+    mostLeftCustomer: (customer, share) => `${share} do que sobra nos clientes está no ${customer}`,
+    customerLossNote: "Custo do que cada cliente recebeu e não vendeu.",
   },
   spreadsheets: {
     start: "Importar planilha",

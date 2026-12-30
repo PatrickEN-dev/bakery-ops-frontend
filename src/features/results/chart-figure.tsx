@@ -6,7 +6,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 type ChartFigureProps = {
   title: string;
   note: string;
-  table: { columns: string[]; rows: { id: string; cells: string[] }[] };
+  table: { columns: string[]; wideOnlyColumn?: string; rows: { id: string; cells: string[] }[] };
   className?: string;
   children: ReactNode;
 };
@@ -35,7 +35,10 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                 <th
                   key={column}
                   scope="col"
-                  className="h-8 px-2 py-1.5 text-right max-[22.5rem]:px-1 font-medium first:pl-4 first:text-left last:pr-4 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6"
+                  className={cn(
+                    "h-8 px-2 py-1.5 text-right font-medium first:pl-4 first:text-left last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6",
+                    column === table.wideOnlyColumn && "max-sheet:hidden",
+                  )}
                 >
                   {column}
                 </th>
@@ -48,14 +51,20 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                 <th scope="row" className="px-2 pl-4 text-left font-medium first-letter:uppercase sheet:pl-6">
                   {name}
                 </th>
-                {values.map((value, index) => (
-                  <td
-                    key={table.columns[index + 1]}
-                    className="px-2 text-right max-[22.5rem]:px-1 last:pr-4 sheet:px-3 sheet:last:pr-6"
-                  >
-                    {value}
-                  </td>
-                ))}
+                {values.map((value, index) => {
+                  const column = table.columns[index + 1];
+                  return (
+                    <td
+                      key={column}
+                      className={cn(
+                        "px-2 text-right last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:last:pr-6",
+                        column === table.wideOnlyColumn && "max-sheet:hidden",
+                      )}
+                    >
+                      {value}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

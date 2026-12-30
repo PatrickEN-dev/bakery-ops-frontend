@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { DeliveryRecord } from "./history";
 import {
   averageDailyLossCents,
-  customerLoss,
   haveEvenLosses,
   lossChange,
+  lossesByCustomer,
   lossesByDay,
   lossesByProduct,
   summarizeLosses,
@@ -61,21 +61,22 @@ describe("losses", () => {
     ]);
   });
 
-  it("charges a customer only for what it received and did not sell", () => {
-    expect(customerLoss(records, "a")).toEqual({
-      customerId: "a",
-      salesLossRate: 10 / 790,
-      salesLossCents: 100,
-    });
-    expect(customerLoss(records, "b")).toMatchObject({ salesLossRate: 30 / 280, salesLossCents: 300 });
+  it("charges each customer only for what it received and did not sell, from the most money to the least", () => {
+    expect(lossesByCustomer(records, [{ id: "nobody" }, { id: "a" }, { id: "b" }])).toEqual([
+      { customerId: "b", salesLossRate: 30 / 280, salesLossCents: 300 },
+      { customerId: "a", salesLossRate: 10 / 790, salesLossCents: 100 },
+      { customerId: "nobody", salesLossRate: 0, salesLossCents: 0 },
+    ]);
   });
 
-  it("has no loss for a customer without deliveries", () => {
-    expect(customerLoss(records, "nobody")).toEqual({
-      customerId: "nobody",
-      salesLossRate: 0,
-      salesLossCents: 0,
-    });
+  it("puts the customer that loses more money first, even when it loses a smaller part of what it receives", () => {
+    const [record] = records;
+    const sales = [
+      { customerId: "small", dispatchedUnits: 100, soldUnits: 90 },
+      { customerId: "large", dispatchedUnits: 1_000, soldUnits: 960 },
+    ];
+    const losses = lossesByCustomer(record ? [{ ...record, sales }] : [], [{ id: "small" }, { id: "large" }]);
+    expect(losses.map(({ customerId }) => customerId)).toEqual(["large", "small"]);
   });
 
   it("orders days from the oldest to the newest", () => {
@@ -107,29 +108,29 @@ describe("the change of the losses between two periods", () => {
   it("names the day without which the losses would not have risen", () => {
     expect(lossChange(daysOf(100, 100, 100, 300), daysOf(100, 100, 100, 100))).toEqual({
       trend: { direction: "up", rate: 0.5 },
-      decisiveDay: { deliveryDate: "2026-08-04", trendWithout: { direction: "level", rate: 0 } },
+      decisiveDate: "2026-08-04",
     });
   });
 
   it("names the day of the earlier period that makes the losses look smaller now", () => {
-    const change = lossChange(daysOf(110, 110, 110, 110), daysOf(100, 400, 100, 100));
-    expect(change?.trend.direction).toBe("down");
-    expect(change?.decisiveDay).toMatchObject({ deliveryDate: "2026-08-02", trendWithout: { direction: "up" } });
-    expect(change?.decisiveDay?.trendWithout.rate).toBeCloseTo(0.1);
+    expect(lossChange(daysOf(110, 110, 110, 110), daysOf(100, 400, 100, 100))).toMatchObject({
+      trend: { direction: "down" },
+      decisiveDate: "2026-08-02",
+    });
   });
 
   it("names no day when most of the change remains without it", () => {
-    expect(lossChange(daysOf(200, 200, 200, 400), daysOf(100, 100, 100, 100))?.decisiveDay).toBeNull();
+    expect(lossChange(daysOf(200, 200, 200, 400), daysOf(100, 100, 100, 100))?.decisiveDate).toBeNull();
   });
 
   it("names no day when the worst one costs less than twice an ordinary day", () => {
-    expect(lossChange(daysOf(100, 100, 100, 190), daysOf(100, 100, 100, 100))?.decisiveDay).toBeNull();
+    expect(lossChange(daysOf(100, 100, 100, 190), daysOf(100, 100, 100, 100))?.decisiveDate).toBeNull();
   });
 
   it("names no day when the losses hardly changed, and compares with nothing when there is no past", () => {
     expect(lossChange(daysOf(100, 300), daysOf(100, 300))).toEqual({
       trend: { direction: "level", rate: 0 },
-      decisiveDay: null,
+      decisiveDate: null,
     });
     expect(lossChange(daysOf(100), [])).toBeNull();
   });

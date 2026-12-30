@@ -73,6 +73,7 @@ describe("sales", () => {
       salesCents: 90 * 50 + 50 * 60,
       ingredientsCents: 160 * 20,
       leftCents: 7_500 - 3_200,
+      leftRate: 4_300 / 7_500,
     });
   });
 
@@ -143,7 +144,7 @@ describe("sales", () => {
   });
 
   it("answers with zeros for a period without records", () => {
-    expect(summarizeEarnings([])).toEqual({ salesCents: 0, ingredientsCents: 0, leftCents: 0 });
+    expect(summarizeEarnings([])).toEqual({ salesCents: 0, ingredientsCents: 0, leftCents: 0, leftRate: 0 });
     expect(salesBySegment([], customers).every(({ share }) => share === 0)).toBe(true);
     expect(salesByProduct([])).toEqual([]);
     expect(salesByCustomer([], customers).every(({ share }) => share === 0)).toBe(true);

@@ -6,9 +6,9 @@ import { findById, type Catalog } from "@/domain/catalog";
 import { periodBefore, recordsIn, type DeliveryRecord, type Period } from "@/domain/history";
 import {
   averageDailyLossCents,
-  customerLoss,
   haveEvenLosses,
   lossChange,
+  lossesByCustomer,
   lossesByDay,
   lossesByProduct,
   summarizeLosses,
@@ -16,7 +16,6 @@ import {
   type DailyLoss,
   type ProductLoss,
 } from "@/domain/losses";
-import type { Trend } from "@/domain/sales";
 import { shareOf } from "@/domain/share";
 import { useLocalization } from "@/i18n/localization-provider";
 import { BarList } from "./bar-list";
@@ -68,16 +67,8 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
   const openedIndex = indexOf(panel.item);
   const averageCents = averageDailyLossCents(days);
   const change = lossChange(days, daysBefore);
-  const decisive = change?.decisiveDay;
-  const rateOf = (trend: Trend) => format.wholePercent(Math.abs(trend.rate));
-  const dayNote = () => {
-    if (decisive) {
-      const { deliveryDate, trendWithout } = decisive;
-      return text.ordinaryLoss(format.dayAndMonth(deliveryDate), trendWithout.direction, rateOf(trendWithout));
-    }
-    if (!worst || haveEvenLosses(days)) return text.evenLosses;
-    return text.worstDay(format.dayAndMonth(worst.deliveryDate));
-  };
+  const dayNote =
+    !worst || haveEvenLosses(days) ? text.evenLosses : text.worstDay(format.dayAndMonth(worst.deliveryDate));
   return (
     <ChartFigure
       className="wide:col-span-2"
@@ -85,9 +76,9 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
         change
           ? text.lossTrend(
               change.trend.direction,
-              rateOf(change.trend),
+              format.wholePercent(Math.abs(change.trend.rate)),
               periodDays,
-              decisive ? format.dayAndMonth(decisive.deliveryDate) : null,
+              change.decisiveDate && format.dayAndMonth(change.decisiveDate),
             )
           : text.dailyLosses
       }
@@ -95,7 +86,7 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
         format.percent(summary.unsoldRate),
         format.wholePrice(summary.productionLossCents),
         format.wholePrice(summary.salesLossCents),
-      )} ${dayNote()}`}
+      )} ${dayNote}`}
       table={{
         columns: [text.day, text.lostInTheBakery, text.leftWithCustomers],
         rows: days.map(({ deliveryDate, productionLossCents, salesLossCents }) => ({
@@ -106,14 +97,7 @@ function DailyLosses({ days, daysBefore, periodDays, summary }: DailyLossesProps
     >
       <LossColumns
         days={days}
-        averageLabel={
-          daysBefore.length > 0
-            ? text.averageAndBefore(
-                format.wholePrice(averageCents),
-                format.wholePrice(averageDailyLossCents(daysBefore)),
-              )
-            : text.average(format.wholePrice(averageCents))
-        }
+        averageLabel={text.average(format.wholePrice(averageCents))}
         averageCents={averageCents}
         highlightedIndex={openedIndex >= 0 ? openedIndex : Math.max(0, indexOf(worst?.deliveryDate))}
         actionFor={(date) => (
@@ -168,39 +152,31 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
 function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: DeliveryRecord[] }) {
   const { messages, format } = useLocalization();
   const text = messages.results;
-  const averageRate = summarizeLosses(records).salesLossRate;
-  const customers = catalog.customers
-    .map(({ id, shortName }) => ({ id, name: shortName, ...customerLoss(records, id) }))
-    .toSorted((a, b) => b.salesLossRate - a.salesLossRate);
+  const customers = lossesByCustomer(records, catalog.customers).map((loss) => ({
+    ...loss,
+    name: findById(catalog.customers, loss.customerId).shortName,
+  }));
   const [largest] = customers;
-  const largestRate = largest?.salesLossRate ?? 0;
+  const largestCents = largest?.salesLossCents ?? 0;
+  const totalCents = summarizeLosses(records).salesLossCents;
   return (
     <ChartFigure
-      title={text.mostLeftCustomer(largest?.name ?? "", format.percent(largestRate))}
+      title={text.mostLeftCustomer(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.customerLossNote}
       table={{
-        columns: [text.customer, text.unsold, text.lost],
-        rows: customers.map(({ id, name, salesLossRate, salesLossCents }) => ({
-          id,
-          cells: [name, format.percent(salesLossRate), format.price(salesLossCents)],
+        columns: [text.customer, text.lost, text.unsold],
+        rows: customers.map(({ customerId, name, salesLossRate, salesLossCents }) => ({
+          id: customerId,
+          cells: [name, format.price(salesLossCents), format.percent(salesLossRate)],
         })),
       }}
     >
       <BarList
-        reference={{
-          share: shareOf(averageRate, largestRate),
-          label: text.average(format.percent(averageRate)),
-        }}
-        bars={customers.map(({ id, name, salesLossRate }) => ({
-          id,
+        bars={customers.map(({ customerId, name, salesLossCents }) => ({
+          id: customerId,
           name,
-          value: format.percent(salesLossRate),
-          parts: [
-            {
-              share: shareOf(salesLossRate, largestRate),
-              color: salesLossRate > averageRate ? "bg-chart-amber" : "bg-chart-context",
-            },
-          ],
+          value: format.wholePrice(salesLossCents),
+          parts: [{ share: shareOf(salesLossCents, largestCents), color: LOSS_COLORS.customers }],
         }))}
       />
     </ChartFigure>

@@ -1,4 +1,5 @@
 import type { IsoDate } from "./calendar";
+import type { Customer } from "./catalog";
 import { dispatchedUnits, recordsOfCustomer, soldUnits, type DeliveryRecord } from "./history";
 import { trendBetween, type Trend } from "./sales";
 import { shareOf } from "./share";
@@ -20,9 +21,7 @@ export type ProductLoss = LossSummary & { productId: string };
 
 export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
 
-type DecisiveDay = { deliveryDate: IsoDate; trendWithout: Trend };
-
-type LossChange = { trend: Trend; decisiveDay: DecisiveDay | null };
+type LossChange = { trend: Trend; decisiveDate: IsoDate | null };
 
 export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary {
   let produced = 0;
@@ -50,9 +49,16 @@ export function summarizeLosses(records: readonly DeliveryRecord[]): LossSummary
   };
 }
 
-export function customerLoss(records: readonly DeliveryRecord[], customerId: string): CustomerLoss {
-  const { salesLossRate, salesLossCents } = summarizeLosses(recordsOfCustomer(records, customerId));
-  return { customerId, salesLossRate, salesLossCents };
+export function lossesByCustomer(
+  records: readonly DeliveryRecord[],
+  customers: readonly Pick<Customer, "id">[],
+): CustomerLoss[] {
+  return customers
+    .map(({ id: customerId }) => {
+      const { salesLossRate, salesLossCents } = summarizeLosses(recordsOfCustomer(records, customerId));
+      return { customerId, salesLossRate, salesLossCents };
+    })
+    .toSorted((a, b) => b.salesLossCents - a.salesLossCents);
 }
 
 export function lossesByDay(records: readonly DeliveryRecord[]): DailyLoss[] {
@@ -90,10 +96,10 @@ export function haveEvenLosses(days: readonly DailyLoss[]): boolean {
 export function lossChange(days: readonly DailyLoss[], daysBefore: readonly DailyLoss[]): LossChange | null {
   const trend = trendBetween(totalLossOf(daysBefore), totalLossOf(days));
   if (!trend) return null;
-  return { trend, decisiveDay: trend.direction === "level" ? null : decisiveDayOf(trend, days, daysBefore) };
+  return { trend, decisiveDate: trend.direction === "level" ? null : decisiveDateOf(trend, days, daysBefore) };
 }
 
-function decisiveDayOf(trend: Trend, days: readonly DailyLoss[], daysBefore: readonly DailyLoss[]): DecisiveDay | null {
+function decisiveDateOf(trend: Trend, days: readonly DailyLoss[], daysBefore: readonly DailyLoss[]): IsoDate | null {
   const rose = trend.direction === "up";
   const extraordinary = extraordinaryDayOf(rose ? days : daysBefore);
   if (!extraordinary) return null;
@@ -104,7 +110,7 @@ function decisiveDayOf(trend: Trend, days: readonly DailyLoss[], daysBefore: rea
   );
   if (!trendWithout) return null;
   const remainingRate = rose ? trendWithout.rate : -trendWithout.rate;
-  return remainingRate < Math.abs(trend.rate) / 2 ? { deliveryDate, trendWithout } : null;
+  return remainingRate < Math.abs(trend.rate) / 2 ? deliveryDate : null;
 }
 
 function extraordinaryDayOf(days: readonly DailyLoss[]): { deliveryDate: IsoDate; excessCents: number } | null {

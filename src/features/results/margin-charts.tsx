@@ -86,14 +86,16 @@ function MarginByProduct({ catalog, records }: RecordsProps) {
       title={text.largestEarner(best?.name ?? "", format.wholePercent(shareOf(best?.leftCents ?? 0, totalLeftCents)))}
       note={text.earningsNote}
       table={{
-        columns: [text.product, text.sold, text.ingredients, text.margin],
-        rows: products.map(({ id, name, salesCents, ingredientsCents, leftCents }) => ({
+        columns: [text.product, text.sold, text.ingredients, text.margin, text.marginRate],
+        wideOnlyColumn: text.ingredients,
+        rows: products.map(({ id, name, salesCents, ingredientsCents, leftCents, leftRate }) => ({
           id,
           cells: [
             name,
             format.wholePrice(salesCents),
             format.wholePrice(ingredientsCents),
             format.wholePrice(leftCents),
+            format.wholePercent(leftRate),
           ],
         })),
       }}
@@ -147,6 +149,7 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
       title={text.largestIngredient(
         largest?.name ?? "",
         format.wholePercent(shareOf(largest?.costCents ?? 0, totalCents)),
+        format.wholePrice(totalCents),
       )}
       note={text.spendingNote}
       table={{

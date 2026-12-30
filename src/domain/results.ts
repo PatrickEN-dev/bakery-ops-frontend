@@ -1,7 +1,6 @@
 import { periodBefore, recordsIn, type DeliveryRecord, type Period } from "./history";
 import { summarizeLosses } from "./losses";
 import { summarizeEarnings, trendBetween, type Trend } from "./sales";
-import { shareOf } from "./share";
 
 const CLEARLY_WORSE_RATE = 0.1;
 
@@ -20,7 +19,7 @@ type PeriodResults = {
 export function summarizeResults(history: readonly DeliveryRecord[], period: Period): PeriodResults {
   const records = recordsIn(history, period);
   const recordsBefore = recordsIn(history, periodBefore(period));
-  const { salesCents, ingredientsCents, leftCents } = summarizeEarnings(records);
+  const { salesCents, ingredientsCents, leftCents, leftRate } = summarizeEarnings(records);
   const { totalLossCents: lossCents } = summarizeLosses(records);
   const salesTrend = trendBetween(summarizeEarnings(recordsBefore).salesCents, salesCents);
   const lossTrend = trendBetween(summarizeLosses(recordsBefore).totalLossCents, lossCents);
@@ -29,7 +28,7 @@ export function summarizeResults(history: readonly DeliveryRecord[], period: Per
     salesTrend,
     hasSalesDrop: salesTrend !== null && salesTrend.rate <= -CLEARLY_WORSE_RATE,
     marginCents: leftCents,
-    marginRate: shareOf(leftCents, salesCents),
+    marginRate: leftRate,
     soldIngredientsCents: ingredientsCents - lossCents,
     lossCents,
     lossTrend,

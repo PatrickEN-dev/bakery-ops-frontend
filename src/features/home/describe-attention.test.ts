@@ -11,7 +11,7 @@ type AttentionItem = ReturnType<typeof findAttention>[number];
 const mill = { id: "mill", name: "Mill", leadDays: 2 };
 
 const catalog: Catalog = {
-  ingredients: [],
+  ingredients: ["Flour", "Sugar"].map((name) => needToBuy(name, 1).ingredient),
   suppliers: [mill],
   customers: [
     { id: "moon", name: "Moon Market", shortName: "Moon", segment: "supermarket" },

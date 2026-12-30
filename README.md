@@ -17,7 +17,7 @@ It is a complete, interactive template with fictional data. There is no login an
 
 1. **Home.** The night, its next step, what is out of the ordinary and the last 7 days, on one screen.
 2. **Orders.** Open _Supermercado Arco do Vale_, type 9,000 for _French roll_ and save. Back on Home, the order is pointed out as unusual, and flour no longer lasts the week.
-3. **Inventory.** It says how much flour to buy and until which day. Press _I bought it_, and the warning leaves Home. Then type 40 as the count of flour, as if counting sacks: it asks before it believes you.
+3. **Inventory.** It says how much flour to buy and until which day. Copy the order, press _I bought it_, and the warning leaves Home. Then type 40 as the count of flour, as if counting sacks: it asks before it believes you.
 4. **Production.** Confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less.
 5. **Results.** Under _Losses_, pick a day and see which breads were lost.
 6. **Breads and prices.** Double the price of flour. The margin of every bread that uses it changes.
@@ -33,7 +33,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Orders                  | Who ordered what?        | Change the orders by customer or by bread, next to what each customer usually orders                 |
 | Production              | What is the next step?   | Pick the ingredients, count what was baked, check what ships, and correct the last step              |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
-| Inventory               | What do we have to buy?  | See until when to buy, receive it, correct a count or a price                                        |
+| Inventory               | What do we have to buy?  | See until when to buy, copy the order, receive it, correct a count or a price                        |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, bread and ingredient                   |
 | Breads and prices       | Which bread earns least? | Change the price of a bread or of an ingredient and see the margin                                   |
 | Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |

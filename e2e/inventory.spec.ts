@@ -24,6 +24,30 @@ test("a purchase is made, undone and made again", async ({ page }) => {
   await expect(receive).toHaveCount(1);
 });
 
+test("an order is copied as a text to send", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/inventory");
+  await countStock(page, "Wheat flour", "1300");
+  await page.getByRole("button", { name: "Copy order" }).click();
+  await expect(page.getByRole("button", { name: "Order copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^Order from Padaria Modelo\n\d+ sacks of 25 kg of wheat flour\nDeliver by Monday, August 17$/,
+  );
+  await countStock(page, "Wheat flour", "1200");
+  await expect(page.getByRole("button", { name: "Copy order" })).toBeVisible();
+});
+
+test("a browser that refuses to copy says so", async ({ page }) => {
+  await page.goto("/en/inventory");
+  await countStock(page, "Wheat flour", "1300");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await page.getByRole("button", { name: "Copy order" }).click();
+  await expect(page.getByText("The browser did not allow copying.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy order" })).toBeVisible();
+});
+
 test("a count typed in sacks is asked about and saved in kilograms", async ({ page }) => {
   await page.goto("/en/inventory");
   const editor = await openEditor(page, "Wheat flour");

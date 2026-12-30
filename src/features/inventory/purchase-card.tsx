@@ -10,6 +10,8 @@ import { purchaseCostCents, type SuggestedPurchase } from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
+import { CopyOrder } from "./copy-order";
+import { describeOrder } from "./describe-order";
 import { panelItems } from "./panel-items";
 
 type PurchaseCardProps = {
@@ -94,6 +96,11 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
         >
           {text.placePurchase}
         </Button>
+        <CopyOrder
+          order={describeOrder(localization, purchase)}
+          descriptionId={supplierId}
+          className={isMain ? "decoration-on-action focus-visible:outline-white" : undefined}
+        />
       </div>
     </section>
   );

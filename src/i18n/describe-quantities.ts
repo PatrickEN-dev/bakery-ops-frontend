@@ -12,7 +12,7 @@ export function describeQuantities(
     kind,
     units: totalUnits(quantities.filter(({ productId }) => findById(products, productId).kind === kind)),
   })).filter(({ units }) => units > 0);
-  return parts.length > 0
-    ? format.list(parts.map(({ kind, units }) => describeKind(kind, units)))
-    : describeKind("bread", 0);
+  if (parts.length > 0) return format.list(parts.map(({ kind, units }) => describeKind(kind, units)));
+  const [first] = quantities;
+  return describeKind(first ? findById(products, first.productId).kind : "bread", 0);
 }

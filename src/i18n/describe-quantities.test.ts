@@ -42,7 +42,8 @@ describe("describeQuantities", () => {
       "500 savory snacks and 300 sweets",
       "500 salgados e 300 doces",
     ],
-    ["still says something about nothing", { coxinha: 0 }, "0 breads", "0 pães"],
+    ["still names what has no units", { coxinha: 0 }, "0 savory snacks", "0 salgados"],
+    ["still says something about nothing", {}, "0 breads", "0 pães"],
   ])("%s", (_, units, english, portuguese) => {
     const quantities = Object.entries(units).map(([productId, count]) => ({ productId, units: count }));
     expect(describeQuantities(localizationFor("en"), quantities, products)).toBe(english);

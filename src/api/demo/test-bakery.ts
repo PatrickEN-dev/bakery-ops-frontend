@@ -79,8 +79,8 @@ export async function exportedFile(
   language: Language,
   sheets: readonly ExportSheet[] = EXPORT_SHEETS,
 ): Promise<Sheet[]> {
-  const { spreadsheets, inventory } = localizationFor(language).messages;
-  const titles = { ...spreadsheets.workbook, movements: inventory.kinds };
+  const { spreadsheets, inventory, segments } = localizationFor(language).messages;
+  const titles = { ...spreadsheets.workbook, movements: inventory.kinds, specialOrders: segments["special-order"] };
   const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
   const kinds = EDITABLE_SHEETS.filter((kind) => sheets.includes(kind));
   return sheetsIn(await writeXlsx([...contents, exportedValues(data, kinds)]));

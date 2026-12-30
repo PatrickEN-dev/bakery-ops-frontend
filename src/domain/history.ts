@@ -1,5 +1,7 @@
 import { addDays, previousProductionDate, type IsoDate } from "./calendar";
 
+export const PAST_SPECIAL_ORDERS = "special-orders";
+
 export type CustomerSale = { customerId: string; dispatchedUnits: number; soldUnits: number };
 
 export type DeliveryRecord = {
@@ -35,6 +37,15 @@ export function recordsOfCustomer(history: readonly DeliveryRecord[], customerId
     ...record,
     sales: record.sales.filter((sale) => sale.customerId === customerId),
   }));
+}
+
+export function regularSales(history: readonly DeliveryRecord[]): DeliveryRecord[] {
+  return history
+    .map((record) => ({
+      ...record,
+      sales: record.sales.filter(({ customerId }) => customerId !== PAST_SPECIAL_ORDERS),
+    }))
+    .filter(({ sales }) => sales.length > 0);
 }
 
 export function dispatchedUnits(record: DeliveryRecord): number {

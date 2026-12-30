@@ -19,6 +19,7 @@ export const ptBR: Messages = {
     institution: "Instituições",
     restaurant: "Restaurantes",
     hospitality: "Hotel e café",
+    "special-order": "Encomendas",
   },
   errors: {
     "invalid-number": "Esse número não foi aceito, então nada mudou.",
@@ -133,6 +134,7 @@ export const ptBR: Messages = {
     ready: (count, quantities) => `${quantities} ${count === 1 ? "pronto" : "prontos"}`,
     shipped: (count, units, customers) => `${units} ${count === 1 ? "saiu" : "saíram"} para ${customers}`,
     stockIsShort: (quantities) => `O estoque não dá para ${quantities}.`,
+    withSpecialOrders: (customers, count) => `${customers}, com ${count} ${count === 1 ? "encomenda" : "encomendas"}`,
     forCustomers: (customers) => `Para ${customers}.`,
     againstUsual: (customers, direction, rate, days) =>
       direction === "level"
@@ -571,6 +573,7 @@ export const ptBR: Messages = {
       "not-whole": "Não dá um número inteiro de unidades",
       "out-of-range": "Este número não é aceito aqui",
       "unknown-unit": "Unidade que não serve para este item",
+      "no-plan": "Este produto não entra no plano da semana",
       "other-pack": "Embalagem de outro tamanho",
       "unreadable-date": "Data não entendida",
       "other-bake": "Os pedidos só valem para a noite que está em Pedidos. Para outros dias, use o plano da semana",

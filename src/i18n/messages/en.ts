@@ -27,6 +27,7 @@ const segments: Record<CustomerSegment, string> = {
   institution: "Institutions",
   restaurant: "Restaurants",
   hospitality: "Hotel and café",
+  "special-order": "Special orders",
 };
 
 const errors: Record<ApiErrorCode | "unexpected", string> = {
@@ -143,6 +144,8 @@ export const en = {
     ready: (_count: number, quantities: string) => `${quantities} ready`,
     shipped: (_count: number, units: string, customers: string) => `${units} shipped to ${customers}`,
     stockIsShort: (units: string) => `The stock does not cover the ${units} ordered.`,
+    withSpecialOrders: (customers: string, count: number) =>
+      `${customers}, with ${count} special ${count === 1 ? "order" : "orders"}`,
     forCustomers: (customers: string) => `For ${customers}.`,
     againstUsual: (customers: string, direction: Trend["direction"], rate: string, days: string) =>
       direction === "level"
@@ -593,6 +596,7 @@ export const en = {
       "not-whole": "Not a whole number of units",
       "out-of-range": "This number is not accepted here",
       "unknown-unit": "This unit does not work for this item",
+      "no-plan": "This product is not in the week plan",
       "other-pack": "Pack of another size",
       "unreadable-date": "Date not understood",
       "other-bake": "Orders are only taken for the night shown in Orders. For other days, use the week plan",
@@ -677,7 +681,7 @@ export const en = {
       },
       units: { kilogram: "kg", unit: "units" },
       water: "Water",
-    } satisfies Omit<ExportTitles, "movements">,
+    } satisfies Omit<ExportTitles, "movements" | "specialOrders">,
   },
 };
 

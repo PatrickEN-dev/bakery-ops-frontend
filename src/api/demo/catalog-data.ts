@@ -1,7 +1,8 @@
-import type { Catalog, Customer, Ingredient, Product, Supplier } from "@/domain/catalog";
+import type { Catalog, Customer, Ingredient, Product, RegularSegment, Supplier } from "@/domain/catalog";
 import type { Language } from "@/i18n/languages";
 
 type LocalizedName = Record<Language, string>;
+export type RegularCustomer = Customer & { segment: RegularSegment };
 type Localized<Item extends { name: string }> = Omit<Item, "name"> & { name: LocalizedName };
 
 export type PriceChanges = {
@@ -275,7 +276,7 @@ const PRODUCTS: Localized<Product>[] = [
   },
 ];
 
-const CUSTOMERS: Customer[] = [
+export const REGULAR_CUSTOMERS: RegularCustomer[] = [
   { id: "arco", name: "Supermercado Arco do Vale", shortName: "Arco do Vale", segment: "supermarket" },
   { id: "lua", name: "Mercado Lua de Quintal", shortName: "Lua de Quintal", segment: "supermarket" },
   { id: "campo", name: "Hospital Campo Sereno", shortName: "Campo Sereno", segment: "institution" },
@@ -291,7 +292,7 @@ const NO_PRICE_CHANGES: PriceChanges = { packPricesCents: {}, salePricesCents: {
 export function buildCatalog(language: Language, changes: PriceChanges = NO_PRICE_CHANGES): Catalog {
   return {
     suppliers: SUPPLIERS,
-    customers: CUSTOMERS,
+    customers: REGULAR_CUSTOMERS,
     ingredients: INGREDIENTS.map((ingredient) => ({
       ...ingredient,
       name: ingredient.name[language],

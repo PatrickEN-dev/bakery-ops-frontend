@@ -19,7 +19,7 @@ export function NextNightsScreen() {
   const { catalog, run, plannedDeliveries } = forecast;
   const [lastChange, setLastChange] = useState<SavedChange | null>(null);
 
-  const nights = bakeNights(run, plannedDeliveries);
+  const nights = bakeNights(run, plannedDeliveries, catalog.products);
   const heaviest = heaviestNight(nights);
   const lastNight = nights.at(-1)?.productionDate ?? run.productionDate;
   const idleDays = datesWithoutProduction(nights).map((date) => messages.onDay(format.weekdayInSentence(date)));

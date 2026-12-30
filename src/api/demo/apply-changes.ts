@@ -1,6 +1,6 @@
 import type { ApplyChanges } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { findById } from "@/domain/catalog";
+import { findById, isBread } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
 import { plannedDeliveryDates } from "@/domain/planning";
@@ -31,7 +31,7 @@ function requireValidChanges(state: DemoState, changes: readonly DataChange[]): 
     const value = currentValue(data, target);
     const isKnownPlan =
       target.kind !== "plan" ||
-      (planDates.includes(target.deliveryDate) && idsOf(catalog.products).includes(target.productId));
+      (planDates.includes(target.deliveryDate) && idsOf(catalog.products.filter(isBread)).includes(target.productId));
     if (value === undefined || !isKnownPlan) throw new ApiError("unknown-item");
     if (target.kind === "orders" && run.stage !== "open") throw new ApiError("run-locked");
     if (value !== from) throw new ApiError("stale-values");

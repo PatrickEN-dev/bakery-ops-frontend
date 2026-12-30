@@ -6,8 +6,8 @@ import {
   previousProductionDate,
   type IsoDate,
 } from "./calendar";
-import type { Product } from "./catalog";
-import { soldUnits, type DeliveryRecord } from "./history";
+import { isBread, type Product } from "./catalog";
+import { regularSales, soldUnits, type DeliveryRecord } from "./history";
 import type { ProductQuantity } from "./production-run";
 
 export const PLANNED_DELIVERY_DAYS = 7;
@@ -69,11 +69,12 @@ export function plannedDeliveryDates(productionDate: IsoDate): IsoDate[] {
 }
 
 export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
-  const { productionDate, products, history, adjustments } = input;
+  const { productionDate, products, adjustments } = input;
+  const history = regularSales(input.history);
   return plannedDeliveryDates(productionDate).map((deliveryDate) => ({
     deliveryDate,
     productionDate: previousProductionDate(deliveryDate),
-    quantities: products.map(({ id: productId }) => {
+    quantities: products.filter(isBread).map(({ id: productId }) => {
       const suggestedUnits = averageUnits(lastSalesOnSameWeekday(history, productId, deliveryDate));
       const adjustment = adjustments.find(
         (candidate) => candidate.deliveryDate === deliveryDate && candidate.productId === productId,

@@ -1,4 +1,4 @@
-import { findById, type Catalog, type Ingredient, type Product } from "../catalog";
+import { findById, isBread, type Catalog, type Ingredient, type Product } from "../catalog";
 import type { DataTarget } from "../data-change";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
 import { sizeInGrams, type UnitName } from "./words";
@@ -12,6 +12,7 @@ export type LeftOutReason =
   | "not-whole"
   | "out-of-range"
   | "unknown-unit"
+  | "no-plan"
   | "other-pack"
   | "unreadable-date"
   | "other-bake"
@@ -41,8 +42,9 @@ export function storedValue(
 ): number | Failure {
   switch (target.kind) {
     case "orders":
-    case "plan":
       return wholeUnits(amount, unit, findById(products, target.productId));
+    case "plan":
+      return plannedUnits(amount, unit, findById(products, target.productId));
     case "stock":
       return balanceGrams(amount, unit, findById(ingredients, target.ingredientId), nameText);
     case "pack-prices":
@@ -50,6 +52,10 @@ export function storedValue(
     case "sale-prices":
       return salePriceCents(amount, unit, findById(products, target.productId));
   }
+}
+
+function plannedUnits(amount: number, unit: Unit, product: Product): number | Failure {
+  return isBread(product) ? wholeUnits(amount, unit, product) : { failure: "no-plan", detail: product.name };
 }
 
 function wholeUnits(amount: number, { name }: Unit, product: Product): number | Failure {

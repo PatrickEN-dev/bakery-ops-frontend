@@ -1,6 +1,7 @@
 import { addDays, coveredDeliveries, isSpecialDay, type IsoDate } from "./calendar";
+import { isBread, type Product } from "./catalog";
 import type { PlannedDelivery } from "./planning";
-import { totalUnits, type ProductionRun } from "./production-run";
+import { totalUnits, unitsOf, type ProductionRun } from "./production-run";
 
 const CLEAR_DIFFERENCE = 1.15;
 
@@ -12,13 +13,17 @@ export type BakeNight = {
   isAdjusted: boolean;
 };
 
-export function bakeNights(run: ProductionRun, plannedDeliveries: readonly PlannedDelivery[]): BakeNight[] {
+export function bakeNights(
+  run: ProductionRun,
+  plannedDeliveries: readonly PlannedDelivery[],
+  products: readonly Product[],
+): BakeNight[] {
   const laterDates = [...new Set(plannedDeliveries.map(({ productionDate }) => productionDate))];
   return [
     {
       productionDate: run.productionDate,
       deliveryDates: coveredDeliveries(run.productionDate),
-      units: totalUnits(run.orders),
+      units: products.filter(isBread).reduce((total, { id }) => total + unitsOf(run.orders, id), 0),
       deliveries: [],
       isAdjusted: false,
     },

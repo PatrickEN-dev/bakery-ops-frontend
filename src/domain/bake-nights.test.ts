@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { bakeNights, datesWithoutProduction, heaviestNight, needsCheck, type BakeNight } from "./bake-nights";
+import type { Product, ProductKind } from "./catalog";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
+
+const product = (id: string, kind: ProductKind): Product => ({
+  id,
+  name: id,
+  kind,
+  bakedGrams: 50,
+  salePriceCents: 58,
+  orderStep: 10,
+  recipe: { yieldUnits: 1_000, waterGrams: 0, items: [] },
+});
+const products = [product("roll", "bread"), product("margherita", "pizza")];
 
 const run: ProductionRun = {
   productionDate: "2026-08-14",
@@ -27,7 +39,7 @@ describe("bakeNights", () => {
       delivery("2026-08-17", "2026-08-15", 40, true),
       delivery("2026-08-18", "2026-08-17", 50),
     ];
-    expect(bakeNights(run, planned)).toMatchObject([
+    expect(bakeNights(run, planned, products)).toMatchObject([
       { productionDate: "2026-08-14", deliveryDates: ["2026-08-15"], units: 70, isAdjusted: false },
       {
         productionDate: "2026-08-15",
@@ -37,6 +49,11 @@ describe("bakeNights", () => {
       },
       { productionDate: "2026-08-17", deliveryDates: ["2026-08-18"], units: 50, isAdjusted: false },
     ]);
+  });
+
+  it("compares the nights by bread alone, because only bread has a plan", () => {
+    const pizzas = { customerId: "a", productId: "margherita", units: 40, originalUnits: 40 };
+    expect(bakeNights({ ...run, orders: [...run.orders, pizzas] }, [], products)).toMatchObject([{ units: 70 }]);
   });
 });
 
@@ -52,7 +69,7 @@ it("does not call a confirmed average a change", () => {
   const confirmed = { productId: "roll", units: 900, suggestedUnits: 900, isAdjusted: true };
   const planned = [{ deliveryDate: "2026-08-14", productionDate: "2026-08-13", quantities: [confirmed] }];
   const run: ProductionRun = { productionDate: "2026-08-12", stage: "open", orders: [] };
-  expect(bakeNights(run, planned)[1]).toMatchObject({ units: 900, isAdjusted: false });
+  expect(bakeNights(run, planned, products)[1]).toMatchObject({ units: 900, isAdjusted: false });
 });
 
 describe("needsCheck", () => {

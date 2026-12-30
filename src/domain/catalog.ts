@@ -33,7 +33,9 @@ export type Product = {
   recipe: Recipe;
 };
 
-export type CustomerSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
+export type RegularSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
+
+export type CustomerSegment = RegularSegment | "special-order";
 
 export type Customer = {
   id: string;
@@ -48,6 +50,14 @@ export type Catalog = {
   products: Product[];
   customers: Customer[];
 };
+
+export function isBread({ kind }: Product): boolean {
+  return kind === "bread";
+}
+
+export function isRegular({ segment }: Customer): boolean {
+  return segment !== "special-order";
+}
 
 export function findById<Item extends { id: string }>(items: readonly Item[], id: string): Item {
   const item = items.find((candidate) => candidate.id === id);

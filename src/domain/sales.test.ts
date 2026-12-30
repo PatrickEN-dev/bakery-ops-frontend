@@ -87,11 +87,21 @@ describe("sales", () => {
   });
 
   it("splits the sales by kind of customer, the largest first, without losing a cent", () => {
-    const schoolFirst = records.map((record) => ({ ...record, sales: record.sales.toReversed() }));
-    const segments = salesBySegment(schoolFirst, customers.toReversed());
-    expect(segments).toEqual([
-      { segment: "supermarket", salesCents: 5_500, share: 5_500 / 7_500 },
-      { segment: "institution", salesCents: 2_000, share: 2_000 / 7_500 },
+    const schoolBuysMost: DeliveryRecord = {
+      deliveryDate: MONDAY,
+      productId: "roll",
+      producedUnits: 100,
+      unitCostCents: 20,
+      salePriceCents: 50,
+      sales: [
+        { customerId: "school", dispatchedUnits: 40, soldUnits: 40 },
+        { customerId: "market", dispatchedUnits: 30, soldUnits: 30 },
+        { customerId: "corner", dispatchedUnits: 30, soldUnits: 30 },
+      ],
+    };
+    expect(salesBySegment([schoolBuysMost], customers)).toEqual([
+      { segment: "supermarket", salesCents: 3_000, share: 0.6 },
+      { segment: "institution", salesCents: 2_000, share: 0.4 },
     ]);
   });
 

@@ -51,12 +51,13 @@ export default defineConfig([
             { target: "./src/api", from: "./src/components", message: "Data does not know how it is shown." },
             {
               target: "./src/i18n",
-              from: ["./src/components", "./src/api"],
-              except: ["./api-error.ts"],
+              from: ["./src/components", "./src/api", "./src/files"],
+              except: ["./api-error.ts", "./file-error.ts"],
               message: "Texts depend only on the rules and on the error codes.",
             },
             { target: "./src/components", from: "./src/files", message: "Only the spreadsheets screen reads files." },
             { target: "./src/features", from: "./src/app" },
+            { target: "./src/features", from: "./src/api/demo", message: "Use the api through @/api/client." },
             ...features.map((feature) => ({
               target: `./src/features/${feature}`,
               from: "./src/features",
@@ -79,12 +80,13 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/{domain,files}/**/*.ts"],
+    files: ["src/{domain,files}/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts", "src/files/test-workbook.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          patterns: [{ group: ["react", "react-dom", "react/*", "next", "next/*"], message: "Plain TypeScript only." }],
+          patterns: [{ regex: "^(?!\\.|@/)", message: "Plain TypeScript only, without packages." }],
         },
       ],
     },

@@ -25,6 +25,7 @@ export type Question = { id: string } & (
       reason: DoubtReason;
       options: { id: string; kind: DataKind; unit: Meaning["unit"]; title: string; letters: string }[];
     }
+  | { type: "one-customer"; customerId: string; names: string[] }
   | { type: "untitled-columns"; sheetName: string; letters: string[] }
   | { type: "which-bake"; stated: { sheetName: string; dates: string[] } | null }
   | { type: "unusual-value"; value: ComparedValue }

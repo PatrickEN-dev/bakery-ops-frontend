@@ -29,7 +29,7 @@ export function createAmountReader(
 
   function unitOf(unitText: string, column: Column, cells: SheetRow["cells"]): Unit {
     const unitCell = layout.units ? textOf(cells[layout.units.index]) : "";
-    for (const text of [unitText, unitInTitle(column), unitCell]) {
+    for (const text of [unitText, column.unitBelow, unitInTitle(column), unitCell]) {
       const grams = sizeInGrams(text);
       const name = grams === null ? unitIn(text, words) : "pack";
       if (name) return { name, grams };

@@ -21,9 +21,11 @@ export function describeQuestion(
 ): QuestionText {
   const { messages, format } = localization;
   const text = messages.spreadsheets;
-  const yesOrNo = (legend: string, compared: readonly ComparedValue[] = []): QuestionText => ({
+  const describeChange = (value: ComparedValue) =>
+    text.valueChange(...describeComparison(localization, catalog, value));
+  const yesOrNo = (legend: string, values: string[] = []): QuestionText => ({
     legend,
-    values: firstValues(localization, catalog, compared),
+    values,
     options: [
       { answer: "yes", label: text.yes },
       { answer: "no", label: text.no },
@@ -48,6 +50,12 @@ export function describeQuestion(
           { answer: LEAVE_OUT, label: text.leaveOut },
         ],
       };
+    }
+    case "one-customer": {
+      const { customerId, names } = question;
+      const customer = findById(catalog.customers, customerId).name;
+      const quote = (name: string) => text.sheetName(fileText(name));
+      return yesOrNo(text.question["one-customer"](customer, names.length), firstOf(names, quote, text.andMore));
     }
     case "untitled-columns": {
       const { sheetName, letters } = question;
@@ -95,19 +103,26 @@ export function describeQuestion(
       return yesOrNo(text.question["unusual-value"](...describeComparison(localization, catalog, question.value)));
     case "unusual-values": {
       const { sheetName, values } = question;
-      return yesOrNo(text.question["unusual-values"](fileText(sheetName), values.length), values);
+      return yesOrNo(
+        text.question["unusual-values"](fileText(sheetName), values.length),
+        firstOf(values, describeChange, text.andMore),
+      );
     }
-    case "older-values":
-      return yesOrNo(text.question["older-values"](question.values.length), question.values);
+    case "older-values": {
+      const { values } = question;
+      return yesOrNo(text.question["older-values"](values.length), firstOf(values, describeChange, text.andMore));
+    }
   }
 }
 
-function firstValues(localization: Localization, catalog: Catalog, compared: readonly ComparedValue[]): string[] {
-  const { valueChange, andMore } = localization.messages.spreadsheets;
-  const shown = compared.slice(0, VALUES_SHOWN);
-  const otherCount = compared.length - shown.length;
-  const lines = shown.map((value) => valueChange(...describeComparison(localization, catalog, value)));
-  return otherCount > 0 ? [...lines, andMore(otherCount)] : lines;
+function firstOf<Value>(
+  values: readonly Value[],
+  describe: (value: Value) => string,
+  andMore: (count: number) => string,
+): string[] {
+  const shown = values.slice(0, VALUES_SHOWN).map(describe);
+  const otherCount = values.length - shown.length;
+  return otherCount > 0 ? [...shown, andMore(otherCount)] : shown;
 }
 
 function describeComparison(

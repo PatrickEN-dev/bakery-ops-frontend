@@ -431,7 +431,7 @@ export const en = {
     nothingUsableNote: "Nothing was changed. The reasons are below.",
     recognized: (known: number, total: number) => `Names from this bakery: ${known} of ${total}.`,
     ordersOfBake: (date: string) => `Orders for the ${date} bake`,
-    allGood: "Everything right?",
+    allGood: "Does everything look right?",
     canBeUndone: "Nothing has changed yet. You can undo it until you reload or close this page.",
     unanswered: (count: number) =>
       count === 1 ? "1 unanswered question will be left out." : `${count} unanswered questions will be left out.`,
@@ -457,11 +457,15 @@ export const en = {
       "few-matches": (sheet: string) => `Only a few names or numbers in “${sheet}” make sense here. What is in it?`,
       "other-date": (sheet: string) => `“${sheet}” has the date of another day. Is this the stock you have now?`,
       "which-bake": (date: string) =>
-        `The file does not say which bake these orders are for. Are they for the bake of ${date}?`,
+        `Some orders do not say which bake they are for. Are they for the bake of ${date}?`,
       "other-week": (sheet: string) => `“${sheet}” has the date of another week. Is this the plan for the coming days?`,
       "stated-bake": (sheet: string, stated: string, bake: string) =>
         `“${sheet}” is dated ${stated}. Are these orders for the bake of ${bake}?`,
       "sheet-bake": (sheet: string, bake: string) => `Are the orders of “${sheet}” for the bake of ${bake}?`,
+      "one-customer": (customer: string, count: number) =>
+        count === 1
+          ? `This name is not on the site. Are the breads below it for ${customer}?`
+          : `These names are not on the site. Are the breads below them for ${customer}?`,
       "untitled-columns": (sheet: string, columns: string, count: number) =>
         count === 1
           ? `Column ${columns} of “${sheet}” has numbers but no title. Import the sheet without them?`

@@ -120,6 +120,19 @@ describe("a sheet that needs an explanation", () => {
     expect(ask(question, language).legend).toBe(legend);
   });
 
+  it("lists the names that are not on the site and asks whose breads are below them", () => {
+    const question = (names: string[]): Question => ({ id: "one", type: "one-customer", customerId: "moon", names });
+    expect(ask(question(["Confeitaria"]))).toEqual({
+      legend: "This name is not on the site. Are the breads below it for Moon Market?",
+      values: ["“Confeitaria”"],
+      options: ["Yes", "No"],
+    });
+    expect(ask(question(["Confeitaria", "Lanches"]), "pt-BR")).toMatchObject({
+      legend: "Estes nomes não estão no site. Os pães abaixo deles são de Moon Market?",
+      values: ["“Confeitaria”", "“Lanches”"],
+    });
+  });
+
   it("names the columns that have numbers and no title", () => {
     const question = (letters: string[]): Question => ({
       id: "untitled",

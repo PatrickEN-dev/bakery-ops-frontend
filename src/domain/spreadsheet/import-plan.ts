@@ -1,14 +1,21 @@
 import { coveredDeliveries } from "../calendar";
 import { targetKey, type DataChange, type DataKind } from "../data-change";
 import { doubtsAbout } from "./doubts";
-import { createImportContext, type ImportContext, type ImportSource } from "./import-context";
+import { createImportContext, type ImportContext, type ImportSource, type ReadingContext } from "./import-context";
 import { mergeEntries, type FoundEntry } from "./merge-entries";
 import type { Answers, DoubtReason, Question } from "./questions";
 import { readTable, type LeftOut, type Score, type TableReading } from "./reading";
-import { recognize, type ExportOnlyKind, type Layout, type Meaning, type MissingColumn } from "./recognition";
+import {
+  recognize,
+  type ExportOnlyKind,
+  type Layout,
+  type Meaning,
+  type MissingColumn,
+  type Recognition,
+} from "./recognition";
 import { columnLetters, EXPORTED_VALUES_SHEET, type Sheet } from "./sheet";
 import { compareWithSite, type Comparison } from "./site-comparison";
-import { isPlanOfAnotherWeek, isStockOfAnotherDay, withBakeDay } from "./table-dates";
+import { isPlanOfAnotherWeek, isStockOfAnotherDay, statesBake, withBakeDay } from "./table-dates";
 import { findTables, type Column, type Table } from "./tables";
 import { isBlank } from "./values";
 
@@ -42,16 +49,26 @@ export function isNewValue({ shownFrom }: PreviewChange): boolean {
 
 export function planImport(sheets: readonly Sheet[], source: ImportSource, answers: Answers): ImportPlan {
   const context = createImportContext(source);
-  const tables = sheets
+  const { productionDate } = context.current.run;
+  const recognized = sheets
     .filter(({ name }) => name !== EXPORTED_VALUES_SHEET)
-    .flatMap((sheet) =>
-      sheet.isHidden
-        ? withoutEntries({ sheetName: sheet.name, status: "hidden" })
-        : findTables(sheet, context).map((table) => examine(table, context, answers)),
-    );
+    .map((sheet) => ({
+      sheet,
+      found: sheet.isHidden
+        ? []
+        : findTables(sheet, context).map((table) => ({ table, recognition: recognize(table, context) })),
+    }));
+  const isBakeStated = recognized.some(({ found }) =>
+    found.some(({ table, recognition }) => mayHaveOrders(recognition) && statesBake(table, productionDate)),
+  );
+  const tables = recognized.flatMap(({ sheet, found }) =>
+    sheet.isHidden
+      ? withoutEntries({ sheetName: sheet.name, status: "hidden" })
+      : found.map(({ table, recognition }) => examine(table, recognition, { ...context, isBakeStated }, answers)),
+  );
   const { merged, leftOut: notMerged } = mergeEntries(
     tables.flatMap(({ entries }) => entries),
-    coveredDeliveries(context.current.run.productionDate),
+    coveredDeliveries(productionDate),
   );
   const { compared, leftOut: notAccepted } = compareWithSite(merged, sheets, context);
   const different = compared.filter(({ value, shownFrom }) => value !== shownFrom);
@@ -68,9 +85,12 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
   };
 }
 
-function examine(table: Table, context: ImportContext, answers: Answers): TableFindings {
+function mayHaveOrders(recognition: Recognition): boolean {
+  return "options" in recognition && recognition.options.some(({ kind }) => kind === "orders");
+}
+
+function examine(table: Table, recognition: Recognition, context: ReadingContext, answers: Answers): TableFindings {
   const { id: tableId, sheetName } = table;
-  const recognition = recognize(table, context);
   if (!("layout" in recognition)) return withoutEntries({ sheetName, ...recognition });
 
   const { options, status } = recognition;
@@ -136,8 +156,7 @@ function withoutRepeats(questions: readonly Question[]): Question[] {
 function unusedColumns({ columns, rows }: Table, layout: Layout, { amounts }: Meaning): UnusedColumn[] {
   const used = [...Object.values(layout.names), layout.dates, layout.bakeDates, layout.units, ...amounts];
   return columns
-    .filter((column) => !used.includes(column))
-    .filter(({ title, index }) => title !== "" || rows.some(({ cells }) => !isBlank(cells[index])))
+    .filter((column) => !used.includes(column) && rows.some(({ cells }) => !isBlank(cells[column.index])))
     .map(({ title, index }) => ({ title, letters: columnLetters(index) }));
 }
 

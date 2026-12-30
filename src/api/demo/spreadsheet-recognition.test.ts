@@ -578,6 +578,6 @@ describe("details that must not become a wrong number", () => {
 
   it("does not confuse two powders of the pantry", async () => {
     const plan = await planFor("Ingrediente;Saldo kg\nFermento em pó;5\nLeite em pó;20");
-    expect(summaryOf(plan)).toMatchObject({ questions: [], leftOut: ["unknown-name 2"] });
+    expect(summaryOf(plan)).toEqual(expect.objectContaining({ questions: [], leftOut: ["unknown-name 2"] }));
   });
 });

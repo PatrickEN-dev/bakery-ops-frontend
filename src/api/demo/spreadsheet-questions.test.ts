@@ -203,18 +203,22 @@ describe("several questions in one file", () => {
     const text =
       "Entrega;Cliente;Produto;Quantidade\n11/03;Arco do Vale - Loja 1;Pão francês;1000\n11/03;Arco do Vale - Loja 2;Pão francês;500";
     const answers = { "name/customer/arco do vale loja 1": "yes", "name/customer/arco do vale loja 2": "yes" };
-    expect(summaryOf(await planFor(text, { answers }))).toMatchObject({
-      changes: {},
-      leftOut: ["conflict 2", "conflict 3"],
-    });
+    expect(summaryOf(await planFor(text, { answers }))).toEqual(
+      expect.objectContaining({
+        changes: {},
+        leftOut: ["conflict 2", "conflict 3"],
+      }),
+    );
   });
 
   it("asks for the whole bake when the table is dated with a Saturday that has two deliveries", async () => {
     const text = "Data;Cliente;Produto;Quantidade\n13/03/2027;Arco do Vale;Pão francês;3500";
     const plan = await planFor(text, { bake: SATURDAY_BAKE, answers: { "which-bake": "yes" } });
-    expect(summaryOf(plan)).toMatchObject({
-      changes: { "orders/arco/french-roll": 3_500 },
-      questions: ["which-bake"],
-    });
+    expect(summaryOf(plan)).toEqual(
+      expect.objectContaining({
+        changes: { "orders/arco/french-roll": 3_500 },
+        questions: ["which-bake"],
+      }),
+    );
   });
 });

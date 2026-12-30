@@ -61,6 +61,11 @@ describe("the review of a file", () => {
     ]);
   });
 
+  it("does not list a column that is empty, or that only had the customers above their breads", async () => {
+    const text = "Cliente;Produto;Entrega;Quantidade;Obs.\nArco do Vale;;;;\n;Pão francês;11/03;1850;";
+    expect((await planFor(text)).tables).toMatchObject([{ status: "recognized", unusedColumns: [] }]);
+  });
+
   it("lists the sheets that were not used and counts the hidden rows of the ones that were", async () => {
     const [orders] = await sheetsIn(`${DATED_HEADER}\n11/03;Arco do Vale;Pão francês;1850`, "Pedidos.csv");
     const [payroll] = await sheetsIn("Funcionário;Salário\nPessoa A;2300", "Folha.csv");
@@ -82,10 +87,12 @@ describe("the review of a file", () => {
   it("does not choose between two tables with different numbers for one item", async () => {
     const text =
       "Produto;Preço de venda\nPão francês;0,60\nPão doce;0,80\n\nProduto;Preço de venda\nPão francês;0,65\nPão doce;0,80";
-    expect(summaryOf(await planFor(text))).toMatchObject({
-      changes: { "sale-prices/sweet-bun": 80 },
-      leftOut: ["conflict 2", "conflict 6", "repeated 7"],
-    });
+    expect(summaryOf(await planFor(text))).toEqual(
+      expect.objectContaining({
+        changes: { "sale-prices/sweet-bun": 80 },
+        leftOut: ["conflict 2", "conflict 6", "repeated 7"],
+      }),
+    );
   });
 });
 
@@ -102,7 +109,9 @@ describe("the limits of the site", () => {
   ])("accepts the last valid number of %s and leaves the next one out", async (_, valid, changes, invalid) => {
     const answers = { "value/pack-prices/salt": "yes", "value/stock/salt": "yes" };
     expect(newValues(await planFor(valid, { answers }))).toEqual(changes);
-    expect(summaryOf(await planFor(invalid, { answers }))).toMatchObject({ changes: {}, leftOut: ["out-of-range 2"] });
+    expect(summaryOf(await planFor(invalid, { answers }))).toEqual(
+      expect.objectContaining({ changes: {}, leftOut: ["out-of-range 2"] }),
+    );
   });
 });
 
@@ -125,10 +134,12 @@ describe("a negative number", () => {
           : row,
       ),
     }));
-    expect(summaryOf(planWith(sheets, await untouchedSource(WEDNESDAY_BAKE)))).toMatchObject({
-      changes: { "orders/trilho/ciabatta": 140 },
-      leftOut: ["out-of-range 2"],
-    });
+    expect(summaryOf(planWith(sheets, await untouchedSource(WEDNESDAY_BAKE)))).toEqual(
+      expect.objectContaining({
+        changes: { "orders/trilho/ciabatta": 140 },
+        leftOut: ["out-of-range 2"],
+      }),
+    );
   });
 });
 
@@ -148,7 +159,11 @@ describe("after picking is confirmed", () => {
       await sheetsIn(`${DATED_HEADER}\n11/03;Arco do Vale;Pão francês;1850`),
       await exportedFile(exportData, "pt-BR"),
     ];
-    expect(summaryOf(planWith(edited, locked))).toMatchObject({ changes: {}, leftOut: ["locked 2"] });
-    expect(summaryOf(planWith(untouched, locked))).toMatchObject({ changes: {}, questions: [], leftOut: [] });
+    expect(summaryOf(planWith(edited, locked))).toEqual(
+      expect.objectContaining({ changes: {}, leftOut: ["locked 2"] }),
+    );
+    expect(summaryOf(planWith(untouched, locked))).toEqual(
+      expect.objectContaining({ changes: {}, questions: [], leftOut: [] }),
+    );
   });
 });

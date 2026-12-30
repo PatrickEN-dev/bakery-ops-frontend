@@ -1,8 +1,9 @@
 import { EXPORTED_VALUES_SHEET, type Cell, type Sheet, type SheetRow } from "@/domain/spreadsheet/sheet";
 import { FileError } from "./file-error";
-import { MAX_COLUMNS, MAX_SHEETS, MAX_TEXT_LENGTH } from "./limits";
+import { MAX_COLUMNS, MAX_SHEETS } from "./limits";
 import { createRowCollector, type RowCollector } from "./row-collector";
 import { dateFromSerial, isDateFormat } from "./serial-date";
+import { textCell } from "./text-cell";
 import { attributesOf, decodeText, xmlTags } from "./xml";
 import { openArchive, type Archive } from "./zip-reader";
 
@@ -131,7 +132,8 @@ function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRo
 
   function closeCell() {
     const value: Cell | undefined = cellFrom(cell, lookup) ?? (cell.isFormula ? { kind: "unreadable" } : undefined);
-    if (!value || cell.column > MAX_COLUMNS) return;
+    if (!value) return;
+    if (cell.column > MAX_COLUMNS) throw new FileError("too-long");
     if (hiddenColumns.has(cell.column)) usedHiddenColumns.add(cell.column);
     else row.cells[cell.column - 1] = value;
   }
@@ -167,7 +169,7 @@ function readRows(xml: string, lookup: Lookup, collector: RowCollector): SheetRo
         insidePhonetic = opens;
         break;
       case "mergeCell":
-        if (opens) fillMerge(rows, attributesOf(tag).get("ref"));
+        if (opens) fillMerge(rows, collector, attributesOf(tag).get("ref"));
         break;
     }
   }
@@ -182,7 +184,7 @@ function hiddenColumnsIn(xml: string): Set<number> {
     const attributes = attributesOf(tag);
     if (!isTrue(attributes.get("hidden"))) continue;
     const last = Math.min(Number(attributes.get("max")), MAX_COLUMNS);
-    for (let column = Number(attributes.get("min")); column <= last; column += 1) hidden.add(column);
+    for (let column = Math.max(Number(attributes.get("min")), 1); column <= last; column += 1) hidden.add(column);
   }
   return hidden;
 }
@@ -195,7 +197,7 @@ function openCell(attributes: Attributes, nextColumn: number): OpenCell {
   return { column: columnOf(attributes.get("r")) ?? nextColumn, attributes, content: "", isFormula: false };
 }
 
-function fillMerge(rows: readonly SheetRow[], reference = ""): void {
+function fillMerge(rows: readonly SheetRow[], collector: RowCollector, reference = ""): void {
   const [, column, first, lastColumn, last] = /^([A-Z]{1,3})(\d{1,7}):([A-Z]{1,3})(\d{1,7})$/.exec(reference) ?? [];
   if (!column || column !== lastColumn) return;
   const index = (columnOf(column) ?? 0) - 1;
@@ -205,7 +207,9 @@ function fillMerge(rows: readonly SheetRow[], reference = ""): void {
   for (let at = from + 1; at < rows.length; at += 1) {
     const row = rows[at];
     if (!row || row.number > Number(last)) return;
-    row.cells[index] ??= cell;
+    if (row.cells[index]) continue;
+    row.cells[index] = cell;
+    collector.countCells(1);
   }
 }
 
@@ -220,10 +224,6 @@ function cellFrom({ attributes, content }: OpenCell, lookup: Lookup): Cell | und
   if (type !== "n" || !Number.isFinite(number)) return { kind: "unreadable" };
   const date = lookup.dateStyles[Number(attributes.get("s") ?? 0)] ? dateFromSerial(number, lookup.startsIn1904) : null;
   return date ? { kind: "date", date } : { kind: "number", number };
-}
-
-function textCell(text: string): Cell | undefined {
-  return text === "" ? undefined : { kind: "text", text: text.slice(0, MAX_TEXT_LENGTH) };
 }
 
 function plainText(text: string): string {

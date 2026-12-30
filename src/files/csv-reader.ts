@@ -1,7 +1,8 @@
 import type { Cell, Sheet, SheetRow } from "@/domain/spreadsheet/sheet";
 import { FileError } from "./file-error";
-import { MAX_COLUMNS, MAX_TEXT_LENGTH } from "./limits";
+import { MAX_COLUMNS } from "./limits";
 import { createRowCollector } from "./row-collector";
+import { textCell } from "./text-cell";
 
 const DELIMITERS = [";", "\t", ","] as const;
 const LINES_TO_JUDGE = 20;
@@ -19,8 +20,9 @@ export function readCsv(bytes: Uint8Array, name: string): Sheet[] {
   let at = 0;
   while (at < text.length) {
     const { value, next } = readField(text, at, delimiter);
-    if (cells.length < MAX_COLUMNS)
-      cells.push(value.trim() === "" ? undefined : { kind: "text", text: value.slice(0, MAX_TEXT_LENGTH) });
+    const cell = value.trim() === "" ? undefined : textCell(value);
+    if (cells.length < MAX_COLUMNS) cells.push(cell);
+    else if (cell) throw new FileError("too-long");
     const ending = text[next];
     at = next + 1;
     if (ending === delimiter && at < text.length) continue;

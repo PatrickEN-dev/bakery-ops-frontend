@@ -9,6 +9,7 @@ import {
   MAX_FILE_BYTES,
   MAX_ROWS,
   MAX_SHEETS,
+  MAX_TEXT_LENGTH,
 } from "./limits";
 import { readSheets, type ReadResult } from "./spreadsheet-reader";
 import { rowsXml, sheetXml, textCell, workbookParts, zipOf, type ZipPart } from "./test-workbook";
@@ -157,12 +158,40 @@ describe("the limits of a file", () => {
     expect(rowCounts(await read(zipOf(workbookParts([{ xml: formatted }])), "a.xlsx"))).toEqual([1]);
   });
 
-  it("reads only the first columns", async () => {
-    const wide = Array.from({ length: MAX_COLUMNS + 5 }, (_, index) => index + 1);
-    const xml = sheetXml(`<row r="1">${wide.map((value) => `<c><v>${value}</v></c>`).join("")}</row>`);
-    for (const bytes of [text(wide.join(";")), zipOf(workbookParts([{ xml }]))]) {
+  it("counts the columns up to the last filled one", async () => {
+    const numbers = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
+    const csv = (values: number[]) => text(`${values.join(";")};;;`);
+    const cells = (values: number[]) => values.map((value) => `<c><v>${value}</v></c>`).join("");
+    const xlsx = (values: number[]) =>
+      zipOf(workbookParts([{ xml: sheetXml(`<row r="1">${cells(values)}<c s="1"/><c s="1"/></row>`) }]));
+    for (const fileWith of [csv, xlsx]) {
+      expect(rowCounts(await read(fileWith(numbers(MAX_COLUMNS)), "a"))).toEqual([1]);
+      expect(problemOf(await read(fileWith(numbers(MAX_COLUMNS + 1)), "a"))).toBe("too-long");
+    }
+  });
+
+  it("counts the cells that a merge fills, so that a small file cannot become a huge one", async () => {
+    const rowCount = MAX_ROWS - 1;
+    const letters = ["B", "C", "D", "E", "F"];
+    const first = `<row>${textCell("A1", "1")}${letters.map((letter) => textCell(`${letter}1`, "x".repeat(200))).join("")}</row>`;
+    const merges = (used: string[]) =>
+      `<mergeCells>${used.map((letter) => `<mergeCell ref="${letter}1:${letter}${rowCount}"/>`).join("")}</mergeCells>`;
+    const fileWith = (used: string[]) =>
+      zipOf(
+        workbookParts([{ xml: sheetXml(first + rowsXml(rowCount - 1, "<c><v>1</v></c>"), { after: merges(used) }) }]),
+      );
+    expect(fileWith(letters).length).toBeLessThan(60_000);
+    expect(rowCounts(await read(fileWith(letters.slice(0, 3)), "a.xlsx"))).toEqual([rowCount]);
+    expect(problemOf(await read(fileWith(letters), "a.xlsx"))).toBe("too-long");
+  });
+
+  it("keeps a text short when its characters are written out", async () => {
+    const written = "\ufdfa".normalize("NFKC");
+    const xml = sheetXml(`<row r="1">${textCell("A1", "\ufdfa".repeat(MAX_TEXT_LENGTH))}</row>`);
+    for (const bytes of [text("\ufdfa".repeat(MAX_TEXT_LENGTH)), zipOf(workbookParts([{ xml }]))]) {
       const result = await read(bytes, "a");
-      expect("sheets" in result && result.sheets[0]?.rows[0]?.cells.length).toBe(MAX_COLUMNS);
+      const cell = "sheets" in result ? result.sheets[0]?.rows[0]?.cells[0] : undefined;
+      expect(cell).toEqual({ kind: "text", text: written.repeat(MAX_TEXT_LENGTH).slice(0, MAX_TEXT_LENGTH) });
     }
   });
 });

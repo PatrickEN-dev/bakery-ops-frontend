@@ -11,21 +11,22 @@ export function NotReadList({ plan: { tables, unchangedCount, changes, hiddenCou
   const text = localization.messages.spreadsheets;
   const hasOneSheet = new Set(tables.map(({ sheetName }) => sheetName)).size === 1;
   const isAllUnrelated = tables.every(({ status }) => status === "unrelated");
-  const notes = tables.flatMap((table) => {
-    const reason = isAllUnrelated ? null : reasonNotRead(localization, table);
-    if (!reason) return [];
-    return [{ id: table.id, note: hasOneSheet ? reason : `${fileText(table.sheetName)}: ${reason}` }];
-  });
-  if (unchangedCount > 0 && changes.length > 0)
-    notes.unshift({ id: "unchanged", note: text.unchanged(unchangedCount) });
-  if (hiddenCount > 0) notes.unshift({ id: "hidden", note: text.notRead.hiddenParts(hiddenCount) });
+  const reasons = Map.groupBy(isAllUnrelated ? [] : tables, (table) => reasonNotRead(localization, table));
+  const notes = [
+    unchangedCount > 0 && changes.length > 0 && text.unchanged(unchangedCount),
+    hiddenCount > 0 && text.notRead.hiddenParts(hiddenCount),
+    ...[...reasons].map(([reason, group]) => {
+      const names = [...new Set(group.map(({ sheetName }) => fileText(sheetName)))];
+      return reason !== null && (hasOneSheet ? reason : `${localization.format.list(names)}: ${reason}`);
+    }),
+  ].filter((note) => note !== false);
   const { shown, showAll } = useFirstItems(notes);
   if (notes.length === 0) return null;
   return (
     <div>
       <ul className="grid gap-1 px-1 text-soft sheet:px-0">
-        {shown.map(({ id, note }) => (
-          <li key={id} className="first-letter:uppercase">
+        {shown.map((note) => (
+          <li key={note} className="first-letter:uppercase">
             {note}
           </li>
         ))}

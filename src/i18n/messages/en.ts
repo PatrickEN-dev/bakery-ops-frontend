@@ -409,6 +409,7 @@ export const en = {
       "sale-prices": "Sale prices",
     } satisfies Record<DataKind, string>,
     ordersOfBake: (date: string) => `Orders of the bake of ${date}`,
+    allGood: "All good?",
     canBeUndone: "Nothing changed yet. You can undo it later.",
     unanswered: (count: number) =>
       count === 1 ? "1 question without an answer stays out." : `${count} questions without an answer stay out.`,

@@ -11,8 +11,8 @@ export const row = (page: Page, name: string) => page.getByRole("button", { name
 
 export async function openEditor(page: Page, name: string): Promise<Locator> {
   await row(page, name).press("Enter");
-  const editor = page.getByRole("dialog");
-  await editor.getByRole("heading", { level: 2 }).waitFor();
+  const editor = page.getByRole("dialog", { name });
+  await editor.waitFor();
   return editor;
 }
 

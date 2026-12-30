@@ -28,7 +28,7 @@ type ImportReviewProps = {
 };
 
 export function ImportReview({ fileName, sheets, source, catalog, titleRef, onDone }: ImportReviewProps) {
-  const { messages, format } = useLocalization();
+  const { messages } = useLocalization();
   const text = messages.spreadsheets;
   const { productionDate } = source.current.run;
   const [answers, setAnswers] = useState<Answers>(new Map());
@@ -58,10 +58,7 @@ export function ImportReview({ fileName, sheets, source, catalog, titleRef, onDo
       cards={
         <>
           {changes.length > 0 && (
-            <ActionCard
-              title={format.list(changesByKind.map(([kind]) => text.kinds[kind]))}
-              description={unanswered ?? text.canBeUndone}
-            >
+            <ActionCard title={text.allGood} description={unanswered ?? text.canBeUndone}>
               <Button
                 variant="onAction"
                 focusableWhenDisabled

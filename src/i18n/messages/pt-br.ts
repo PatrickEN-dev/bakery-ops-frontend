@@ -399,6 +399,7 @@ export const ptBR: Messages = {
       "sale-prices": "Preços de venda",
     },
     ordersOfBake: (date) => `Pedidos da fornada de ${date}`,
+    allGood: "Tudo certo?",
     canBeUndone: "Nada mudou ainda. Depois dá para desfazer.",
     unanswered: (count) =>
       count === 1 ? "1 pergunta sem resposta fica de fora." : `${count} perguntas sem resposta ficam de fora.`,

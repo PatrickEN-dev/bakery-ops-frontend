@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { targetKey, type DataTarget } from "@/domain/data-change";
+import { summarizeEarnings } from "@/domain/sales";
 import { EDITABLE_SHEETS } from "@/domain/spreadsheet/export-sheets";
 import { EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
 import { LANGUAGES } from "@/i18n/languages";
@@ -241,6 +242,19 @@ describe("the file of one subject", () => {
       expect(plan.unchangedCount).toBe(keys?.length);
     },
   );
+});
+
+describe("the sales sheet", () => {
+  it("has the units and the reais of each sale, and adds up to the sales of the site", async () => {
+    const { exportData } = await openBakery().read();
+    const [sales] = await exportedFile(exportData, "pt-BR", ["sales"]);
+    const [header, ...rows] = sales?.rows ?? [];
+    const titles = header?.cells.map(textOf) ?? [];
+    expect(titles.slice(-3)).toEqual(["Entregue", "Vendido", "Vendido, R$"]);
+    const reais = rows.map(({ cells }) => cells[titles.indexOf("Vendido, R$")]);
+    const cents = reais.reduce((total, cell) => total + (cell?.kind === "number" ? cell.number * 100 : 0), 0);
+    expect(Math.round(cents)).toBe(summarizeEarnings(exportData.history).salesCents);
+  });
 });
 
 describe("applying what an export brings", () => {

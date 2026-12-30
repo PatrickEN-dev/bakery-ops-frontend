@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
-import { useId } from "react";
+import { useId, type Ref } from "react";
 import { Button } from "@/components/button";
 import { Panel } from "@/components/panel";
 import {
@@ -18,7 +18,9 @@ import { useLocalization } from "@/i18n/localization-provider";
 
 const SHEETS_ON_THEIR_OWN = [...EDITABLE_SHEETS, "sales", "production"] as const;
 
-export function ExportCard({ data }: { data: ExportData }) {
+type ExportCardProps = { data: ExportData; titleRef: Ref<HTMLHeadingElement> };
+
+export function ExportCard({ data, titleRef }: ExportCardProps) {
   const { messages } = useLocalization();
   const text = messages.spreadsheets;
   const { sheets: names } = text.workbook;
@@ -33,8 +35,8 @@ export function ExportCard({ data }: { data: ExportData }) {
     },
   });
   return (
-    <Panel aria-labelledby={titleId} className="p-4 sheet:p-6">
-      <h3 id={titleId} className="text-section font-semibold">
+    <Panel id="download" aria-labelledby={titleId} className="p-4 sheet:p-6">
+      <h3 ref={titleRef} id={titleId} tabIndex={-1} className="text-section font-semibold outline-none">
         {text.exportTitle}
       </h3>
       <p className="mt-0.5 text-soft">{text.exportHint}</p>

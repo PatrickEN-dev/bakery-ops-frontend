@@ -42,6 +42,7 @@ type ColumnTitle =
   | "unitCost"
   | "dispatched"
   | "sold"
+  | "soldValue"
   | "quantity"
   | "unit"
   | "value";
@@ -221,14 +222,16 @@ function salesTable({ catalog, history }: ExportData, { columns }: ExportTitles)
       column(columns.product, "text"),
       column(columns.dispatched, "whole"),
       column(columns.sold, "whole"),
+      column(columns.soldValue, "money"),
     ],
-    rows: history.flatMap(({ deliveryDate, productId, sales }) =>
+    rows: history.flatMap(({ deliveryDate, productId, salePriceCents, sales }) =>
       sales.map(({ customerId, dispatchedUnits, soldUnits }) => [
         deliveryDate,
         nameIn(catalog.customers, customerId),
         nameIn(catalog.products, productId),
         dispatchedUnits,
         soldUnits,
+        (soldUnits * salePriceCents) / CENTS_PER_REAL,
       ]),
     ),
   };

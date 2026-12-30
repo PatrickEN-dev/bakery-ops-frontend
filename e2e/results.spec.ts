@@ -152,6 +152,14 @@ test("the open day stays marked in the chart after a reload and gives the focus 
   await expect(page.getByRole("button", { name: "See the breads of this day" })).toBeFocused();
 });
 
+test("the link to download the data leads to the download, not to the import", async ({ page }) => {
+  await page.goto("/en/results");
+  await page.getByRole("link", { name: "Download the data as a spreadsheet" }).press("Enter");
+  const download = page.getByRole("region", { name: "Download the data" });
+  await expect(download.getByRole("heading")).toBeFocused();
+  await expect(download.getByRole("button", { name: "Download everything" })).toBeInViewport();
+});
+
 test("another language keeps the topic and the period", async ({ page }) => {
   await page.goto("/en/results?topic=losses&days=7");
   await expect(page.getByRole("tab", { name: /^Losses/ })).toBeVisible();

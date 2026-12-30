@@ -113,7 +113,7 @@ export function ResultsScreen() {
         <LossCharts {...chartsProps} key={days} />
       </Tabs.Panel>
       <div className="mt-2">
-        <SpreadsheetLink>{text.downloadData}</SpreadsheetLink>
+        <SpreadsheetLink leadsToDownload>{text.downloadData}</SpreadsheetLink>
       </div>
     </Tabs.Root>
   );

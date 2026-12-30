@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { Undo2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { bakeryApi } from "@/api/client";
 import { Answer } from "@/components/answer";
@@ -37,12 +37,17 @@ export function SpreadsheetsScreen() {
   const { catalog, current, exportData, importSource } = useSpreadsheetData();
   const { productionDate } = current.run;
   const title = useRef<HTMLHeadingElement>(null);
+  const exportTitle = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const latestChoice = useRef<AbortController>(null);
   const [state, setState] = useState<ImportState>({ step: "start" });
   const lastImport = useLastImport();
   const applied = lastImport?.productionDate === productionDate ? lastImport : null;
   useDropGuard();
+
+  useEffect(() => {
+    if (location.hash === "#download") exportTitle.current?.focus();
+  }, []);
 
   function show(next: ImportState) {
     flushSync(() => setState(next));
@@ -80,7 +85,7 @@ export function SpreadsheetsScreen() {
     },
   });
 
-  const exportCard = <ExportCard data={exportData} />;
+  const exportCard = <ExportCard data={exportData} titleRef={exportTitle} />;
   const undone = state.step === "undone" ? state : null;
   const openDialog = () => input.current?.click();
   return (

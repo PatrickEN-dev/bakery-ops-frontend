@@ -160,10 +160,10 @@ describe("a number that can be read in two ways", () => {
   });
 });
 
-describe("a table that is not of this bake", () => {
-  it("is listed as left out by the person, and not forgotten", async () => {
+describe("orders that are not of this bake", () => {
+  it("are listed one by one with the reason, and not forgotten", async () => {
     const text = "Cliente;Produto;Quantidade\nArco do Vale;Pão francês;1850";
     const plan = await planFor(text, { answers: { "which-bake": "no" } });
-    expect(summaryOf(plan)).toMatchObject({ tables: ["refused"], changes: {}, questions: ["which-bake"] });
+    expect(summaryOf(plan)).toMatchObject({ changes: {}, questions: ["which-bake"], leftOut: ["other-bake 2"] });
   });
 });

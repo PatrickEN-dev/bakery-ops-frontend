@@ -2,10 +2,11 @@ import type { Catalog } from "../catalog";
 import {
   areOneSlipApart,
   MAX_NAME_LENGTH,
-  MOST_DISTINCT_TEXTS,
   normalizeText,
+  remembering,
   significantWords,
   sizeInGrams,
+  type ColumnReader,
   type SpreadsheetWords,
 } from "./words";
 
@@ -15,54 +16,73 @@ export type NameKind = (typeof NAME_KINDS)[number];
 
 export type NameMatch = { kind: "certain" | "similar"; id: string } | { kind: "unknown" };
 
-export type NameMatcher = (text: string) => NameMatch;
+type NameMatcher = (text: string) => NameMatch;
 
 export type NameMatchers = Record<NameKind, NameMatcher>;
+
+export type Vocabulary = { words: SpreadsheetWords; meaningOf: ColumnReader; names: NameMatchers };
+
+type NameReader = (text: string) => { whole: string; words: string[]; key: string };
 
 type NamedItem = { id: string; names: readonly string[]; unitGrams?: number };
 
 const LEAST_SIMILARITY = 0.5;
 const SHORTEST_NAME = 3;
+export const MOST_COMPARED_TEXTS = 5_000;
 const UNKNOWN: NameMatch = { kind: "unknown" };
+
+function createNameReader(words: SpreadsheetWords): NameReader {
+  return remembering((text) => {
+    const own = significantWords(text, words);
+    return { whole: normalizeText(text), words: own, key: own.toSorted().join(" ") };
+  });
+}
 
 export function createNameMatchers(catalogs: readonly Catalog[], words: SpreadsheetWords): NameMatchers {
   const [first] = catalogs;
+  const readName = createNameReader(words);
   const namesOf = (kind: "products" | "ingredients", id: string) =>
     catalogs.flatMap((catalog) => catalog[kind].filter((item) => item.id === id).map(({ name }) => name));
   return {
     customer: createNameMatcher(
       first?.customers.map(({ id, name, shortName }) => ({ id, names: [name, shortName] })) ?? [],
       words,
+      readName,
     ),
     product: createNameMatcher(
       first?.products.map(({ id, bakedGrams }) => ({ id, names: namesOf("products", id), unitGrams: bakedGrams })) ??
         [],
       words,
+      readName,
     ),
     ingredient: createNameMatcher(
       first?.ingredients.map(({ id }) => ({ id, names: namesOf("ingredients", id) })) ?? [],
       words,
+      readName,
     ),
   };
 }
 
-export function createNameMatcher(items: readonly NamedItem[], words: SpreadsheetWords): NameMatcher {
-  const known = items.flatMap(({ id, names }) => names.map((name) => ({ id, words: significantWords(name, words) })));
-  const groupOf = new Map(
-    words.sameNames.flatMap((names, group) => names.map((name) => [keyOf(significantWords(name, words)), group])),
-  );
-  const byName = indexBy(items.flatMap(({ id, names }) => names.map((name) => ({ id, key: normalizeText(name) }))));
-  const byWords = indexBy(known.map((name) => ({ id: name.id, key: keyOf(name.words) })));
-  const byGroup = indexBy(known.map((name) => ({ id: name.id, key: String(groupOf.get(keyOf(name.words))) })));
-  const found = new Map<string, NameMatch>();
+export function createNameMatcher(
+  items: readonly NamedItem[],
+  words: SpreadsheetWords,
+  readName = createNameReader(words),
+): NameMatcher {
+  const known = items.flatMap(({ id, names }) => names.map((name) => ({ id, ...readName(name) })));
+  const groupOf = new Map(words.sameNames.flatMap((names, group) => names.map((name) => [readName(name).key, group])));
+  const byName = indexBy(known.map(({ id, whole }) => ({ id, key: whole })));
+  const byWords = indexBy(known);
+  const byGroup = indexBy(known.map(({ id, key }) => ({ id, key: String(groupOf.get(key)) })));
+  let comparedTexts = 0;
 
   function match(text: string): NameMatch {
-    const own = significantWords(text, words);
+    if (text.length < SHORTEST_NAME || text.length > MAX_NAME_LENGTH) return UNKNOWN;
+    const { whole, words: own, key } = readName(text);
     if (own.length === 0) return UNKNOWN;
-    const key = keyOf(own);
-    const certain =
-      byName.get(normalizeText(text)) ?? byWords.get(key) ?? byGroup.get(String(groupOf.get(key) ?? "none"));
+    const certain = byName.get(whole) ?? byWords.get(key) ?? byGroup.get(String(groupOf.get(key) ?? "none"));
     if (certain) return { kind: isOtherSize(text, certain) ? "similar" : "certain", id: certain };
+    if (comparedTexts >= MOST_COMPARED_TEXTS) return UNKNOWN;
+    comparedTexts += 1;
     const scored = known.map(({ id, words: theirs }) => ({ id, score: similarity(own, theirs) }));
     const best = Math.max(0, ...scored.map(({ score }) => score));
     const ids = new Set(scored.filter(({ score }) => score === best).map(({ id }) => id));
@@ -76,18 +96,7 @@ export function createNameMatcher(items: readonly NamedItem[], words: Spreadshee
     return size !== null && unitGrams !== undefined && size !== unitGrams;
   }
 
-  return (text) => {
-    if (text.length < SHORTEST_NAME || text.length > MAX_NAME_LENGTH) return UNKNOWN;
-    const known = found.get(text);
-    if (known || found.size >= MOST_DISTINCT_TEXTS) return known ?? UNKNOWN;
-    const result = match(text);
-    found.set(text, result);
-    return result;
-  };
-}
-
-function keyOf(words: readonly string[]): string {
-  return words.toSorted().join(" ");
+  return remembering(match);
 }
 
 function indexBy(names: readonly { id: string; key: string }[]): Map<string, string> {

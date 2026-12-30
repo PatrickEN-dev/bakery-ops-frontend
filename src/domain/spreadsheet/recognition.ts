@@ -1,20 +1,18 @@
 import type { DataKind } from "../data-change";
-import { NAME_KINDS, type NameKind } from "./names";
-import { textOf, type Cell } from "./sheet";
+import { NAME_KINDS, type NameKind, type Vocabulary } from "./names";
+import { textOf } from "./sheet";
 import {
   distinctTexts,
   HEADING_KINDS,
   headingDate,
-  isBlank,
   isDeliveryTitle,
   shareOfNames,
   type Column,
   type HeadingKind,
   type Table,
-  type Vocabulary,
 } from "./tables";
-import { amountText, readDate } from "./values";
-import { cleanText, sizeInGrams, unitIn, type UnitName } from "./words";
+import { amountText, isBlank, readDate } from "./values";
+import { sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
 
 export type ExportOnlyKind = "purchases" | "recipes" | "history";
 
@@ -24,14 +22,14 @@ export type Meaning = { kind: DataKind; amounts: Column[]; unit: UnitName | null
 
 export type Layout = {
   names: Partial<Record<NameKind, Column>>;
-  onlyCustomer: string | null;
+  hasCustomerAbove: boolean;
   across: HeadingKind | null;
   dates: Column | undefined;
   bakeDates: Column | undefined;
   units: Column | undefined;
 };
 
-export type Recognition =
+type Recognition =
   | { status: "unrelated" }
   | { status: "incomplete"; missing: MissingColumn }
   | { status: "export-only"; kind: ExportOnlyKind }
@@ -46,6 +44,7 @@ type Facts = {
 };
 
 const LEAST_NAME_SHARE = 0.15;
+const UNITS_OF_MANY = ["dozen", "hundred", "thousand"] as const;
 
 export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
   const names = nameColumns(table, vocabulary);
@@ -54,11 +53,11 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
   const hasProduct = names.product !== undefined || across === "product";
   const layout: Layout = {
     names,
-    onlyCustomer: hasCustomerColumn ? null : customerAbove(table, vocabulary),
+    hasCustomerAbove: !hasCustomerColumn && table.sections.some(({ customer }) => customer?.id),
     across,
     dates: columnOf(table, "deliveryDate") ?? (columnOf(table, "bakeDate") ? undefined : columnOf(table, "anyDate")),
     bakeDates: columnOf(table, "bakeDate"),
-    units: columnOf(table, "unit"),
+    units: columnOf(table, "unit") ?? table.columns.find((column) => isUntitledUnit(table, column, vocabulary)),
   };
   if (!hasProduct && !names.ingredient) return { status: "unrelated" };
   if (columnOf(table, "history") && (hasProduct || !columnOf(table, "balance")))
@@ -72,12 +71,16 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
 }
 
 function recognizeProducts(facts: Facts): Recognition {
-  const { table, vocabulary, layout, headings } = facts;
+  const { table, vocabulary, layout, headings, measures } = facts;
   const { across, names } = layout;
-  const hasCustomer = names.customer !== undefined || across === "customer" || layout.onlyCustomer !== null;
-  const units = measured(facts, "units");
+  const hasCustomer = names.customer !== undefined || across === "customer" || layout.hasCustomerAbove;
+  const forecasts = measured(facts, "forecast");
+  const units = measures.filter(
+    (column) => column.meaning === "units" || (!hasCustomer && column.meaning === "forecast"),
+  );
   const prices = measured(facts, "salePrice", "price");
-  const namesCustomer = columnOf(table, "customer") !== undefined || hasCustomerLabel(table, vocabulary);
+  const namesCustomer =
+    columnOf(table, "customer") !== undefined || table.sections.some(({ customer }) => customer !== null);
   if (!hasCustomer && namesCustomer && (units.length > 0 || across))
     return { status: "incomplete", missing: "known-customer" };
 
@@ -85,10 +88,13 @@ function recognizeProducts(facts: Facts): Recognition {
     const kind = hasCustomer ? "orders" : "plan";
     const isSure = hasCustomer || !table.columns.some((column) => isUnknownText(table, column, vocabulary));
     const decide = isSure ? choose : ask;
-    if (across) return decide(layout, [{ kind, amounts: headings, unit: null }]);
-    if (units.length > 0) return decide(layout, each(kind, units));
+    if (across) return decide(layout, withUnitAbove(facts, [{ kind, amounts: headings, unit: null }]));
+    if (units.length > 0) return decide(layout, withUnitAbove(facts, each(kind, units)));
     const weights = measured(facts, "weight");
-    if (weights.length === 0) return ask(layout, each(kind, only(measured(facts, "orderOrUnits", null))));
+    if (weights.length === 0) {
+      const orders = only(measured(facts, "orderOrUnits", null));
+      return ask(layout, withUnitAbove(facts, each(kind, [...orders, ...forecasts])));
+    }
     return weights.every((column) => hasUnit(facts, column))
       ? choose(layout, each(kind, weights))
       : ask(layout, each(kind, weights, "kilogram"));
@@ -152,23 +158,23 @@ function hasUnit({ table, vocabulary, layout }: Facts, column: Column): boolean 
   return layout.units !== undefined || hasOwnUnit(table, column, vocabulary);
 }
 
-function customerAbove({ titles, sheetName }: Table, { names }: Vocabulary): string | null {
-  const texts = [sheetName, ...titles.map((cell: Cell) => textOf(cell))].flatMap((text) => [
-    text,
-    cleanText(text.slice(text.indexOf(":") + 1)),
+function withUnitAbove({ table, vocabulary, layout }: Facts, options: Meaning[]): Meaning[] {
+  const { words } = vocabulary;
+  const above = [table.sheetName, ...table.titles.map(textOf)];
+  const [unit] = above.flatMap((text) => unitIn(text, words, UNITS_OF_MANY) ?? []);
+  const hasOwnUnits = (column: Column) =>
+    unitIn(withoutSize(column.title), words) !== null || areAllInUnits(table, column);
+  if (!unit || layout.units || options.every(({ amounts }) => amounts.every(hasOwnUnits))) return options;
+  return options.flatMap((option): Meaning[] => [
+    { ...option, unit },
+    { ...option, unit: "count" },
   ]);
-  const ids = new Set(
-    texts.flatMap((text) => {
-      const match = names.customer(text);
-      return match.kind === "certain" ? [match.id] : [];
-    }),
-  );
-  const [id] = ids;
-  return ids.size === 1 && id ? id : null;
 }
 
-function hasCustomerLabel({ titles }: Table, { meaningOf }: Vocabulary): boolean {
-  return titles.some((cell) => meaningOf(textOf(cell).split(":")[0] ?? "").meaning === "customer");
+function isUntitledUnit(table: Table, column: Column, { words }: Vocabulary): boolean {
+  if (column.title !== "") return false;
+  const texts = distinctTexts(table, column);
+  return texts.length > 0 && column.amounts === 0 && texts.every((text) => unitIn(text, words) !== null);
 }
 
 function isUnknownText(table: Table, column: Column, { words }: Vocabulary): boolean {
@@ -221,6 +227,10 @@ function headingsAcross(
 
 function hasOwnUnit(table: Table, column: Column, { words }: Vocabulary): boolean {
   if (unitIn(column.title, words) || sizeInGrams(column.title) !== null) return true;
+  return areAllInUnits(table, column);
+}
+
+function areAllInUnits(table: Table, column: Column): boolean {
   const amounts = table.rows
     .map(({ cells }) => amountText(textOf(cells[column.index])))
     .filter((amount) => amount !== null);

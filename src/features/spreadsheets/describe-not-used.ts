@@ -14,7 +14,10 @@ export function describeNotUsed(
   const quoted = (sheetName: string) => text.sheetName(fileText(sheetName));
   const columns = tables.flatMap((table) => {
     if (table.status !== "recognized" || table.unusedColumns.length === 0) return [];
-    const shown = table.unusedColumns.slice(0, COLUMNS_SHOWN).map(fileText).join(", ");
+    const shown = table.unusedColumns
+      .slice(0, COLUMNS_SHOWN)
+      .map(({ title, letters }) => (title === "" ? text.untitledColumn(letters) : fileText(title)))
+      .join(", ");
     const otherCount = table.unusedColumns.length - COLUMNS_SHOWN;
     return text.columnsNotUsed(
       quoted(table.sheetName),

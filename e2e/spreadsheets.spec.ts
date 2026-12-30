@@ -190,6 +190,26 @@ test("long names from the file never make a small phone scroll sideways", async 
   await expectToFit();
 });
 
+test("orders dated for another day wait for an answer and say which date the file has", async ({ page }) => {
+  const orders = [
+    "Pedidos para entrega em 20/08/2026",
+    "Cliente;Pão francês;;Ciabatta",
+    "Arco do Vale;1500;200;30",
+  ].join("\n");
+  await page.goto("/en/spreadsheets");
+  await choose(page, fileOf("orders.csv", orders));
+  await expect(answerOf(page)).toHaveText("2 questions to answer first");
+  const bake = page.getByRole("group", { name: /is dated .*20\/08\/2026.* the bake of Wednesday, August 12\?/ });
+  const untitled = page.getByRole("group", { name: /^Column C of .* has numbers but no title/ });
+  await expectAccessible(page);
+  await untitled.getByRole("radio", { name: "Yes" }).press("Space");
+  await bake.getByRole("radio", { name: "Yes" }).press("Space");
+  await expect(answerOf(page)).toHaveText("2 changes to check");
+  await bake.getByRole("radio", { name: "No" }).press("Space");
+  await page.locator("summary", { hasText: "only taken for the next bake" }).press("Enter");
+  await expect(page.getByText(/row 3: .*20\/08\/2026/).first()).toBeVisible();
+});
+
 test("a long list opens and closes with one button", async ({ page }) => {
   const customers = ["Arco do Vale", "Lua de Quintal", "Farol de Papel"];
   const breads = ["Pão de forma", "Ciabatta", "Pão doce", "Pão de queijo"];

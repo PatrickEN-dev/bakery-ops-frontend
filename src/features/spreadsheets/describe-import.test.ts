@@ -3,6 +3,7 @@ import type { DataTarget } from "@/domain/data-change";
 import type { TableReport } from "@/domain/spreadsheet/import-plan";
 import type { Question } from "@/domain/spreadsheet/questions";
 import type { LeftOut } from "@/domain/spreadsheet/reading";
+import { columnLetters } from "@/domain/spreadsheet/sheet";
 import { testCatalog } from "@/domain/spreadsheet/test-vocabulary";
 import type { Language } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
@@ -50,6 +51,88 @@ describe("a number that can be read in two ways", () => {
 
   it("names the column, the item and the text of the file", () => {
     expect(ask(unclear(flour, [1, 2])).legend).toBe("The column “Saldo” has 2.510 for Wheat flour. How much is that?");
+  });
+});
+
+describe("a sheet that needs an explanation", () => {
+  const meaning = (options: Extract<Question, { type: "meaning" }>["options"]): Question => ({
+    id: "meaning",
+    type: "meaning",
+    sheetName: "Pedidos",
+    reason: "unclear-columns",
+    options,
+  });
+  const orders = { kind: "orders", unit: null, title: "Quantity" } as const;
+
+  it("names the columns by their letters only when their titles are the same", () => {
+    const same = [
+      { ...orders, id: "a", letters: "C" },
+      { ...orders, id: "b", letters: "E" },
+    ];
+    expect(ask(meaning(same)).options).toEqual([
+      "Orders for the March 10 bake, column C",
+      "Orders for the March 10 bake, column E",
+      "Leave it out",
+    ]);
+    const other = [...same.slice(0, 1), { ...orders, id: "b", title: "Order", letters: "E" }];
+    expect(ask(meaning(other), "pt-BR").options).toEqual([
+      "Pedidos da fornada de 10 de março, coluna “Quantity”",
+      "Pedidos da fornada de 10 de março, coluna “Order”",
+      "Deixar de fora",
+    ]);
+  });
+
+  it("asks what the numbers count when the title has a unit", () => {
+    const inUnits = (["dozen", "count"] as const).map((unit) => ({
+      ...orders,
+      id: unit,
+      unit,
+      title: "",
+      letters: "",
+    }));
+    expect(ask(meaning(inUnits)).options.slice(0, 2)).toEqual([
+      "Orders for the March 10 bake, in dozens",
+      "Orders for the March 10 bake, in units",
+    ]);
+    expect(ask(meaning(inUnits), "pt-BR").options.slice(0, 2)).toEqual([
+      "Pedidos da fornada de 10 de março, em dúzias",
+      "Pedidos da fornada de 10 de março, em unidades",
+    ]);
+  });
+
+  it.each<[Language, string[], string]>([
+    ["en", ["12/03/2027"], "“Pedidos” is dated “12/03/2027”. Are these orders for the bake of Wednesday, March 10?"],
+    [
+      "en",
+      ["10/03/2027", "2027-03-12"],
+      "“Pedidos” is dated “10/03/2027” and March 12. Are these orders for the bake of Wednesday, March 10?",
+    ],
+    ["en", ["2027-03-12"], "“Pedidos” is dated March 12. Are these orders for the bake of Wednesday, March 10?"],
+    [
+      "pt-BR",
+      ["12/03/2027"],
+      "“Pedidos” traz a data “12/03/2027”. Estes pedidos são da fornada de quarta-feira, 10 de março?",
+    ],
+    ["en", ["Pedidos"], "Are the orders of “Pedidos” for the bake of Wednesday, March 10?"],
+    ["pt-BR", ["Pedidos"], "Os pedidos de “Pedidos” são da fornada de quarta-feira, 10 de março?"],
+  ])("quotes the date of the file in %s: %s", (language, dates, legend) => {
+    const question: Question = { id: "bake", type: "which-bake", stated: { sheetName: "Pedidos", dates } };
+    expect(ask(question, language).legend).toBe(legend);
+  });
+
+  it("names the columns that have numbers and no title", () => {
+    const question = (letters: string[]): Question => ({
+      id: "untitled",
+      type: "untitled-columns",
+      sheetName: "Pedidos",
+      letters,
+    });
+    expect(ask(question(["C"])).legend).toBe(
+      "Column C of “Pedidos” has numbers but no title. Import the sheet without them?",
+    );
+    expect(ask(question(["C", "E"]), "pt-BR").legend).toBe(
+      "As colunas C e E de “Pedidos” têm números, mas não têm título. Importar sem eles?",
+    );
   });
 });
 
@@ -126,7 +209,7 @@ describe("sheets and columns that were not used", () => {
     status: "recognized",
     kind: "orders",
     score: { points: 100, knownNames: 2, names: 2 },
-    unusedColumns,
+    unusedColumns: unusedColumns.map((title, index) => ({ title, letters: columnLetters(index) })),
   });
   const exported: TableReport[] = [
     { sheetName: "Receitas", status: "export-only", kind: "recipes" },
@@ -145,6 +228,11 @@ describe("sheets and columns that were not used", () => {
       "“Receitas” não foi usada: o site não importa receitas. Os preços delas você muda na tela Receitas.",
       "“Vendas” e “Perdas” não foram usadas: o site não importa o histórico de produção, vendas e estoque.",
     ]);
+  });
+
+  it("are named by their letter when they have no title", () => {
+    expect(notes([orders(["Código", ""])])).toEqual(["Columns not used in “Pedidos”: Código, B (no title)"]);
+    expect(notes([orders([""])], 0, "pt-BR")).toEqual(["Colunas não usadas em “Pedidos”: A (sem título)"]);
   });
 
   it("are counted when there are many", () => {

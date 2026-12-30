@@ -294,7 +294,7 @@ export const ptBR: Messages = {
     goBack: "Voltar",
     lossValue: "Perda",
     lostUnits: "Unidades que sobraram",
-    unbaked: "Faltou assar",
+    unbaked: "Unidades que faltou assar",
     yield: "Rendimento",
     yieldExplanation: "O que as receitas pedem, comparado com o que foi separado.",
     seeLosses: "Ver as perdas",

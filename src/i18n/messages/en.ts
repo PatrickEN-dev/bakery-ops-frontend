@@ -302,7 +302,7 @@ export const en = {
     goBack: "Go back",
     lossValue: "Loss",
     lostUnits: "Units left over",
-    unbaked: "Not baked",
+    unbaked: "Units not baked",
     yield: "Yield",
     yieldExplanation: "What the recipes ask for, compared with what was picked.",
     seeLosses: "See the losses",

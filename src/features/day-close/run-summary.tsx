@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { buttonStyles } from "@/components/button";
 import { Panel } from "@/components/panel";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
@@ -16,12 +17,12 @@ export function RunSummary({ run, catalog }: RunSummaryProps) {
   const figures = [
     { label: text.lossValue, value: format.price(lossCents) },
     { label: text.lostUnits, value: `${format.units(lostUnits)} (${format.percent(lossRate)})` },
-    ...(unbaked === 0 ? [] : [{ label: text.unbaked, value: messages.unitCount(unbaked, format.units(unbaked)) }]),
+    ...(unbaked === 0 ? [] : [{ label: text.unbaked, value: format.units(unbaked) }]),
     ...(ratio === null ? [] : [{ label: text.yield, value: format.percent(ratio), note: text.yieldExplanation }]),
   ];
   return (
     <Panel className="max-w-180 p-4 sheet:p-6">
-      <dl className="grid gap-5 sheet:auto-cols-fr sheet:grid-flow-col sheet:gap-8">
+      <dl className={cn("grid gap-5 sheet:gap-8", unbaked === 0 ? "sheet:grid-cols-3" : "sheet:grid-cols-2")}>
         {figures.map(({ label, value, note }) => (
           <div key={label}>
             <dt className="text-soft">{label}</dt>

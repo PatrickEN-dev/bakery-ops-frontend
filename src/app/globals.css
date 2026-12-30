@@ -1,68 +1,158 @@
 @import "tailwindcss";
+@import "./tables.css";
+
+@custom-variant roomy {
+  @container sheet (width >= 52rem) {
+    @slot;
+  }
+}
 
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-ink: #16323b;
-  --color-ink-soft: #50666d;
-  --color-ink-on-yolk: #2f4850;
-  --color-slate: #5b7f8a;
-  --color-line: #748a91;
-  --color-floor: #edf0ef;
-  --color-yolk: #f6c21c;
-  --color-yolk-pale: #fdf0c2;
-  --color-alert: #a3271b;
+  --color-page: #f2f4f5;
+  --color-side: #e8ecee;
+  --color-side-hover: #dde3e6;
+  --color-side-well: #dae1e4;
+  --color-tint: #f6f8f9;
+  --color-band: #eaf3ee;
+  --color-line: #dce3e6;
+  --color-line-soft: #ebeff1;
+  --color-line-band: #cadbd2;
+  --color-field: #7f8f97;
+  --color-ink: #15232d;
+  --color-soft: #4d5f69;
+  --color-nav: #3c4e58;
+  --color-accent: #0b7549;
+  --color-accent-deep: #085a38;
+  --color-accent-press: #064229;
+  --color-plan: #49906f;
+  --color-track: #dce9e2;
+  --color-track-band: #c6dcd0;
+  --color-butter: #ffe7a0;
+  --color-butter-edge: #8a7430;
+  --color-alert: #ae2218;
+  --color-alert-pale: #fbebe8;
+  --color-alert-track: #f1cfcb;
+  --color-loss-production: #2b4350;
+  --color-loss-sales: #edb93f;
+  --color-loss-sales-edge: #a87808;
+  --color-bar: #7f95a0;
+  --color-disabled: #dfe5e8;
+  --color-disabled-ink: #55666f;
 
   --font-*: initial;
-  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
 
   --text-*: initial;
-  --text-note: 13px;
-  --text-note--line-height: 16px;
-  --text-body: 15px;
-  --text-body--line-height: 20px;
-  --text-product: 17px;
-  --text-product--line-height: 20px;
-  --text-section: 22px;
-  --text-section--line-height: 28px;
-  --text-title-compact: 28px;
-  --text-title-compact--line-height: 32px;
-  --text-title: 32px;
-  --text-title--line-height: 36px;
+  --text-tab: 0.75rem;
+  --text-tab--line-height: 0.875rem;
+  --text-note: 0.8125rem;
+  --text-note--line-height: 1rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.25rem;
+  --text-phone: 1rem;
+  --text-phone--line-height: 1.375rem;
+  --text-section: 1.0625rem;
+  --text-section--line-height: 1.5rem;
+  --text-section--letter-spacing: -0.006em;
+  --text-figure: 1.25rem;
+  --text-figure--line-height: 1.75rem;
+  --text-figure--letter-spacing: -0.012em;
+  --text-result: 1.4375rem;
+  --text-result--line-height: 2rem;
+  --text-result--letter-spacing: -0.018em;
+  --text-title: 1.625rem;
+  --text-title--line-height: 2rem;
+  --text-title--letter-spacing: -0.016em;
+  --text-margin: 1.75rem;
+  --text-margin--line-height: 2.25rem;
+  --text-margin--letter-spacing: -0.02em;
+  --text-total: 2rem;
+  --text-total--line-height: 2.25rem;
+  --text-total--letter-spacing: -0.022em;
 
   --radius-*: initial;
-  --radius-control: 4px;
+  --radius-mark: 2px;
+  --radius-field: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.5rem;
+  --radius-sheet: 0.75rem;
 
   --shadow-*: initial;
-  --shadow-overlay: 0 8px 32px rgb(22 50 59 / 0.24);
+  --shadow-raised: 0 1px 2px rgb(21 35 45 / 0.1);
+  --shadow-hint: 0 6px 20px rgb(21 35 45 / 0.22);
+  --shadow-toast: 0 10px 32px rgb(21 35 45 / 0.26);
+  --shadow-dialog: 0 16px 48px rgb(21 35 45 / 0.28);
 
   --breakpoint-*: initial;
-  --breakpoint-sheet: 900px;
-  --breakpoint-wide: 1240px;
+  --breakpoint-sheet: 56.25rem;
+  --breakpoint-wide: 77.5rem;
+  --breakpoint-desk: 87.5rem;
 
-  --spacing-plane: 552px;
+  --animate-*: initial;
+  --animate-appear: appear 160ms ease-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 @layer base {
+  html {
+    scroll-padding-block: 8.5rem 9.5rem;
+  }
+
   body {
-    @apply flex min-h-dvh flex-col bg-white font-sans text-body text-ink;
+    @apply bg-page font-sans text-phone text-ink sheet:text-body;
     font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  b,
+  strong {
+    font-weight: 600;
   }
 
   a {
     text-underline-offset: 3px;
   }
 
-  main {
-    flex: 1;
-  }
-
-  button {
+  button,
+  summary {
     cursor: pointer;
   }
 
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  @media (width >= theme(--breakpoint-sheet)) {
+    html {
+      scroll-padding-block: 10rem 4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 }

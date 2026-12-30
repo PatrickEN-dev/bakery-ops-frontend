@@ -1,4 +1,4 @@
-import { coveredDeliveries, productionDateFor, type IsoDate } from "@/domain/calendar";
+import { coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import {
@@ -34,7 +34,7 @@ const RECEIVED_ITEMS = [
 
 export function createInitialState(productionDate: IsoDate): DemoState {
   const catalog = buildCatalog("en");
-  const previousDate = productionDateFor(productionDate);
+  const previousDate = previousProductionDate(productionDate);
   const records = coveredDeliveries(previousDate).flatMap((date) => buildDeliveryRecords(date, catalog));
   const produced = catalog.products.map(({ id: productId }) => ({
     productId,

@@ -11,14 +11,16 @@ export function InventoryScreen() {
   const { catalog, stock, needs } = useIngredientNeeds();
   return (
     <>
-      <p className="px-4 pt-1 text-ink-soft sheet:px-8">{messages.inventory.rule}</p>
-      <div className="grid gap-x-16 gap-y-10 px-4 pt-6 sheet:px-8 wide:grid-cols-[1fr_360px]">
-        <div className="wide:order-last">
+      <p className="mb-3 px-4 text-soft sheet:mb-4 sheet:px-0">{messages.inventory.rule}</p>
+      <div className="grid items-start gap-4 desk:grid-cols-[minmax(0,1fr)_18rem] desk:gap-6">
+        <div className="desk:order-last desk:h-full">
           <PurchasePanel catalog={catalog} needs={needs} openPurchases={stock.openPurchases} />
         </div>
-        <StockTable needs={needs} />
+        <div className="grid min-w-0 gap-4 sheet:gap-6">
+          <StockTable needs={needs} />
+          <MovementTable catalog={catalog} movements={stock.movements} />
+        </div>
       </div>
-      <MovementTable catalog={catalog} movements={stock.movements} />
     </>
   );
 }

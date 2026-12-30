@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coveredDeliveries, firstProductionDateFrom, isPayday, productionDateFor } from "./calendar";
+import { coveredDeliveries, firstProductionDateFrom, isPayday, previousProductionDate } from "./calendar";
 
 describe("coveredDeliveries", () => {
   it.each([
@@ -15,7 +15,7 @@ describe("coveredDeliveries", () => {
     let productionDate = firstProductionDateFrom("2026-01-01");
     while (productionDate < "2027-01-01") {
       const deliveries = coveredDeliveries(productionDate);
-      expect(deliveries.map(productionDateFor)).toEqual(deliveries.map(() => productionDate));
+      expect(deliveries.map(previousProductionDate)).toEqual(deliveries.map(() => productionDate));
       productionDate = deliveries.at(-1) ?? "";
     }
   });

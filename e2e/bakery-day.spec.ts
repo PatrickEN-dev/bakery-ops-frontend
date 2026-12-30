@@ -1,9 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
+const SHEET_LAYOUT_WIDTH = 900;
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < SHEET_LAYOUT_WIDTH;
+
+async function openMenuOnPhone(page: Page) {
+  if (isPhone(page)) await page.getByRole("button", { name: "More", exact: true }).press("Enter");
+}
+
 async function expandOnPhone(page: Page, row: string) {
-  const isPhone = (page.viewportSize()?.width ?? 0) < 900;
-  if (isPhone) await page.locator("summary").filter({ hasText: row }).first().press("Enter");
+  if (isPhone(page)) await page.locator("summary").filter({ hasText: row }).first().press("Enter");
 }
 
 async function type(field: Locator, value: string) {
@@ -31,9 +37,10 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await page.getByRole("button", { name: "Receive the purchase from Moinho Espiga de Vidro" }).press("Enter");
   await expect(page.getByRole("cell", { name: "Purchase received" })).toHaveCount(1);
 
+  await openMenuOnPhone(page);
   await page.getByRole("link", { name: "Recipes" }).press("Enter");
-  const flourPrice = page.getByLabel(/^Price of Wheat flour/);
-  const margin = page.locator("dl > div").last();
+  const flourPrice = page.getByLabel(/^Price of Wheat flour/).first();
+  const margin = page.locator("dl > div").filter({ hasText: "Raw material margin" }).first();
   await expect(margin).toContainText("74.0%");
   await type(flourPrice, "175");
   await expect(flourPrice).toHaveValue("175.00");
@@ -56,7 +63,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   );
   await confirmDispatch.press("Enter");
   await expect(page.getByRole("heading", { name: "Day closed" })).toBeVisible();
-  await expect(page.getByText("Production lost 10 units")).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "10 units" })).toBeVisible();
 
   await page.getByRole("link", { name: "See losses" }).press("Enter");
   await expect(page.getByText("is already closed with a loss of 10 units")).toBeVisible();
@@ -67,6 +74,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
 
   await page.reload();
   await expect(page.getByText("Picking is confirmed, so these orders are locked.")).toBeVisible();
+  await openMenuOnPhone(page);
   await page.getByRole("button", { name: "Restore initial data" }).press("Enter");
   await page.getByRole("button", { name: "Restore", exact: true }).press("Enter");
   await expect(page.getByText("Change any order.")).toBeVisible();
@@ -85,6 +93,11 @@ test("a planned day keeps a typed number and goes back to the average", async ({
   await planned.fill("");
   await planned.press("Enter");
   await expect(planned).toHaveValue(average);
+
+  await type(planned, "210");
+  await page.getByRole("button", { name: "Go back to the average: White loaf, Friday, August 14" }).press("Enter");
+  await expect(planned).toHaveValue(average);
+  await expect(planned).toBeFocused();
 });
 
 test("a number field explains what it refuses and keeps the saved value", async ({ page }) => {
@@ -102,7 +115,7 @@ test("a number field explains what it refuses and keeps the saved value", async 
 
 test("an erased price is refused instead of becoming zero", async ({ page }) => {
   await page.goto("/en/recipes");
-  const flourPrice = page.getByLabel(/^Price of Wheat flour/);
+  const flourPrice = page.getByLabel(/^Price of Wheat flour/).first();
   await flourPrice.fill("");
   await flourPrice.press("Tab");
   await expect(page.getByText("Type a price, such as 12.50.")).toBeVisible();
@@ -119,6 +132,21 @@ test("a step is not confirmed while a field holds a refused number", async ({ pa
   await expect(page.getByRole("button", { name: "Confirm picking" })).toBeVisible();
 });
 
+test("a refused number inside a closed product is shown again", async ({ page }) => {
+  test.skip(!isPhone(page), "Products only close on phones");
+  await page.goto("/en/day-close");
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await page.getByRole("button", { name: "Confirm production" }).click();
+  await expandOnPhone(page, "Ciabatta");
+  const dispatched = page.getByLabel("Ciabatta for Hotel Farol de Papel", { exact: true });
+  await dispatched.fill("3x");
+  await expandOnPhone(page, "Ciabatta");
+  await expect(dispatched).toBeHidden();
+  await page.getByRole("button", { name: "Confirm dispatch" }).click();
+  await expect(dispatched).toBeFocused();
+  await expect(page.getByText("Type a whole number up to 99,999.")).toBeVisible();
+});
+
 test("data that breaks a screen can be thrown away from the error page", async ({
   page,
   consoleProblems,
@@ -131,7 +159,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
   });
   await page.reload();
   await expect(page.getByRole("heading", { name: "This screen could not be loaded" })).toBeVisible();
-  await page.getByRole("button", { name: "Restore initial data" }).first().click();
+  await page.getByRole("main").getByRole("button", { name: "Restore initial data" }).click();
   await expect(page.getByText("Change any order.")).toBeVisible();
   consoleProblems.length = 0;
 });
@@ -228,4 +256,16 @@ test("a failed change is announced and explained", async ({ page }) => {
   const notifications = page.getByRole("region", { name: "Notifications" });
   await expect(notifications).toContainText("This browser does not allow saving");
   await expect(notifications).toHaveAttribute("aria-live", "polite");
+});
+
+test("the language can be changed without losing the screen or the data", async ({ page }) => {
+  await page.goto("/en/week");
+  await expandOnPhone(page, "Fri, Aug 14");
+  await type(page.getByLabel("White loaf, Friday, August 14", { exact: true }), "200");
+  await openMenuOnPhone(page);
+  await page.getByRole("link", { name: "Português" }).click();
+  await expect(page).toHaveURL(/\/pt-BR\/week$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expandOnPhone(page, "sex., 14 de ago.");
+  await expect(page.getByLabel("Pão de forma, sexta-feira, 14 de agosto", { exact: true })).toHaveValue("200");
 });

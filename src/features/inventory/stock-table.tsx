@@ -1,58 +1,64 @@
 import { cn } from "cn";
+import { DayMarks } from "@/components/marks";
+import { Panel } from "@/components/panel";
 import { stockCoverage, type IngredientNeed } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
-
-const MAX_MARKS = 14;
-const wideOnly = "hidden sheet:table-cell";
 
 export function StockTable({ needs }: { needs: IngredientNeed[] }) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const shortFirst = needs.toSorted((a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0));
   return (
-    <table aria-label={text.tableLabel} className="w-full max-w-260 self-start">
-      <thead>
-        <tr className="h-9 text-right align-top text-note font-stretch-88% *:font-semibold">
-          <th scope="col" className="text-left">
-            {text.ingredient}
-          </th>
-          <th scope="col" className={`${wideOnly} text-left`}>
-            {text.lasts}
-          </th>
-          <th scope="col">{text.inStock}</th>
-          <th scope="col" className={wideOnly}>
-            {text.onTheWay}
-          </th>
-          <th scope="col" className={wideOnly}>
-            {text.stillToBake}
-          </th>
-          <th scope="col">{text.left}</th>
-          <th scope="col" className={wideOnly}>
-            {text.minimum}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {shortFirst.map((need) => (
-          <tr key={need.ingredient.id} className="h-20 text-right sheet:h-12">
-            <th scope="row" className="text-left font-semibold">
-              {need.ingredient.name}
-              <Coverage need={need} className="mt-1 sheet:hidden" />
+    <Panel>
+      <table aria-label={text.tableLabel} className="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{text.ingredient}</th>
+            <th scope="col" className="align-start max-sheet:hidden">
+              {text.lasts}
             </th>
-            <td className={`${wideOnly} text-left`}>
-              <Coverage need={need} />
-            </td>
-            <td>{format.kilograms(need.balanceGrams)}</td>
-            <td className={wideOnly}>{need.orderedGrams > 0 && format.kilograms(need.orderedGrams)}</td>
-            <td className={wideOnly}>{format.kilograms(need.pendingGrams)}</td>
-            <td className={cn(need.packsToBuy > 0 && "font-semibold text-alert")}>
-              {format.kilograms(need.projectedGrams)}
-            </td>
-            <td className={`${wideOnly} text-ink-soft`}>{format.kilograms(need.minimumGrams)}</td>
+            <th scope="col">{text.inStock}</th>
+            <th scope="col" className="max-sheet:hidden">
+              {text.onTheWay}
+            </th>
+            <th scope="col" className="max-sheet:hidden">
+              {text.stillToBake}
+            </th>
+            <th scope="col" className="max-sheet:pr-4!">
+              {text.left}
+            </th>
+            <th scope="col" className="max-sheet:hidden">
+              {text.minimum}
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {shortFirst.map((need) => {
+            const isShort = need.packsToBuy > 0;
+            return (
+              <tr key={need.ingredient.id} className={cn("max-sheet:*:py-2.5!", isShort && "is-short")}>
+                <th scope="row">
+                  {need.ingredient.name}
+                  <Coverage need={need} className="mt-1.5 sheet:hidden" />
+                </th>
+                <td className="align-start max-sheet:hidden">
+                  <Coverage need={need} />
+                </td>
+                <td>{format.kilograms(need.balanceGrams)}</td>
+                <td className="max-sheet:hidden">
+                  {need.orderedGrams > 0 && format.kilograms(need.orderedGrams)}
+                </td>
+                <td className="max-sheet:hidden">{format.kilograms(need.pendingGrams)}</td>
+                <td className={cn("max-sheet:pr-4!", isShort && "font-semibold text-alert")}>
+                  {format.kilograms(need.projectedGrams)}
+                </td>
+                <td className="text-soft max-sheet:hidden">{format.kilograms(need.minimumGrams)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Panel>
   );
 }
 
@@ -63,28 +69,18 @@ function Coverage({ need, className }: { need: IngredientNeed; className?: strin
   const { coveredDays, neededDays } = coverage;
   const isShort = need.packsToBuy > 0;
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 font-normal sheet:flex-nowrap", className)}>
-      <span aria-hidden="true" className="flex h-3 gap-[3px] sheet:w-[207px]">
-        {Array.from({ length: Math.min(MAX_MARKS, Math.ceil(Math.max(coveredDays, neededDays))) }, (_, day) => (
-          <span
-            key={day}
-            className={cn(
-              "w-2 border-[1.5px] sheet:w-3",
-              isShort ? "border-alert text-alert" : day < neededDays ? "border-ink text-ink" : "border-line text-line",
-            )}
-          >
-            <span
-              className="block h-full bg-current"
-              style={{ width: `${Math.min(1, Math.max(0, coveredDays - day)) * 100}%` }}
-            />
-          </span>
-        ))}
-      </span>
-      <span className="text-note whitespace-nowrap text-ink-soft">
-        {isShort
-          ? messages.inventory.shortBy(format.missingKilograms(need.missingGrams))
-          : messages.inventory.lastsDays(format.days(coveredDays))}
-      </span>
+    <div className={cn("flex items-center gap-x-2.5 gap-y-1 font-normal max-sheet:flex-wrap", className)}>
+      <DayMarks days={coveredDays} neededDays={neededDays} isShort={isShort} />
+      {isShort ? (
+        <strong className="whitespace-nowrap text-alert max-sheet:text-note">
+          {messages.inventory.shortBy(format.missingKilograms(need.missingGrams))}
+        </strong>
+      ) : (
+        <span className="max-sheet:text-note max-sheet:whitespace-nowrap max-sheet:text-soft">
+          {format.days(coveredDays)}
+          <span className="sheet:hidden"> {messages.inventory.days}</span>
+        </span>
+      )}
     </div>
   );
 }

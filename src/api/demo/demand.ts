@@ -1,4 +1,4 @@
-import { addDays, coveredDeliveries, productionDateFor, weekdayOf, type IsoDate } from "@/domain/calendar";
+import { addDays, coveredDeliveries, previousProductionDate, weekdayOf, type IsoDate } from "@/domain/calendar";
 import type { Catalog, Customer, CustomerSegment } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { CustomerSale, DeliveryRecord } from "@/domain/history";
@@ -108,7 +108,7 @@ export function buildDeliveryRecords(
 }
 
 export function buildHistory(productionDate: IsoDate, catalog: Catalog): DeliveryRecord[] {
-  const lastDeliveryDate = productionDateFor(productionDate);
+  const lastDeliveryDate = previousProductionDate(productionDate);
   return Array.from({ length: HISTORY_DAYS }, (_, index) => HISTORY_DAYS - 1 - index).flatMap((daysAgo) =>
     buildDeliveryRecords(addDays(lastDeliveryDate, -daysAgo), catalog, daysAgo === DAYS_SINCE_OVEN_FAILURE),
   );

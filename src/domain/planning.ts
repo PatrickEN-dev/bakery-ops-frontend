@@ -3,7 +3,7 @@ import {
   coveredDeliveries,
   isHoliday,
   previousSameWeekdays,
-  productionDateFor,
+  previousProductionDate,
   type IsoDate,
 } from "./calendar";
 import type { Product } from "./catalog";
@@ -67,7 +67,7 @@ export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
   );
   return remainingDates.map((deliveryDate) => ({
     deliveryDate,
-    productionDate: productionDateFor(deliveryDate),
+    productionDate: previousProductionDate(deliveryDate),
     quantities: products.map(({ id: productId }) => {
       const occurrences = lastSalesOnSameWeekday(history, productId, deliveryDate);
       const suggestedUnits = averageUnits(occurrences);

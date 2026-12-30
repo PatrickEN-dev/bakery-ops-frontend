@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import Link from "next/link";
 import { bakeryApi } from "@/api/client";
 import { useIngredientNeeds } from "@/api/use-ingredient-needs";
 import { useSheetLayout } from "@/components/use-sheet-layout";
@@ -10,12 +9,12 @@ import { batchesFor, totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { IngredientSection } from "./ingredient-section";
 import { OrderList } from "./order-list";
-import type { OrderViewProps } from "./order-cells";
+import { OrderNotice } from "./order-notice";
+import type { OrderViewProps } from "./order-quantity";
 import { OrderSheet } from "./order-sheet";
-import { ShortageNotice } from "./shortage-notice";
 
 export function NextBakeScreen() {
-  const { language, messages, format } = useLocalization();
+  const { messages, format } = useLocalization();
   const text = messages.nextBake;
   const isSheetLayout = useSheetLayout();
   const { catalog, run, needs } = useIngredientNeeds();
@@ -36,7 +35,7 @@ export function NextBakeScreen() {
   });
   const orderView: OrderViewProps = {
     rows,
-    customers: catalog.customers.toSorted((a, b) => a.segment.localeCompare(b.segment)),
+    customers: catalog.customers,
     isOpen,
     onChange: ({ customerId, productId }, units) =>
       setOrderQuantity.mutateAsync({ productionDate: run.productionDate, customerId, productId, units }),
@@ -45,27 +44,20 @@ export function NextBakeScreen() {
 
   return (
     <>
-      <div className="bg-yolk px-4 pb-3 text-product sheet:px-8 sheet:pb-4">
-        <p>{text.bakeOn(onDay(run.productionDate))}</p>
-        <p>{text.deliverOn(format.list(coveredDeliveries(run.productionDate).map(onDay)))}</p>
+      <div className="mb-3 contents sheet:mb-4 sheet:flex sheet:items-end sheet:justify-between sheet:gap-8">
+        <p className="px-4 text-soft max-sheet:pb-3 sheet:w-72 sheet:shrink-0 sheet:px-0 wide:w-auto">
+          {text.bake} <b className="font-medium text-ink">{onDay(run.productionDate)}</b>. {text.deliver}{" "}
+          <b className="font-medium text-ink">
+            {format.list(coveredDeliveries(run.productionDate).map(onDay))}
+          </b>
+          .
+        </p>
+        <OrderNotice needs={needs} isOpen={isOpen} hasEdits={hasEdits} />
       </div>
-      <div className="order-first grid content-start gap-1 px-4 py-3 text-ink-soft sheet:order-none sheet:col-start-2 sheet:row-span-2 sheet:row-start-1 sheet:px-6 sheet:pt-7">
-        <ShortageNotice needs={needs} />
-        {isOpen ? (
-          <p>{hasEdits ? text.open : text.invitation}</p>
-        ) : (
-          <p>
-            {text.locked}{" "}
-            <Link href={`/${language}/day-close`} className="text-ink underline hover:decoration-2">
-              {text.openDayClose}
-            </Link>
-          </p>
-        )}
-      </div>
-      <div className="sheet:col-span-2">
+      <div className="grid gap-4 sheet:gap-6">
         {isSheetLayout ? <OrderSheet {...orderView} /> : <OrderList {...orderView} />}
+        <IngredientSection needs={needs} />
       </div>
-      <IngredientSection needs={needs} />
     </>
   );
 }

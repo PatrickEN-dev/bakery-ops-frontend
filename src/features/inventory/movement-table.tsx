@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/button";
+import { Panel } from "@/components/panel";
 import { findById, type Catalog } from "@/domain/catalog";
 import type { StockMovement } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -27,51 +27,56 @@ export function MovementTable({ catalog, movements }: MovementTableProps) {
   }
 
   return (
-    <section aria-labelledby="movements" className="px-4 pt-12 sheet:px-8">
-      <h2 id="movements" className="text-section font-bold">
+    <Panel aria-labelledby="movements">
+      <h2 id="movements" className="px-4 pt-4 pb-3 text-section font-semibold">
         {text.movementsTitle}
       </h2>
-      <table aria-label={text.movementsLabel} className="mt-3 w-full max-w-260">
+      <table aria-label={text.movementsLabel} className="data-table">
         <thead>
-          <tr className="h-8 text-left align-top text-note font-stretch-88% *:font-semibold">
-            <th scope="col" className="hidden sheet:table-cell">
+          <tr>
+            <th scope="col" className="max-sheet:hidden">
               {text.moment}
             </th>
-            <th scope="col">{text.kind}</th>
-            <th scope="col">{text.item}</th>
-            <th scope="col" className="text-right">
-              {text.quantity}
+            <th scope="col" className="align-start max-sheet:hidden">
+              {text.kind}
             </th>
-            <th scope="col" className="hidden text-right sheet:table-cell">
-              {text.value}
+            <th scope="col" className="align-start">
+              {text.item}
             </th>
+            <th scope="col">{text.quantity}</th>
+            <th scope="col">{text.value}</th>
           </tr>
         </thead>
         <tbody>
           {visibleMovements.map((movement) => {
             const { item, quantity } = describe(movement);
+            const moment = format.moment(movement.occurredAt);
             return (
-              <tr key={movement.id} className="h-12 sheet:h-9">
-                <td className="hidden text-ink-soft sheet:table-cell">{format.moment(movement.occurredAt)}</td>
-                <td>
-                  {text.kinds[movement.kind]}
-                  <span className="block text-note text-ink-soft sheet:hidden">
-                    {format.moment(movement.occurredAt)}
-                  </span>
+              <tr key={movement.id} className="max-sheet:*:h-14!">
+                <td className="whitespace-nowrap text-soft max-sheet:hidden">{moment}</td>
+                <td className="align-start max-sheet:hidden">{text.kinds[movement.kind]}</td>
+                <td className="align-start max-sheet:pl-4!">
+                  {item}
+                  <small className="block text-note text-soft sheet:hidden">
+                    {text.kinds[movement.kind]}, {moment}
+                  </small>
                 </td>
-                <td>{item}</td>
-                <td className="text-right whitespace-nowrap">{quantity}</td>
-                <td className="hidden text-right sheet:table-cell">{format.price(movement.valueCents)}</td>
+                <td className="whitespace-nowrap">{quantity}</td>
+                <td className="whitespace-nowrap">{format.price(movement.valueCents)}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
       {movements.length > RECENT_MOVEMENTS && (
-        <Button variant="link" className="mt-3" onClick={() => setShowsAll(!showsAll)}>
+        <button
+          type="button"
+          onClick={() => setShowsAll(!showsAll)}
+          className="flex h-11 w-full items-center rounded-b-panel border-t border-line-soft px-4 font-medium text-accent -outline-offset-2 hover:bg-tint hover:text-accent-deep"
+        >
           {showsAll ? text.showRecent(RECENT_MOVEMENTS) : text.showAll(movements.length)}
-        </Button>
+        </button>
       )}
-    </section>
+    </Panel>
   );
 }

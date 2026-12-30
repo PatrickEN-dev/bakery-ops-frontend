@@ -1,70 +1,105 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { cn } from "cn";
 import { useState } from "react";
 import { catalogQuery } from "@/api/queries";
+import { Disclosure } from "@/components/disclosure";
+import { Panel } from "@/components/panel";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import { rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { useLocalization } from "@/i18n/localization-provider";
-import { RecipeSum } from "./recipe-sum";
+import { RecipeDetail, type PricedRecipe } from "./recipe-detail";
 
 export function RecipesScreen() {
-  const { language, messages, format } = useLocalization();
-  const text = messages.recipes;
+  const { language, messages } = useLocalization();
   const isSheetLayout = useSheetLayout();
   const { data: catalog } = useSuspenseQuery(catalogQuery(language));
-  const [selectedId, setSelectedId] = useState(catalog.products[0]?.id);
   const recipes = catalog.products.map((product) => {
     const cost = recipeCost(product, catalog.ingredients);
     return { product, cost, margin: rawMaterialMargin(product.salePriceCents, cost.unitCostCents) };
   });
-  const selected = recipes.find(({ product }) => product.id === selectedId);
-
   return (
     <>
-      <p className="px-4 pt-1 text-ink-soft sheet:px-8">{text.note}</p>
-      <div className="grid items-start pt-6 sheet:grid-cols-[320px_1fr] sheet:gap-x-12 sheet:px-8">
-        <div>
-          <p aria-hidden="true" className="flex justify-between px-4 pb-1 text-note font-semibold font-stretch-88%">
-            <span>{text.product}</span>
-            <span>{text.margin}</span>
-          </p>
-          <ul aria-label={text.productsLabel}>
-          {recipes.map((recipe) => {
-            const { product, cost, margin } = recipe;
-            const isSelected = product.id === selectedId;
-            return (
-              <li key={product.id}>
-                <button
-                  type="button"
-                  aria-expanded={isSheetLayout ? undefined : isSelected}
-                  aria-current={isSheetLayout && isSelected}
-                  onClick={() => setSelectedId(isSelected && !isSheetLayout ? undefined : product.id)}
-                  className={cn(
-                    "grid w-full grid-cols-[1fr_auto] gap-x-4 px-4 py-2 text-left -outline-offset-2 hover:underline",
-                    isSelected && "bg-floor",
-                  )}
-                >
-                  <span className="text-product font-semibold">{product.name}</span>
-                  {margin !== null && (
-                    <span className="text-right text-product font-semibold">
-                      <span className="sr-only">{text.margin} </span>
-                      {format.percent(margin)}
-                    </span>
-                  )}
-                  <small className="col-start-1 text-note text-ink-soft">
-                    {format.price(product.salePriceCents)}, {text.unitCost} {format.unitCost(cost.unitCostCents)}
-                  </small>
-                </button>
-                {isSelected && !isSheetLayout && <RecipeSum {...recipe} />}
-              </li>
-            );
-          })}
-          </ul>
-        </div>
-        {isSheetLayout && selected && <RecipeSum {...selected} />}
-      </div>
+      <p className="mb-3 px-4 text-soft sheet:mb-4 sheet:px-0">{messages.recipes.note}</p>
+      {isSheetLayout ? <RecipeBook recipes={recipes} /> : <RecipeList recipes={recipes} />}
     </>
   );
+}
+
+function RecipeBook({ recipes }: { recipes: PricedRecipe[] }) {
+  const text = useLocalization().messages.recipes;
+  const [selectedId, setSelectedId] = useState(recipes[0]?.product.id);
+  const selected = recipes.find(({ product }) => product.id === selectedId);
+  return (
+    <Panel className="grid grid-cols-[16.5rem_minmax(0,1fr)] wide:grid-cols-[21rem_minmax(0,1fr)]">
+      <div className="border-r border-line px-2 pb-3">
+        <p
+          aria-hidden="true"
+          className="flex h-10 items-center justify-between px-3 text-note font-medium text-soft"
+        >
+          <span>{text.product}</span>
+          <span>{text.margin}</span>
+        </p>
+        <ul aria-label={text.productsLabel}>
+          {recipes.map((recipe) => (
+            <li key={recipe.product.id}>
+              <button
+                type="button"
+                aria-current={recipe.product.id === selectedId}
+                onClick={() => setSelectedId(recipe.product.id)}
+                className="grid w-full grid-cols-[1fr_auto] gap-x-4 rounded-control border border-transparent px-3 py-1.5 text-left font-semibold -outline-offset-2 hover:bg-tint aria-[current=true]:bg-band forced-colors:aria-[current=true]:border-[Highlight]"
+              >
+                {recipe.product.name}
+                <span className="text-right">
+                  <span className="sr-only">{text.margin} </span>
+                  <Margin value={recipe.margin} />
+                </span>
+                <small className="col-start-1 text-note font-normal text-soft">
+                  <PriceAndCost recipe={recipe} />
+                </small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {selected && (
+        <section aria-labelledby="recipe" className="max-w-220 px-6 pt-5 pb-6">
+          <h2 id="recipe" className="text-figure font-semibold">
+            {selected.product.name}
+          </h2>
+          <RecipeDetail key={selected.product.id} {...selected} />
+        </section>
+      )}
+    </Panel>
+  );
+}
+
+function RecipeList({ recipes }: { recipes: PricedRecipe[] }) {
+  const text = useLocalization().messages.recipes;
+  return (
+    <Panel aria-label={text.productsLabel}>
+      {recipes.map((recipe, index) => (
+        <Disclosure
+          key={recipe.product.id}
+          startsOpen={index === 0}
+          title={recipe.product.name}
+          figure={<Margin value={recipe.margin} />}
+          detail={<PriceAndCost recipe={recipe} />}
+          figureDetail={text.margin}
+        >
+          <RecipeDetail {...recipe} />
+        </Disclosure>
+      ))}
+    </Panel>
+  );
+}
+
+function Margin({ value }: { value: number | null }) {
+  const { messages, format } = useLocalization();
+  return value === null ? messages.recipes.noMargin : format.percent(value);
+}
+
+function PriceAndCost({ recipe: { product, cost } }: { recipe: PricedRecipe }) {
+  const { messages, format } = useLocalization();
+  return `${format.price(product.salePriceCents)}, ${messages.recipes.unitCost} ${format.unitCost(cost.unitCostCents)}`;
 }

@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Hanken_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { AppHeader } from "@/components/app-header";
 import { AppProviders } from "@/components/app-providers";
-import { DemoNotice } from "@/components/demo-notice";
+import { Sidebar } from "@/components/shell/sidebar";
+import { TabBar } from "@/components/shell/tab-bar";
 import { isLanguage, LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
 import "../globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const hankenGrotesk = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" });
 
 export const ensureStatic = "navigation";
 
-export const viewport: Viewport = { themeColor: "#edf0ef" };
+export const viewport: Viewport = { themeColor: "#f2f4f5" };
 
 export function generateStaticParams() {
   return LANGUAGES.map((lang) => ({ lang }));
@@ -27,16 +27,21 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   };
 }
 
-export default async function RootLayout({ children, params }: LayoutProps<"/[lang]"> & { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+  params,
+}: LayoutProps<"/[lang]"> & { children: ReactNode }) {
   const { lang } = await params;
   if (!isLanguage(lang)) notFound();
   return (
-    <html lang={lang} className={archivo.variable}>
+    <html lang={lang} className={hankenGrotesk.variable}>
       <body>
         <AppProviders language={lang}>
-          <AppHeader />
-          {children}
-          <DemoNotice />
+          <div className="sheet:grid sheet:min-h-dvh sheet:grid-cols-[5.5rem_minmax(0,1fr)] wide:grid-cols-[14rem_minmax(0,1fr)]">
+            <Sidebar />
+            {children}
+          </div>
+          <TabBar />
         </AppProviders>
       </body>
     </html>

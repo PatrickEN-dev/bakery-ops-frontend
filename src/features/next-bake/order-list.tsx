@@ -1,43 +1,53 @@
-import { Chevron } from "@/components/chevron";
-import { SegmentScale } from "@/components/segment-scale";
+import { Disclosure } from "@/components/disclosure";
+import { BatchMarks } from "@/components/marks";
+import { Panel } from "@/components/panel";
+import { groupBySegment } from "@/domain/catalog";
 import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-cells";
-
-const totalText = "text-right text-title-compact font-bold font-stretch-75%";
+import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-quantity";
 
 export function OrderList({ rows, customers, isOpen, onChange }: OrderViewProps) {
   const { messages, format } = useLocalization();
-  const longestBatches = Math.max(...rows.map(({ batches }) => batches));
+  const text = messages.nextBake;
   return (
-    <div>
+    <Panel aria-label={text.tableLabel}>
       {rows.map((row) => (
-        <details key={row.product.id} className="group">
-          <summary className="sticky top-0 z-1 grid min-h-15 cursor-pointer list-none grid-cols-[68px_1fr_12px] items-center gap-x-3 gap-y-1 bg-yolk px-4 py-2 -outline-offset-4 [&::-webkit-details-marker]:hidden">
-            <span className={`row-span-2 ${totalText}`}>{format.units(row.units)}</span>
-            <span className="text-product font-semibold">
-              {row.product.name} <ProductDetail row={row} />
-            </span>
-            <Chevron className="row-span-2" />
-            <span className="col-start-2 flex max-w-80 items-center justify-between gap-3">
-              <SegmentScale value={row.batches} longest={longestBatches} className="h-3 flex-1" />
-              <BatchCount row={row} />
-            </span>
-          </summary>
-          <ul className="px-4 pt-2 pb-4">
-            {customers.map((customer) => (
-              <li key={customer.id} className="flex h-12 items-center justify-between gap-4">
-                <span>{customer.name}</span>
-                <OrderQuantity row={row} customer={customer} isOpen={isOpen} onChange={onChange} />
-              </li>
-            ))}
-          </ul>
-        </details>
+        <Disclosure
+          key={row.product.id}
+          title={
+            <>
+              {row.product.name}{" "}
+              <small className="text-note font-normal text-soft">
+                <ProductDetail row={row} />
+              </small>
+            </>
+          }
+          figure={format.units(row.units)}
+          detail={<BatchMarks batches={row.batches} />}
+          figureDetail={<BatchCount row={row} />}
+        >
+          {groupBySegment(customers).map(({ segment, customers: segmentCustomers }) => (
+            <div key={segment} className="border-t border-line-soft">
+              <p className="px-4 pt-3 text-note text-soft">{messages.segments[segment]}</p>
+              <ul aria-label={messages.segments[segment]}>
+                {segmentCustomers.map((customer) => (
+                  <li
+                    key={customer.id}
+                    className="flex min-h-14 items-center justify-between gap-3 border-t border-line-soft px-4 first:border-t-0"
+                  >
+                    <span>{customer.shortName}</span>
+                    <OrderQuantity row={row} customer={customer} look="box" isOpen={isOpen} onChange={onChange} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </Disclosure>
       ))}
-      <p className="grid grid-cols-[68px_1fr] items-center gap-x-3 border-t-2 border-ink bg-yolk px-4 py-2.5 text-product">
-        <span className={totalText}>{format.units(totalUnits(rows))}</span>
-        {messages.nextBake.unitsForCustomers(customers.length)}
+      <p className="flex items-baseline justify-between border-t border-line bg-tint px-4 py-3">
+        {text.total}
+        <span className="text-result font-semibold">{format.units(totalUnits(rows))}</span>
       </p>
-    </div>
+    </Panel>
   );
 }

@@ -9,7 +9,7 @@ import { DispatchForm } from "./dispatch-form";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
 import { RunSummary } from "./run-summary";
-import { Step } from "./step";
+import { StepList } from "./step-list";
 
 export function DayCloseScreen() {
   const { language, messages, format } = useLocalization();
@@ -36,57 +36,36 @@ export function DayCloseScreen() {
     const units = unitCount(run.produced);
     return ratio === null ? units : text.productionDone(units, format.percent(ratio));
   }
+  const steps = [
+    {
+      title: text.steps.picking,
+      instruction: text.pickingInstruction,
+      result: run.stage === "open" ? undefined : text.pickingDone(format.kilograms(totalGrams(run.picked))),
+    },
+    {
+      title: text.steps.production,
+      instruction: text.productionInstruction,
+      result: describeProduction(),
+    },
+    {
+      title: text.steps.dispatch,
+      instruction: text.dispatchInstruction,
+      result: run.stage === "dispatched" ? text.dispatchDone(unitCount(run.dispatched)) : undefined,
+    },
+  ];
 
   return (
     <>
-      <p className="px-4 text-product sheet:px-8">{text.period(format.fullDate(run.productionDate))}</p>
-      <ol className="mt-6 max-w-176">
-        <Step
-          title={text.steps.picking}
-          instruction={text.pickingInstruction}
-          isCurrent={stage === "open"}
-          headingRef={currentHeading}
-          result={
-            run.stage === "open"
-              ? undefined
-              : text.pickingDone(format.kilograms(totalGrams(run.picked)))
-          }
-        >
-          <PickingForm
-            run={run}
-            catalog={catalog}
-            balances={stock.balances}
-          />
-        </Step>
-        <Step
-          title={text.steps.production}
-          instruction={text.productionInstruction}
-          isCurrent={stage === "picked"}
-          headingRef={currentHeading}
-          result={describeProduction()}
-        >
-          <ProductionForm
-            run={run}
-            catalog={catalog}
-          />
-        </Step>
-        <Step
-          title={text.steps.dispatch}
-          instruction={text.dispatchInstruction}
-          isCurrent={stage === "produced"}
-          headingRef={currentHeading}
-          result={run.stage === "dispatched" ? text.dispatchDone(unitCount(run.dispatched)) : undefined}
-        >
-          {run.stage === "produced" && (
-            <DispatchForm
-              run={run}
-              produced={run.produced}
-              catalog={catalog}
-            />
-          )}
-        </Step>
-      </ol>
-      {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} headingRef={currentHeading} />}
+      <p className="mb-3 px-4 text-soft sheet:mb-4 sheet:px-0">
+        {text.period(format.fullDate(run.productionDate))}
+      </p>
+      <div className="items-start gap-5 wide:grid wide:grid-cols-[13.5rem_minmax(0,1fr)] desk:grid-cols-[17.75rem_minmax(0,1fr)] desk:gap-7">
+        <StepList steps={steps} headingRef={currentHeading} />
+        {run.stage === "open" && <PickingForm run={run} catalog={catalog} balances={stock.balances} />}
+        {run.stage === "picked" && <ProductionForm run={run} catalog={catalog} />}
+        {run.stage === "produced" && <DispatchForm run={run} produced={run.produced} catalog={catalog} />}
+        {run.stage === "dispatched" && <RunSummary run={run} catalog={catalog} headingRef={currentHeading} />}
+      </div>
     </>
   );
 }

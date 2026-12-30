@@ -22,7 +22,7 @@ export function ProductionForm({ run, catalog }: ProductionFormProps) {
 
   return (
     <StepForm
-      problem={undefined}
+      label={text.steps.production}
       confirmLabel={text.confirmProduction}
       isSaving={confirmProduction.isPending}
       onConfirm={() =>
@@ -32,10 +32,10 @@ export function ProductionForm({ run, catalog }: ProductionFormProps) {
         })
       }
     >
-      <table aria-label={text.steps.production} className="w-full">
+      <table aria-label={text.steps.production} className="data-table has-fields">
         <thead>
-          <tr className="h-9 text-right align-bottom text-note font-stretch-88% *:pb-1 *:font-semibold">
-            <th scope="col" className="text-left">
+          <tr>
+            <th scope="col">
               {text.product}
             </th>
             <th scope="col">{text.ordered}</th>
@@ -44,11 +44,11 @@ export function ProductionForm({ run, catalog }: ProductionFormProps) {
         </thead>
         <tbody>
           {rows.map(({ product, orderedUnits, units }) => (
-            <tr key={product.id} className="h-13 text-right sheet:h-11">
-              <th scope="row" className="text-left font-normal">
+            <tr key={product.id}>
+              <th scope="row">
                 {product.name}
               </th>
-              <td className="text-ink-soft">{format.units(orderedUnits)}</td>
+              <td className="text-soft">{format.units(orderedUnits)}</td>
               <td>
                 <NumberField
                   kind="units"
@@ -56,6 +56,7 @@ export function ProductionForm({ run, catalog }: ProductionFormProps) {
                   value={units}
                   maximum={MAX_PRODUCED_UNITS}
                   isEdited={units !== orderedUnits}
+                  className="ml-auto w-24 sheet:w-26"
                   onCommit={(typed) => setTypedUnits({ ...typedUnits, [product.id]: typed })}
                 />
               </td>

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { useEffect, useEffectEvent, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { parseDecimal, parseWholeNumber } from "@/i18n/parse-number";
 import { SCALE_PRECISION_GRAMS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -17,10 +17,19 @@ const kinds = {
   cents: { parse: parseDecimal, stepsPerTyped: 100, storedPerStep: 1, formatter: "priceInput" },
 } as const;
 
+const looks = {
+  box: "h-11 rounded-field border border-field bg-white px-2 text-section -outline-offset-1 hover:border-ink sheet:h-8 sheet:text-body",
+  cell: "h-[2.1875rem] bg-transparent px-2 -outline-offset-2 hover:bg-tint hover:shadow-[inset_0_0_0_1px_var(--color-field)] roomy:px-3",
+  tallCell:
+    "h-[3.1875rem] bg-transparent px-2 pb-4 -outline-offset-2 hover:bg-tint hover:shadow-[inset_0_0_0_1px_var(--color-field)] roomy:px-3",
+};
+
 const MAX_CHARACTERS = 12;
 
 type NumberFieldProps = {
+  ref?: Ref<HTMLInputElement>;
   kind: keyof typeof kinds;
+  look?: keyof typeof looks;
   label: string;
   value: number;
   onCommit: (value: number) => unknown;
@@ -33,7 +42,9 @@ type NumberFieldProps = {
 };
 
 export function NumberField({
+  ref,
   kind,
+  look = "box",
   label,
   value,
   onCommit,
@@ -49,7 +60,9 @@ export function NumberField({
   const [draft, setDraft] = useState<string | null>(null);
   const [refusedDraft, setRefusedDraft] = useState<string | null>(null);
   const { parse, stepsPerTyped, storedPerStep, formatter } = kinds[kind];
-  const savedText = blankWhenZero && value === 0 ? "" : format[formatter](value);
+  const textBeingSaved = useRef<string | null>(null);
+  const textOf = (stored: number) => (blankWhenZero && stored === 0 ? "" : format[formatter](stored));
+  const savedText = textOf(value);
   const problem = messages.numberProblems[kind](format.units(maximum));
   const isRefused = draft !== null && draft === refusedDraft;
 
@@ -62,28 +75,31 @@ export function NumberField({
   }
 
   async function commit() {
-    if (draft === null) return;
-    if (draft.trim() === "" && onClear) {
-      await Promise.allSettled([onClear()]);
-    } else if (draft !== savedText) {
-      const typedValue = read(draft);
-      if (typedValue === null) {
-        setRefusedDraft(draft);
-        return;
-      }
-      if (typedValue !== value) await Promise.allSettled([onCommit(typedValue)]);
+    if (draft === null || draft === textBeingSaved.current) return;
+    const erased = draft.trim() === "" && onClear;
+    const typedValue = erased ? null : read(draft);
+    if (!erased && typedValue === null) {
+      setRefusedDraft(draft);
+      return;
     }
-    setDraft((current) => (current === draft ? null : current));
+    const text = typedValue === null ? draft : textOf(typedValue);
+    setDraft(text);
+    if (erased || typedValue !== value) {
+      textBeingSaved.current = text;
+      await Promise.allSettled([typedValue === null ? onClear?.() : onCommit(typedValue)]);
+      textBeingSaved.current = null;
+    }
+    setDraft((current) => (current === text ? null : current));
   }
 
   const commitBeforeLeaving = useEffectEvent(() => void commit());
   useEffect(() => () => commitBeforeLeaving(), []);
 
   async function commitAndSelect(input: HTMLInputElement) {
-    await commit();
-    requestAnimationFrame(() => {
-      if (document.activeElement === input) input.select();
-    });
+    const saving = commit();
+    selectOnNextFrame(input);
+    await saving;
+    if (input.value === "") selectOnNextFrame(input);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -95,13 +111,21 @@ export function NumberField({
   }
 
   return (
-    <span className={cn("relative inline-block w-24", className)}>
+    <span
+      className={cn(
+        "relative block focus-within:z-6",
+        look !== "box" &&
+          isEdited &&
+          "after:pointer-events-none after:absolute after:top-0 after:right-0 after:border-[3.5px] after:border-transparent after:border-t-ink after:border-r-ink",
+        className,
+      )}
+    >
       <input
+        ref={ref}
         type="text"
         aria-label={label}
         aria-invalid={isRefused}
         aria-describedby={isRefused ? problemId : undefined}
-        ref={(input) => input?.setCustomValidity(isRefused ? problem : "")}
         inputMode={kind === "units" ? "numeric" : "decimal"}
         autoComplete="off"
         maxLength={MAX_CHARACTERS}
@@ -114,20 +138,27 @@ export function NumberField({
         onBlur={() => void commit()}
         onKeyDown={handleKeyDown}
         className={cn(
-          "h-10 w-full border-b border-line bg-transparent px-1.5 text-right text-product hover:border-ink sheet:h-8 sheet:text-body",
-          isEdited && "border-ink bg-yolk-pale font-semibold",
-          isRefused && "border-alert text-alert",
+          "w-full text-right outline-none focus:outline-2 focus:outline-accent",
+          looks[look],
+          isEdited && "border-butter-edge bg-butter font-semibold",
+          isRefused && "bg-white outline-2 outline-alert focus:outline-alert",
         )}
       />
       {isRefused && (
         <span
           id={problemId}
           role="alert"
-          className="absolute top-full right-0 z-2 mt-1 w-max max-w-60 rounded-control bg-alert px-2 py-1 text-left text-note font-normal text-white"
+          className="pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint"
         >
           {problem}
         </span>
       )}
     </span>
   );
+}
+
+function selectOnNextFrame(input: HTMLInputElement) {
+  requestAnimationFrame(() => {
+    if (document.activeElement === input) input.select();
+  });
 }

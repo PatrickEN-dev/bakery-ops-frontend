@@ -1,22 +1,17 @@
 "use client";
 
-import { cn } from "cn";
 import { useEffect, useRef } from "react";
 
 let hasShownAScreen = false;
 
-export function ScreenTitle({ children, className }: { children: string; className?: string }) {
+export function ScreenTitle({ children }: { children: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (hasShownAScreen && !document.activeElement?.closest("nav")) heading.current?.focus();
     hasShownAScreen = true;
   }, []);
   return (
-    <h1
-      ref={heading}
-      tabIndex={-1}
-      className={cn("text-title-compact font-bold outline-none sheet:text-title", className)}
-    >
+    <h1 ref={heading} tabIndex={-1} className="px-4 text-title font-semibold outline-none sheet:px-0">
       {children}
     </h1>
   );

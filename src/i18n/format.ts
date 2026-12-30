@@ -5,15 +5,20 @@ const LOCALES: Record<Language, string> = { en: "en-US", "pt-BR": "pt-BR" };
 const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 const GRAMS_PER_KILOGRAM = 1_000;
 const CENTS_PER_REAL = 100;
+const MINUS_SIGN = "\u2212";
 
 export type Format = ReturnType<typeof createFormat>;
 
 export function createFormat(language: Language) {
   const locale = LOCALES[language];
+  const number = (options: Intl.NumberFormatOptions) => {
+    const formatter = new Intl.NumberFormat(locale, options);
+    return (value: number) => formatter.format(value).replace("-", MINUS_SIGN);
+  };
   const decimal = (minimumFractionDigits: number, maximumFractionDigits = minimumFractionDigits) =>
-    new Intl.NumberFormat(locale, { minimumFractionDigits, maximumFractionDigits });
+    number({ minimumFractionDigits, maximumFractionDigits });
   const currency = (fractionDigits: number) =>
-    new Intl.NumberFormat(locale, {
+    number({
       style: "currency",
       currency: "BRL",
       minimumFractionDigits: fractionDigits,
@@ -24,18 +29,12 @@ export function createFormat(language: Language) {
     return (date: IsoDate) => formatter.format(new Date(`${date}T00:00:00Z`));
   };
 
-  const wholeNumber = decimal(0);
   const oneDecimal = decimal(1);
   const twoDecimals = decimal(2);
   const upToThreeDecimals = decimal(0, 3);
   const price = currency(2);
   const wholePrice = currency(0);
   const unitCost = currency(4);
-  const percent = new Intl.NumberFormat(locale, {
-    style: "percent",
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
   const moment = new Intl.DateTimeFormat(locale, {
     day: "numeric",
@@ -45,24 +44,29 @@ export function createFormat(language: Language) {
     timeZone: BAKERY_TIME_ZONE,
   });
 
+  const weekday = calendarDate({ weekday: "long" });
   return {
-    units: (units: number) => wholeNumber.format(units),
-    batches: (batches: number) => twoDecimals.format(batches),
-    days: (days: number) => oneDecimal.format(days),
-    kilograms: (grams: number) => oneDecimal.format(grams / GRAMS_PER_KILOGRAM),
-    missingKilograms: (grams: number) => oneDecimal.format(Math.ceil(grams / 100) / 10),
-    scaleKilograms: (grams: number) => twoDecimals.format(grams / GRAMS_PER_KILOGRAM),
-    recipeKilograms: (grams: number) => upToThreeDecimals.format(grams / GRAMS_PER_KILOGRAM),
-    price: (cents: number) => price.format(cents / CENTS_PER_REAL),
-    wholePrice: (cents: number) => wholePrice.format(cents / CENTS_PER_REAL),
-    priceInput: (cents: number) => twoDecimals.format(cents / CENTS_PER_REAL),
-    unitCost: (cents: number) => unitCost.format(cents / CENTS_PER_REAL),
-    percent: (ratio: number) => percent.format(ratio),
+    units: decimal(0),
+    batches: twoDecimals,
+    days: oneDecimal,
+    kilograms: (grams: number) => oneDecimal(grams / GRAMS_PER_KILOGRAM),
+    missingKilograms: (grams: number) => oneDecimal(Math.ceil(grams / 100) / 10),
+    scaleKilograms: (grams: number) => twoDecimals(grams / GRAMS_PER_KILOGRAM),
+    recipeKilograms: (grams: number) => upToThreeDecimals(grams / GRAMS_PER_KILOGRAM),
+    price: (cents: number) => price(cents / CENTS_PER_REAL),
+    wholePrice: (cents: number) => wholePrice(cents / CENTS_PER_REAL),
+    priceInput: (cents: number) => twoDecimals(cents / CENTS_PER_REAL),
+    unitCost: (cents: number) => unitCost(cents / CENTS_PER_REAL),
+    percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     list: (items: string[]) => list.format(items),
     fullDate: calendarDate({ weekday: "long", day: "numeric", month: "long" }),
     shortDate: calendarDate({ day: "numeric", month: "short" }),
-    weekday: calendarDate({ weekday: "long" }),
+    weekday: (date: IsoDate) => capitalize(weekday(date).replace("-feira", "")),
     weekdayAndDate: calendarDate({ weekday: "short", day: "numeric", month: "short" }),
     moment: (isoTimestamp: string) => moment.format(new Date(isoTimestamp)),
   };
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

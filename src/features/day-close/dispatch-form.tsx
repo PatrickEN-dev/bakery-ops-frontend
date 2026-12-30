@@ -1,12 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { cn } from "cn";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { Chevron } from "@/components/chevron";
-import { NumberField } from "@/components/number-field";
-import { findById, type Catalog } from "@/domain/catalog";
+import { useSheetLayout } from "@/components/use-sheet-layout";
+import type { Catalog } from "@/domain/catalog";
 import {
-  MAX_UNITS,
   totalUnits,
   unitsOf,
   type CustomerQuantity,
@@ -14,6 +11,9 @@ import {
   type ProductionRun,
 } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
+import { DispatchList } from "./dispatch-list";
+import { DispatchSheet } from "./dispatch-sheet";
+import type { DispatchViewProps } from "./dispatch-quantity";
 import { StepForm } from "./step-form";
 
 type DispatchFormProps = {
@@ -22,12 +22,11 @@ type DispatchFormProps = {
   catalog: Catalog;
 };
 
-const summaryColumns = "grid grid-cols-[1fr_repeat(3,64px)_12px] items-center gap-3";
-
 const orderKey = ({ customerId, productId }: CustomerQuantity) => `${customerId}/${productId}`;
 
 export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
   const { messages, format } = useLocalization();
+  const isSheetLayout = useSheetLayout();
   const text = messages.dayClose;
   const [typedUnits, setTypedUnits] = useState<Record<string, number>>({});
   const confirmDispatch = useMutation({ mutationFn: bakeryApi.confirmDispatch });
@@ -49,10 +48,15 @@ export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
     };
   });
   const short = rows.filter(({ balance }) => balance < 0);
-  const [initiallyShortIds] = useState(() => short.map(({ product }) => product.id));
+  const view: DispatchViewProps = {
+    rows,
+    customers: catalog.customers,
+    onDispatch: (order, units) => setTypedUnits({ ...typedUnits, [orderKey(order)]: units }),
+  };
 
   return (
     <StepForm
+      label={text.steps.dispatch}
       problem={
         short.length > 0
           ? text.notEnoughProduced(
@@ -75,48 +79,7 @@ export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
         })
       }
     >
-      <div
-        className={`${summaryColumns} h-9 items-end pb-1 text-right text-note font-semibold font-stretch-88%`}
-      >
-        <span className="text-left">{text.product}</span>
-        <span>{text.produced}</span>
-        <span>{text.dispatched}</span>
-        <span>{text.leftOver}</span>
-      </div>
-      {rows.map(({ product, deliveries: ownDeliveries, producedUnits, dispatchedUnits, balance }) => (
-        <details key={product.id} open={initiallyShortIds.includes(product.id)} className="group">
-          <summary
-            className={`${summaryColumns} min-h-13 cursor-pointer list-none text-right hover:underline sheet:min-h-11 [&::-webkit-details-marker]:hidden`}
-          >
-            <span className="text-left font-semibold">{product.name}</span>
-            <span>{format.units(producedUnits)}</span>
-            <span>{format.units(dispatchedUnits)}</span>
-            <span className={cn(balance < 0 && "font-semibold text-alert")}>{format.units(balance)}</span>
-            <Chevron />
-          </summary>
-          <ul className="pb-4">
-            {ownDeliveries.map(({ order, units }) => {
-              const customer = findById(catalog.customers, order.customerId);
-              return (
-                <li
-                  key={customer.id}
-                  className="flex h-12 items-center justify-between gap-4 pr-[100px] pl-4 sheet:h-10"
-                >
-                  <span>{customer.name}</span>
-                  <NumberField
-                    kind="units"
-                    label={text.dispatchedLabel(product.name, customer.name)}
-                    value={units}
-                    maximum={MAX_UNITS}
-                    isEdited={units !== order.units}
-                    onCommit={(typed) => setTypedUnits({ ...typedUnits, [orderKey(order)]: typed })}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      ))}
+      {isSheetLayout ? <DispatchSheet {...view} /> : <DispatchList {...view} />}
     </StepForm>
   );
 }

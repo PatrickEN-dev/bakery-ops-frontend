@@ -9,7 +9,7 @@ export function BrowserOnly({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={
-        <p role="status" className="min-h-screen px-4 py-3 text-ink-soft sheet:px-8">
+        <p role="status" className="min-h-screen px-4 text-soft sheet:px-0">
           {messages.shell.loading}
         </p>
       }

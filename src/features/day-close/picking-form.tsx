@@ -36,6 +36,7 @@ export function PickingForm({ run, catalog, balances }: PickingFormProps) {
 
   return (
     <StepForm
+      label={text.steps.picking}
       problem={
         short.length > 0
           ? text.notEnoughStock(format.list(short.map(({ ingredient }) => ingredient.name.toLowerCase())))
@@ -50,13 +51,13 @@ export function PickingForm({ run, catalog, balances }: PickingFormProps) {
         })
       }
     >
-      <table aria-label={text.steps.picking} className="w-full">
+      <table aria-label={text.steps.picking} className="data-table has-fields">
         <thead>
-          <tr className="h-9 text-right align-bottom text-note font-stretch-88% *:pb-1 *:font-semibold">
-            <th scope="col" className="text-left">
+          <tr>
+            <th scope="col">
               {text.ingredient}
             </th>
-            <th scope="col" className="hidden sheet:table-cell">
+            <th scope="col" className="max-sheet:hidden">
               {text.recipeAmount}
             </th>
             <th scope="col">{text.inStock}</th>
@@ -65,14 +66,14 @@ export function PickingForm({ run, catalog, balances }: PickingFormProps) {
         </thead>
         <tbody>
           {rows.map(({ ingredient, suggestedGrams, grams, balanceGrams, isShort }) => (
-            <tr key={ingredient.id} className="h-13 text-right sheet:h-11">
-              <th scope="row" className="text-left font-normal">
+            <tr key={ingredient.id}>
+              <th scope="row">
                 {ingredient.name}
               </th>
-              <td className="hidden text-ink-soft sheet:table-cell">
+              <td className="text-soft max-sheet:hidden">
                 {format.scaleKilograms(suggestedGrams)}
               </td>
-              <td className={cn(isShort ? "font-semibold text-alert" : "text-ink-soft")}>
+              <td className={cn(isShort ? "font-semibold text-alert" : "text-soft")}>
                 {format.scaleKilograms(balanceGrams)}
               </td>
               <td>
@@ -81,6 +82,7 @@ export function PickingForm({ run, catalog, balances }: PickingFormProps) {
                   label={text.pickedLabel(ingredient.name)}
                   value={grams}
                   isEdited={grams !== suggestedGrams}
+                  className="ml-auto w-24 sheet:w-26"
                   onCommit={(typed) => setTypedGrams({ ...typedGrams, [ingredient.id]: typed })}
                 />
               </td>

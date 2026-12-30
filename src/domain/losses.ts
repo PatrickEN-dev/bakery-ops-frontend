@@ -1,4 +1,4 @@
-import { addDays, productionDateFor, type IsoDate } from "./calendar";
+import { addDays, previousProductionDate, type IsoDate } from "./calendar";
 import { dispatchedUnits, soldUnits, type DeliveryRecord } from "./history";
 import { shareOf } from "./share";
 
@@ -24,7 +24,7 @@ export function recordsInLossReport(
   history: readonly DeliveryRecord[],
   productionDate: IsoDate,
 ): DeliveryRecord[] {
-  const lastDate = productionDateFor(productionDate);
+  const lastDate = previousProductionDate(productionDate);
   const firstDate = addDays(lastDate, 1 - LOSS_REPORT_DAYS);
   return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= lastDate);
 }

@@ -1,109 +1,67 @@
-import type { ReactNode } from "react";
-import { cn } from "cn";
-import { Chevron } from "@/components/chevron";
+import { Disclosure } from "@/components/disclosure";
+import { BatchMarks } from "@/components/marks";
+import { Panel } from "@/components/panel";
 import type { IsoDate } from "@/domain/calendar";
+import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { DayFlags, DayScale, longestBatchesIn, PlannedField, type WeekViewProps } from "./week-cells";
+import { DayFlag } from "./day-flag";
+import { PastSales } from "./past-sales";
+import { PlannedField } from "./planned-field";
+import type { WeekViewProps } from "./week-view";
 
-export function WeekList({
-  rows,
-  productionDate,
-  runDeliveries,
-  plannedDeliveries,
-  onPlan,
-  onSelect,
-}: WeekViewProps) {
+export function WeekList({ productionDate, runDeliveries, runQuantities, days, onPlan }: WeekViewProps) {
   const { messages, format } = useLocalization();
   const text = messages.week;
-  const longest = longestBatchesIn(rows);
+  const bake = (date: IsoDate) => `${text.bakeOf} ${format.weekdayAndDate(date)}`;
   return (
-    <div className="mt-4">
-      <DayDetails
-        isRun
-        title={text.delivery(format.list(runDeliveries.map(format.weekdayAndDate)))}
-        bakeDate={productionDate}
-        units={rows.reduce((total, { runUnits }) => total + runUnits, 0)}
-      >
-        {rows.map(({ product, runUnits, runBatches }) => (
-          <li key={product.id} className="flex h-14 items-center justify-between gap-4">
-            <span>{product.name}</span>
-            <span className="grid w-32 gap-1 text-right">
-              <span className="text-product font-semibold">{format.units(runUnits)}</span>
-              <DayScale batches={runBatches} longest={longest} />
-            </span>
-          </li>
-        ))}
-      </DayDetails>
-      {plannedDeliveries.map(({ deliveryDate, productionDate: bakeDate }, index) => (
-        <DayDetails
-          key={deliveryDate}
-          title={format.weekdayAndDate(deliveryDate)}
-          flags={<DayFlags date={deliveryDate} />}
-          bakeDate={bakeDate}
-          units={rows.reduce((total, { planned }) => total + (planned[index]?.units ?? 0), 0)}
+    <>
+      <p className="mb-3 px-4 text-soft">{text.instruction}</p>
+      <Panel aria-label={text.tableLabel}>
+        <Disclosure
+          title={format.list(runDeliveries.map(format.weekdayAndDate))}
+          figure={format.units(totalUnits(runQuantities))}
+          detail={bake(productionDate)}
         >
-          {rows.map(({ product, planned }) => {
-            const cell = planned[index];
-            return (
-              cell && (
-                <li key={product.id} className="flex min-h-18 items-center justify-between gap-4">
-                  <span>
-                    {product.name}
-                    <small className="block text-note text-ink-soft">
-                      {cell.occurrences.map(({ units }) => format.units(units)).join(", ")}
-                    </small>
-                  </span>
-                  <span className="grid w-32 gap-1.5">
-                    <PlannedField
-                      product={product}
-                      cell={cell}
-                      onPlan={onPlan}
-                      onSelect={onSelect}
-                      className="w-full"
-                    />
-                    <DayScale batches={cell.batches} longest={longest} />
-                  </span>
+          <ul>
+            {runQuantities.map(({ product, units, batches }) => (
+              <li
+                key={product.id}
+                className="flex min-h-14 items-center justify-between gap-3 border-t border-line-soft px-4 py-2.5"
+              >
+                {product.name}
+                <span className="grid justify-items-end gap-1.5">
+                  <b>{format.units(units)}</b>
+                  <BatchMarks batches={batches} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+        {days.map(({ deliveryDate, productionDate: bakeDate, cells }) => (
+          <Disclosure
+            key={deliveryDate}
+            title={
+              <>
+                {format.weekdayAndDate(deliveryDate)}
+                <small className="text-note font-normal">
+                  <DayFlag date={deliveryDate} />
+                </small>
+              </>
+            }
+            figure={format.units(totalUnits(cells))}
+            detail={bake(bakeDate)}
+          >
+            <ul>
+              {cells.map((cell) => (
+                <li key={cell.productId} className="border-t border-line-soft px-4 pt-2.5 pb-3">
+                  <PlannedField cell={cell} look="box" onPlan={onPlan} />
+                  <PastSales cell={cell} className="mt-2 flex justify-between text-left" />
                 </li>
-              )
-            );
-          })}
-        </DayDetails>
-      ))}
-    </div>
-  );
-}
-
-type DayDetailsProps = {
-  title: string;
-  flags?: ReactNode;
-  bakeDate: IsoDate;
-  units: number;
-  isRun?: boolean;
-  children: ReactNode;
-};
-
-function DayDetails({ title, flags, bakeDate, units, isRun = false, children }: DayDetailsProps) {
-  const { messages, format } = useLocalization();
-  return (
-    <details className="group">
-      <summary
-        className={cn(
-          "sticky top-0 z-1 grid min-h-15 cursor-pointer list-none grid-cols-[1fr_auto_12px] items-center gap-3 px-4 py-2 -outline-offset-4 [&::-webkit-details-marker]:hidden",
-          isRun ? "bg-yolk" : "bg-white",
-        )}
-      >
-        <span>
-          <span className="block text-product font-semibold">
-            {title} <small className="text-note font-normal">{flags}</small>
-          </span>
-          <small className={cn("text-note", isRun ? "text-ink-on-yolk" : "text-ink-soft")}>
-            {messages.week.bake(format.weekdayAndDate(bakeDate))}
-          </small>
-        </span>
-        <span className="text-title-compact font-bold font-stretch-75%">{format.units(units)}</span>
-        <Chevron />
-      </summary>
-      <ul className="px-4 pt-2 pb-4">{children}</ul>
-    </details>
+              ))}
+            </ul>
+          </Disclosure>
+        ))}
+      </Panel>
+    </>
   );
 }

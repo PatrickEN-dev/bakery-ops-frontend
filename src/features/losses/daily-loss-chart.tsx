@@ -1,8 +1,9 @@
 import { cn } from "cn";
-import { useState } from "react";
-import { Chevron } from "@/components/chevron";
+import { ChevronDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Panel } from "@/components/panel";
 import { weekdayOf } from "@/domain/calendar";
-import type { DailyLoss } from "@/domain/losses";
+import type { DailyLoss, LossSummary } from "@/domain/losses";
 import { useLocalization } from "@/i18n/localization-provider";
 
 const MONDAY = 1;
@@ -11,14 +12,54 @@ const MAX_AXIS_LINES = 4;
 
 const totalCents = (day: DailyLoss) => day.productionLossCents + day.salesLossCents;
 
-export function DailyLossChart({ days }: { days: DailyLoss[] }) {
+const productionFill =
+  "bg-loss-production forced-color-adjust-none forced-colors:bg-[CanvasText]";
+const salesFill =
+  "bg-loss-sales inset-ring inset-ring-loss-sales-edge forced-color-adjust-none forced-colors:bg-[Canvas] forced-colors:inset-ring-[CanvasText]";
+
+type DailyLossChartProps = { days: DailyLoss[]; summary: LossSummary };
+
+export function DailyLossChart({ days, summary }: DailyLossChartProps) {
+  const { messages, format } = useLocalization();
+  const text = messages.losses;
+  return (
+    <Panel aria-label={text.dailyLabel}>
+      <dl className="flex flex-wrap items-end gap-x-14 gap-y-3 px-4 pt-3.5 sheet:px-5 sheet:pt-4.5">
+        <Figure label={text.total} value={<span className="text-total">{format.price(summary.totalLossCents)}</span>} />
+        <Figure
+          label={`${text.productionLoss}, ${text.productionLossMeaning}`}
+          swatch={productionFill}
+          value={format.price(summary.productionLossCents)}
+        />
+        <Figure
+          label={`${text.salesLoss}, ${text.salesLossMeaning}`}
+          swatch={salesFill}
+          value={format.price(summary.salesLossCents)}
+        />
+      </dl>
+      <Plot days={days} />
+      <DayTable days={days} />
+    </Panel>
+  );
+}
+
+function Figure({ label, swatch, value }: { label: string; swatch?: string; value: ReactNode }) {
+  return (
+    <div className="max-sheet:w-full">
+      <dt className="flex items-center gap-2 text-small text-soft">
+        {swatch && <span aria-hidden="true" className={cn("size-[0.6875rem] shrink-0 rounded-mark", swatch)} />}
+        {label}
+      </dt>
+      <dd className="mt-0.5 text-figure font-semibold">{value}</dd>
+    </div>
+  );
+}
+
+function Plot({ days }: { days: DailyLoss[] }) {
   const { messages, format } = useLocalization();
   const text = messages.losses;
   const [pointedDay, setPointedDay] = useState<DailyLoss | null>(null);
-  const worstDay = days.reduce<DailyLoss | undefined>(
-    (worst, day) => (worst && totalCents(worst) >= totalCents(day) ? worst : day),
-    undefined,
-  );
+  const worstDay = days.toSorted((a, b) => totalCents(b) - totalCents(a))[0];
   if (!worstDay) return null;
 
   const highestCents = totalCents(worstDay);
@@ -26,38 +67,35 @@ export function DailyLossChart({ days }: { days: DailyLoss[] }) {
     AXIS_STEPS_CENTS.find((candidate) => highestCents / candidate <= MAX_AXIS_LINES) ?? highestCents;
   const lineCount = Math.max(1, Math.ceil(highestCents / step));
   const topCents = lineCount * step;
-  const height = (cents: number) => `${(cents / topCents) * 100}%`;
-  const read = (day: DailyLoss) =>
-    text.dayReading(
-      format.fullDate(day.deliveryDate),
-      format.price(day.productionLossCents),
-      format.price(day.salesLossCents),
-    );
+  const share = (cents: number) => `${(cents / topCents) * 100}%`;
+  const lines = Array.from({ length: lineCount + 1 }, (_, line) => line * step);
+
+  const readDay = pointedDay ?? worstDay;
+  const readIndex = days.indexOf(readDay);
+  const isInFirstThird = readIndex < days.length / 3;
 
   return (
-    <section aria-label={text.dailyLabel} className="px-4 pt-8 sheet:px-8">
-      <div className="flex flex-wrap justify-between gap-x-8 gap-y-2">
-        <ul className="flex flex-wrap gap-x-6 gap-y-1">
-          <LegendItem swatch="bg-ink" name={text.productionLoss} meaning={text.productionLossMeaning} />
-          <LegendItem swatch="bg-slate" name={text.salesLoss} meaning={text.salesLossMeaning} />
-        </ul>
-        <p>{pointedDay ? read(pointedDay) : text.worstDay(read(worstDay))}</p>
-      </div>
-      <div aria-hidden="true" className="mt-6 grid grid-cols-[auto_1fr] gap-x-3 text-note text-ink-soft">
-        <div className="relative h-60 min-w-12 text-right">
-          <span className="invisible">{format.wholePrice(topCents)}</span>
-          {Array.from({ length: lineCount + 1 }, (_, line) => (
-            <span key={line} className="absolute right-0 translate-y-1/2" style={{ bottom: height(line * step) }}>
-              {format.wholePrice(line * step)}
+    <>
+      <p className="sr-only">
+        {text.worstDayReading(format.fullDate(worstDay.deliveryDate), format.price(highestCents))}
+      </p>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-[3.25rem_minmax(0,1fr)] pt-7 pr-4 pb-2.5 pl-3 text-note text-soft sheet:pr-5"
+      >
+        <div className="relative h-50 sheet:h-63">
+          {lines.map((cents) => (
+            <span key={cents} className="absolute right-2.5 translate-y-1/2" style={{ bottom: share(cents) }}>
+              {format.wholePrice(cents)}
             </span>
           ))}
         </div>
-        <div className="relative h-60" onPointerLeave={() => setPointedDay(null)}>
-          {Array.from({ length: lineCount + 1 }, (_, line) => (
+        <div className="relative h-50 sheet:h-63" onPointerLeave={() => setPointedDay(null)}>
+          {lines.map((cents) => (
             <span
-              key={line}
-              className={cn("absolute inset-x-0 h-px", line === 0 ? "bg-ink" : "bg-floor")}
-              style={{ bottom: height(line * step) }}
+              key={cents}
+              className={cn("absolute inset-x-0 h-px", cents === 0 ? "bg-field" : "bg-line-soft")}
+              style={{ bottom: share(cents) }}
             />
           ))}
           <div className="absolute inset-0 flex">
@@ -66,67 +104,103 @@ export function DailyLossChart({ days }: { days: DailyLoss[] }) {
                 key={day.deliveryDate}
                 onPointerEnter={() => setPointedDay(day)}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5",
-                  pointedDay && pointedDay.deliveryDate !== day.deliveryDate && "opacity-40",
+                  "flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5 transition-opacity",
+                  pointedDay && pointedDay !== day && "opacity-40",
                 )}
               >
-                <span className="w-3/4 bg-slate" style={{ height: height(day.salesLossCents) }} />
-                <span className="w-3/4 bg-ink" style={{ height: height(day.productionLossCents) }} />
+                <span
+                  className={cn("w-[70%] rounded-t-[3px] sheet:w-[62%]", salesFill)}
+                  style={{ height: share(day.salesLossCents) }}
+                />
+                <span
+                  className={cn("w-[70%] sheet:w-[62%]", productionFill)}
+                  style={{ height: share(day.productionLossCents) }}
+                />
               </div>
             ))}
           </div>
+          <div
+            className={cn(
+              "pointer-events-none absolute w-max translate-y-1/2 rounded-control bg-white/90 px-2 py-1 text-small text-ink",
+              !isInFirstThird && "text-right",
+            )}
+            style={{
+              bottom: share(totalCents(readDay)),
+              [isInFirstThird ? "left" : "right"]: `${
+                ((isInFirstThird ? readIndex + 1 : days.length - readIndex) / days.length) * 100
+              }%`,
+            }}
+          >
+            <b className="block">{pointedDay ? format.weekdayAndDate(pointedDay.deliveryDate) : text.worstDay}</b>
+            {pointedDay ? (
+              <>
+                {text.production} {format.price(pointedDay.productionLossCents)}
+                <br />
+                {text.sales} {format.price(pointedDay.salesLossCents)}
+              </>
+            ) : (
+              <>
+                {format.weekdayAndDate(worstDay.deliveryDate)}
+                <br />
+                {format.price(highestCents)}
+              </>
+            )}
+          </div>
         </div>
-        <div className="col-start-2 flex pt-2">
-          {days.map(({ deliveryDate }) => (
-            <span key={deliveryDate} className="flex flex-1 justify-center whitespace-nowrap">
-              <span className="w-0">
-                {weekdayOf(deliveryDate) === MONDAY && (
-                  <span className="block w-max -translate-x-1/2">{format.shortDate(deliveryDate)}</span>
-                )}
-              </span>
-            </span>
-          ))}
+        <div className="relative col-start-2 h-6">
+          {days.map(({ deliveryDate }, index) => {
+            const isMonday = weekdayOf(deliveryDate) === MONDAY;
+            const isNearTheEnd = index >= days.length - 2;
+            const isEverySecondWeek = Math.floor((days.length - index) / 7) % 2 === 1;
+            return (
+              isMonday && (
+                <span
+                  key={deliveryDate}
+                  className={cn(
+                    "absolute top-2 whitespace-nowrap",
+                    !isNearTheEnd && "-translate-x-1/2",
+                    isEverySecondWeek && "max-sheet:hidden",
+                  )}
+                  style={isNearTheEnd ? { right: 0 } : { left: `${((index + 0.5) / days.length) * 100}%` }}
+                >
+                  {format.shortDate(deliveryDate)}
+                </span>
+              )
+            );
+          })}
         </div>
       </div>
-      <details className="group mt-4">
-        <summary className="flex min-h-10 w-max cursor-pointer list-none items-center gap-2 underline underline-offset-3 hover:decoration-2 [&::-webkit-details-marker]:hidden">
-          {text.showTable}
-          <Chevron />
-        </summary>
-        <table aria-label={text.dailyLabel} className="mt-3 w-full max-w-160">
-          <thead>
-            <tr className="h-8 text-right text-note font-stretch-88% *:font-semibold">
-              <th scope="col" className="text-left">
-                {text.day}
-              </th>
-              <th scope="col">{text.productionLoss}</th>
-              <th scope="col">{text.salesLoss}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((day) => (
-              <tr key={day.deliveryDate} className="h-9 text-right">
-                <th scope="row" className="text-left font-normal">
-                  {format.weekdayAndDate(day.deliveryDate)}
-                </th>
-                <td>{format.price(day.productionLossCents)}</td>
-                <td>{format.price(day.salesLossCents)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </section>
+    </>
   );
 }
 
-function LegendItem({ swatch, name, meaning }: { swatch: string; name: string; meaning: string }) {
+function DayTable({ days }: { days: DailyLoss[] }) {
+  const { messages, format } = useLocalization();
+  const text = messages.losses;
   return (
-    <li className="flex items-center gap-2">
-      <span aria-hidden="true" className={cn("size-3", swatch)} />
-      <span>
-        <b className="font-semibold">{name}</b>, {meaning}
-      </span>
-    </li>
+    <details className="group border-t border-line-soft">
+      <summary className="flex h-11 items-center gap-1.5 rounded-b-panel px-4 font-medium text-accent -outline-offset-2 hover:bg-tint hover:text-accent-deep">
+        {text.showTable}
+        <ChevronDown aria-hidden="true" className="size-4.5 transition-transform group-open:rotate-180" />
+      </summary>
+      <table aria-label={text.dailyLabel} className="data-table">
+        <thead>
+          <tr>
+            <th scope="col">{text.day}</th>
+            <th scope="col">{text.productionLoss}</th>
+            <th scope="col">{text.salesLoss}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {days.map((day) => (
+            <tr key={day.deliveryDate}>
+              <th scope="row" className="first-letter:uppercase">{format.weekdayAndDate(day.deliveryDate)}</th>
+              <td>{format.price(day.productionLossCents)}</td>
+              <td>{format.price(day.salesLossCents)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   );
 }

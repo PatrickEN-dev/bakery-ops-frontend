@@ -1,9 +1,9 @@
 import { cn } from "cn";
 import Link from "next/link";
+import { buttonStyles } from "@/components/button";
+import { Panel } from "@/components/panel";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
-
-const wideOnly = "hidden sheet:table-cell";
 
 export function IngredientSection({ needs }: { needs: IngredientNeed[] }) {
   const { language, messages, format } = useLocalization();
@@ -12,80 +12,75 @@ export function IngredientSection({ needs }: { needs: IngredientNeed[] }) {
   const covered = needs.filter(({ packsToBuy }) => packsToBuy === 0);
   const suppliers = new Set(short.map(({ ingredient }) => ingredient.supplierId));
   return (
-    <section
-      aria-labelledby="ingredients"
-      className="grid gap-6 py-8 sheet:col-span-2 sheet:py-12 wide:grid-cols-[var(--spacing-plane)_1fr] wide:gap-0"
-    >
-      <div className="grid content-start justify-items-start gap-1 px-4 sheet:px-8">
-        <h2 id="ingredients" className="mb-1 text-section font-bold">
-          {text.ingredientsTitle}
-        </h2>
-        <p className="max-w-110 text-ink-soft">{text.ingredientsRule}</p>
-        {short.length === 0 ? (
-          <p>{text.enough}</p>
-        ) : (
-          <>
+    <Panel aria-labelledby="ingredients">
+      <div className="flex flex-col gap-3 p-4 pb-3 sheet:flex-row sheet:items-center sheet:justify-between sheet:gap-6">
+        <div>
+          <h2 id="ingredients" className="text-section font-semibold">
+            {text.ingredientsTitle}
+          </h2>
+          <p className="max-w-170 text-soft">
+            {text.ingredientsRule} {short.length === 0 && text.enough}
+          </p>
+        </div>
+        {short.length > 0 && (
+          <div className="flex flex-col gap-2.5 sheet:items-end wide:flex-row wide:items-center wide:gap-4 wide:whitespace-nowrap">
             <p>{text.purchaseCost(format.price(purchaseCostCents(short)), suppliers.size)}</p>
-            <Link
-              href={`/${language}/inventory`}
-              className="mt-4 inline-flex h-12 items-center rounded-control bg-ink px-4 font-semibold text-white hover:bg-ink-on-yolk sheet:h-10"
-            >
+            <Link href={`/${language}/inventory`} className={buttonStyles.primary}>
               {text.reviewPurchase}
             </Link>
-          </>
+          </div>
         )}
       </div>
-      <table className="mx-4 max-w-205 sheet:mx-8 wide:mr-8 wide:ml-6">
+      <table aria-labelledby="ingredients" className="data-table sheet:table-fixed">
         <thead>
-          <tr className="h-7 text-right align-top text-note font-stretch-88% *:font-semibold">
-            <th scope="col" className="text-left">
+          <tr>
+            <th scope="col" className="sheet:w-1/5">
               {text.ingredient}
             </th>
-            <th scope="col" className={wideOnly}>
+            <th scope="col" className="max-sheet:hidden">
               {text.thisBake}
             </th>
-            <th scope="col" className={wideOnly}>
+            <th scope="col" className="max-sheet:hidden">
               {text.stillToBake}
             </th>
-            <th scope="col" className={wideOnly}>
+            <th scope="col" className="max-sheet:hidden">
               {text.available}
             </th>
             <th scope="col">{text.left}</th>
-            <th scope="col" className={wideOnly}>
+            <th scope="col" className="max-sheet:hidden">
               {text.minimum}
             </th>
-            <th scope="col" className="pl-6 text-left sheet:pl-10">
+            <th scope="col" className="align-start sheet:w-44 sheet:pl-6 wide:w-52 wide:pl-10">
               {text.toBuy}
             </th>
           </tr>
         </thead>
         <tbody>
-          {[...short, ...covered].map(({ ingredient, packsToBuy, ...need }) => (
-            <tr
-              key={ingredient.id}
-              className={cn("h-12 text-right sheet:h-9", packsToBuy > 0 ? "font-semibold" : "text-ink-soft")}
-            >
-              <th scope="row" className={cn("text-left", packsToBuy === 0 && "font-normal")}>
-                {ingredient.name}
-              </th>
-              <td className={`${wideOnly} font-normal`}>{format.kilograms(need.runGrams)}</td>
-              <td className={`${wideOnly} font-normal`}>{format.kilograms(need.pendingGrams)}</td>
-              <td className={`${wideOnly} font-normal`}>
-                {format.kilograms(need.availableGrams)}
-              </td>
-              <td className={cn(packsToBuy > 0 && "text-alert")}>{format.kilograms(need.projectedGrams)}</td>
-              <td className={`${wideOnly} font-normal`}>{format.kilograms(need.minimumGrams)}</td>
-              <td className="pl-6 text-left whitespace-nowrap sheet:pl-10">
-                {packsToBuy > 0 &&
-                  messages.packSize(
-                    messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)),
-                    format.recipeKilograms(ingredient.packGrams),
-                  )}
-              </td>
-            </tr>
-          ))}
+          {[...short, ...covered].map((need) => {
+            const { ingredient, packsToBuy } = need;
+            const isShort = packsToBuy > 0;
+            return (
+              <tr key={ingredient.id} className={cn(isShort && "is-short")}>
+                <th scope="row">{ingredient.name}</th>
+                <td className="max-sheet:hidden">{format.kilograms(need.runGrams)}</td>
+                <td className="max-sheet:hidden">{format.kilograms(need.pendingGrams)}</td>
+                <td className="max-sheet:hidden">{format.kilograms(need.availableGrams)}</td>
+                <td className={cn(isShort && "font-semibold text-alert")}>
+                  {format.kilograms(need.projectedGrams)}
+                </td>
+                <td className="text-soft max-sheet:hidden">{format.kilograms(need.minimumGrams)}</td>
+                <td className="align-start sheet:pl-6 wide:pl-10">
+                  {isShort &&
+                    messages.packSize(
+                      messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)),
+                      format.recipeKilograms(ingredient.packGrams),
+                    )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
-    </section>
+    </Panel>
   );
 }

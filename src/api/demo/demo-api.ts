@@ -1,26 +1,28 @@
 import type { BakeryApi } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { bakeryDateOf, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { applyChanges } from "./apply-changes";
 import { buildCatalog } from "./catalog-data";
 import { buildHistory } from "./demand";
-import * as commands from "./demo-state";
-import type { DemoState } from "./demo-state";
+import { balancesOf, type DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
+import * as purchases from "./purchases";
+import * as runSteps from "./run-steps";
 
 const STORAGE_KEY = "bakery-ops-demo";
 const STATE_VERSION = 2;
-const BAKERY_TIME_ZONE = "America/Sao_Paulo";
+const TIME_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
 type StoredState = { version: number; state: DemoState };
 type DemoApiOptions = { openStorage: () => DemoStorage; now: () => Date };
 
 export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
-  let initialState: DemoState | undefined;
+  let start: { state: DemoState; oldestOpenDay: IsoDate } | undefined;
 
   function read(): DemoState {
-    initialState ??= createInitialState(firstProductionDateFrom(bakeryDate(now())));
-    return readStored(openStorage, initialState.run.productionDate) ?? initialState;
+    start ??= startAt(now());
+    return readStored(openStorage, start.oldestOpenDay) ?? start.state;
   }
 
   function update(command: (state: DemoState) => DemoState): void {
@@ -49,26 +51,22 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getStock: async () => {
       const state = read();
       return {
-        balances: commands.balancesOf(state),
+        balances: balancesOf(state),
         openPurchases: state.openPurchases,
         movements: state.movements.toReversed(),
       };
     },
     getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
 
-    setOrderQuantities: async (command) => update((state) => commands.setOrderQuantities(state, command)),
-    setPlannedQuantities: async (command) => update((state) => commands.setPlannedQuantities(state, command)),
-    setPrices: async (command) => update((state) => commands.setPrices(state, command)),
-    placePurchase: async (command) => update((state) => commands.placePurchase(state, command, timestamp())),
-    receivePurchase: async (command) => update((state) => commands.receivePurchase(state, command, timestamp())),
-    cancelPurchase: async (purchaseId) => update((state) => commands.cancelPurchase(state, purchaseId)),
-    restorePurchase: async (purchaseId) => update((state) => commands.restorePurchase(state, purchaseId)),
-    countStock: async (command) => update((state) => commands.countStock(state, command, timestamp())),
-    applyChanges: async (command) => update((state) => commands.applyChanges(state, command, timestamp())),
-    confirmPicking: async (command) => update((state) => commands.confirmPicking(state, command, timestamp())),
-    confirmProduction: async (command) => update((state) => commands.confirmProduction(state, command, timestamp())),
-    confirmDispatch: async (command) => update((state) => commands.confirmDispatch(state, command, timestamp())),
-    reopenLastStep: async (command) => update((state) => commands.reopenLastStep(state, command, timestamp())),
+    applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
+    placePurchase: async (command) => update((state) => purchases.placePurchase(state, command, timestamp())),
+    receivePurchase: async (command) => update((state) => purchases.receivePurchase(state, command, timestamp())),
+    cancelPurchase: async (purchaseId) => update((state) => purchases.cancelPurchase(state, purchaseId)),
+    restorePurchase: async (purchaseId) => update((state) => purchases.restorePurchase(state, purchaseId)),
+    confirmPicking: async (command) => update((state) => runSteps.confirmPicking(state, command, timestamp())),
+    confirmProduction: async (command) => update((state) => runSteps.confirmProduction(state, command, timestamp())),
+    confirmDispatch: async (command) => update((state) => runSteps.confirmDispatch(state, command, timestamp())),
+    reopenLastStep: async (command) => update((state) => runSteps.reopenLastStep(state, command, timestamp())),
   };
 }
 
@@ -80,16 +78,20 @@ export function restartDemo(): void {
   }
 }
 
-function readStored(openStorage: () => DemoStorage, earliestProductionDate: IsoDate): DemoState | null {
+function readStored(openStorage: () => DemoStorage, oldestOpenDay: IsoDate): DemoState | null {
   try {
     const stored: StoredState | null = JSON.parse(openStorage().getItem(STORAGE_KEY) ?? "null");
     if (stored?.version !== STATE_VERSION) return null;
-    return stored.state.run.productionDate >= earliestProductionDate ? stored.state : null;
+    return stored.state.run.productionDate >= oldestOpenDay ? stored.state : null;
   } catch {
     return null;
   }
 }
 
-function bakeryDate(moment: Date): IsoDate {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE }).format(moment);
+function startAt(moment: Date): { state: DemoState; oldestOpenDay: IsoDate } {
+  const beforeTheNight = new Date(moment.getTime() - TIME_TO_CLOSE_AFTER_MIDNIGHT);
+  return {
+    state: createInitialState(firstProductionDateFrom(bakeryDateOf(moment))),
+    oldestOpenDay: firstProductionDateFrom(bakeryDateOf(beforeTheNight)),
+  };
 }

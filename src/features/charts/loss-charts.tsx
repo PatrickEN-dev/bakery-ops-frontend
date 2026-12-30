@@ -1,5 +1,4 @@
 import { Button } from "@/components/button";
-import { itemRowId } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Catalog } from "@/domain/catalog";
 import { recordsIn, type DeliveryRecord, type Period } from "@/domain/history";
@@ -82,12 +81,7 @@ function DailyLosses({ days }: { days: DailyLoss[] }) {
           days.findIndex(({ deliveryDate }) => deliveryDate === worst?.deliveryDate),
         )}
         actionFor={(date) => (
-          <Button
-            variant="quiet"
-            id={itemRowId(date)}
-            aria-expanded={panel.item === date}
-            onClick={() => panel.open(date)}
-          >
+          <Button variant="quiet" {...panel.triggerFor(date)}>
             {text.seeBreadsOfTheDay}
           </Button>
         )}

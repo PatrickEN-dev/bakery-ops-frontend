@@ -1,6 +1,5 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/button";
-import { itemRowId } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { OpenPurchase } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -11,10 +10,11 @@ const HEADING_ID = "on-the-way";
 type OnTheWayProps = {
   purchases: OpenPurchase[];
   describe: (purchase: OpenPurchase) => string;
+  isCancelling: boolean;
   onCancel: (purchase: OpenPurchase) => void;
 };
 
-export function OnTheWay({ purchases, describe, onCancel }: OnTheWayProps) {
+export function OnTheWay({ purchases, describe, isCancelling, onCancel }: OnTheWayProps) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const panel = usePanel();
@@ -34,14 +34,15 @@ export function OnTheWay({ purchases, describe, onCancel }: OnTheWayProps) {
               </p>
               <Button
                 variant="secondary"
-                id={itemRowId(panelItems.arrival(purchase))}
+                {...panel.triggerFor(panelItems.arrival(purchase))}
                 aria-label={text.receiveLabel(description)}
-                onClick={() => panel.open(panelItems.arrival(purchase))}
               >
                 {text.receive}
               </Button>
               <Button
                 variant="icon"
+                focusableWhenDisabled
+                disabled={isCancelling}
                 aria-label={text.cancelLabel(description)}
                 onClick={() => onCancel(purchase)}
                 className="-mr-2.5"

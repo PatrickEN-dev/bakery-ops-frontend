@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
-import { ItemRow, itemRowId } from "@/components/side-panel/item-row";
+import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { firstToRunOut, stockCoverage, type IngredientNeed } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -33,7 +33,10 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
                 </span>
                 {packsToBuy > 0 && (
                   <span className="rounded-field bg-alert-pale px-2 py-1 text-note font-semibold text-alert">
-                    {text.isShortOf(messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)))}
+                    {text.isShortOf(
+                      packsToBuy,
+                      messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)),
+                    )}
                   </span>
                 )}
                 {coverage && (
@@ -53,7 +56,7 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
           {showsAll ? text.showFewer : text.showOthers(needs.length - FIRST_INGREDIENTS)}
           <ChevronDown aria-hidden="true" className={showsAll ? "size-4 rotate-180" : "size-4"} />
         </Button>
-        <Button variant="quiet" id={itemRowId(panelItems.movements)} onClick={() => panel.open(panelItems.movements)}>
+        <Button variant="quiet" {...panel.triggerFor(panelItems.movements)}>
           {text.movementsTitle}
           <ChevronRight aria-hidden="true" className="size-4" />
         </Button>

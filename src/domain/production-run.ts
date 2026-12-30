@@ -97,6 +97,14 @@ export function pickingYield(
   return pickedGrams > 0 ? totalGrams(recipeConsumption(produced, catalog)) / pickedGrams : null;
 }
 
+export function unbakedUnits(orders: readonly ProductQuantity[], produced: readonly ProductQuantity[]): number {
+  const productIds = new Set(orders.map(({ productId }) => productId));
+  return Array.from(productIds, (id) => Math.max(0, unitsOf(orders, id) - unitsOf(produced, id))).reduce(
+    (total, units) => total + units,
+    0,
+  );
+}
+
 export function dispatchBalance(
   produced: readonly ProductQuantity[],
   dispatched: readonly ProductQuantity[],

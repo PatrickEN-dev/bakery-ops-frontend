@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BakeryApi, PlannedChange } from "@/api/bakery-api";
+import type { BakeryApi } from "@/api/bakery-api";
 import type { ApiErrorCode } from "@/api/api-error";
 import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
 import { recipeCost } from "@/domain/costing";
+import type { DataTarget } from "@/domain/data-change";
 import { dispatchedUnits } from "@/domain/history";
 import { lastSalesOnSameWeekday, planDeliveriesAfterRun } from "@/domain/planning";
-import { gramsOf, pickingList, recipeConsumption, unitsOf, type CustomerQuantity } from "@/domain/production-run";
+import { gramsOf, pickingList, recipeConsumption, unitsOf } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
 import { createDemoApi } from "./demo-api";
+import { setValues, type WantedValue } from "./test-changes";
 
 const WEDNESDAY = "2026-08-12";
 
@@ -48,13 +50,15 @@ async function readNeeds(api: BakeryApi) {
   };
 }
 
+const FRENCH_ROLLS = { kind: "orders", customerId: "arco", productId: "french-roll" } as const;
+const FLOUR_PRICE = { kind: "pack-prices", ingredientId: "wheat-flour" } as const;
+const SALT = { kind: "stock", ingredientId: "salt" } as const;
+
 async function orderMoreFrenchRolls(api: BakeryApi, extraUnits: number) {
-  const { productionDate, orders } = await api.getProductionRun();
-  const customerId = "arco";
-  const productId = "french-roll";
+  const { orders } = await api.getProductionRun();
+  const { customerId, productId } = FRENCH_ROLLS;
   const current = orders.find((order) => order.customerId === customerId && order.productId === productId);
-  const units = (current?.units ?? 0) + extraUnits;
-  await api.setOrderQuantities({ productionDate, quantities: [{ customerId, productId, units }] });
+  await setValues(api, [FRENCH_ROLLS, (current?.units ?? 0) + extraUnits]);
 }
 
 const failure = (code: ApiErrorCode) => expect.objectContaining({ code });
@@ -177,10 +181,7 @@ describe("demo commands", () => {
 
   it("closes a day in which one customer orders the largest quantity a field accepts", async () => {
     const { productionDate } = await api.getProductionRun();
-    await api.setOrderQuantities({
-      productionDate,
-      quantities: [{ customerId: "arco", productId: "french-roll", units: 99_999 }],
-    });
+    await setValues(api, [FRENCH_ROLLS, 99_999]);
     const { needs } = await readNeeds(api);
     const items = needs
       .filter(({ packsToBuy }) => packsToBuy > 0)
@@ -211,20 +212,13 @@ describe("demo commands", () => {
   });
 
   it("goes back to the suggestion when a planned quantity is cleared", async () => {
-    const rolls = { deliveryDate: "2026-08-14", productId: "french-roll" };
-    const loaves = { deliveryDate: "2026-08-14", productId: "white-loaf" };
-    const change = (changes: PlannedChange[], productionDate = WEDNESDAY) =>
-      api.setPlannedQuantities({ productionDate, changes });
-    await change([
-      { ...rolls, units: 10 },
-      { ...loaves, units: 4 },
-    ]);
-    await change([
-      { ...rolls, units: null },
-      { ...loaves, units: 6 },
-    ]);
-    expect(await api.getPlanAdjustments()).toEqual([{ ...loaves, units: 6 }]);
-    await expect(change([{ ...rolls, units: 10 }], "2026-08-11")).rejects.toEqual(failure("stale-run"));
+    const rolls = { kind: "plan", deliveryDate: "2026-08-14", productId: "french-roll" } as const;
+    const loaves = { ...rolls, productId: "white-loaf" };
+    await setValues(api, [rolls, 10], [loaves, 4]);
+    await setValues(api, [rolls, null], [loaves, 6]);
+    expect(await api.getPlanAdjustments()).toEqual([{ deliveryDate: "2026-08-14", productId: "white-loaf", units: 6 }]);
+    const command = { productionDate: "2026-08-11", changes: [{ target: rolls, from: null, to: 10 }] };
+    await expect(api.applyChanges(command)).rejects.toEqual(failure("stale-run"));
   });
 
   it("refuses to pick more than the balance", async () => {
@@ -248,10 +242,7 @@ describe("demo commands", () => {
     await produceOrdersPlus(10);
     const { products, ingredients } = await api.getCatalog("en");
     const costBefore = products.map((product) => recipeCost(product, ingredients).unitCostCents);
-    await api.setPrices({
-      packPrices: [{ ingredientId: "wheat-flour", packPriceCents: 99_999 }],
-      salePrices: [],
-    });
+    await setValues(api, [FLOUR_PRICE, 99_999]);
 
     const { orders } = await api.getProductionRun();
     await api.confirmDispatch({ productionDate: WEDNESDAY, dispatched: orders });
@@ -276,10 +267,7 @@ describe("demo commands", () => {
   it("turns a purchase into stock once, when it arrives", async () => {
     const before = gramsOf((await api.getStock()).balances, "wheat-flour");
     await api.placePurchase({ supplierId: "mill", items: [{ ingredientId: "wheat-flour", packs: 3 }] });
-    await api.setPrices({
-      packPrices: [{ ingredientId: "wheat-flour", packPriceCents: 99_999 }],
-      salePrices: [],
-    });
+    await setValues(api, [FLOUR_PRICE, 99_999]);
     const { balances, openPurchases } = await api.getStock();
     expect(gramsOf(balances, "wheat-flour")).toBe(before);
 
@@ -317,11 +305,11 @@ describe("demo commands", () => {
 
   it("records a stock count as the difference from the balance", async () => {
     const before = gramsOf((await api.getStock()).balances, "salt");
-    await api.countStock({ counts: [{ ingredientId: "salt", grams: before - 1_250 }] });
+    await setValues(api, [SALT, before - 1_250]);
     const { balances, movements } = await api.getStock();
     expect(gramsOf(balances, "salt")).toBe(before - 1_250);
     expect(movements[0]).toMatchObject({ kind: "count", ingredientId: "salt", grams: -1_250, valueCents: -200 });
-    await api.countStock({ counts: [{ ingredientId: "salt", grams: before - 1_250 }] });
+    await setValues(api, [SALT, before - 1_250]);
     expect((await api.getStock()).movements).toHaveLength(movements.length);
   });
 
@@ -369,53 +357,46 @@ describe("demo commands", () => {
   });
 
   it.each([-1, 1.5, Number.NaN, 100_000])("refuses %d as an order quantity", async (units) => {
-    const quantities = [{ customerId: "arco", productId: "french-roll", units }];
-    await expect(api.setOrderQuantities({ productionDate: WEDNESDAY, quantities })).rejects.toEqual(
-      failure("invalid-number"),
-    );
+    await expect(setValues(api, [FRENCH_ROLLS, units])).rejects.toEqual(failure("invalid-number"));
   });
 
-  async function expectUnknownItem(command: () => Promise<void>) {
+  async function expectUnknownItem(command: () => Promise<unknown>) {
     const contents = storage.contents();
     expect(contents).toHaveLength(1);
     await expect(command()).rejects.toEqual(failure("unknown-item"));
     expect(storage.contents()).toEqual(contents);
   }
 
-  const order = { customerId: "arco", productId: "french-roll", units: 10 };
-  const plan = { deliveryDate: "2026-08-14", productId: "french-roll", units: 10 };
+  const plan = { kind: "plan", deliveryDate: "2026-08-14", productId: "french-roll" } as const;
   const flour = { ingredientId: "wheat-flour", packs: 1 };
-  const setOrders = (...quantities: CustomerQuantity[]) =>
-    api.setOrderQuantities({ productionDate: WEDNESDAY, quantities });
-  const setPlan = (...changes: PlannedChange[]) => api.setPlannedQuantities({ productionDate: WEDNESDAY, changes });
-  const setPackPrice = (ingredientId: string) =>
-    api.setPrices({ packPrices: [{ ingredientId, packPriceCents: 1 }], salePrices: [] });
-  const setSalePrice = (productId: string) =>
-    api.setPrices({ packPrices: [], salePrices: [{ productId, salePriceCents: 1 }] });
+  const set = (...targets: DataTarget[]) => setValues(api, ...targets.map((target): WantedValue => [target, 1]));
   const receiveYeast = (...ingredientIds: string[]) =>
     api.receivePurchase({
       purchaseId: "purchase-1042",
       items: ingredientIds.map((ingredientId) => ({ ingredientId, packs: 1 })),
     });
 
-  it.each<[string, () => Promise<void>]>([
-    ["an order from an unknown customer", () => setOrders({ ...order, customerId: "nobody" })],
-    ["an order of an unknown product after a good one", () => setOrders(order, { ...order, productId: "cake" })],
-    ["the same order twice", () => setOrders(order, order)],
-    ["a plan for an unknown product", () => setPlan({ ...plan, productId: "cake" })],
-    ["a plan for a day of the next bake", () => setPlan({ ...plan, deliveryDate: "2026-08-13" })],
-    ["a plan after the last planned day", () => setPlan({ ...plan, deliveryDate: "2026-08-20" })],
-    ["a plan for a text that is not a date", () => setPlan({ ...plan, deliveryDate: "tomorrow" })],
-    ["the same plan twice", () => setPlan(plan, { ...plan, units: null })],
-    ["a price for an unknown ingredient", () => setPackPrice("gold")],
-    ["a price for __proto__", () => setPackPrice("__proto__")],
-    ["a price for constructor", () => setSalePrice("constructor")],
+  it.each<[string, () => Promise<unknown>]>([
+    ["an order from an unknown customer", () => set({ ...FRENCH_ROLLS, customerId: "nobody" })],
+    [
+      "an order of an unknown product after a good one",
+      () => set(FRENCH_ROLLS, { ...FRENCH_ROLLS, productId: "cake" }),
+    ],
+    ["the same order twice", () => set(FRENCH_ROLLS, FRENCH_ROLLS)],
+    ["a plan for an unknown product", () => set({ ...plan, productId: "cake" })],
+    ["a plan for a day of the next bake", () => set({ ...plan, deliveryDate: "2026-08-13" })],
+    ["a plan after the last planned day", () => set({ ...plan, deliveryDate: "2026-08-20" })],
+    ["a plan for a text that is not a date", () => set({ ...plan, deliveryDate: "tomorrow" })],
+    ["the same plan twice", () => setValues(api, [plan, 1], [plan, null])],
+    ["a price for an unknown ingredient", () => set({ kind: "pack-prices", ingredientId: "gold" })],
+    ["a price for __proto__", () => set({ kind: "pack-prices", ingredientId: "__proto__" })],
+    ["a price for constructor", () => set({ kind: "sale-prices", productId: "constructor" })],
     ["a purchase from an unknown supplier", () => api.placePurchase({ supplierId: "nobody", items: [flour] })],
     ["a purchase the supplier does not sell", () => api.placePurchase({ supplierId: "dairy", items: [flour] })],
     ["a purchase of the same item twice", () => api.placePurchase({ supplierId: "mill", items: [flour, flour] })],
     ["an arrival with another item", () => receiveYeast("salt")],
     ["an arrival without an item", () => receiveYeast()],
-    ["a count of an unknown ingredient", () => api.countStock({ counts: [{ ingredientId: "gold", grams: 1 }] })],
+    ["a count of an unknown ingredient", () => set({ kind: "stock", ingredientId: "gold" })],
   ])("refuses %s and changes nothing", async (_, command) => {
     await orderMoreFrenchRolls(api, 1);
     await expectUnknownItem(command);
@@ -446,7 +427,7 @@ describe("demo commands", () => {
       await pickTheoreticalQuantities();
       await produceOrdersPlus(99_999);
       const { orders } = await api.getProductionRun();
-      const dispatched = spoil(orders, { ...order, customerId: "nobody", originalUnits: 0 });
+      const dispatched = spoil(orders, { customerId: "nobody", productId: "french-roll", units: 10, originalUnits: 0 });
       await expectUnknownItem(() => api.confirmDispatch({ productionDate: WEDNESDAY, dispatched }));
     });
   });
@@ -463,6 +444,15 @@ describe("demo commands", () => {
     await orderMoreFrenchRolls(longSession, 500);
     date = "2026-08-13";
     expect((await longSession.getProductionRun()).productionDate).toBe(WEDNESDAY);
+  });
+
+  it("keeps a night that is still open until noon of the next day", async () => {
+    await orderMoreFrenchRolls(api, 500);
+    const visitAt = (time: string) =>
+      createDemoApi({ openStorage: () => storage, now: () => new Date(`${time}-03:00`) }).getProductionRun();
+    expect((await visitAt("2026-08-13T00:30:00")).productionDate).toBe(WEDNESDAY);
+    expect((await visitAt("2026-08-13T11:59:00")).productionDate).toBe(WEDNESDAY);
+    expect((await visitAt("2026-08-13T12:00:00")).productionDate).toBe("2026-08-13");
   });
 
   it("starts a new day on the next visit and refuses commands from the old one", async () => {

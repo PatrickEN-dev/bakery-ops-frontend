@@ -3,8 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
 import { useSheetLayout } from "../use-sheet-layout";
-import { itemRowId } from "./item-row";
-import { usePanel } from "./use-panel";
+import { panelTriggerId, usePanel } from "./use-panel";
 
 type SidePanelProps = { title: string; description?: ReactNode; children: ReactNode };
 
@@ -26,7 +25,7 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
   useEffect(() => {
     heading.current?.focus();
     return () => {
-      if (item !== null) document.getElementById(itemRowId(item))?.focus();
+      if (item !== null) document.getElementById(panelTriggerId(item))?.focus();
     };
   }, [item]);
 

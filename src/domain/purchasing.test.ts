@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
-import { firstToRunOut, ingredientNeeds, purchasesCausedBy, stockCoverage, type IngredientNeed } from "./purchasing";
+import {
+  firstToRunOut,
+  ingredientNeeds,
+  needWithBalance,
+  purchasesCausedBy,
+  stockCoverage,
+  type Forecast,
+  type IngredientNeed,
+} from "./purchasing";
 
 const catalog = {
   ingredients: [
@@ -40,8 +48,8 @@ const plannedDeliveries: PlannedDelivery[] = [
   },
 ];
 
-function flourNeed(balanceGrams: number, packsOnTheWay = 0, run = openRun) {
-  const [need] = ingredientNeeds({
+function flourForecast(balanceGrams: number, packsOnTheWay = 0, run = openRun): Forecast {
+  return {
     catalog,
     run,
     plannedDeliveries,
@@ -60,7 +68,11 @@ function flourNeed(balanceGrams: number, packsOnTheWay = 0, run = openRun) {
           : [],
       movements: [],
     },
-  });
+  };
+}
+
+function flourNeed(balanceGrams: number, packsOnTheWay = 0, run = openRun) {
+  const [need] = ingredientNeeds(flourForecast(balanceGrams, packsOnTheWay, run));
   return need;
 }
 
@@ -70,7 +82,7 @@ describe("ingredientNeeds", () => {
       runGrams: 35_000,
       pendingGrams: 245_000,
       minimumGrams: 35_000,
-      projectedGrams: 35_000,
+      spareGrams: 0,
       packsToBuy: 0,
     });
   });
@@ -82,7 +94,7 @@ describe("ingredientNeeds", () => {
   it("plans in steps of 100 g, so the columns on the screen add up", () => {
     const need = flourNeed(283_337);
     expect(need?.pendingGrams).toBe(245_000);
-    expect(need).toMatchObject({ balanceGrams: 283_300, projectedGrams: 38_300 });
+    expect(need).toMatchObject({ balanceGrams: 283_300, spareGrams: 3_300 });
     const oddRun = { ...openRun, orders: [{ customerId: "a", productId: "roll", units: 1_001, originalUnits: 1_001 }] };
     expect(flourNeed(283_337, 0, oddRun)).toMatchObject({ runGrams: 35_000, minimumGrams: 35_000 });
   });
@@ -107,7 +119,16 @@ describe("ingredientNeeds", () => {
     const before = flourNeed(260_000);
     const after = flourNeed(260_000 - pickedGrams, 0, pickedRun);
     expect(after?.packsToBuy).toBe(before?.packsToBuy);
-    expect(after?.projectedGrams).toBe(before?.projectedGrams);
+    expect(after?.spareGrams).toBe(before?.spareGrams);
+  });
+});
+
+describe("needWithBalance", () => {
+  it("gives the need that a new count would give", () => {
+    const need = flourNeed(230_000, 1);
+    for (const countedGrams of [0, 199_999, 254_950, 400_000]) {
+      expect(need && needWithBalance(need, countedGrams)).toEqual(flourNeed(countedGrams, 1));
+    }
   });
 });
 
@@ -131,7 +152,7 @@ describe("comparing needs", () => {
     runGrams: 0,
     pendingGrams: 0,
     minimumGrams,
-    projectedGrams: availableGrams,
+    spareGrams: availableGrams - minimumGrams,
     missingGrams: packsToBuy * 1_000,
     packsToBuy,
   });
@@ -142,8 +163,11 @@ describe("comparing needs", () => {
   });
 
   it("keeps only the purchases that a change causes or increases", () => {
-    const before = [need("same", 10, 10, 1), need("more", 10, 10, 1), need("new", 10, 10), need("less", 10, 10, 3)];
-    const after = [need("same", 10, 10, 1), need("more", 10, 10, 2), need("new", 10, 10, 1), need("less", 10, 10, 1)];
-    expect(purchasesCausedBy(before, after).map(({ ingredient }) => ingredient.id)).toEqual(["more", "new"]);
+    const packsCaused = (gramsBefore: number, gramsAfter: number) =>
+      purchasesCausedBy(flourForecast(gramsBefore), flourForecast(gramsAfter)).map(({ packsToBuy }) => packsToBuy);
+    expect(packsCaused(280_000, 270_000)).toEqual([1]);
+    expect(packsCaused(270_000, 240_000)).toEqual([2]);
+    expect(packsCaused(270_000, 260_000)).toEqual([]);
+    expect(packsCaused(240_000, 270_000)).toEqual([]);
   });
 });

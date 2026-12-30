@@ -3,15 +3,16 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { useIngredientNeeds } from "@/api/use-ingredient-needs";
+import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { UndoNotice, type UndoableChange } from "@/components/undo-notice";
+import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
+import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
 import { addDays } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
-import { stockCoverage } from "@/domain/purchasing";
+import { ingredientNeeds, stockCoverage } from "@/domain/purchasing";
 import type { OpenPurchase } from "@/domain/stock";
 import { ingredientsInSentence } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -29,11 +30,17 @@ export function InventoryScreen() {
   const { messages, format } = localization;
   const text = messages.inventory;
   const { item } = usePanel();
-  const { catalog, run, stock, needs } = useIngredientNeeds();
-  const [lastChange, setLastChange] = useState<UndoableChange | null>(null);
+  const forecast = useForecast();
+  const { catalog, run, stock } = forecast;
+  const needs = ingredientNeeds(forecast);
+  const [lastCount, setLastCount] = useState<SavedChange | null>(null);
+  const [cancelledId, setCancelledId] = useState<string | null>(null);
   const cancelPurchase = useMutation({
     mutationFn: ({ id }: OpenPurchase) => bakeryApi.cancelPurchase(id),
-    onSuccess: (_, { id }) => setLastChange({ text: text.cancelled, undo: () => bakeryApi.restorePurchase(id) }),
+    onSuccess: (_, { id }) => {
+      setCancelledId(id);
+      setLastCount(null);
+    },
   });
 
   const short = needs.filter(({ packsToBuy }) => packsToBuy > 0);
@@ -43,13 +50,22 @@ export function InventoryScreen() {
     .map((supplier) => ({ supplier, needs: short.filter(({ ingredient }) => ingredient.supplierId === supplier.id) }))
     .filter((suggestion) => suggestion.needs.length > 0);
 
+  async function restorePurchase() {
+    if (cancelledId) await bakeryApi.restorePurchase(cancelledId);
+  }
+
+  function showCount(count: SavedChange) {
+    setLastCount(count);
+    setCancelledId(null);
+  }
+
   function findPanel() {
     const suggestion = suggestions.find(({ supplier }) => panelItems.purchase(supplier) === item);
     if (suggestion) return <PurchaseEditor key={item} {...suggestion} />;
     const arriving = stock.openPurchases.find((purchase) => panelItems.arrival(purchase) === item);
     if (arriving) return <ArrivalEditor key={item} purchase={arriving} catalog={catalog} />;
     const need = needs.find(({ ingredient }) => ingredient.id === item);
-    if (need) return <IngredientEditor key={item} need={need} stock={stock} onSaved={setLastChange} />;
+    if (need) return <IngredientEditor key={item} savedNeed={need} forecast={forecast} onSaved={showCount} />;
     return item === panelItems.movements && <MovementsPanel catalog={catalog} movements={stock.movements} />;
   }
 
@@ -83,10 +99,16 @@ export function InventoryScreen() {
                   }),
                 )
               }
+              isCancelling={cancelPurchase.isPending}
               onCancel={(purchase) => cancelPurchase.mutate(purchase)}
             />
           )}
-          <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
+          <SavedChangeNotice change={lastCount} onUndone={() => setLastCount(null)} />
+          <UndoNotice
+            text={cancelledId && text.cancelled}
+            onUndo={restorePurchase}
+            onUndone={() => setCancelledId(null)}
+          />
         </>
       }
       panel={findPanel()}

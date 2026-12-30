@@ -2,9 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { Pencil } from "lucide-react";
 import { useId } from "react";
+import type { PlacePurchase } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
-import { itemRowId } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { Supplier } from "@/domain/catalog";
 import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
@@ -21,8 +21,10 @@ export function PurchaseCard({ supplier, needs, isMain }: PurchaseCardProps) {
   const text = messages.inventory;
   const panel = usePanel();
   const titleId = useId();
-  const item = panelItems.purchase(supplier);
-  const placePurchase = useMutation({ mutationFn: bakeryApi.placePurchase, onSuccess: focusOnTheWay });
+  const placePurchase = useMutation({
+    mutationFn: (command: PlacePurchase) => bakeryApi.placePurchase(command),
+    onSuccess: focusOnTheWay,
+  });
   const softText = isMain ? "text-on-action" : "text-soft";
   return (
     <section
@@ -38,9 +40,8 @@ export function PurchaseCard({ supplier, needs, isMain }: PurchaseCardProps) {
         </div>
         <Button
           variant="icon"
-          id={itemRowId(item)}
+          {...panel.triggerFor(panelItems.purchase(supplier))}
           aria-label={text.changePurchase(supplier.name)}
-          onClick={() => panel.open(item)}
           className={cn(
             "-mt-1.5 -mr-2.5",
             isMain && "text-on-action hover:bg-white/12 hover:text-white focus-visible:outline-white",

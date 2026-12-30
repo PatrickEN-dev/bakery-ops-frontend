@@ -6,13 +6,15 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { UndoableChange } from "@/components/undo-notice";
+import { UnitsTotal } from "@/components/side-panel/units-total";
+import type { SavedChange } from "@/components/saved-change-notice";
 import type { BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
 import { findById, type Product } from "@/domain/catalog";
+import type { DataChange } from "@/domain/data-change";
 import { plannedKey, type PlannedQuantity } from "@/domain/planning";
 import { MAX_UNITS } from "@/domain/production-run";
-import { ingredientNeeds, purchasesCausedBy, type Forecast, type IngredientNeed } from "@/domain/purchasing";
+import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
 
@@ -20,11 +22,10 @@ type NightEditorProps = {
   night: BakeNight;
   products: Product[];
   forecast: Forecast;
-  needs: IngredientNeed[];
-  onSaved: (change: UndoableChange) => void;
+  onSaved: (change: SavedChange) => void;
 };
 
-export function NightEditor({ night, products, forecast, needs, onSaved }: NightEditorProps) {
+export function NightEditor({ night, products, forecast, onSaved }: NightEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.week;
@@ -37,7 +38,7 @@ export function NightEditor({ night, products, forecast, needs, onSaved }: Night
     const changed = changes[plannedKey({ deliveryDate, productId: quantity.productId })];
     return changed === undefined ? quantity.units : (changed ?? quantity.suggestedUnits);
   }
-  const needsAfter = ingredientNeeds({
+  const forecastAfter: Forecast = {
     ...forecast,
     plannedDeliveries: forecast.plannedDeliveries.map((planned) => ({
       ...planned,
@@ -46,32 +47,38 @@ export function NightEditor({ night, products, forecast, needs, onSaved }: Night
         units: unitsOfCell(planned.deliveryDate, quantity),
       })),
     })),
-  });
+  };
   const nightUnits = night.deliveries
     .flatMap(({ deliveryDate, quantities }) => quantities.map((quantity) => unitsOfCell(deliveryDate, quantity)))
     .reduce((total, units) => total + units, 0);
 
+  const adjusted = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
+    quantities
+      .filter((quantity) => unitsOfCell(deliveryDate, quantity) !== quantity.suggestedUnits)
+      .map((quantity) => ({ deliveryDate, quantity })),
+  );
+
+  function goBackToTheAverage() {
+    for (const { deliveryDate, quantity } of adjusted) {
+      change(plannedKey({ deliveryDate, productId: quantity.productId }), null, savedAdjustment(quantity));
+    }
+  }
+
   async function save() {
-    const { productionDate } = forecast.run;
-    const cells = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
+    const planChanges = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
       quantities
         .filter(({ productId }) => plannedKey({ deliveryDate, productId }) in changes)
-        .map((quantity) => ({ deliveryDate, productId: quantity.productId, saved: savedAdjustment(quantity) })),
+        .map((quantity): DataChange => {
+          const { productId } = quantity;
+          return {
+            target: { kind: "plan", deliveryDate, productId },
+            from: savedAdjustment(quantity),
+            to: changes[plannedKey({ deliveryDate, productId })] ?? null,
+          };
+        }),
     );
-    const cellWith = (cell: (typeof cells)[number], units: number | null) => ({
-      deliveryDate: cell.deliveryDate,
-      productId: cell.productId,
-      units,
-    });
-    await bakeryApi.setPlannedQuantities({
-      productionDate,
-      changes: cells.map((cell) => cellWith(cell, changes[plannedKey(cell)] ?? null)),
-    });
-    onSaved({
-      text: text.saved(format.weekdayInSentence(night.productionDate)),
-      undo: () =>
-        bakeryApi.setPlannedQuantities({ productionDate, changes: cells.map((cell) => cellWith(cell, cell.saved)) }),
-    });
+    await bakeryApi.applyChanges({ productionDate: forecast.run.productionDate, changes: planChanges });
+    onSaved({ text: text.saved(format.weekdayInSentence(night.productionDate)), changes: planChanges });
   }
 
   if (!delivery) return null;
@@ -85,29 +92,30 @@ export function NightEditor({ night, products, forecast, needs, onSaved }: Night
         format.list(night.deliveryDates.map((date) => messages.onDay(format.weekdayInSentence(date)))),
       )}
       saveLabel={text.save}
-      warning={describeCausedPurchases(localization, purchasesCausedBy(needs, needsAfter))}
+      warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
       onSave={save}
     >
-      <p className="flex items-baseline gap-3 pb-3">
-        <span role="status" className="text-total font-semibold">
-          {format.units(nightUnits)}
-        </span>
-        <span className="text-soft">
-          {nightUnits === night.units ? messages.units(nightUnits) : messages.previously(format.units(night.units))}
-        </span>
-      </p>
+      <UnitsTotal units={nightUnits} previousUnits={night.units} />
       {night.deliveries.length > 1 && (
-        <SegmentedControl
-          legend={text.delivery}
-          options={night.deliveryDates.map((date) => ({
-            value: date,
-            label: text.forDay(format.weekdayInSentence(date)),
-          }))}
-          value={deliveryDate}
-          onChange={setOpenedDate}
-        />
+        <div className="pt-3">
+          <SegmentedControl
+            legend={text.delivery}
+            options={night.deliveryDates.map((date) => ({
+              value: date,
+              label: text.forDay(format.weekdayInSentence(date)),
+            }))}
+            value={deliveryDate}
+            onChange={setOpenedDate}
+          />
+        </div>
       )}
       {reason && <p className="mt-2 font-medium">{reason}</p>}
+      {adjusted.length > 1 && (
+        <Button variant="quiet" onClick={goBackToTheAverage}>
+          <Undo2 aria-hidden="true" className="size-4" />
+          {text.allToAverage}
+        </Button>
+      )}
       <ul className="border-t border-line-soft not-first:mt-3">
         {quantities.map((quantity) => {
           const product = findById(products, quantity.productId);

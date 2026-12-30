@@ -26,7 +26,7 @@ export function describeValue({ messages, format }: Localization, kind: DataKind
     case "plan":
       return format.units(value);
     case "stock":
-      return messages.inventory.kilograms(format.scaleKilograms(value));
+      return messages.kilograms(format.scaleKilograms(value));
     case "pack-prices":
     case "sale-prices":
       return format.price(value);

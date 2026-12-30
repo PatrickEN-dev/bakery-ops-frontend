@@ -4,26 +4,21 @@ import { EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/s
 import { LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
 import { exportedFile, newValues, openBakery, planWith, summaryOf } from "./test-bakery";
+import { setValues } from "./test-changes";
 
 const { workbook } = localizationFor("pt-BR").messages.spreadsheets;
 
 async function bakeryWithExtremeValues(date: string) {
   const { api, read } = openBakery(date);
-  const { productionDate } = await api.getProductionRun();
   const [firstDay] = (await read()).source.plannedDeliveries;
-  await api.setOrderQuantities({
-    productionDate,
-    quantities: [{ customerId: "arco", productId: "french-roll", units: 99_999 }],
-  });
-  await api.setPlannedQuantities({
-    productionDate,
-    changes: [{ deliveryDate: firstDay?.deliveryDate ?? "", productId: "ciabatta", units: 0 }],
-  });
-  await api.setPrices({
-    packPrices: [{ ingredientId: "soybean-oil", packPriceCents: 9_999_999 }],
-    salePrices: [{ productId: "ciabatta", salePriceCents: 0 }],
-  });
-  await api.countStock({ counts: [{ ingredientId: "salt", grams: 12_345 }] });
+  await setValues(
+    api,
+    [{ kind: "orders", customerId: "arco", productId: "french-roll" }, 99_999],
+    [{ kind: "plan", deliveryDate: firstDay?.deliveryDate ?? "", productId: "ciabatta" }, 0],
+    [{ kind: "pack-prices", ingredientId: "soybean-oil" }, 9_999_999],
+    [{ kind: "sale-prices", productId: "ciabatta" }, 0],
+    [{ kind: "stock", ingredientId: "salt" }, 12_345],
+  );
   return { api, read };
 }
 
@@ -130,8 +125,11 @@ describe("an old export", () => {
     const { api, read } = openBakery();
     const file = await exportedFile((await read()).exportData, "pt-BR");
     const old = (await read()).source.current;
-    await api.countStock({ counts: [{ ingredientId: "salt", grams: 77_000 }] });
-    await api.setPrices({ packPrices: [], salePrices: [{ productId: "ciabatta", salePriceCents: 99 }] });
+    await setValues(
+      api,
+      [{ kind: "stock", ingredientId: "salt" }, 77_000],
+      [{ kind: "sale-prices", productId: "ciabatta" }, 99],
+    );
     const oldValues = {
       "stock/salt": old.balances.find(({ ingredientId }) => ingredientId === "salt")?.grams,
       "sale-prices/ciabatta": old.catalog.products.find(({ id }) => id === "ciabatta")?.salePriceCents,

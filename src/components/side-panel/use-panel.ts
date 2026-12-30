@@ -16,6 +16,11 @@ export function usePanel() {
     isLeaving: draft !== null && (draft.item !== requestedItem || departure !== null),
 
     open: showItem,
+    triggerFor: (triggeredItem: string) => ({
+      id: panelTriggerId(triggeredItem),
+      "aria-expanded": triggeredItem === item,
+      onClick: () => showItem(triggeredItem),
+    }),
     close: hideItem,
 
     change(key: string, value: number | null, savedValue: number | null) {
@@ -34,6 +39,10 @@ export function usePanel() {
       else if (item === requestedItem) hideItem();
     },
   };
+}
+
+export function panelTriggerId(item: string): string {
+  return `opens-${item}`;
 }
 
 function showItem(item: string): void {

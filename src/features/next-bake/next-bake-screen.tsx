@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useIngredientNeeds } from "@/api/use-ingredient-needs";
+import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
 import { SegmentedControl } from "@/components/segmented-control";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { UndoNotice, type UndoableChange } from "@/components/undo-notice";
+import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
 import { WorkArea } from "@/components/work-area";
-import { coveredDeliveries } from "@/domain/calendar";
+import { addDays, coveredDeliveries, firstProductionDateFrom } from "@/domain/calendar";
 import { totalUnits } from "@/domain/production-run";
+import { ingredientNeeds } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { NextStep } from "./next-step";
 import { OrderEditor } from "./order-editor";
@@ -21,9 +22,11 @@ export function NextBakeScreen() {
   const { messages, format } = localization;
   const text = messages.nextBake;
   const { item } = usePanel();
-  const { catalog, run, needs, forecast } = useIngredientNeeds();
+  const forecast = useForecast();
+  const { catalog, run } = forecast;
+  const needs = ingredientNeeds(forecast);
   const [grouping, setGrouping] = useState<OrderGrouping>("product");
-  const [lastChange, setLastChange] = useState<UndoableChange | null>(null);
+  const [lastChange, setLastChange] = useState<SavedChange | null>(null);
 
   const isOpen = run.stage === "open";
   const hasShortage = needs.some(({ packsToBuy }) => packsToBuy > 0);
@@ -34,6 +37,11 @@ export function NextBakeScreen() {
   const deliveryDays = coveredDeliveries(run.productionDate).map((date) =>
     messages.onDay(format.weekdayInSentence(date)),
   );
+  const describeOrders = () => {
+    if (isOpen) return !hasShortage && text.enough;
+    if (run.stage !== "dispatched") return text.locked;
+    return text.nextOne(format.fullDate(firstProductionDateFrom(addDays(run.productionDate, 1))));
+  };
   const isBaked = run.stage === "produced" || run.stage === "dispatched";
 
   return (
@@ -41,7 +49,7 @@ export function NextBakeScreen() {
       answer={
         <Answer
           period={text.period(format.fullDate(run.productionDate), format.list(deliveryDays))}
-          note={isOpen ? !hasShortage && text.enough : text.locked}
+          note={describeOrders()}
         >
           {isBaked
             ? text.baked(format.units(totalUnits(run.produced)))
@@ -52,7 +60,7 @@ export function NextBakeScreen() {
       panel={
         opened &&
         (isOpen ? (
-          <OrderEditor key={opened.id} group={opened} forecast={forecast} needs={needs} onSaved={setLastChange} />
+          <OrderEditor key={opened.id} group={opened} forecast={forecast} onSaved={setLastChange} />
         ) : (
           <OrderDetail group={opened} />
         ))
@@ -68,7 +76,7 @@ export function NextBakeScreen() {
           value={grouping}
           onChange={setGrouping}
         />
-        <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
+        <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
       </div>
       <OrderList
         label={text.listLabel}

@@ -7,14 +7,14 @@ export const catalogQuery = (language: Language) =>
 
 export const productionRunQuery = queryOptions({
   queryKey: ["production-run"],
-  queryFn: bakeryApi.getProductionRun,
+  queryFn: () => bakeryApi.getProductionRun(),
 });
 
 export const planAdjustmentsQuery = queryOptions({
   queryKey: ["plan-adjustments"],
-  queryFn: bakeryApi.getPlanAdjustments,
+  queryFn: () => bakeryApi.getPlanAdjustments(),
 });
 
-export const stockQuery = queryOptions({ queryKey: ["stock"], queryFn: bakeryApi.getStock });
+export const stockQuery = queryOptions({ queryKey: ["stock"], queryFn: () => bakeryApi.getStock() });
 
-export const historyQuery = queryOptions({ queryKey: ["history"], queryFn: bakeryApi.getHistory });
+export const historyQuery = queryOptions({ queryKey: ["history"], queryFn: () => bakeryApi.getHistory() });

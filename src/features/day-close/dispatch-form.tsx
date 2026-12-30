@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import type { ConfirmDispatch } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -21,7 +22,10 @@ export function DispatchForm({ productionDate, produced, catalog, lines, onConfi
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
   const panel = usePanel();
-  const confirmDispatch = useMutation({ mutationFn: bakeryApi.confirmDispatch, onSuccess: onConfirmed });
+  const confirmDispatch = useMutation({
+    mutationFn: (command: ConfirmDispatch) => bakeryApi.confirmDispatch(command),
+    onSuccess: onConfirmed,
+  });
 
   const dispatched = lines.map(({ order: { customerId, productId }, units }) => ({ customerId, productId, units }));
   const balances = catalog.products.map((product) => ({

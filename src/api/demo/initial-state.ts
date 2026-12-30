@@ -11,15 +11,10 @@ import {
 import { ingredientNeeds } from "@/domain/purchasing";
 import { buildCatalog } from "./catalog-data";
 import { buildDeliveryRecords, buildHistory, buildRunOrders } from "./demand";
-import {
-  confirmDispatch,
-  confirmPicking,
-  confirmProduction,
-  placePurchase,
-  receivePurchase,
-  type DemoState,
-} from "./demo-state";
+import type { DemoState } from "./demo-state";
 import { pseudoRandomBetween } from "./pseudo-random";
+import { placePurchase, receivePurchase } from "./purchases";
+import { confirmDispatch, confirmPicking, confirmProduction } from "./run-steps";
 
 const FIRST_PURCHASE_NUMBER = 1_041;
 const FLOUR_SLACK_GRAMS = 10_000;

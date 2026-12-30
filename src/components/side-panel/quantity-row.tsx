@@ -36,7 +36,7 @@ export function QuantityRow({
   const noteId = useId();
   const stepText = format.units(step);
   return (
-    <li className="flex min-h-15.5 items-center gap-1 select-none border-b border-line-soft py-2 last:border-b-0">
+    <li className="makes-room-for-problem flex min-h-15.5 items-center gap-1 select-none border-b border-line-soft py-2 last:border-b-0">
       <div className={cn("min-w-0 flex-1", replacement && "text-soft")}>
         {replacement ?? name}
         {note && !replacement && (

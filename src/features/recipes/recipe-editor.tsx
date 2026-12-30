@@ -1,17 +1,23 @@
 import { bakeryApi } from "@/api/client";
-import type { SetPrices } from "@/api/bakery-api";
 import { NumberField } from "@/components/number-field";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { UndoableChange } from "@/components/undo-notice";
-import type { Catalog, Product } from "@/domain/catalog";
+import type { SavedChange } from "@/components/saved-change-notice";
+import type { IsoDate } from "@/domain/calendar";
+import { findById, type Catalog, type Product } from "@/domain/catalog";
 import { MAX_PRICE_CENTS, rawMaterialMargin, recipeCost } from "@/domain/costing";
+import type { DataChange } from "@/domain/data-change";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type RecipeEditorProps = { product: Product; catalog: Catalog; onSaved: (change: UndoableChange) => void };
+type RecipeEditorProps = {
+  product: Product;
+  catalog: Catalog;
+  productionDate: IsoDate;
+  onSaved: (change: SavedChange) => void;
+};
 
-export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
+export function RecipeEditor({ product, catalog, productionDate, onSaved }: RecipeEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.recipes;
@@ -32,16 +38,19 @@ export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
   );
 
   async function save() {
-    const pricesFrom = (sale: number, packPriceOf: (id: string, saved: number) => number): SetPrices => ({
-      salePrices: product.id in changes ? [{ productId: product.id, salePriceCents: sale }] : [],
-      packPrices: changedIngredients.map(({ id, packPriceCents }) => ({
-        ingredientId: id,
-        packPriceCents: packPriceOf(id, packPriceCents),
-      })),
-    });
-    const previous = pricesFrom(product.salePriceCents, (_, saved) => saved);
-    await bakeryApi.setPrices(pricesFrom(salePriceCents, (id, saved) => changes[id] ?? saved));
-    onSaved({ text: text.saved(product.name), undo: () => bakeryApi.setPrices(previous) });
+    const packPriceChanges = changedIngredients.map(({ id, packPriceCents }): DataChange => ({
+      target: { kind: "pack-prices", ingredientId: id },
+      from: packPriceCents,
+      to: changes[id] ?? packPriceCents,
+    }));
+    const salePriceChange: DataChange = {
+      target: { kind: "sale-prices", productId: product.id },
+      from: product.salePriceCents,
+      to: salePriceCents,
+    };
+    const priceChanges = product.id in changes ? [salePriceChange, ...packPriceChanges] : packPriceChanges;
+    await bakeryApi.applyChanges({ productionDate, changes: priceChanges });
+    onSaved({ text: text.saved(product.name), changes: priceChanges });
   }
 
   return (
@@ -81,7 +90,7 @@ export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
       <ul className="mt-1 divide-y divide-line-soft">
         {cost.lines.map(({ ingredient, grams, costCents }) => {
           const pack = describePacks(localization, ingredient, 1);
-          const savedCents = catalog.ingredients.find(({ id }) => id === ingredient.id)?.packPriceCents ?? 0;
+          const savedCents = findById(catalog.ingredients, ingredient.id).packPriceCents;
           return (
             <li key={ingredient.id}>
               <PriceRow
@@ -98,7 +107,7 @@ export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
         })}
         <li className="flex min-h-13 items-center justify-between gap-4 text-soft">
           {text.water}
-          <span>{text.kilograms(format.recipeKilograms(product.recipe.waterGrams))}</span>
+          <span>{messages.kilograms(format.recipeKilograms(product.recipe.waterGrams))}</span>
         </li>
       </ul>
     </EditorPanel>
@@ -119,7 +128,7 @@ function PriceRow({ name, note, hint, label, cents, savedCents, onChange }: Pric
   const { messages, format } = useLocalization();
   const isEdited = cents !== savedCents;
   return (
-    <div className="flex items-start justify-between gap-4 py-3">
+    <div className="makes-room-for-problem flex items-start justify-between gap-4 py-3">
       <p className="pt-0.5">
         <span className="font-medium">{name}</span>
         <span className="block text-note text-soft">{note}</span>
@@ -133,11 +142,10 @@ function PriceRow({ name, note, hint, label, cents, savedCents, onChange }: Pric
           isEdited={isEdited}
           onChange={onChange}
         />
-        {(isEdited || hint) && (
-          <p className="mt-1 text-right text-note text-soft">
-            {isEdited ? messages.previously(format.priceInput(savedCents)) : hint}
-          </p>
-        )}
+        <p className="mt-1 text-right text-note text-soft empty:hidden">
+          {hint}
+          {isEdited && <span className="block">{messages.previously(format.priceInput(savedCents))}</span>}
+        </p>
       </div>
     </div>
   );

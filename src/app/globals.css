@@ -10,7 +10,6 @@
   --color-band: #eaf3ee;
   --color-line: #dce3e6;
   --color-line-soft: #ebeff1;
-  --color-line-band: #cadbd2;
   --color-field: #7f8f97;
   --color-ink: #15232d;
   --color-soft: #4d5f69;
@@ -104,6 +103,12 @@
       opacity: 0;
       transform: translateY(4px);
     }
+  }
+}
+
+@utility makes-room-for-problem {
+  &:has(input[aria-invalid="true"]) {
+    padding-bottom: 4.25rem;
   }
 }
 

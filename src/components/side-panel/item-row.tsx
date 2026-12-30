@@ -8,7 +8,7 @@ const icons = { change: Pencil, see: ChevronRight };
 
 const layouts = {
   row: "sheet:px-5",
-  column: "h-full sheet:p-4 wide:p-5",
+  column: "sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 wide:p-5",
 };
 
 type ItemRowProps = {
@@ -25,9 +25,7 @@ export function ItemRow({ item, action, layout = "row", className, children }: I
   return (
     <button
       type="button"
-      id={itemRowId(item)}
-      aria-expanded={panel.item === item}
-      onClick={() => panel.open(item)}
+      {...panel.triggerFor(item)}
       className={cn(
         "group/row flex w-full items-center gap-3 px-4 text-left -outline-offset-2 transition-colors hover:bg-tint aria-expanded:bg-band sheet:gap-5",
         layouts[layout],
@@ -51,8 +49,4 @@ export function RowIcon({ action, className }: { action: keyof typeof icons; cla
       )}
     />
   );
-}
-
-export function itemRowId(item: string): string {
-  return `row-${item}`;
 }

@@ -12,6 +12,7 @@ import {
   untouchedSource,
   WEDNESDAY_BAKE,
 } from "./test-bakery";
+import { setValues, type WantedValue } from "./test-changes";
 
 const DATED_HEADER = "Entrega;Cliente;Produto;Quantidade";
 
@@ -138,7 +139,10 @@ describe("after picking is confirmed", () => {
     const { source } = await read();
     const { run, catalog } = source.current;
     const picked = pickingList(run.orders, catalog);
-    await api.countStock({ counts: picked.map(({ ingredientId }) => ({ ingredientId, grams: 5_000_000 })) });
+    await setValues(
+      api,
+      ...picked.map(({ ingredientId }): WantedValue => [{ kind: "stock", ingredientId }, 5_000_000]),
+    );
     await api.confirmPicking({ productionDate: run.productionDate, picked });
     const { source: locked, exportData } = await read();
     const [edited, untouched] = [

@@ -33,13 +33,13 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(question).toContainText("was 4,400");
   await question.getByRole("button", { name: "Confirm production" }).press("Enter");
 
-  await expect(page.getByRole("heading", { name: "Check what leaves" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
   const close = page.getByRole("button", { name: "Confirm and close the day" });
   await close.press("Enter");
   const shortBread = page.getByRole("dialog", { name: "French roll" });
   await type(shortBread.getByLabel("French roll for Arco do Vale", { exact: true }), "2440");
   await shortBread.getByRole("button", { name: "Use these numbers" }).press("Enter");
-  await expect(page.getByText("10 units stay in the bakery and count as loss.")).toBeVisible();
+  await expect(page.getByText("10 units stay in the bakery and count as a loss.")).toBeVisible();
   await close.press("Enter");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the day" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Day closed" })).toBeFocused();
@@ -50,7 +50,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(page.getByText("The bake of Wednesday, August 12 closed with a loss of")).toBeVisible();
 
   await page.getByRole("link", { name: "Next bake", exact: true }).press("Enter");
-  await expect(page.getByText("Picking is confirmed, so the orders no longer change.")).toBeVisible();
+  await expect(page.getByText("The next one is Thursday, August 13.")).toBeVisible();
   await expect(row(page, "French roll")).toHaveCount(0);
 
   await openMenuOnPhone(page);
@@ -73,6 +73,24 @@ test("a confirmed step can be corrected and starts with the numbers it had", asy
   await page.getByRole("button", { name: /^Go back to 4\.82, Salt/ }).click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
   await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+});
+
+test("a corrected picking keeps the bread that was already counted", async ({ page }) => {
+  await page.goto("/en/day-close");
+  const correct = page.getByRole("button", { name: "Correct" });
+  const rolls = page.getByLabel("French roll baked", { exact: true });
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await type(rolls, "3860");
+  await page.getByRole("button", { name: "Confirm production" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm production" }).click();
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
+  await correct.click();
+  await expect(rolls).toHaveValue("3,860");
+  await correct.click();
+  await expect(page.getByText(/^The ingredients are back in stock/)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(rolls).toHaveValue("3,860");
+  await expect(page.getByLabel("Hot dog bun baked", { exact: true })).toHaveValue("600");
 });
 
 test("picking more than there is in stock leads to the ingredient", async ({ page }) => {
@@ -164,10 +182,18 @@ test("a customer can be removed from a bread and brought back before saving", as
   await expect(editor.getByLabel("Farol de Papel, Ciabatta", { exact: true })).toHaveCount(0);
   await editor.getByRole("button", { name: "Add a customer" }).click();
   await editor.getByRole("button", { name: "Farol de Papel" }).click();
-  await expect(editor.getByLabel("Farol de Papel, Ciabatta", { exact: true })).toBeFocused();
+  const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
+  await expect(order).toBeFocused();
+  await expect(order).toHaveValue("50");
+  await editor.getByRole("button", { name: "Remove Trilho Manso" }).click();
+  await editor.getByRole("button", { name: "Save orders" }).click();
+  await openEditor(page, "Ciabatta");
+  await editor.getByRole("button", { name: "Add a customer" }).click();
+  await editor.getByRole("button", { name: "Trilho Manso" }).click();
+  await expect(editor.getByLabel("Trilho Manso, Ciabatta", { exact: true })).toHaveValue("120");
 });
 
-test("a counted stock is corrected and a cancelled purchase comes back", async ({ page }) => {
+test("a counted stock is corrected and a canceled purchase comes back", async ({ page }) => {
   await page.goto("/en/inventory");
   const editor = await openEditor(page, "Wheat flour");
   await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "100");
@@ -182,6 +208,32 @@ test("a counted stock is corrected and a cancelled purchase comes back", async (
   await expect(receive).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(receive).toHaveCount(1);
+});
+
+test("undo is only offered while it erases nothing newer", async ({ page }) => {
+  await page.goto("/en/inventory");
+  const undo = page.getByRole("button", { name: "Undo" });
+  const editor = await openEditor(page, "Wheat flour");
+  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "800");
+  await expect(editor.getByText("Missing")).toBeVisible();
+  await editor.getByRole("button", { name: "Save count" }).click();
+  await expect(undo).toBeVisible();
+  await page.getByRole("button", { name: /^Record purchase from/ }).click();
+  await expect(undo).toBeVisible();
+  await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).click();
+  await page.getByRole("button", { name: "Confirm arrival" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
+  await expect(undo).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Next bake", exact: true }).click();
+  await changeOrder(page, "Ciabatta", "Farol de Papel", "60");
+  await expect(undo).toBeVisible();
+  await page.getByRole("link", { name: "Day close" }).click();
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeVisible();
+  await page.getByRole("link", { name: "Next bake", exact: true }).click();
+  await expect(page.getByText(/^The ingredients were already picked/)).toBeVisible();
+  await expect(undo).toHaveCount(0);
 });
 
 test("a double click records one purchase, not two", async ({ page }) => {

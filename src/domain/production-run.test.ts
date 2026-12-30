@@ -8,6 +8,7 @@ import {
   roundUpToScale,
   runLosses,
   summarizeRunLosses,
+  unbakedUnits,
 } from "./production-run";
 
 const catalog: Pick<Catalog, "products" | "ingredients"> = {
@@ -90,6 +91,21 @@ describe("pickingYield", () => {
 
   it("has no value when nothing was picked", () => {
     expect(pickingYield([], produced, catalog)).toBeNull();
+  });
+});
+
+describe("unbakedUnits", () => {
+  it("adds what is short of the orders and ignores what was baked in excess", () => {
+    const orders = [
+      { productId: "roll", units: 60 },
+      { productId: "roll", units: 40 },
+      { productId: "loaf", units: 20 },
+    ];
+    const produced = [
+      { productId: "roll", units: 97 },
+      { productId: "loaf", units: 25 },
+    ];
+    expect(unbakedUnits(orders, produced)).toBe(3);
   });
 });
 

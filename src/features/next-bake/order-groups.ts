@@ -1,4 +1,4 @@
-import { findById, type Catalog } from "@/domain/catalog";
+import { findById, type Catalog, type Product } from "@/domain/catalog";
 import { batchesFor, totalUnits, type Order } from "@/domain/production-run";
 import type { Localization } from "@/i18n/localization";
 
@@ -20,16 +20,17 @@ export function groupOrders(
   grouping: OrderGrouping,
   orders: readonly Order[],
   catalog: Catalog,
-  { messages, format }: Localization,
+  localization: Localization,
 ): OrderGroup[] {
   const items = grouping === "product" ? catalog.products : catalog.customers;
   return items.map(({ id }) => {
     const ownOrders = orders.filter((order) => id === (grouping === "product" ? order.productId : order.customerId));
-    const units = totalUnits(ownOrders);
-    const group = {
+    return {
       id,
       grouping,
-      units,
+      name: grouping === "product" ? findById(catalog.products, id).name : findById(catalog.customers, id).shortName,
+      detail: describeOrders({ id, grouping }, ownOrders, catalog.products, localization),
+      units: totalUnits(ownOrders),
       originalUnits: ownOrders.reduce((total, { originalUnits }) => total + originalUnits, 0),
       lines: ownOrders.map((order) => {
         const product = findById(catalog.products, order.productId);
@@ -37,21 +38,21 @@ export function groupOrders(
         return {
           order,
           name: grouping === "product" ? customer.shortName : product.name,
-          label: messages.nextBake.quantityLabel(product.name, customer.shortName),
+          label: localization.messages.nextBake.quantityLabel(product.name, customer.shortName),
           step: product.orderStep,
         };
       }),
     };
-    if (grouping === "customer") {
-      const kinds = ownOrders.filter((order) => order.units > 0).length;
-      return {
-        ...group,
-        name: findById(catalog.customers, id).shortName,
-        detail: messages.nextBake.kindsOfBread(kinds),
-      };
-    }
-    const product = findById(catalog.products, id);
-    const batches = batchesFor(product, units);
-    return { ...group, name: product.name, detail: messages.batches(batches, format.batches(batches)) };
   });
+}
+
+export function describeOrders(
+  { id, grouping }: Pick<OrderGroup, "id" | "grouping">,
+  orders: readonly Order[],
+  products: readonly Product[],
+  { messages, format }: Localization,
+): string {
+  if (grouping === "customer") return messages.nextBake.kindsOfBread(orders.filter(({ units }) => units > 0).length);
+  const batches = batchesFor(findById(products, id), totalUnits(orders));
+  return messages.batches(batches, format.batches(batches));
 }

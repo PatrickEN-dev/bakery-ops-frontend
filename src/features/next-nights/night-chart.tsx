@@ -18,7 +18,7 @@ export function NightChart({ nights, heaviest }: NightChartProps) {
   return (
     <ul
       aria-label={messages.nextNights.nights}
-      className="card @container divide-line-soft overflow-hidden bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:grid-rows-[1fr_auto] sheet:divide-x"
+      className="card lands @container divide-line-soft overflow-hidden bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:grid-rows-[1fr_auto] sheet:divide-x"
     >
       {nights.map((night) => {
         const content = <Night night={night} share={night.units / largest} isHeaviest={night === heaviest} />;
@@ -83,7 +83,7 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
           {format.units(night.units)}
         </span>
         <span
-          className="flex gap-0.5 overflow-hidden rounded-mark border-accent forced-color-adjust-none max-sheet:h-full max-sheet:border-r-3 sheet:max-h-[calc(100%-2.5rem)] sheet:flex-col-reverse sheet:border-t-3 forced-colors:border-[CanvasText]"
+          className="flex gap-0.5 overflow-hidden rounded-mark border-accent forced-color-adjust-none max-sheet:h-full max-sheet:draws-along max-sheet:border-r-3 sheet:max-h-[calc(100%-2.5rem)] sheet:draws-up sheet:flex-col-reverse sheet:border-t-3 forced-colors:border-[CanvasText]"
           style={isSheetLayout ? { height: size } : { width: size }}
         >
           {parts.length === 0 && (

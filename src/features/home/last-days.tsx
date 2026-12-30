@@ -57,7 +57,7 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
         <p className="text-soft max-sheet:text-small">{describeComparedPeriod(localization, period)}</p>
       </div>
       <div className="grid gap-3 sheet:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sheet:gap-4">
-        <RowList className="grid">
+        <RowList className="wait-2 grid">
           {figures.map(({ topic, cents, detail, isWorse }) => (
             <li key={topic} className="grid">
               <GuardedLink
@@ -76,7 +76,7 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
             </li>
           ))}
         </RowList>
-        <Panel aria-labelledby={chartId} className="flex flex-col px-4 pt-4 pb-3 sheet:px-6 sheet:pt-5">
+        <Panel aria-labelledby={chartId} className="wait-3 flex flex-col px-4 pt-4 pb-3 sheet:px-6 sheet:pt-5">
           <h3 id={chartId} className="mb-3 text-section font-semibold text-balance">
             {salesTrend
               ? messages.results.salesTrend(

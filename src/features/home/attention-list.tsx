@@ -43,7 +43,7 @@ export function AttentionList({ forecast, catalog, history }: AttentionListProps
       <h2 id={headingId} className="mb-2 px-1 text-section font-semibold sheet:mb-3 sheet:px-0">
         {text.attention}
       </h2>
-      <RowList>
+      <RowList className="wait-1">
         {rows.map(({ fact, reason, page, item, isUrgent }) => (
           <li key={fact}>
             <GuardedLink

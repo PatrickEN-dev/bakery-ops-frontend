@@ -54,7 +54,7 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
         <svg
           viewBox={`0 0 ${days.length} ${top}`}
           preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible"
+          className="draws-along absolute inset-0 size-full overflow-visible"
         >
           <path d={`${path}V${top}H0.5Z`} className="fill-chart-green/7" />
           <path

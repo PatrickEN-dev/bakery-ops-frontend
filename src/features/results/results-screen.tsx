@@ -4,6 +4,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
+import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
@@ -95,10 +96,14 @@ export function ResultsScreen() {
         })}
       </Tabs.List>
       <Tabs.Panel value="sales">
-        <SalesCharts {...chartsProps} key={days} />
+        <Arrival key={days}>
+          <SalesCharts {...chartsProps} />
+        </Arrival>
       </Tabs.Panel>
       <Tabs.Panel value="margin">
-        <MarginCharts {...chartsProps} />
+        <Arrival key={days}>
+          <MarginCharts {...chartsProps} />
+        </Arrival>
       </Tabs.Panel>
       <Tabs.Panel value="losses">
         {closedRunLoss && closedRunLoss.lossCents > 0 && (
@@ -110,7 +115,9 @@ export function ResultsScreen() {
             )}
           </p>
         )}
-        <LossCharts {...chartsProps} key={days} />
+        <Arrival key={days}>
+          <LossCharts {...chartsProps} />
+        </Arrival>
       </Tabs.Panel>
       <div className="mt-2">
         <SpreadsheetLink leadsToDownload>{text.downloadData}</SpreadsheetLink>

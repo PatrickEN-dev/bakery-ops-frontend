@@ -94,14 +94,48 @@
   --breakpoint-sheet: 56.25rem;
   --breakpoint-wide: 77.5rem;
 
+  --ease-*: initial;
+  --ease-settle: cubic-bezier(0.22, 0.8, 0.26, 1);
+
   --animate-*: initial;
-  --animate-appear: appear 160ms ease-out;
+  --animate-appear: appear 160ms var(--ease-settle);
+  --animate-clear: clear 140ms ease-out;
 
   @keyframes appear {
     from {
-      opacity: 0;
+      opacity: 0.4;
       transform: translateY(4px);
     }
+  }
+
+  @keyframes clear {
+    from {
+      opacity: 0.6;
+    }
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0.4;
+    transform: translateY(-0.75rem);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0.35;
+    transform: translateX(-1.125rem);
+  }
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(var(--hidden-part));
+  }
+
+  to {
+    clip-path: inset(-0.5rem);
   }
 }
 
@@ -110,6 +144,68 @@
   box-shadow: var(--shadow-card);
   outline: 1px solid transparent;
   outline-offset: -1px;
+}
+
+@utility arrival {
+  &:not([data-seen]) {
+    --land: land;
+    --slide: slide;
+    --draw: draw;
+  }
+
+  [data-seen] &:not([data-seen]) {
+    --land: none;
+    --slide: none;
+    animation: var(--animate-clear);
+  }
+}
+
+@utility wait-* {
+  --wait: calc(--value(integer) * 40ms);
+}
+
+@utility lands {
+  animation: var(--land, none) 260ms var(--ease-settle) var(--wait, 0ms) backwards;
+}
+
+@utility slides-rows {
+  & > li > * {
+    animation: var(--slide, none) 260ms var(--ease-settle) calc(var(--wait, 0ms) + var(--turn, 0) * 20ms) backwards;
+  }
+
+  & > li:nth-child(2) {
+    --turn: 1;
+  }
+
+  & > li:nth-child(3) {
+    --turn: 2;
+  }
+
+  & > li:nth-child(4) {
+    --turn: 3;
+  }
+
+  & > li:nth-child(5) {
+    --turn: 4;
+  }
+
+  & > li:nth-child(6) {
+    --turn: 5;
+  }
+
+  & > li:nth-child(n + 7) {
+    --turn: 6;
+  }
+}
+
+@utility draws-along {
+  --hidden-part: -0.5rem 100% -0.5rem -0.5rem;
+  animation: var(--draw, none) 320ms var(--ease-settle) var(--wait, 0ms) backwards;
+}
+
+@utility draws-up {
+  --hidden-part: 100% -0.5rem -0.5rem;
+  animation: var(--draw, none) 320ms var(--ease-settle) var(--wait, 0ms) backwards;
 }
 
 @utility makes-room-for-problem {

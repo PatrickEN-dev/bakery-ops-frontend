@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForecast } from "@/api/use-forecast";
 import { replaceAddress } from "@/components/address";
 import { Answer } from "@/components/answer";
+import { Arrival } from "@/components/arrival";
 import { buttonStyles } from "@/components/button";
 import { cn } from "@/components/cn";
 import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
@@ -100,12 +101,14 @@ export function OrdersScreen() {
         />
         <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
       </div>
-      <OrderList
-        label={text.listLabel}
-        groups={groupOrders(grouping, run.orders, catalog, localization)}
-        customers={customers}
-        run={run}
-      />
+      <Arrival key={grouping}>
+        <OrderList
+          label={text.listLabel}
+          groups={groupOrders(grouping, run.orders, catalog, localization)}
+          customers={customers}
+          run={run}
+        />
+      </Arrival>
       {grouping === "customer" && customers.some(({ usualUnits }) => usualUnits !== null) && (
         <p className="mt-3 px-1 text-soft sheet:px-0">{text.usualRule}</p>
       )}

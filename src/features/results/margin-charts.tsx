@@ -82,7 +82,7 @@ function MarginByProduct({ catalog, records }: RecordsProps) {
   );
   return (
     <ChartFigure
-      className="wide:col-span-2"
+      className="wait-1 wide:col-span-2"
       title={text.largestEarner(best?.name ?? "", format.wholePercent(shareOf(best?.leftCents ?? 0, totalLeftCents)))}
       note={text.earningsNote}
       table={{
@@ -145,7 +145,7 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
   const largestCents = Math.max(...shown.map(({ costCents }) => costCents));
   return (
     <ChartFigure
-      className="wide:col-span-3"
+      className="wait-2 wide:col-span-3"
       title={text.largestIngredient(
         largest?.name ?? "",
         format.wholePercent(shareOf(largest?.costCents ?? 0, totalCents)),

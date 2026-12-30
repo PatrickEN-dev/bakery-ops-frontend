@@ -67,6 +67,7 @@ function SalesByCustomer({ catalog, history, period }: SalesChartsProps) {
   const [largestSegment] = salesBySegment(records, catalog.customers);
   return (
     <ChartFigure
+      className="wait-1"
       title={best ? text.bestCustomer(best.name, format.wholePercent(best.share)) : text.customerSales}
       note={
         largestSegment
@@ -108,6 +109,7 @@ function SalesByProduct({ catalog, history, period }: SalesChartsProps) {
   const [best] = products;
   return (
     <ChartFigure
+      className="wait-2"
       title={best ? text.bestProduct(best.name, format.wholePercent(best.share)) : text.productSales}
       note={text.productSalesNote}
       table={{

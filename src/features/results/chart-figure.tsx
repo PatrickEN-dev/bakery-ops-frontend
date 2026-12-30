@@ -15,7 +15,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
   const { messages } = useLocalization();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className={cn("row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
+    <section aria-labelledby={titleId} className={cn("lands row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
       <div className="flex flex-col rounded-t-panel bg-white px-4 pt-4 pb-5 shadow-card outline outline-transparent -outline-offset-1 [clip-path:inset(-2rem_-2rem_0)] sheet:px-6 sheet:pt-5">
         <h2 id={titleId} className="text-section font-semibold text-balance">
           {title}

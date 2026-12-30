@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Arrival } from "./arrival";
 import { BrowserOnly } from "./browser-only";
 import { ScreenTitle } from "./screen-title";
 
@@ -11,7 +12,9 @@ export function Screen({ title, hidesTitle, children }: ScreenProps) {
   return (
     <main className={screenFrame}>
       <ScreenTitle isHidden={hidesTitle}>{title}</ScreenTitle>
-      <BrowserOnly>{children}</BrowserOnly>
+      <BrowserOnly>
+        <Arrival>{children}</Arrival>
+      </BrowserOnly>
     </main>
   );
 }

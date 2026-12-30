@@ -19,7 +19,7 @@ export function OnTheWay({ purchases, describe, isCancelling, onCancel }: OnTheW
   const panel = usePanel();
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="card bg-white p-4 sheet:p-6">
+    <section aria-labelledby={headingId} className="card lands bg-white p-4 sheet:p-6">
       <h3 id={headingId} className="text-section font-semibold">
         {text.onTheWay}
       </h3>

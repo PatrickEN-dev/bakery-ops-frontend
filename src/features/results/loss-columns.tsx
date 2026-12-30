@@ -68,7 +68,7 @@ export function LossColumns(props: LossColumnsProps) {
           setPointedIndex(null);
         }}
       >
-        <div className="absolute inset-0 flex">
+        <div className="draws-up absolute inset-0 flex">
           {days.map(({ deliveryDate, productionLossCents, salesLossCents }, index) => (
             <div
               key={deliveryDate}

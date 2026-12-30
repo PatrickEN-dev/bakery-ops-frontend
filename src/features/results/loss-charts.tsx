@@ -118,6 +118,7 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
   const totalCents = products.reduce((total, { totalLossCents }) => total + totalLossCents, 0);
   return (
     <ChartFigure
+      className="wait-2"
       title={text.mostLostProduct(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.productLossNote}
       table={{
@@ -161,6 +162,7 @@ function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: Del
   const totalCents = summarizeLosses(records).salesLossCents;
   return (
     <ChartFigure
+      className="wait-1"
       title={text.mostLeftCustomer(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.customerLossNote}
       table={{

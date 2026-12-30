@@ -34,7 +34,7 @@ export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCard
   return (
     <section
       aria-labelledby={`${titleId} ${supplierId}`}
-      className={cn("card p-4 sheet:p-6", isMain ? "bg-action text-white" : "bg-white")}
+      className={cn("card lands p-4 sheet:p-6", isMain ? "bg-action text-white" : "bg-white")}
     >
       <div className="flex items-start justify-between gap-3">
         <div>

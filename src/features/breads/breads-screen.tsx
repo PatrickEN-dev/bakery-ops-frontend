@@ -84,7 +84,7 @@ export function BreadsScreen() {
                   className="flex h-2 overflow-hidden rounded-mark bg-side forced-color-adjust-none max-sheet:hidden forced-colors:bg-[GrayText]"
                 >
                   <span
-                    className="bg-accent forced-colors:bg-[CanvasText]"
+                    className="draws-along bg-accent forced-colors:bg-[CanvasText]"
                     style={{ width: `${Math.max(0, rate) * 100}%` }}
                   />
                 </span>

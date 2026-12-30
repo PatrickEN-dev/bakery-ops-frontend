@@ -14,7 +14,7 @@ export function LeftOutList({ leftOut, unanswered = [], catalog }: LeftOutListPr
   if (leftOut.length === 0 && unanswered.length === 0) return null;
   return (
     <TitledSection title={text.leftOut}>
-      <div className="card divide-y divide-line-soft bg-white">
+      <div className="card lands divide-y divide-line-soft bg-white">
         {unanswered.length > 0 && (
           <Reason title={text.unansweredQuestions} count={unanswered.length} lines={unanswered} />
         )}

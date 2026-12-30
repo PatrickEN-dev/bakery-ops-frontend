@@ -170,7 +170,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
 - Numbers counted in Day close follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
 - The Forward button of the browser, or Back pressed again while the question is open, leaves a screen without saving the numbers in its panel.
-- The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells, and it does not see a unit that exists only in the number format of a cell, nor a date written with the name of the month in a title.
+- The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells. It asks about a date written with the name of the month, and it does not see a unit that exists only in the number format of a cell, nor the customers of lists placed side by side.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
 - There is no lot or expiry date control, no route planning and no nutrition label.

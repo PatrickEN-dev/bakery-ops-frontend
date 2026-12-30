@@ -42,10 +42,7 @@ describe("the review of a file", () => {
 
   it("shows the name of the file only when it is written differently", async () => {
     const text = `${DATED_HEADER}\n11/03;Arco do Vale;CACETINHO;1850\n11/03;Lua de Quintal;PÃO FRANCÊS;920`;
-    expect((await planFor(text)).changes.map(({ row, otherName }) => [row, otherName])).toEqual([
-      [2, "CACETINHO"],
-      [3, null],
-    ]);
+    expect((await planFor(text)).changes.map(({ otherName }) => otherName)).toEqual(["CACETINHO", null]);
   });
 
   it("gives the reasons of the recognition and the columns that were not used, without the private ones", async () => {
@@ -54,8 +51,7 @@ describe("the review of a file", () => {
     expect((await planFor(text)).tables).toMatchObject([
       {
         status: "recognised",
-        firstRow: 2,
-        score: { knownNames: 4, names: 5, readValues: 3, values: 4 },
+        score: { knownNames: 4, names: 5 },
         unusedColumns: ["Cód.", "Obs."],
       },
     ]);

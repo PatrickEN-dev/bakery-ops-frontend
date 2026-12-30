@@ -1,12 +1,10 @@
 import type { IsoDate } from "@/domain/calendar";
 import { findById, type Catalog } from "@/domain/catalog";
-import type { ImportPlan } from "@/domain/spreadsheet/import-plan";
+import type { Question } from "@/domain/spreadsheet/questions";
 import { readAmount } from "@/domain/spreadsheet/values";
 import type { Localization } from "@/i18n/localization";
 import { describeTarget, describeValue } from "./describe-change";
 import { fileText } from "./file-text";
-
-type Question = ImportPlan["questions"][number];
 
 type QuestionText = { legend: string; options: { answer: string; label: string }[] };
 
@@ -68,11 +66,10 @@ export function describeQuestion(
       };
     case "unusual-price":
     case "unusual-values": {
-      const { change } = question;
-      const { kind } = change.target;
-      const item = describeTarget(localization, catalog, change.target);
-      const before = describeValue(localization, kind, "shownFrom" in change ? change.shownFrom : change.from);
-      const after = describeValue(localization, kind, change.to);
+      const { target, ...values } = question.compared;
+      const item = describeTarget(localization, catalog, target);
+      const before = describeValue(localization, target.kind, values.before);
+      const after = describeValue(localization, target.kind, values.after);
       return yesOrNo(
         question.type === "unusual-price"
           ? text.question["unusual-price"](item, before, after)

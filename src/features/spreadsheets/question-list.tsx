@@ -1,14 +1,13 @@
 import { useId } from "react";
 import type { IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
-import type { ImportPlan } from "@/domain/spreadsheet/import-plan";
-import type { Answers } from "@/domain/spreadsheet/reading";
+import type { Answers, Question } from "@/domain/spreadsheet/questions";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeQuestion } from "./describe-question";
 import { useFirstItems } from "./use-first-items";
 
 type QuestionListProps = {
-  questions: ImportPlan["questions"];
+  questions: Question[];
   answers: Answers;
   catalog: Catalog;
   productionDate: IsoDate;

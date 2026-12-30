@@ -107,7 +107,7 @@ describe("dates", () => {
   it("reads a date cell in only one way", () => {
     const reading = readDate({ kind: "date", date: "2027-03-11" }, testWords);
     expect(reading && dateAmong(reading, march, "monthFirst")).toBe("2027-03-11");
-    expect(reading && dateAmong(reading, ["2027-11-03"], null)).toBeNull();
+    expect(reading && dateAmong(reading, ["2027-11-03"], "dayFirst")).toBeNull();
   });
 
   it.each([
@@ -139,8 +139,8 @@ describe("dates", () => {
 
   it("finds a weekday only when the days have it once", () => {
     const friday = dateIn("Sexta-feira");
-    expect(friday && dateAmong(friday, march, null)).toBe("2027-03-12");
-    expect(friday && dateAmong(friday, ["2027-03-12", "2027-03-19"], null)).toBeNull();
+    expect(friday && dateAmong(friday, march, "dayFirst")).toBe("2027-03-12");
+    expect(friday && dateAmong(friday, ["2027-03-12", "2027-03-19"], "dayFirst")).toBeNull();
     expect(friday && isOneOf(friday, march)).toBe(false);
   });
 

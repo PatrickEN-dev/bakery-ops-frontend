@@ -4,7 +4,7 @@ import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { CurrentData } from "@/domain/data-change";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import type { ExportData } from "@/domain/spreadsheet/export-sheets";
-import type { ImportSource } from "@/domain/spreadsheet/import-plan";
+import type { ImportSource } from "@/domain/spreadsheet/import-context";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
 import { spreadsheetWords } from "@/i18n/spreadsheet-words";

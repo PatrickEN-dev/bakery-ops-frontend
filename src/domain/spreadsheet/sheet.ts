@@ -28,3 +28,8 @@ export const EXPORTED_VALUES_SHEET = "_exported";
 export function textOf(cell: Cell | undefined): string {
   return cell?.kind === "text" ? cell.text : "";
 }
+
+export function cellText(cell: Cell | undefined): string {
+  if (cell?.kind === "date") return cell.date;
+  return cell?.kind === "number" ? String(cell.number) : textOf(cell);
+}

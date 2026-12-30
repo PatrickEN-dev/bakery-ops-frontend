@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { IsoDate } from "../calendar";
 import type { DataTarget } from "../data-change";
 import { mergeEntries, type FoundEntry } from "./merge-entries";
-import type { LeftOut } from "./reading";
 
 const SUNDAY = "2027-03-14";
 const MONDAY = "2027-03-15";
@@ -27,9 +26,8 @@ function entry(target: DataTarget, value: number, row: number, more: Partial<Fou
 }
 
 function merge(entries: readonly FoundEntry[], covered: readonly IsoDate[] = [SUNDAY]) {
-  const leftOut: LeftOut[] = [];
-  const kept = mergeEntries(entries, covered, leftOut).map(({ value }) => value);
-  return { kept, leftOut: leftOut.map(({ reason, row }) => `${reason} ${row}`) };
+  const { merged, leftOut } = mergeEntries(entries, covered);
+  return { kept: merged.map(({ value }) => value), leftOut: leftOut.map(({ reason, row }) => `${reason} ${row}`) };
 }
 
 describe("mergeEntries", () => {

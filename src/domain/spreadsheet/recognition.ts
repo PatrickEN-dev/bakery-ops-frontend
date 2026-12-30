@@ -37,102 +37,119 @@ export type Recognition =
   | { status: "export-only"; kind: ExportOnlyKind }
   | { status: "unsure" | "recognised"; layout: Layout; options: [Meaning, ...Meaning[]] };
 
+type Facts = {
+  table: Table;
+  vocabulary: Vocabulary;
+  layout: Layout;
+  headings: Column[];
+  measures: Column[];
+};
+
 const LEAST_NAME_SHARE = 0.15;
 
 export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
-  const { columns } = table;
   const names = nameColumns(table, vocabulary);
   const { across, headings } = headingsAcross(table, vocabulary);
-  const withMeaning = (meaning: Column["meaning"]) => columns.find((column) => column.meaning === meaning);
   const hasCustomerColumn = names.customer !== undefined || across === "customer";
+  const hasProduct = names.product !== undefined || across === "product";
   const layout: Layout = {
     names,
     onlyCustomer: hasCustomerColumn ? null : customerAbove(table, vocabulary),
     across,
-    dates: withMeaning("deliveryDate") ?? (withMeaning("bakeDate") ? undefined : withMeaning("anyDate")),
-    bakeDates: withMeaning("bakeDate"),
-    units: withMeaning("unit"),
+    dates: columnOf(table, "deliveryDate") ?? (columnOf(table, "bakeDate") ? undefined : columnOf(table, "anyDate")),
+    bakeDates: columnOf(table, "bakeDate"),
+    units: columnOf(table, "unit"),
   };
-  const hasCustomer = hasCustomerColumn || layout.onlyCustomer !== null;
-  const hasProduct = names.product !== undefined || across === "product";
-  const hasDate = layout.dates !== undefined || across === "date";
   if (!hasProduct && !names.ingredient) return { status: "unrelated" };
-  if (withMeaning("history") && (hasProduct || !withMeaning("balance")))
+  if (columnOf(table, "history") && (hasProduct || !columnOf(table, "balance")))
     return { status: "export-only", kind: "history" };
   if (hasProduct && names.ingredient) return { status: "export-only", kind: "recipes" };
 
   const nameIndexes = Object.values(names).map(({ index }) => index);
-  const measures = columns.filter(({ amounts, index }) => amounts > 0 && !nameIndexes.includes(index));
-  const measured = (...meanings: Column["meaning"][]) =>
-    meanings
-      .map((meaning) => measures.filter((column) => column.meaning === meaning))
-      .find(({ length }) => length > 0) ?? [];
-  const read = ([first, ...others]: Meaning[], isSure = true): Recognition =>
-    first
-      ? {
-          status: isSure && others.length === 0 && first.amounts.every(isReadable) ? "recognised" : "unsure",
-          layout,
-          options: [first, ...others],
-        }
-      : { status: "incomplete", missing: "amount" };
-  const isReadable = ({ meaning, isClear }: Column) => across !== null || meaning === null || isClear;
-  const each = (kind: DataKind, amounts: Column[], unit: Meaning["unit"] = null): Meaning[] =>
-    amounts.map((column) => ({ kind, amounts: [column], unit }));
-  const hasUnit = (column: Column) => layout.units !== undefined || hasOwnUnit(table, column, vocabulary);
+  const measures = table.columns.filter(({ amounts, index }) => amounts > 0 && !nameIndexes.includes(index));
+  const facts = { table, vocabulary, layout, headings, measures };
+  return hasProduct ? recognizeProducts(facts) : recognizeIngredients(facts);
+}
 
-  if (hasProduct) {
-    const units = measured("units");
-    const prices = measured("salePrice", "price");
-    const namesCustomer = withMeaning("customer") !== undefined || hasCustomerLabel(table, vocabulary);
-    if (!hasCustomer && namesCustomer && (units.length > 0 || across))
-      return { status: "incomplete", missing: "known-customer" };
-    if (hasCustomer || hasDate) {
-      const kind = hasCustomer ? "orders" : "plan";
-      const isSure = hasCustomer || !columns.some((column) => isUnknownText(table, column, vocabulary));
-      if (across) return read([{ kind, amounts: headings, unit: null }], isSure);
-      if (units.length > 0) return read(each(kind, units), isSure);
-      const weights = measured("weight");
-      if (weights.length > 0) {
-        return weights.every(hasUnit) ? read(each(kind, weights)) : read(each(kind, weights, "kilogram"), false);
-      }
-      return read(each(kind, only(measured("orderOrUnits", null))), false);
-    }
-    if (across || (units.length > 0 && prices.length === 0)) {
-      return { status: "incomplete", missing: "customer-or-date" };
-    }
-    return prices.length > 0
-      ? read(each("sale-prices", prices), units.length === 0)
-      : read(each("sale-prices", only(measured(null))), false);
+function recognizeProducts(facts: Facts): Recognition {
+  const { table, vocabulary, layout, headings } = facts;
+  const { across, names } = layout;
+  const hasCustomer = names.customer !== undefined || across === "customer" || layout.onlyCustomer !== null;
+  const units = measured(facts, "units");
+  const prices = measured(facts, "salePrice", "price");
+  const namesCustomer = columnOf(table, "customer") !== undefined || hasCustomerLabel(table, vocabulary);
+  if (!hasCustomer && namesCustomer && (units.length > 0 || across))
+    return { status: "incomplete", missing: "known-customer" };
+
+  if (hasCustomer || layout.dates || across === "date") {
+    const kind = hasCustomer ? "orders" : "plan";
+    const isSure = hasCustomer || !table.columns.some((column) => isUnknownText(table, column, vocabulary));
+    const decide = isSure ? choose : ask;
+    if (across) return decide(layout, [{ kind, amounts: headings, unit: null }]);
+    if (units.length > 0) return decide(layout, each(kind, units));
+    const weights = measured(facts, "weight");
+    if (weights.length === 0) return ask(layout, each(kind, only(measured(facts, "orderOrUnits", null))));
+    return weights.every((column) => hasUnit(facts, column))
+      ? choose(layout, each(kind, weights))
+      : ask(layout, each(kind, weights, "kilogram"));
   }
 
-  const balances = measured("balance");
-  const quantities = measured("units", "packs");
-  const prices = measured("price", "cost");
+  if (across || (units.length > 0 && prices.length === 0)) return { status: "incomplete", missing: "customer-or-date" };
+  if (prices.length === 0) return ask(layout, each("sale-prices", only(measured(facts, null))));
+  return units.length === 0 ? choose(layout, each("sale-prices", prices)) : ask(layout, each("sale-prices", prices));
+}
+
+function recognizeIngredients(facts: Facts): Recognition {
+  const { table, layout } = facts;
+  const balances = measured(facts, "balance");
+  const quantities = measured(facts, "units", "packs");
+  const prices = measured(facts, "price", "cost");
   const stock = (column: Column): Meaning[] => {
-    const units: Meaning["unit"][] =
-      column.meaning === "packs" || hasUnit(column)
-        ? [column.meaning === "packs" ? "pack" : null]
-        : ["kilogram", "pack"];
-    return units.map((unit) => ({ kind: "stock", amounts: [column], unit }));
+    if (column.meaning === "packs") return each("stock", [column], "pack");
+    if (hasUnit(facts, column)) return each("stock", [column]);
+    return [...each("stock", [column], "kilogram"), ...each("stock", [column], "pack")];
   };
-  if (balances.length > 0) return read(balances.flatMap(stock));
+  if (balances.length > 0) return choose(layout, balances.flatMap(stock));
   if (quantities.length > 0) {
-    if (withMeaning("supplier")) return { status: "export-only", kind: "purchases" };
-    return read([...quantities.flatMap(stock), ...each("pack-prices", prices)], false);
+    if (columnOf(table, "supplier")) return { status: "export-only", kind: "purchases" };
+    return ask(layout, [...quantities.flatMap(stock), ...each("pack-prices", prices)]);
   }
-  if (measured("weight").length > 0) return { status: "export-only", kind: "recipes" };
-  if (prices.length > 0) return read(each("pack-prices", prices));
-  const untitled = only(measured(null, "total"));
-  return read(
-    [
-      ...untitled.flatMap(stock),
-      ...each(
-        "pack-prices",
-        untitled.filter(({ meaning }) => meaning === null),
-      ),
-    ],
-    false,
-  );
+  if (measured(facts, "weight").length > 0) return { status: "export-only", kind: "recipes" };
+  if (prices.length > 0) return choose(layout, each("pack-prices", prices));
+  const [untitled] = only(measured(facts, null, "total"));
+  if (!untitled) return { status: "incomplete", missing: "amount" };
+  return ask(layout, [...stock(untitled), ...(untitled.meaning === null ? each("pack-prices", [untitled]) : [])]);
+}
+
+function choose(layout: Layout, options: Meaning[]): Recognition {
+  const [only, ...others] = options;
+  const isReadable = ({ meaning, isClear }: Column) => layout.across !== null || meaning === null || isClear;
+  return only && others.length === 0 && only.amounts.every(isReadable)
+    ? { status: "recognised", layout, options: [only] }
+    : ask(layout, options);
+}
+
+function ask(layout: Layout, [first, ...others]: Meaning[]): Recognition {
+  return first
+    ? { status: "unsure", layout, options: [first, ...others] }
+    : { status: "incomplete", missing: "amount" };
+}
+
+function each(kind: DataKind, amounts: Column[], unit: Meaning["unit"] = null): Meaning[] {
+  return amounts.map((column) => ({ kind, amounts: [column], unit }));
+}
+
+function columnOf({ columns }: Table, meaning: Column["meaning"]): Column | undefined {
+  return columns.find((column) => column.meaning === meaning);
+}
+
+function measured({ measures }: Facts, ...meanings: Column["meaning"][]): Column[] {
+  const found = meanings.map((meaning) => measures.filter((column) => column.meaning === meaning));
+  return found.find(({ length }) => length > 0) ?? [];
+}
+
+function hasUnit({ table, vocabulary, layout }: Facts, column: Column): boolean {
+  return layout.units !== undefined || hasOwnUnit(table, column, vocabulary);
 }
 
 function customerAbove({ titles, sheetName }: Table, { names }: Vocabulary): string | null {

@@ -99,23 +99,19 @@ export function dateOrderOf(readings: readonly (DateReading | null)[]): DateOrde
   return orders.size === 1 && order ? order : null;
 }
 
-export function isOneOf(reading: DateReading, dates: readonly IsoDate[]): boolean {
-  if (reading.kind === "weekday") return false;
-  return dates.some((date) =>
-    [reading.dayFirst, reading.monthFirst].some(
-      (partial) => partial !== null && date.endsWith(partial.monthAndDay) && date.startsWith(partial.year),
-    ),
-  );
+function fits(partial: PartialDate | null, date: IsoDate): boolean {
+  return partial !== null && date.endsWith(partial.monthAndDay) && date.startsWith(partial.year);
 }
 
-export function dateAmong(reading: DateReading, dates: readonly IsoDate[], order: DateOrder | null): IsoDate | null {
-  const found = dates.filter((date) => {
-    if (reading.kind === "weekday") return weekdayOf(date) === reading.weekday;
-    const readings = order ? [reading[order]] : [reading.dayFirst, reading.monthFirst];
-    return readings.some(
-      (partial) => partial !== null && date.endsWith(partial.monthAndDay) && date.startsWith(partial.year),
-    );
-  });
+export function isOneOf(reading: DateReading, dates: readonly IsoDate[]): boolean {
+  if (reading.kind === "weekday") return false;
+  return dates.some((date) => fits(reading.dayFirst, date) || fits(reading.monthFirst, date));
+}
+
+export function dateAmong(reading: DateReading, dates: readonly IsoDate[], order: DateOrder): IsoDate | null {
+  const found = dates.filter((date) =>
+    reading.kind === "weekday" ? weekdayOf(date) === reading.weekday : fits(reading[order], date),
+  );
   const [date] = found;
   return found.length === 1 && date ? date : null;
 }

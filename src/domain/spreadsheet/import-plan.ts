@@ -1,273 +1,198 @@
-import { addDays, coveredDeliveries, previousProductionDate, type IsoDate } from "../calendar";
-import type { Catalog } from "../catalog";
-import { MAX_PRICE_CENTS } from "../costing";
-import { currentValue, targetKey, type DataChange, type DataKind } from "../data-change";
-import { MAX_UNITS } from "../production-run";
-import { MAX_STOCK_GRAMS } from "../stock";
-import {
-  readTable,
-  type Answers,
-  type ImportContext,
-  type LeftOut,
-  type Question,
-  type Score,
-  type SiteData,
-  type TableReading,
-} from "./reading";
+import { coveredDeliveries } from "../calendar";
+import { currentValue, isAcceptedValue, isPriceKind, targetKey, type DataChange, type DataKind } from "../data-change";
+import { createImportContext, type ImportContext, type ImportSource } from "./import-context";
+import { mergeEntries, type FoundEntry } from "./merge-entries";
+import type { Answers, ComparedValue, DoubtReason, Question } from "./questions";
+import { readTable, type LeftOut, type Score, type TableReading } from "./reading";
 import { recognize, type ExportOnlyKind, type Layout, type Meaning, type MissingColumn } from "./recognition";
 import { EXPORTED_VALUES_SHEET, textOf, type Sheet } from "./sheet";
-import { mergeEntries, type FoundEntry } from "./merge-entries";
-import type { LeftOutReason } from "./stored-value";
+import { isOfAnotherDay, isUndated, withBakeDay } from "./table-dates";
 import { findTables, type Table } from "./tables";
-import { createNameMatchers } from "./names";
-import { isOneOf, readDate, type DateReading } from "./values";
-import { createColumnReader, type SpreadsheetWords } from "./words";
 
-const LEAST_POINTS = 75;
-const UNUSUAL_RATIO = 3;
-const BAKE_QUESTION: BakeQuestion = { id: "which-bake", type: "which-bake" };
-const LEAST_COMPARED_VALUES = 3;
+export type PreviewChange = DataChange & { to: number; shownFrom: number; otherName: string | null };
 
-export type MeaningQuestion = {
-  id: string;
-  type: "meaning";
-  sheetName: string;
-  options: { id: string; kind: DataKind; unit: Meaning["unit"]; title: string }[];
-  reason: "unclear-columns" | "few-matches" | "other-date";
-  score: Score | null;
-};
-
-export type BakeQuestion = { id: string; type: "which-bake" };
-
-export type OlderValuesQuestion = { id: string; type: "older-values"; count: number };
-
-export type PriceQuestion = { id: string; type: "unusual-price"; change: PreviewChange };
-
-export type ValuesQuestion = {
-  id: string;
-  type: "unusual-values";
-  sheetName: string;
-  change: DataChange & { from: number; to: number };
-};
-
-export type PreviewChange = DataChange & { to: number; shownFrom: number; row: number; otherName: string | null };
-
-export function isNewValue({ shownFrom }: PreviewChange): boolean {
-  return shownFrom === 0;
-}
-
-export type TableReport = { id: string; sheetName: string; firstRow: number } & (
+export type TableReport = { sheetName: string } & (
   | { status: "recognised"; kind: DataKind; score: Score; unusedColumns: string[] }
-  | { status: "unsure" }
   | { status: "export-only"; kind: ExportOnlyKind }
   | { status: "incomplete"; missing: MissingColumn }
-  | { status: "unrelated" }
-  | { status: "hidden" }
-  | { status: "refused" }
+  | { status: "unsure" | "unrelated" | "hidden" | "refused" }
 );
 
 export type ImportPlan = {
   tables: TableReport[];
-  questions: (Question | MeaningQuestion | BakeQuestion | ValuesQuestion | PriceQuestion | OlderValuesQuestion)[];
+  questions: Question[];
   changes: PreviewChange[];
   unchangedCount: number;
   leftOut: LeftOut[];
   hiddenCount: number;
 };
 
-export type ImportSource = SiteData & { catalogs: readonly Catalog[]; words: SpreadsheetWords };
+type ExportedValues = ReadonlyMap<string, number>;
+
+type TableFindings = { report: TableReport; questions: Question[]; leftOut: LeftOut[]; entries: FoundEntry[] };
+
+const LEAST_POINTS = 75;
+const UNUSUAL_RATIO = 3;
+const LEAST_COMPARED_VALUES = 3;
+const WHICH_BAKE: Question = { id: "which-bake", type: "which-bake" };
+const OLDER_VALUES = "older-values";
+
+export function isNewValue({ shownFrom }: PreviewChange): boolean {
+  return shownFrom === 0;
+}
 
 export function planImport(sheets: readonly Sheet[], source: ImportSource, answers: Answers): ImportPlan {
-  const { catalogs, words, current, plannedDeliveries } = source;
-  const names = createNameMatchers(catalogs, words);
-  const context: ImportContext = { words, meaningOf: createColumnReader(words), names, current, plannedDeliveries };
-  const reports: TableReport[] = [];
-  const questions: ImportPlan["questions"] = [];
-  const leftOut: LeftOut[] = [];
-  const entries: FoundEntry[] = [];
+  const context = createImportContext(source);
   const exported = exportedBefore(sheets);
-  const isBakeConfirmed = answers.get(BAKE_QUESTION.id) === "yes";
-  let isUndated = false;
-
-  for (const sheet of sheets) {
-    if (sheet.name === EXPORTED_VALUES_SHEET) continue;
-    if (sheet.isHidden) {
-      reports.push({ id: sheet.name, sheetName: sheet.name, firstRow: 1, status: "hidden" });
-      continue;
-    }
-    for (const table of findTables(sheet, context)) {
-      const about = { id: table.id, sheetName: table.sheetName, firstRow: table.rows[0]?.number ?? 1 };
-      const recognition = recognize(table, context);
-      if (!("layout" in recognition)) {
-        reports.push({ ...about, ...recognition });
-        continue;
-      }
-      const { options } = recognition;
-      const id = `meaning/${table.id}`;
-      const answer = answers.get(id);
-      const confirmed = options.find((option) => optionId(option) === answer);
-      const meaning = confirmed ?? options[0];
-      const layout = withBakeDay(table, recognition.layout, meaning, context);
-      const reading = readTable(table, layout, meaning, context, answers);
-      const reason = doubtAbout(recognition.status, table, layout, meaning, reading.score, context);
-      if (reason) {
-        questions.push({
-          id,
-          type: "meaning",
-          sheetName: table.sheetName,
-          reason,
-          score: reading.score,
-          options: options.map((option) => ({
-            id: optionId(option),
-            kind: option.kind,
-            unit: option.unit,
-            title: option.amounts.length === 1 ? (option.amounts[0]?.title ?? "") : "",
-          })),
-        });
-      }
-      if (reason && !confirmed) {
-        reports.push({ ...about, status: answer === "none" ? "refused" : "unsure" });
-        continue;
-      }
-      const used = [...Object.values(layout.names), layout.dates, layout.bakeDates, layout.units, ...meaning.amounts];
-      reports.push({
-        ...about,
-        status: "recognised",
-        kind: meaning.kind,
-        score: reading.score,
-        unusedColumns: table.columns.flatMap((column) => (used.includes(column) || !column.title ? [] : column.title)),
-      });
-      questions.push(...reading.questions);
-      leftOut.push(...reading.leftOut);
-      const change = unusualChange(reading, exported, context);
-      const valuesId = `values/${table.id}`;
-      if (change) questions.push({ id: valuesId, type: "unusual-values", sheetName: table.sheetName, change });
-      const isConfirmed = answers.get(valuesId) === "yes";
-      const needsBake = isUndatedOrder(table, layout, meaning, context);
-      isUndated ||= needsBake;
-      if ((change && !isConfirmed) || (needsBake && !isBakeConfirmed)) continue;
-      entries.push(
-        ...reading.entries.map((entry) => ({ ...entry, tableId: table.id, sheetName: table.sheetName, isConfirmed })),
-      );
-    }
-  }
-
-  const merged = mergeEntries(entries, coveredDeliveries(current.run.productionDate), leftOut);
-  const [untouched, edited] = [true, false].map((isUntouched) =>
-    merged.filter(({ target, value }) => (exported.get(targetKey(target)) === value) === isUntouched),
+  const tables = sheets
+    .filter(({ name }) => name !== EXPORTED_VALUES_SHEET)
+    .flatMap((sheet) =>
+      sheet.isHidden
+        ? withoutEntries({ sheetName: sheet.name, status: "hidden" })
+        : findTables(sheet, context).map((table) => examine(table, exported, context, answers)),
+    );
+  const { merged, leftOut: notMerged } = mergeEntries(
+    tables.flatMap(({ entries }) => entries),
+    coveredDeliveries(context.current.run.productionDate),
   );
-  const older = compare(untouched ?? [], context, answers);
-  const newer = compare(edited ?? [], context, answers);
-  const restores = answers.get("older-values") === "yes";
-  if (older.changes.length > 0)
-    questions.push({ id: "older-values", type: "older-values", count: older.changes.length });
-  const used = restores ? [newer, older] : [newer];
-  const all = [
-    ...(isUndated ? [BAKE_QUESTION] : []),
-    ...questions,
+  const isUntouched = ({ target, value }: FoundEntry) => exported.get(targetKey(target)) === value;
+  const edited = compare(
+    merged.filter((entry) => !isUntouched(entry)),
+    context,
+    answers,
+  );
+  const older = compare(merged.filter(isUntouched), context, answers);
+  const olderCount = older.changes.length;
+  const isRestoring = answers.get(OLDER_VALUES) === "yes";
+  const used = isRestoring ? [edited, older] : [edited];
+  const found = [
+    ...tables.flatMap((table) => table.questions),
+    ...(olderCount > 0 ? [{ id: OLDER_VALUES, type: OLDER_VALUES, count: olderCount } as const] : []),
     ...used.flatMap((comparison) => comparison.questions),
   ];
   return {
-    tables: reports,
-    questions: [...new Map(all.map((question) => [question.id, question])).values()],
-    changes: used.flatMap((comparison) => comparison.changes),
-    unchangedCount: newer.unchangedCount + older.unchangedCount,
-    leftOut: [...leftOut, ...used.flatMap((comparison) => comparison.leftOut)],
+    tables: tables.map(({ report }) => report),
+    questions: withoutRepeats([...found.filter(({ type }) => type === "which-bake"), ...found]),
+    changes: used.flatMap(({ changes }) => changes),
+    unchangedCount: edited.unchangedCount + older.unchangedCount,
+    leftOut: [...tables.flatMap(({ leftOut }) => leftOut), ...notMerged, ...used.flatMap(({ leftOut }) => leftOut)],
     hiddenCount: sheets.reduce((total, sheet) => total + (sheet.isHidden ? 0 : sheet.hiddenCount), 0),
   };
 }
 
-function withBakeDay(table: Table, layout: Layout, { kind }: Meaning, { words, current }: ImportContext): Layout {
-  const { dates } = layout;
-  if (kind !== "orders" || !dates) return layout;
-  const { productionDate } = current.run;
-  const readings = table.rows.flatMap(({ cells }) => readDate(cells[dates.index], words) ?? []);
-  const isBakeDay = readings.length > 0 && readings.every((reading) => isOneOf(reading, [productionDate]));
-  return isBakeDay ? { ...layout, dates: undefined, bakeDates: dates } : layout;
+function examine(table: Table, exported: ExportedValues, context: ImportContext, answers: Answers): TableFindings {
+  const { id: tableId, sheetName } = table;
+  const recognition = recognize(table, context);
+  if (!("layout" in recognition)) return withoutEntries({ sheetName, ...recognition });
+
+  const { options, status } = recognition;
+  const meaningId = `meaning/${tableId}`;
+  const answer = answers.get(meaningId);
+  const confirmed = options.find((option) => optionId(option) === answer);
+  const meaning = confirmed ?? options[0];
+  const layout = withBakeDay(table, recognition.layout, meaning.kind, context);
+  const reading = readTable(table, layout, meaning, context, answers);
+  const reason = status === "unsure" ? "unclear-columns" : doubtAbout(table, layout, meaning, reading, context);
+  const questions: Question[] = reason
+    ? [{ id: meaningId, type: "meaning", sheetName, reason, options: options.map(describeOption) }]
+    : [];
+  if (reason && !confirmed)
+    return { ...withoutEntries({ sheetName, status: answer === "none" ? "refused" : "unsure" }), questions };
+
+  questions.push(...reading.questions);
+  const valuesId = `values/${tableId}`;
+  const compared = unusualValue(reading, exported, context);
+  const isConfirmed = answers.get(valuesId) === "yes";
+  if (compared) questions.push({ id: valuesId, type: "unusual-values", sheetName, compared });
+  const needsBake = meaning.kind === "orders" && isUndated(table, layout, context);
+  if (needsBake) questions.push(WHICH_BAKE);
+  const isBlocked = (compared && !isConfirmed) || (needsBake && answers.get(WHICH_BAKE.id) !== "yes");
+  return {
+    report: {
+      sheetName,
+      status: "recognised",
+      kind: meaning.kind,
+      score: reading.score,
+      unusedColumns: unusedColumns(table, layout, meaning),
+    },
+    questions,
+    leftOut: reading.leftOut,
+    entries: isBlocked ? [] : reading.entries.map((entry) => ({ ...entry, tableId, sheetName, isConfirmed })),
+  };
 }
 
-function unusualChange(
-  { entries, leftOut }: TableReading,
-  exported: ReadonlyMap<string, number>,
+function withoutEntries(report: TableReport): TableFindings {
+  return { report, questions: [], leftOut: [], entries: [] };
+}
+
+function withoutRepeats(questions: readonly Question[]): Question[] {
+  return [...new Map(questions.map((question) => [question.id, question])).values()];
+}
+
+function unusedColumns(table: Table, layout: Layout, { amounts }: Meaning): string[] {
+  const used = [...Object.values(layout.names), layout.dates, layout.bakeDates, layout.units, ...amounts];
+  return table.columns.flatMap((column) => (used.includes(column) || !column.title ? [] : column.title));
+}
+
+function doubtAbout(
+  table: Table,
+  layout: Layout,
+  { kind }: Meaning,
+  { score }: TableReading,
   context: ImportContext,
-): ValuesQuestion["change"] | null {
-  const groups = Map.groupBy(entries, ({ target }) => targetKey(target));
-  const compared = [...groups].flatMap(([key, group]) => {
+): DoubtReason | null {
+  if (kind === "stock" && isOfAnotherDay(table, layout, context)) return "other-date";
+  return score.points < LEAST_POINTS ? "few-matches" : null;
+}
+
+function optionId({ kind, unit, amounts: [first, ...others] }: Meaning): string {
+  return [kind, unit, others.length === 0 ? first?.index : null].filter((part) => part !== null).join("/");
+}
+
+function describeOption(meaning: Meaning) {
+  const { kind, unit, amounts } = meaning;
+  return { id: optionId(meaning), kind, unit, title: amounts.length === 1 ? (amounts[0]?.title ?? "") : "" };
+}
+
+function unusualValue(
+  { entries, leftOut }: TableReading,
+  exported: ExportedValues,
+  context: ImportContext,
+): ComparedValue | null {
+  const compared = [...Map.groupBy(entries, ({ target }) => targetKey(target))].flatMap(([key, group]) => {
     const [first] = group;
-    const to = group.reduce((total, { value }) => total + value, 0);
-    if (!first || exported.get(key) === to) return [];
-    const { target } = first;
-    const from = currentValue(context.current, target) ?? suggestedUnits(target, context);
-    return from > 0 ? [{ target, from, to, ratio: ratioBetween(from, to) }] : [];
+    const after = group.reduce((total, { value }) => total + value, 0);
+    if (!first || exported.get(key) === after) return [];
+    const before = currentValue(context.current, first.target) ?? suggestedUnits(first.target, context);
+    return before > 0 ? [{ target: first.target, before, after }] : [];
   });
-  const unusual = compared.filter(({ ratio }) => ratio >= UNUSUAL_RATIO).toSorted((a, b) => b.ratio - a.ratio);
+  const unusual = compared.filter(isUnusual).toSorted((a, b) => ratioOf(b) - ratioOf(a));
   const isMostlyUnusual = compared.length >= LEAST_COMPARED_VALUES && unusual.length * 2 > compared.length;
   const hasFraction = leftOut.some(({ reason }) => reason === "not-whole");
-  const [worst] = unusual;
-  return worst && (isMostlyUnusual || hasFraction) ? { target: worst.target, from: worst.from, to: worst.to } : null;
+  return isMostlyUnusual || hasFraction ? (unusual[0] ?? null) : null;
 }
 
-function ratioBetween(from: number, to: number): number {
-  return Math.max(from, to) / Math.min(from, to);
+function ratioOf({ before, after }: ComparedValue): number {
+  return Math.max(before, after) / Math.min(before, after);
 }
 
-function exportedBefore(sheets: readonly Sheet[]): Map<string, number> {
+function isUnusual(compared: ComparedValue): boolean {
+  return ratioOf(compared) >= UNUSUAL_RATIO;
+}
+
+function exportedBefore(sheets: readonly Sheet[]): ExportedValues {
   const rows = sheets.find(({ name }) => name === EXPORTED_VALUES_SHEET)?.rows ?? [];
   return new Map(
     rows.flatMap(({ cells: [key, value] }) => (value?.kind === "number" ? [[textOf(key), value.number] as const] : [])),
   );
 }
 
-function optionId({ kind, unit, amounts }: Meaning): string {
-  return [kind, unit, amounts.length === 1 && amounts[0]?.index]
-    .filter((part) => part !== null && part !== false)
-    .join("/");
-}
-
-function doubtAbout(
-  status: "unsure" | "recognised",
-  table: Table,
-  layout: Layout,
-  { kind }: Meaning,
-  { points }: Score,
-  { words, current }: ImportContext,
-): MeaningQuestion["reason"] | null {
-  if (status === "unsure") return "unclear-columns";
-  if (kind === "stock") {
-    const { productionDate } = current.run;
-    const dates = layout.dates;
-    const inRows = dates ? table.rows.flatMap(({ cells }) => dateReading(readDate(cells[dates.index], words))) : [];
-    const recent = daysBetween(previousProductionDate(productionDate), productionDate);
-    if (![...datesAbove(table, words), ...inRows].every((date) => isOneOf(date, recent))) return "other-date";
-  }
-  return points < LEAST_POINTS ? "few-matches" : null;
-}
-
-function isUndatedOrder(table: Table, layout: Layout, { kind }: Meaning, { words, current }: ImportContext): boolean {
-  if (kind !== "orders" || layout.dates || layout.across === "date" || layout.bakeDates?.meaning === "bakeDate")
-    return false;
-  const deliveries = coveredDeliveries(current.run.productionDate);
-  return !datesAbove(table, words).some((date) => isOneOf(date, deliveries));
-}
-
-function datesAbove({ sheetName, titles }: Table, words: SpreadsheetWords): DateReading[] {
-  return [{ kind: "text" as const, text: sheetName }, ...titles].flatMap((cell) => dateReading(readDate(cell, words)));
-}
-
-function dateReading(reading: DateReading | null): DateReading[] {
-  return reading?.kind === "date" ? [reading] : [];
-}
-
-function daysBetween(first: IsoDate, last: IsoDate): IsoDate[] {
-  return first > last ? [] : [first, ...daysBetween(addDays(first, 1), last)];
-}
-
 function compare(
   entries: readonly FoundEntry[],
   context: ImportContext,
   answers: Answers,
-): Omit<ImportPlan, "tables" | "hiddenCount"> {
-  const questions: ImportPlan["questions"] = [];
+): Pick<ImportPlan, "questions" | "changes" | "unchangedCount" | "leftOut"> {
+  const questions: Question[] = [];
   const leftOut: LeftOut[] = [];
   const changes: PreviewChange[] = [];
   let unchangedCount = 0;
@@ -275,28 +200,18 @@ function compare(
     const from = currentValue(context.current, target);
     if (from === undefined) continue;
     const shownFrom = from ?? suggestedUnits(target, context);
-    const refuse = (reason: LeftOutReason) => leftOut.push({ reason, sheetName, row, detail: String(value) });
-    if (value === shownFrom) {
-      unchangedCount += 1;
-      continue;
-    }
-    if (!isAccepted(target.kind, value)) {
-      refuse("out-of-range");
-      continue;
-    }
-    if (target.kind === "orders" && context.current.run.stage !== "open") {
-      refuse("locked");
-      continue;
-    }
-    const change: PreviewChange = { target, from, to: value, shownFrom, row, otherName };
-    const isPrice = target.kind === "pack-prices" || target.kind === "sale-prices";
-    if (isPrice && !isConfirmed && shownFrom > 0 && ratioBetween(shownFrom, value) >= UNUSUAL_RATIO) {
+    const refuse = (reason: LeftOut["reason"]) => leftOut.push({ reason, sheetName, row, detail: String(value) });
+    const compared = { target, before: shownFrom, after: value };
+    const needsAnswer = isPriceKind(target.kind) && !isConfirmed && shownFrom > 0 && isUnusual(compared);
+    if (value === shownFrom) unchangedCount += 1;
+    else if (!isAcceptedValue(target.kind, value)) refuse("out-of-range");
+    else if (target.kind === "orders" && context.current.run.stage !== "open") refuse("locked");
+    else {
       const id = `price/${targetKey(target)}`;
-      questions.push({ id, type: "unusual-price", change });
-      if (answers.get(id) === "no") refuse("refused-price");
-      if (answers.get(id) !== "yes") continue;
+      if (needsAnswer) questions.push({ id, type: "unusual-price", compared });
+      if (needsAnswer && answers.get(id) === "no") refuse("refused-price");
+      if (!needsAnswer || answers.get(id) === "yes") changes.push({ target, from, to: value, shownFrom, otherName });
     }
-    changes.push(change);
   }
   return { questions, changes, unchangedCount, leftOut };
 }
@@ -305,10 +220,4 @@ function suggestedUnits(target: DataChange["target"], { plannedDeliveries }: Imp
   if (target.kind !== "plan") return 0;
   const day = plannedDeliveries.find(({ deliveryDate }) => deliveryDate === target.deliveryDate);
   return day?.quantities.find(({ productId }) => productId === target.productId)?.suggestedUnits ?? 0;
-}
-
-function isAccepted(kind: DataKind, value: number): boolean {
-  if (kind === "orders" || kind === "plan") return value >= 0 && value <= MAX_UNITS;
-  if (kind === "stock") return value >= 0 && value <= MAX_STOCK_GRAMS;
-  return value > 0 && value <= MAX_PRICE_CENTS;
 }

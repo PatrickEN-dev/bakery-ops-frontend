@@ -8,7 +8,8 @@ import {
   type ExportData,
   type ExportSheet,
 } from "@/domain/spreadsheet/export-sheets";
-import { planImport, type ImportPlan, type ImportSource } from "@/domain/spreadsheet/import-plan";
+import type { ImportSource } from "@/domain/spreadsheet/import-context";
+import { planImport, type ImportPlan } from "@/domain/spreadsheet/import-plan";
 import type { Sheet } from "@/domain/spreadsheet/sheet";
 import { readSheets } from "@/files/spreadsheet-reader";
 import { writeXlsx } from "@/files/xlsx-writer";

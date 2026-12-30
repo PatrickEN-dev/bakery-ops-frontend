@@ -1,7 +1,9 @@
 import type { IsoDate } from "./calendar";
 import type { Catalog } from "./catalog";
+import { MAX_PRICE_CENTS } from "./costing";
 import { plannedKey, type PlanAdjustment } from "./planning";
-import { orderKey, type IngredientQuantity, type ProductionRun } from "./production-run";
+import { MAX_UNITS, orderKey, type IngredientQuantity, type ProductionRun } from "./production-run";
+import { MAX_STOCK_GRAMS } from "./stock";
 
 export type DataTarget =
   | { kind: "orders"; customerId: string; productId: string }
@@ -22,6 +24,19 @@ export type CurrentData = {
 };
 
 export type UndoPlan = { changes: DataChange[]; keptCount: number };
+
+export function itemKindOf(kind: DataKind): "product" | "ingredient" {
+  return kind === "stock" || kind === "pack-prices" ? "ingredient" : "product";
+}
+
+export function isPriceKind(kind: DataKind): boolean {
+  return kind === "pack-prices" || kind === "sale-prices";
+}
+
+export function isAcceptedValue(kind: DataKind, value: number): boolean {
+  if (isPriceKind(kind)) return value > 0 && value <= MAX_PRICE_CENTS;
+  return value >= 0 && value <= (kind === "stock" ? MAX_STOCK_GRAMS : MAX_UNITS);
+}
 
 export function targetKey(target: DataTarget): string {
   switch (target.kind) {

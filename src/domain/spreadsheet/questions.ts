@@ -1,0 +1,28 @@
+import type { DataKind, DataTarget } from "../data-change";
+import type { NameKind } from "./names";
+import type { Meaning } from "./recognition";
+import type { MonthAndDay } from "./values";
+
+export type Answers = ReadonlyMap<string, string>;
+
+export type DoubtReason = "unclear-columns" | "few-matches" | "other-date";
+
+export type ComparedValue = { target: DataTarget; before: number; after: number };
+
+export type Question = { id: string } & (
+  | { type: "same-name"; kind: NameKind; text: string; itemId: string }
+  | { type: "decimal-mark"; sheetName: string; title: string; example: string }
+  | { type: "date-order"; sheetName: string; dayFirst: MonthAndDay; monthFirst: MonthAndDay }
+  | {
+      type: "meaning";
+      sheetName: string;
+      reason: DoubtReason;
+      options: { id: string; kind: DataKind; unit: Meaning["unit"]; title: string }[];
+    }
+  | { type: "which-bake" }
+  | { type: "unusual-values"; sheetName: string; compared: ComparedValue }
+  | { type: "unusual-price"; compared: ComparedValue }
+  | { type: "older-values"; count: number }
+);
+
+export type Ask = (question: Question) => string | undefined;

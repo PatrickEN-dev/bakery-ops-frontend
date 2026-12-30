@@ -1,5 +1,5 @@
 import type { IsoDate } from "../calendar";
-import { targetKey } from "../data-change";
+import { isPriceKind, targetKey } from "../data-change";
 import type { Entry, LeftOut } from "./reading";
 import type { LeftOutReason } from "./stored-value";
 
@@ -8,15 +8,15 @@ export type FoundEntry = Entry & { tableId: string; sheetName: string; isConfirm
 export function mergeEntries(
   entries: readonly FoundEntry[],
   covered: readonly IsoDate[],
-  leftOut: LeftOut[],
-): FoundEntry[] {
+): { merged: FoundEntry[]; leftOut: LeftOut[] } {
+  const leftOut: LeftOut[] = [];
   const refuse = (reason: LeftOutReason, entry: FoundEntry, detail = entry.otherName ?? "") =>
     leftOut.push({ reason, sheetName: entry.sheetName, row: entry.row, detail });
   const groups = Map.groupBy(entries, ({ target, deliveryDate }) => `${targetKey(target)}@${deliveryDate ?? ""}`);
   const single = [...groups.values()].flatMap((group): FoundEntry[] => {
     const [first, ...others] = group;
     if (!first) return [];
-    const isPrice = first.target.kind === "pack-prices" || first.target.kind === "sale-prices";
+    const isPrice = isPriceKind(first.target.kind);
     const agrees = others.every(
       (other) =>
         other.value === first.value && (isPrice || other.tableId !== first.tableId || other.rowText === first.rowText),
@@ -27,7 +27,7 @@ export function mergeEntries(
   });
 
   const byTarget = Map.groupBy(single, ({ target }) => targetKey(target));
-  return [...byTarget.values()].flatMap((group): FoundEntry[] => {
+  const merged = [...byTarget.values()].flatMap((group): FoundEntry[] => {
     const [first] = group;
     if (!first) return [];
     const isDated = group.some(({ deliveryDate }) => deliveryDate !== null);
@@ -39,7 +39,7 @@ export function mergeEntries(
       for (const entry of group) refuse("partial-run", entry);
       return [];
     }
-    const value = group.reduce((total, entry) => total + entry.value, 0);
-    return [{ ...first, value }];
+    return [{ ...first, value: group.reduce((total, entry) => total + entry.value, 0) }];
   });
+  return { merged, leftOut };
 }

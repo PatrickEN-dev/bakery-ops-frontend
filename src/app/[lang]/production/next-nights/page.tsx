@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { NightTabs } from "@/components/night-tabs";
 import { Screen } from "@/components/screen";
+import { SubTabs } from "@/components/sub-tabs";
 import { NextNightsScreen } from "@/features/next-nights/next-nights-screen";
 import { localizationFor } from "@/i18n/localization";
 
@@ -12,7 +12,7 @@ export default async function NextNightsPage({ params }: PageProps<"/[lang]/prod
   const { messages } = localizationFor((await params).lang);
   return (
     <Screen title={messages.screens.production}>
-      <NightTabs current="/production/next-nights" />
+      <SubTabs section="production" current="other" />
       <NextNightsScreen />
     </Screen>
   );

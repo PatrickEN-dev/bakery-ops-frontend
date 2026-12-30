@@ -1,7 +1,8 @@
-import type { Catalog, Customer, Ingredient, Product, Supplier } from "@/domain/catalog";
+import type { Catalog, Customer, Ingredient, Product, RegularSegment, Supplier } from "@/domain/catalog";
 import type { Language } from "@/i18n/languages";
 
 type LocalizedName = Record<Language, string>;
+export type RegularCustomer = Customer & { segment: RegularSegment };
 type Localized<Item extends { name: string }> = Omit<Item, "name"> & { name: LocalizedName };
 
 export type PriceChanges = {
@@ -14,6 +15,7 @@ const SUPPLIERS: Supplier[] = [
   { id: "distributor", name: "Distribuidora Caixa Redonda", leadDays: 2 },
   { id: "dairy", name: "Laticínios Serra Quieta", leadDays: 2 },
   { id: "yeast-maker", name: "Fermentos Bolha Mansa", leadDays: 1 },
+  { id: "butcher", name: "Frigorífico Pasto de Nuvem", leadDays: 1 },
 ];
 
 const INGREDIENTS: Localized<Ingredient>[] = [
@@ -113,12 +115,53 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packGrams: 14_500,
     packPriceCents: 11_600,
   },
+  {
+    id: "mozzarella",
+    name: { en: "Mozzarella", "pt-BR": "Mussarela" },
+    supplierId: "dairy",
+    packKind: "pack",
+    packGrams: 4_000,
+    packPriceCents: 13_200,
+  },
+  {
+    id: "tomato-sauce",
+    name: { en: "Tomato sauce", "pt-BR": "Molho de tomate" },
+    supplierId: "distributor",
+    packKind: "pail",
+    packGrams: 3_000,
+    packPriceCents: 2_700,
+  },
+  {
+    id: "chicken",
+    name: { en: "Chicken breast", "pt-BR": "Peito de frango" },
+    supplierId: "butcher",
+    packKind: "box",
+    packGrams: 20_000,
+    packPriceCents: 36_000,
+  },
+  {
+    id: "condensed-milk",
+    name: { en: "Condensed milk", "pt-BR": "Leite condensado" },
+    supplierId: "dairy",
+    packKind: "box",
+    packGrams: 5_000,
+    packPriceCents: 7_850,
+  },
+  {
+    id: "chocolate-powder",
+    name: { en: "Chocolate powder", "pt-BR": "Chocolate em pó" },
+    supplierId: "distributor",
+    packKind: "pack",
+    packGrams: 1_000,
+    packPriceCents: 5_200,
+  },
 ];
 
 const PRODUCTS: Localized<Product>[] = [
   {
     id: "french-roll",
     name: { en: "French roll", "pt-BR": "Pão francês" },
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 58,
     orderStep: 50,
@@ -136,6 +179,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "mini-french-roll",
     name: { en: "Mini French roll", "pt-BR": "Mini francês" },
+    kind: "bread",
     bakedGrams: 25,
     salePriceCents: 32,
     orderStep: 10,
@@ -153,6 +197,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "hot-dog-bun",
     name: { en: "Hot dog bun", "pt-BR": "Pão de hot dog" },
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 72,
     orderStep: 10,
@@ -173,6 +218,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "brioche-bun",
     name: { en: "Brioche burger bun", "pt-BR": "Pão brioche" },
+    kind: "bread",
     bakedGrams: 70,
     salePriceCents: 165,
     orderStep: 10,
@@ -190,6 +236,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "white-loaf",
     name: { en: "White loaf", "pt-BR": "Pão de forma" },
+    kind: "bread",
     bakedGrams: 500,
     salePriceCents: 590,
     orderStep: 2,
@@ -210,6 +257,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "ciabatta",
     name: { en: "Ciabatta", "pt-BR": "Ciabatta" },
+    kind: "bread",
     bakedGrams: 85,
     salePriceCents: 95,
     orderStep: 10,
@@ -228,6 +276,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "sweet-bun",
     name: { en: "Sweet bun", "pt-BR": "Pão doce" },
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 78,
     orderStep: 10,
@@ -249,6 +298,7 @@ const PRODUCTS: Localized<Product>[] = [
   {
     id: "cheese-bread",
     name: { en: "Cheese bread", "pt-BR": "Pão de queijo" },
+    kind: "bread",
     bakedGrams: 30,
     salePriceCents: 115,
     orderStep: 10,
@@ -265,9 +315,65 @@ const PRODUCTS: Localized<Product>[] = [
       ],
     },
   },
+  {
+    id: "mozzarella-pizza",
+    name: { en: "Mozzarella pizza", "pt-BR": "Pizza de mussarela" },
+    kind: "pizza",
+    bakedGrams: 540,
+    salePriceCents: 2_200,
+    orderStep: 5,
+    recipe: {
+      yieldUnits: 20,
+      waterGrams: 2_400,
+      items: [
+        { ingredientId: "wheat-flour", grams: 4_000 },
+        { ingredientId: "mozzarella", grams: 4_000 },
+        { ingredientId: "tomato-sauce", grams: 1_600 },
+        { ingredientId: "soybean-oil", grams: 160 },
+        { ingredientId: "salt", grams: 80 },
+        { ingredientId: "fresh-yeast", grams: 40 },
+      ],
+    },
+  },
+  {
+    id: "chicken-coxinha",
+    name: { en: "Chicken coxinha", "pt-BR": "Coxinha de frango" },
+    kind: "savory",
+    bakedGrams: 50,
+    salePriceCents: 110,
+    orderStep: 50,
+    recipe: {
+      yieldUnits: 100,
+      waterGrams: 2_000,
+      items: [
+        { ingredientId: "chicken", grams: 2_000 },
+        { ingredientId: "wheat-flour", grams: 1_400 },
+        { ingredientId: "soybean-oil", grams: 400 },
+        { ingredientId: "margarine", grams: 150 },
+        { ingredientId: "salt", grams: 50 },
+      ],
+    },
+  },
+  {
+    id: "brigadeiro",
+    name: { en: "Brigadeiro", "pt-BR": "Brigadeiro" },
+    kind: "sweet",
+    bakedGrams: 20,
+    salePriceCents: 130,
+    orderStep: 50,
+    recipe: {
+      yieldUnits: 100,
+      waterGrams: 0,
+      items: [
+        { ingredientId: "condensed-milk", grams: 1_980 },
+        { ingredientId: "chocolate-powder", grams: 200 },
+        { ingredientId: "margarine", grams: 120 },
+      ],
+    },
+  },
 ];
 
-const CUSTOMERS: Customer[] = [
+export const REGULAR_CUSTOMERS: RegularCustomer[] = [
   { id: "arco", name: "Supermercado Arco do Vale", shortName: "Arco do Vale", segment: "supermarket" },
   { id: "lua", name: "Mercado Lua de Quintal", shortName: "Lua de Quintal", segment: "supermarket" },
   { id: "campo", name: "Hospital Campo Sereno", shortName: "Campo Sereno", segment: "institution" },
@@ -283,7 +389,7 @@ const NO_PRICE_CHANGES: PriceChanges = { packPricesCents: {}, salePricesCents: {
 export function buildCatalog(language: Language, changes: PriceChanges = NO_PRICE_CHANGES): Catalog {
   return {
     suppliers: SUPPLIERS,
-    customers: CUSTOMERS,
+    customers: REGULAR_CUSTOMERS,
     ingredients: INGREDIENTS.map((ingredient) => ({
       ...ingredient,
       name: ingredient.name[language],

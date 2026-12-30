@@ -106,8 +106,10 @@ describe("ordersByCustomer", () => {
   });
 
   it("does not judge a customer without history", () => {
-    expect(ordersByCustomer([order("school", 500)], customers, [], ["2026-08-13"])[1]).toEqual({
+    const schoolOrder = order("school", 500);
+    expect(ordersByCustomer([schoolOrder], customers, [], ["2026-08-13"])[1]).toEqual({
       customerId: "school",
+      quantities: [schoolOrder],
       units: 500,
       usualUnits: null,
       difference: null,

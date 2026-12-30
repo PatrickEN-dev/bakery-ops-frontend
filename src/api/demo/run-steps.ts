@@ -19,6 +19,7 @@ import {
   balancesOf,
   correctionsOf,
   currentCatalog,
+  currentRun,
   idsOf,
   requireCurrentRun,
   requireEachOnce,
@@ -80,7 +81,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
   if (state.run.stage !== "produced") throw new ApiError("stage-out-of-order");
   const { produced } = state.run;
   const { dispatched } = command;
-  requireEachOnce(dispatched.map(orderKey), state.run.orders.map(orderKey));
+  requireEachOnce(dispatched.map(orderKey), currentRun(state).orders.map(orderKey));
   for (const { units } of dispatched) requireWholeNumber(units, MAX_UNITS);
   const dispatches = produced.map(({ productId, unitCostCents }): NewMovement => {
     if (dispatchBalance(produced, dispatched, productId) < 0) {

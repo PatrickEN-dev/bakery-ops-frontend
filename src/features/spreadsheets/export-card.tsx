@@ -28,7 +28,11 @@ export function ExportCard({ data, titleRef }: ExportCardProps) {
   const download = useMutation({
     mutationFn: async ({ sheets, title }: { sheets: readonly ExportSheet[]; title: string }) => {
       const kinds = EDITABLE_SHEETS.filter((kind) => sheets.includes(kind));
-      const titles = { ...text.workbook, movements: messages.inventory.kinds };
+      const titles = {
+        ...text.workbook,
+        movements: messages.inventory.kinds,
+        pastSpecialOrders: messages.segments["special-order"],
+      };
       const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
       const file = await writeXlsx(kinds.length > 0 ? [...contents, exportedValues(data, kinds)] : contents);
       downloadFile(file, `${normalizeText(title).replaceAll(" ", "-")}-${data.run.productionDate}.xlsx`);

@@ -98,6 +98,8 @@ export const spreadsheetWords: SpreadsheetWords = {
       "%",
     ],
     history: [
+      "unidades da encomenda",
+      "special order units",
       "movimentacao",
       "movement",
       "producao realizada",
@@ -661,5 +663,8 @@ export const spreadsheetWords: SpreadsheetWords = {
     ["fermento fresco", "fermento biologico fresco", "fresh yeast"],
     ["melhorador de massa", "melhorador", "reforcador", "dough improver", "bread improver"],
     ["acucar cristal", "acucar", "sugar", "granulated sugar"],
+    ["mussarela", "mucarela", "queijo mussarela", "queijo mucarela", "mozzarella", "mozzarella cheese"],
+    ["pizza de mussarela", "pizza de mucarela", "mozzarella pizza"],
+    ["coxinha de frango", "coxinha", "coxinhas", "chicken coxinha"],
   ],
 };

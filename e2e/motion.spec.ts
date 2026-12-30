@@ -85,7 +85,7 @@ test("another grouping or period does not move the screen in again", async ({ pa
   await page.goto("/en/orders");
   await expect(row(page, CUSTOMER)).toBeVisible();
   await movements();
-  await choose(page, "By bread");
+  await choose(page, "By product");
   expect(await movements()).toEqual({ clear: 1 });
 
   await page.goto("/en/results");

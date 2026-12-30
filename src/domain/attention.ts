@@ -3,11 +3,11 @@ import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
 import type { Customer } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { nightPath, type RecipeDifference } from "./night-path";
-import { totalUnits, unitsOf } from "./production-run";
+import { quantitiesBeyond, type ProductQuantity } from "./production-run";
 import { ingredientNeeds, missingToPick, suggestPurchases, type Forecast, type SuggestedPurchase } from "./purchasing";
 import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
 
-type ShortDelivery = { customerId: string; missingUnits: number; productIds: string[] };
+type ShortDelivery = { customerId: string; missing: ProductQuantity[] };
 
 type AttentionItem =
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
@@ -19,7 +19,7 @@ type AttentionItem =
       occasion: "holiday" | "payday";
       deliveryDate: IsoDate;
       productionDate: IsoDate;
-      units: number;
+      quantities: readonly ProductQuantity[];
     };
 
 type AttentionInput = Forecast & { customers: readonly Customer[]; history: readonly DeliveryRecord[] };
@@ -37,13 +37,9 @@ export function findAttention(input: AttentionInput): AttentionItem[] {
 function shortDeliveries({ run, customers }: AttentionInput): AttentionItem[] {
   if (run.stage !== "dispatched") return [];
   const deliveries = customers.flatMap(({ id: customerId }) => {
-    const received = run.dispatched.filter((line) => line.customerId === customerId);
-    const missing = run.orders
-      .filter((order) => order.customerId === customerId)
-      .map(({ productId, units }) => ({ productId, units: units - unitsOf(received, productId) }))
-      .filter(({ units }) => units > 0);
-    if (missing.length === 0) return [];
-    return { customerId, missingUnits: totalUnits(missing), productIds: missing.map(({ productId }) => productId) };
+    const ofTheCustomer = (line: { customerId: string }) => line.customerId === customerId;
+    const missing = quantitiesBeyond(run.orders.filter(ofTheCustomer), run.dispatched.filter(ofTheCustomer));
+    return missing.length > 0 ? { customerId, missing } : [];
   });
   return deliveries.length > 0 ? [{ kind: "short-delivery", deliveries }] : [];
 }
@@ -83,5 +79,5 @@ function specialDay({ plannedDeliveries }: AttentionInput): AttentionItem[] {
   if (!special) return [];
   const { deliveryDate, productionDate, quantities } = special;
   const occasion = holiday ? "holiday" : "payday";
-  return [{ kind: "special-day", occasion, deliveryDate, productionDate, units: totalUnits(quantities) }];
+  return [{ kind: "special-day", occasion, deliveryDate, productionDate, quantities }];
 }

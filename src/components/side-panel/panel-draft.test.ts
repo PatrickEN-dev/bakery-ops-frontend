@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { valueSeen, withChange, withValuesSeen } from "./panel-draft";
+import { valueSeen, withChange, withText, withValuesSeen } from "./panel-draft";
 
 const roll = { item: "roll", key: "arco", savedValue: 100 };
 
@@ -10,7 +10,7 @@ describe("withChange", () => {
     const second = withChange(first, { ...roll, key: "lua", value: null });
     expect(second).toMatchObject({ item: "roll", changes: { arco: 150, lua: null } });
     const third = withChange(second, { ...roll, value: 100 });
-    expect(third).toEqual({ item: "roll", changes: { lua: null }, seen: { lua: 100 } });
+    expect(third).toEqual({ item: "roll", changes: { lua: null }, seen: { lua: 100 }, texts: {} });
     expect(withChange(third, { ...roll, key: "lua", value: 100 })).toBeNull();
   });
 
@@ -18,6 +18,23 @@ describe("withChange", () => {
     const refused = withChange(null, { ...roll, value: 100, isRefused: true });
     expect(refused).toMatchObject({ item: "roll", changes: { arco: 100 } });
     expect(withChange(refused, { ...roll, value: 100 })).toBeNull();
+  });
+});
+
+describe("withText", () => {
+  const name = { item: "roll", key: "name", savedText: "Roll" };
+
+  it("keeps a text beside the numbers and forgets it when it goes back to the saved one", () => {
+    const typed = withText(withChange(null, { ...roll, value: 150 }), { ...name, text: "Bun" });
+    expect(typed).toMatchObject({ item: "roll", changes: { arco: 150 }, texts: { name: "Bun" } });
+    expect(withChange(typed, { ...roll, value: 100 })).toEqual({
+      item: "roll",
+      changes: {},
+      seen: {},
+      texts: { name: "Bun" },
+    });
+    expect(withText(typed, { ...name, text: "Roll" })).toMatchObject({ changes: { arco: 150 }, texts: {} });
+    expect(withText(withText(null, { ...name, text: "Bun" }), { ...name, text: "Roll" })).toBeNull();
   });
 });
 

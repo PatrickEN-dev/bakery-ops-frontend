@@ -1,19 +1,36 @@
 import { expect, test } from "./fixtures";
-import { answerCountQuestion, choose, countStock, openEditor, row, showOrdersByBread, type } from "./steps";
+import {
+  answerCountQuestion,
+  buyMissingChicken,
+  choose,
+  countStock,
+  openEditor,
+  row,
+  showOrdersByBread,
+  type,
+} from "./steps";
 
 test("the home screen shows the night, what needs attention and the last days", async ({ page }) => {
   await page.goto("/en");
-  await expect(page.getByText("For 8 customers. 8% more than usual for Thursday.")).toBeVisible();
+  await expect(page.getByText("For 9 customers, with 1 special order. 8% more than usual for Thursday.")).toBeVisible();
   const steps = page.getByRole("list", { name: "Steps of the night" });
   await expect(steps.getByRole("listitem")).toHaveText([/^Pick the ingredients/, /To do$/, /To do$/]);
-  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
+  const attention = page.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
+  await expect(attention).toHaveCount(1);
+  await expect(attention).toContainText("1 box of 20 kg, for the special order of Marta Luneta. Buy by Thursday.");
   const lastDays = page.getByRole("region", { name: "Last 7 days" });
   await expect(lastDays.getByRole("link")).toHaveCount(3);
   await expect(lastDays.getByRole("heading", { level: 3 })).toHaveText(/^Sales are \d+% below the 7 days before$/);
 });
 
 test("an exception leaves the home screen once it is solved", async ({ page }) => {
-  await page.goto("/en/inventory");
+  await page.goto("/en");
+  await page.getByRole("link", { name: /^Buy chicken breast/ }).click();
+  await buyMissingChicken(page);
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Inventory", exact: true }).click();
   await countStock(page, "Wheat flour", "1300");
   await expect(page.getByText("Saved: Wheat flour.")).toBeVisible();
   await page.getByRole("link", { name: "Home", exact: true }).click();
@@ -34,21 +51,21 @@ test("the home screen follows the night step by step", async ({ page }) => {
 
   await current.getByRole("link", { name: "Start" }).click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
-  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
   await goHome();
-  await expect(page.getByRole("heading", { name: "6,972 units in production" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads and 40 pizzas in production" })).toBeVisible();
 
   await current.getByRole("link", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm production" }).click();
   await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
   await goHome();
-  await expect(page.getByRole("heading", { name: "6,972 units baked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads and 40 pizzas ready" })).toBeVisible();
 
   await current.getByRole("link", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm and close the night" }).click();
   await expect(page.getByRole("heading", { name: "Night closed, without loss" })).toBeFocused();
   await goHome();
-  await expect(page.getByRole("heading", { name: "6,972 units shipped to 8 customers" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "6,972 breads and 40 pizzas shipped to 9 customers" })).toBeVisible();
   await expect(page.getByRole("link", { name: /more than the recipe/ })).toHaveCount(0);
   await expect(current).toHaveCount(0);
 });
@@ -56,6 +73,7 @@ test("the home screen follows the night step by step", async ({ page }) => {
 test("a night without enough stock leads to the inventory", async ({ page }) => {
   const cannotStart = page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" });
   await page.goto("/en/inventory");
+  await buyMissingChicken(page);
   await countStock(page, "Wheat flour", "100");
   await answerCountQuestion(page, "Yes, it is 100 kg");
   await expect(cannotStart).toBeVisible();

@@ -21,6 +21,7 @@ const catalog: Catalog = {
     {
       id: "roll",
       name: "Roll",
+      kind: "bread",
       bakedGrams: 50,
       salePriceCents: 58,
       orderStep: 10,
@@ -45,6 +46,7 @@ const sugarAbove = { ingredientId: "sugar", grams: 400, costCents: 1_000 };
 
 const order = (customerId: string, units: number, usualUnits: number): CustomerOrderItem => ({
   customerId,
+  quantities: [{ productId: "roll", units }],
   units,
   usualUnits,
   difference: { direction: units > usualUnits ? "up" : "down", rate: units / usualUnits - 1 },
@@ -57,7 +59,17 @@ const specialDay = (occasion: "holiday" | "payday"): AttentionItem => ({
   occasion,
   deliveryDate: "2026-09-07",
   productionDate: "2026-09-05",
-  units: 5_346,
+  quantities: [{ productId: "roll", units: 5_346 }],
+});
+const reservedBy = (...customerNames: string[]): IngredientNeed => ({
+  ...needToBuy("Chicken", 1),
+  bookedGrams: 25_000,
+  bookedBy: customerNames.map((customerName) => ({
+    id: customerName,
+    customerName,
+    deliveryDate: "2026-08-19",
+    items: [],
+  })),
 });
 const shortStock = (ingredients: string[], deadline: Partial<SuggestedPurchase> = {}): AttentionItem => {
   const purchase = {
@@ -76,8 +88,8 @@ const dueToday = { orderBy: "2026-08-12", isDueToday: true };
 const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [string, string]; link: string }[] = [
   {
     name: "one customer that got less",
-    item: { kind: "short-delivery", deliveries: [{ customerId: "moon", missingUnits: 1, productIds: ["roll"] }] },
-    en: ["Moon Market did not get 1 unit of the order", "Missing: Roll."],
+    item: { kind: "short-delivery", deliveries: [{ customerId: "moon", missing: [{ productId: "roll", units: 1 }] }] },
+    en: ["Moon Market did not get 1 bread of the order", "Missing: Roll."],
     pt: ["Moon Market não recebeu 1 pão do pedido", "Faltou roll na entrega."],
     link: "/orders?item=moon",
   },
@@ -85,7 +97,7 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     name: "several customers that got less",
     item: {
       kind: "short-delivery",
-      deliveries: ["moon", "sun"].map((customerId) => ({ customerId, missingUnits: 5, productIds: ["roll"] })),
+      deliveries: ["moon", "sun"].map((customerId) => ({ customerId, missing: [{ productId: "roll", units: 5 }] })),
     },
     en: ["2 customers did not get everything they ordered", "Moon and Sun."],
     pt: ["2 clientes não receberam tudo o que pediram", "Moon e Sun."],
@@ -123,6 +135,20 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     link: "/inventory",
   },
   {
+    name: "one ingredient that only a special order uses",
+    item: shortStock([], { needs: [reservedBy("Lantern Party")] }),
+    en: ["Buy chicken", "1 sack of 25 kg, for the special order of Lantern Party. Buy by Saturday."],
+    pt: ["Comprar chicken", "1 saco de 25 kg, para a encomenda de Lantern Party. Compre até sábado."],
+    link: "/inventory",
+  },
+  {
+    name: "one ingredient that several special orders use",
+    item: shortStock([], { needs: [reservedBy("Lantern Party", "Autumn Fair")] }),
+    en: ["Buy chicken", "1 sack of 25 kg, for 2 special orders. Buy by Saturday."],
+    pt: ["Comprar chicken", "1 saco de 25 kg, para 2 encomendas. Compre até sábado."],
+    link: "/inventory",
+  },
+  {
     name: "one ingredient that has to be bought today",
     item: shortStock(["Flour"], dueToday),
     en: ["Buy flour", "Lasts 6 days and has to last 8. Buy today."],
@@ -139,22 +165,22 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
   {
     name: "an order above the usual",
     item: { kind: "unusual-orders", orders: [order("moon", 1_374, 1_182)] },
-    en: ["Moon Market ordered 16% more than usual", "1,374 units. The usual for Thursday is 1,182."],
+    en: ["Moon Market ordered 16% more than usual", "1,374 breads. The usual for Thursday is 1,182."],
     pt: ["Moon Market pediu 16% a mais que o normal", "1.374 pães. O normal para quinta é 1.182."],
     link: "/orders?item=moon",
   },
   {
     name: "an order below the usual",
     item: { kind: "unusual-orders", orders: [order("moon", 50, 100)] },
-    en: ["Moon Market ordered 50% less than usual", "50 units. The usual for Thursday is 100."],
+    en: ["Moon Market ordered 50% less than usual", "50 breads. The usual for Thursday is 100."],
     pt: ["Moon Market pediu 50% a menos que o normal", "50 pães. O normal para quinta é 100."],
     link: "/orders?item=moon",
   },
   {
     name: "a customer that ordered nothing",
     item: { kind: "unusual-orders", orders: [order("moon", 0, 100)] },
-    en: ["Moon Market ordered nothing", "The usual for Thursday is 100 units."],
-    pt: ["Moon Market não pediu nada", "O normal para quinta é 100 pães."],
+    en: ["Moon Market ordered nothing", "The usual for Thursday is 100."],
+    pt: ["Moon Market não pediu nada", "O normal para quinta é 100."],
     link: "/orders?item=moon",
   },
   {
@@ -178,14 +204,14 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
   {
     name: "a holiday",
     item: specialDay("holiday"),
-    en: ["Monday, September 7, is a holiday", "5,346 units are planned, the usual average. Check the plan."],
+    en: ["Monday, September 7, is a holiday", "5,346 breads are planned, the usual average. Check the plan."],
     pt: ["Segunda, 7 de setembro, é feriado", "Estão previstos 5.346 pães, a média de sempre. Confira o plano."],
     link: "/production/next-nights?item=2026-09-05",
   },
   {
     name: "a payday",
     item: specialDay("payday"),
-    en: ["Monday is payday", "5,346 units are planned, the usual average. It may sell more."],
+    en: ["Monday is payday", "5,346 breads are planned, the usual average. It may sell more."],
     pt: ["Segunda é dia de pagamento", "Estão previstos 5.346 pães, a média de sempre. Pode vender mais."],
     link: "/production/next-nights?item=2026-09-05",
   },

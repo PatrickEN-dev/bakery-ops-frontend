@@ -16,10 +16,9 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { WorkArea } from "@/components/work-area";
 import { addDays, coveredDeliveries, firstProductionDateFrom } from "@/domain/calendar";
-import { totalUnits } from "@/domain/production-run";
 import { ordersByCustomer, usualSale } from "@/domain/usual-orders";
 import { describeNightPeriod } from "@/i18n/describe-night-period";
-import { describeUnits } from "@/i18n/describe-units";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 import { OrderDetail } from "./order-detail";
 import { OrderEditor } from "./order-editor";
@@ -35,10 +34,10 @@ export function OrdersScreen() {
   const { item } = usePanel();
   const { draft, setDeparture } = usePanelState();
   const { history, ...forecast } = useForecast();
-  const { catalog, run } = forecast;
+  const { catalog, run, specialOrders } = forecast;
   const chosenGrouping = useSearchParams().get(GROUPING_PARAMETER);
-  const isBreadOpen = catalog.products.some(({ id }) => id === item);
-  const grouping = chosenGrouping === "product" || (chosenGrouping === null && isBreadOpen) ? "product" : "customer";
+  const isProductOpen = catalog.products.some(({ id }) => id === item);
+  const grouping = chosenGrouping === "product" || (chosenGrouping === null && isProductOpen) ? "product" : "customer";
   const [lastChange, setLastChange] = useState<SavedChange | null>(null);
 
   const opened = [
@@ -81,7 +80,7 @@ export function OrdersScreen() {
           {text.ordered(
             customersWithOrders,
             messages.customers(customersWithOrders),
-            describeUnits(localization, totalUnits(run.orders)),
+            describeQuantities(localization, run.orders, catalog.products),
           )}
         </Answer>
       }
@@ -96,7 +95,7 @@ export function OrdersScreen() {
             onSaved={setLastChange}
           />
         ) : (
-          <OrderDetail group={opened} run={run} describeUsualSale={describeUsualSale} />
+          <OrderDetail group={opened} run={run} products={catalog.products} describeUsualSale={describeUsualSale} />
         ))
       }
     >
@@ -117,6 +116,7 @@ export function OrdersScreen() {
           label={text.listLabel}
           groups={groupOrders(grouping, run.orders, catalog, localization)}
           customers={customers}
+          specialOrders={specialOrders}
           run={run}
         />
       </Arrival>

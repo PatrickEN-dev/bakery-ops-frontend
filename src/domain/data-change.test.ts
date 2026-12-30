@@ -4,6 +4,7 @@ import { currentValue, targetKey, undoOf, type CurrentData, type DataChange, typ
 const roll = {
   id: "roll",
   name: "Roll",
+  kind: "bread" as const,
   bakedGrams: 50,
   salePriceCents: 58,
   orderStep: 10,

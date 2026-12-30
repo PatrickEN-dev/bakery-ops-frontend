@@ -14,6 +14,7 @@ const flour: Ingredient = {
 const roll: Product = {
   id: "roll",
   name: "Roll",
+  kind: "bread",
   bakedGrams: 50,
   salePriceCents: 58,
   orderStep: 10,

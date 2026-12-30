@@ -1,9 +1,9 @@
 import type { PathPart } from "@/components/path";
-import type { Ingredient } from "@/domain/catalog";
+import type { Catalog } from "@/domain/catalog";
 import { nightPath, nightYield, type ClosedRun, type RecipeDifference } from "@/domain/night-path";
-import { totalUnits, unbakedUnits } from "@/domain/production-run";
+import { quantitiesBeyond, type ProductQuantity } from "@/domain/production-run";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe, describeIngredientUse } from "@/i18n/describe-recipe-difference";
-import { describeUnits } from "@/i18n/describe-units";
 import type { Localization } from "@/i18n/localization";
 
 const OTHER_INGREDIENTS_NAMED = 1;
@@ -13,12 +13,14 @@ type ClosedNight = { title: string; note: string; parts: PathPart[] };
 export function describeClosedNight(
   localization: Localization,
   run: ClosedRun,
-  ingredients: readonly Ingredient[],
+  { products, ingredients }: Pick<Catalog, "products" | "ingredients">,
 ): ClosedNight {
   const { messages, format } = localization;
   const text = messages.production;
   const { above, below, leftUnits, leftCents, ...path } = nightPath(run);
-  const missing = unbakedUnits(run.orders, run.produced);
+  const describe = (quantities: readonly ProductQuantity[]) => describeQuantities(localization, quantities, products);
+  const missing = quantitiesBeyond(run.orders, run.produced);
+  const left = describe(quantitiesBeyond(run.produced, run.dispatched));
 
   const answer = () => {
     if (above?.isLarge) {
@@ -34,7 +36,7 @@ export function describeClosedNight(
     if (leftUnits > 0) {
       return {
         title: text.closedWithLoss(format.price(leftCents)),
-        note: text.stayed(leftUnits, describeUnits(localization, leftUnits)),
+        note: text.stayed(leftUnits, left),
       };
     }
     return { title: text.closedWithoutLoss, note: above || below ? text.almostRightNight : text.rightNight };
@@ -65,24 +67,21 @@ export function describeClosedNight(
         kind: "stage",
         label: text.ready,
         value: format.wholePrice(path.madeCents),
-        details: [
-          describeUnits(localization, totalUnits(run.produced)),
-          ...(missing > 0 ? [text.fewerThanOrders(describeUnits(localization, missing))] : []),
-        ],
+        details: [describe(run.produced), ...(missing.length > 0 ? [text.fewerThanOrders(describe(missing))] : [])],
       },
       leftUnits > 0
         ? {
             kind: "loss",
             label: messages.results.lostInTheBakery,
             value: format.roundedPrice(leftCents),
-            details: [describeUnits(localization, leftUnits)],
+            details: [left],
           }
         : { kind: "no-loss", text: text.nothingStayed },
       {
         kind: "stage",
         label: text.toCustomers,
         value: format.wholePrice(path.shippedCents),
-        details: [describeUnits(localization, totalUnits(run.dispatched))],
+        details: [describe(run.dispatched)],
       },
     ],
   };

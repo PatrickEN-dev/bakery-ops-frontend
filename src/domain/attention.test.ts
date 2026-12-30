@@ -14,6 +14,7 @@ const products = [
   {
     id: "roll",
     name: "Roll",
+    kind: "bread" as const,
     bakedGrams: 50,
     salePriceCents: 58,
     orderStep: 10,
@@ -79,6 +80,7 @@ function attentionWhen({
     history,
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
+    specialOrders: [],
     stock: {
       balances: [
         { ingredientId: "flour", grams: flourGrams },
@@ -123,7 +125,7 @@ describe("findAttention", () => {
 
   it("names the customers that got less than they ordered, only after the night is closed", () => {
     expect(attentionWhen({ night: closedWith(600, 370) })).toEqual([
-      { kind: "short-delivery", deliveries: [{ customerId: "school", missingUnits: 30, productIds: ["roll"] }] },
+      { kind: "short-delivery", deliveries: [{ customerId: "school", missing: [{ productId: "roll", units: 30 }] }] },
     ]);
   });
 
@@ -188,8 +190,8 @@ describe("findAttention", () => {
   it("asks to check the plan of a holiday as soon as it enters the week, until it is confirmed", () => {
     const holiday = { kind: "special-day", occasion: "holiday", deliveryDate: "2026-09-07" };
     expect(attentionWhen({ productionDate: "2026-08-28" })).toEqual([]);
-    expect(attentionWhen({ productionDate: "2026-08-31" })).toEqual([
-      { ...holiday, productionDate: "2026-09-05", units: 1_000 },
+    expect(attentionWhen({ productionDate: "2026-08-31" })).toMatchObject([
+      { ...holiday, productionDate: "2026-09-05", quantities: [{ productId: "roll", units: 1_000 }] },
     ]);
     expect(attentionWhen({ productionDate: "2026-09-04" })).toMatchObject([holiday]);
     const adjustments = [{ deliveryDate: "2026-09-07", productId: "roll", units: 1_000 }];

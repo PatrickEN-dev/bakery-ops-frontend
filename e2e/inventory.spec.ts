@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { answerCountQuestion, countStock, openArrival, openEditor, row, type } from "./steps";
+import { answerCountQuestion, buyMissingChicken, countStock, openArrival, openEditor, row, type } from "./steps";
 
 const FLOUR_COUNT = "Wheat flour in stock, in kilograms";
 const FLOUR_PRICE = "Price of a 25 kg sack, R$";
@@ -9,6 +9,7 @@ const YEAST_INVOICE_PRICE = "Price on the invoice, R$ per box, Fresh yeast";
 test("a purchase is made, undone and made again", async ({ page }) => {
   await page.goto("/en/inventory");
   await expect(row(page, "Fresh yeast")).toContainText("6 days");
+  await buyMissingChicken(page);
   await countStock(page, "Wheat flour", "1300");
   const buy = page.getByRole("region", { name: "Buy by Friday, August 14 Moinho Espiga de Vidro" });
   const answer = page.getByRole("main").getByRole("heading", { level: 2 }).first();
@@ -29,6 +30,7 @@ test("a purchase is made, undone and made again", async ({ page }) => {
 test("an order is copied as a text to send", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/en/inventory");
+  await buyMissingChicken(page);
   await countStock(page, "Wheat flour", "1300");
   await page.getByRole("button", { name: "Copy order" }).click();
   await expect(page.getByRole("button", { name: "Order copied" })).toBeVisible();
@@ -41,7 +43,6 @@ test("an order is copied as a text to send", async ({ page, context }) => {
 
 test("a browser that refuses to copy says so", async ({ page }) => {
   await page.goto("/en/inventory");
-  await countStock(page, "Wheat flour", "1300");
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
   });
@@ -85,7 +86,7 @@ test("a count and a price are saved and undone together", async ({ page }) => {
   const flour = row(page, "Wheat flour");
   const before = (await flour.textContent()) ?? "";
   const editor = await openEditor(page, "Wheat flour");
-  await expect(editor.getByText("Changes the cost of 6 products")).toBeVisible();
+  await expect(editor.getByText("Changes the cost of 8 products")).toBeVisible();
   await type(editor.getByLabel(FLOUR_COUNT), "1500");
   await type(editor.getByLabel(FLOUR_PRICE), "90");
   await editor.getByRole("button", { name: "Save", exact: true }).press("Enter");
@@ -176,4 +177,15 @@ test("a receipt can no longer be undone when another window uses what arrived", 
   await other.getByRole("button", { name: "Confirm picking" }).click();
   await expect(other.getByRole("button", { name: "Confirm production" })).toBeVisible();
   await expect(undo).toHaveCount(0);
+});
+
+test("what only special orders use is reserved for them, and says for whom", async ({ page }) => {
+  await page.goto("/en/inventory");
+  await expect(page.getByRole("heading", { name: "Buy chicken breast", level: 2 })).toBeVisible();
+  const buy = page.getByRole("region", { name: /^Buy by Thursday, August 13/ });
+  await expect(buy).toContainText("1 box of 20 kg, for Marta Luneta");
+  await expect(row(page, "Chicken breast")).toContainText("special orders only");
+  const editor = await openEditor(page, "Chicken breast");
+  await expect(editor.getByText("Special orders", { exact: true })).toBeVisible();
+  await expect(editor.getByText(/^For the deliveries until/)).toHaveCount(0);
 });

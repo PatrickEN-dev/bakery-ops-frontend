@@ -8,10 +8,12 @@ import {
   weekdayOf,
   type IsoDate,
 } from "@/domain/calendar";
-import type { Catalog, Customer, CustomerSegment, Product } from "@/domain/catalog";
+import type { Catalog, Product, RegularSegment } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
-import type { CustomerSale, DeliveryRecord } from "@/domain/history";
+import { PAST_SPECIAL_ORDERS, type CustomerSale, type DeliveryRecord } from "@/domain/history";
 import type { Order } from "@/domain/production-run";
+import { REGULAR_CUSTOMERS, type RegularCustomer } from "./catalog-data";
+import { pastSpecialUnits } from "./past-special-orders";
 import { pseudoRandomBetween } from "./pseudo-random";
 
 const HISTORY_DAYS = 56;
@@ -48,33 +50,33 @@ const USUAL_ORDERS: Record<string, Record<string, number>> = {
   },
 };
 
-const DEMAND_BY_WEEKDAY: Record<CustomerSegment, readonly number[]> = {
+const DEMAND_BY_WEEKDAY: Record<RegularSegment, readonly number[]> = {
   supermarket: [1.1, 0.85, 0.8, 0.85, 1, 1.15, 1.25],
   institution: [0.7, 1, 1, 1, 1, 1, 0.7],
   restaurant: [1.25, 0.6, 0.7, 0.8, 1, 1.25, 1.4],
   hospitality: [1.15, 0.8, 0.8, 0.85, 1, 1.1, 1.25],
 };
 
-const DEMAND_WHEN_THE_CITY_CLOSES: Record<CustomerSegment, number> = {
+const DEMAND_WHEN_THE_CITY_CLOSES: Record<RegularSegment, number> = {
   supermarket: 0,
   institution: 0.5,
   restaurant: 0.4,
   hospitality: 1,
 };
 
-const UNSOLD_RATE: Record<CustomerSegment, readonly [number, number]> = {
+const UNSOLD_RATE: Record<RegularSegment, readonly [number, number]> = {
   supermarket: [0.02, 0.06],
   institution: [0, 0.01],
   restaurant: [0, 0.03],
   hospitality: [0.01, 0.05],
 };
 
-function demandOn(date: IsoDate, segment: CustomerSegment): number {
+function demandOn(date: IsoDate, segment: RegularSegment): number {
   if (isCityClosed(date)) return DEMAND_WHEN_THE_CITY_CLOSES[segment];
   return DEMAND_BY_WEEKDAY[segment][isHoliday(date) ? SUNDAY : weekdayOf(date)] ?? 1;
 }
 
-function orderedUnits(customer: Customer, { id: productId, orderStep }: Product, deliveryDate: IsoDate): number {
+function orderedUnits(customer: RegularCustomer, { id: productId, orderStep }: Product, deliveryDate: IsoDate): number {
   const usualUnits = USUAL_ORDERS[customer.id]?.[productId] ?? 0;
   const daysSinceMonday = (weekdayOf(deliveryDate) + 6) % 7;
   const weekKey = `week/${addDays(deliveryDate, -daysSinceMonday)}/${customer.segment}`;
@@ -88,7 +90,7 @@ function orderedUnits(customer: Customer, { id: productId, orderStep }: Product,
 export function buildRunOrders(productionDate: IsoDate, catalog: Catalog): Order[] {
   const deliveryDates = coveredDeliveries(productionDate);
   return catalog.products.flatMap((product) =>
-    catalog.customers.map((customer) => {
+    REGULAR_CUSTOMERS.map((customer) => {
       const units = deliveryDates.reduce((total, date) => total + orderedUnits(customer, product, date), 0);
       return { customerId: customer.id, productId: product.id, units, originalUnits: units };
     }),
@@ -100,8 +102,8 @@ export function buildDeliveryRecords(
   catalog: Catalog,
   hadOvenFailure = false,
 ): DeliveryRecord[] {
-  return catalog.products.map((product) => {
-    const sales = catalog.customers.flatMap((customer): CustomerSale[] => {
+  return catalog.products.flatMap((product) => {
+    const sales = REGULAR_CUSTOMERS.flatMap((customer): CustomerSale[] => {
       const dispatchedUnits = orderedUnits(customer, product, deliveryDate);
       if (dispatchedUnits === 0) return [];
       const [minimum, maximum] = UNSOLD_RATE[customer.segment];
@@ -109,6 +111,11 @@ export function buildDeliveryRecords(
       const unsoldUnits = Math.round(dispatchedUnits * pseudoRandomBetween(unsoldKey, minimum, maximum));
       return [{ customerId: customer.id, dispatchedUnits, soldUnits: dispatchedUnits - unsoldUnits }];
     });
+    const specialUnits = pastSpecialUnits(deliveryDate, product.id);
+    if (specialUnits > 0) {
+      sales.push({ customerId: PAST_SPECIAL_ORDERS, dispatchedUnits: specialUnits, soldUnits: specialUnits });
+    }
+    if (sales.length === 0) return [];
     const totalDispatched = sales.reduce((total, sale) => total + sale.dispatchedUnits, 0);
     const lossKey = `loss/${deliveryDate}/${product.id}`;
     const lossRate = hadOvenFailure

@@ -1,6 +1,8 @@
 import { addDays, coveredDeliveries, isSpecialDay, type IsoDate } from "./calendar";
+import { findById, isBread, type Product } from "./catalog";
 import type { PlannedDelivery } from "./planning";
-import { totalUnits, type ProductionRun } from "./production-run";
+import { totalUnits, type ProductionRun, type ProductQuantity } from "./production-run";
+import { isSpecial, type SpecialOrder } from "./special-order";
 
 const CLEAR_DIFFERENCE = 1.15;
 
@@ -8,32 +10,57 @@ export type BakeNight = {
   productionDate: IsoDate;
   deliveryDates: IsoDate[];
   units: number;
+  regular: ProductQuantity[];
+  booked: ProductQuantity[];
   deliveries: PlannedDelivery[];
   isAdjusted: boolean;
 };
 
-export function bakeNights(run: ProductionRun, plannedDeliveries: readonly PlannedDelivery[]): BakeNight[] {
+export type NightPlan = {
+  run: ProductionRun;
+  plannedDeliveries: readonly PlannedDelivery[];
+  specialOrders: readonly SpecialOrder[];
+  catalog: { products: Product[] };
+};
+
+export function bakeNights({ run, plannedDeliveries, specialOrders, catalog }: NightPlan): BakeNight[] {
   const laterDates = [...new Set(plannedDeliveries.map(({ productionDate }) => productionDate))];
+  const regularOrders = run.orders.filter((order) => !isSpecial(order, specialOrders));
   return [
     {
       productionDate: run.productionDate,
       deliveryDates: coveredDeliveries(run.productionDate),
-      units: totalUnits(run.orders),
+      units: totalUnits(regularOrders.filter((order) => isOfBread(order, catalog.products))),
+      regular: regularOrders,
+      booked: run.orders.filter((order) => isSpecial(order, specialOrders)),
       deliveries: [],
       isAdjusted: false,
     },
     ...laterDates.map((productionDate) => {
       const deliveries = plannedDeliveries.filter((delivery) => delivery.productionDate === productionDate);
+      const deliveryDates = deliveries.map(({ deliveryDate }) => deliveryDate);
       const quantities = deliveries.flatMap((delivery) => delivery.quantities);
       return {
         productionDate,
-        deliveryDates: deliveries.map(({ deliveryDate }) => deliveryDate),
+        deliveryDates,
         units: totalUnits(quantities),
+        regular: quantities,
+        booked: specialOrders
+          .filter(({ deliveryDate }) => deliveryDates.includes(deliveryDate))
+          .flatMap(({ items }) => items),
         deliveries,
         isAdjusted: quantities.some(({ units, suggestedUnits }) => units !== suggestedUnits),
       };
     }),
   ];
+}
+
+export function madeBesidesTheBread({ regular, booked }: BakeNight, products: readonly Product[]): ProductQuantity[] {
+  return [...regular.filter((quantity) => !isOfBread(quantity, products)), ...booked];
+}
+
+function isOfBread({ productId }: ProductQuantity, products: readonly Product[]): boolean {
+  return isBread(findById(products, productId));
 }
 
 export function needsCheck({ deliveryDate, quantities }: PlannedDelivery): boolean {

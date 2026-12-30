@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { addDays, previousProductionDate, type IsoDate } from "./calendar";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
+import { withSpecialOrders, type SpecialOrder } from "./special-order";
 import {
   firstToRunOut,
   ingredientNeeds,
+  isOnlyForSpecialOrders,
   missingToPick,
   neededDays,
   needWithBalance,
@@ -32,6 +34,7 @@ const flour = {
 const roll = {
   id: "roll",
   name: "Roll",
+  kind: "bread" as const,
   bakedGrams: 50,
   salePriceCents: 58,
   orderStep: 10,
@@ -56,12 +59,16 @@ const plannedDeliveriesAfter = (productionDate: IsoDate): PlannedDelivery[] =>
     };
   });
 
+const withoutBread = (deliveries: readonly PlannedDelivery[]): PlannedDelivery[] =>
+  deliveries.map((delivery) => ({ ...delivery, quantities: [] }));
+
 type Situation = {
   balanceGrams: number;
   arrivals?: { on: IsoDate; packs: number }[];
   productionDate?: IsoDate;
   stage?: "open" | "picked";
   units?: number;
+  specialOrders?: SpecialOrder[];
 };
 
 function flourForecast({
@@ -70,14 +77,16 @@ function flourForecast({
   productionDate = WEDNESDAY,
   stage = "open",
   units = 1_000,
+  specialOrders = [],
 }: Situation): Forecast {
   const orders = [{ customerId: "a", productId: "roll", units, originalUnits: units }];
   const run: ProductionRun =
     stage === "open" ? { productionDate, orders, stage } : { productionDate, orders, stage, picked: [] };
   return {
     catalog,
-    run,
+    run: withSpecialOrders(run, specialOrders, catalog.products),
     plannedDeliveries: plannedDeliveriesAfter(productionDate),
+    specialOrders,
     stock: {
       balances: [{ ingredientId: "flour", grams: balanceGrams }],
       openPurchases: arrivals.map(({ on, packs }) => ({
@@ -128,6 +137,50 @@ describe("ingredientNeeds", () => {
     expect(flourNeed({ balanceGrams: 283_337 })).toMatchObject({ balanceGrams: 283_300, spareGrams: 3_300 });
     const odd = flourNeed({ balanceGrams: 283_337, units: 1_001 });
     expect(odd).toMatchObject({ pendingGrams: 245_000, minimumGrams: 35_000 });
+  });
+
+  const rollsFor = (deliveryDate: IsoDate, units = 1_000): SpecialOrder => ({
+    id: `rolls-${deliveryDate}`,
+    customerName: "Party",
+    deliveryDate,
+    items: [{ productId: "roll", units }],
+  });
+
+  it("reserves what the special orders use on their nights, and leaves the reserve of one day alone", () => {
+    const tonight = rollsFor("2026-08-13");
+    const later = rollsFor("2026-08-17", 2_000);
+    const need = flourNeed({ balanceGrams: 280_000, specialOrders: [tonight, later] });
+    expect(need).toMatchObject({
+      pendingGrams: 350_000,
+      bookedGrams: 105_000,
+      bookedBy: [tonight, later],
+      minimumGrams: 35_000,
+      missingGrams: 105_000,
+    });
+    expect(need.nights.map(({ grams }) => grams)).toEqual([70_000, 35_000, 35_000, 140_000, 35_000, 35_000]);
+    expect(isOnlyForSpecialOrders(need)).toBe(false);
+  });
+
+  it("stops reserving for tonight once the ingredients were picked", () => {
+    const specialOrders = [rollsFor("2026-08-13")];
+    expect(flourNeed({ balanceGrams: 280_000, stage: "picked", specialOrders })).toMatchObject({
+      bookedGrams: 0,
+      bookedBy: [],
+      minimumGrams: 35_000,
+    });
+  });
+
+  it("asks nothing for a special order after the planned week", () => {
+    const specialOrders = [rollsFor("2026-08-20", 9_000)];
+    expect(flourNeed({ balanceGrams: 280_000, specialOrders })).toEqual(flourNeed({ balanceGrams: 280_000 }));
+  });
+
+  it("says when an ingredient is used by special orders alone", () => {
+    const specialOrders = [rollsFor("2026-08-14")];
+    const forecast = flourForecast({ balanceGrams: 0, units: 0, specialOrders });
+    const [need] = ingredientNeeds({ ...forecast, plannedDeliveries: withoutBread(forecast.plannedDeliveries) });
+    expect(need).toMatchObject({ pendingGrams: 35_000, bookedGrams: 35_000, minimumGrams: 0, packsToBuy: 2 });
+    expect(need && isOnlyForSpecialOrders(need)).toBe(true);
   });
 
   it("stops asking once the purchase is on the way", () => {

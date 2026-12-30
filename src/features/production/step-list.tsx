@@ -1,5 +1,6 @@
 import { cn } from "@/components/cn";
 import { StepMarker } from "@/components/step-marker";
+import type { Product } from "@/domain/catalog";
 import { nightYield } from "@/domain/night-path";
 import { nightSteps, type NightStep } from "@/domain/night-steps";
 import type { ProductionRun } from "@/domain/production-run";
@@ -7,9 +8,9 @@ import { describeFinishedStep } from "@/i18n/describe-finished-step";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ReopenButton } from "./reopen-button";
 
-type StepListProps = { run: ProductionRun; isReopening: boolean; onReopen: () => void };
+type StepListProps = { run: ProductionRun; products: Product[]; isReopening: boolean; onReopen: () => void };
 
-export function StepList({ run, isReopening, onReopen }: StepListProps) {
+export function StepList({ run, products, isReopening, onReopen }: StepListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
@@ -18,7 +19,7 @@ export function StepList({ run, isReopening, onReopen }: StepListProps) {
   const ratio = "produced" in run ? nightYield(run) : null;
 
   const resultOf = (step: NightStep) => {
-    const result = describeFinishedStep(localization, run, step);
+    const result = describeFinishedStep(localization, run, step, products);
     return result && step === "picked" && ratio !== null ? text.withYield(result, format.percent(ratio)) : result;
   };
 

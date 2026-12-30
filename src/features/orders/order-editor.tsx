@@ -1,18 +1,25 @@
-import { Plus, Trash2, Undo2 } from "lucide-react";
+import { Trash2, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { ItemPicker } from "@/components/side-panel/item-picker";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { UnitsTotal } from "@/components/side-panel/units-total";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { SavedChange } from "@/components/saved-change-notice";
 import type { DataChange } from "@/domain/data-change";
-import { MAX_UNITS, orderKey, totalUnits, type Order } from "@/domain/production-run";
+import { MAX_UNITS, orderKey, type Order } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeOrders, type DescribeUsualSale, type OrderGroup, type OrderLine } from "./order-groups";
+import {
+  describeOrders,
+  originalQuantities,
+  type DescribeUsualSale,
+  type OrderGroup,
+  type OrderLine,
+} from "./order-groups";
 
 type OrderEditorProps = {
   group: OrderGroup;
@@ -28,7 +35,6 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
   const { changes, change, valueSeen } = usePanel();
   const [addedKeys, setAddedKeys] = useState<string[]>([]);
   const [removedKeys, setRemovedKeys] = useState<string[]>([]);
-  const [isAdding, setIsAdding] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
 
   const { run, catalog } = forecast;
@@ -41,7 +47,6 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
 
   function add({ order, step }: OrderLine) {
     setAddedKeys([...addedKeys, orderKey(order)]);
-    setIsAdding(false);
     change(orderKey(order), order.originalUnits || step, order.units);
   }
 
@@ -84,8 +89,9 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
       onSave={save}
     >
       <UnitsTotal
-        units={totalUnits(draftOrders)}
-        previousUnits={group.originalUnits}
+        quantities={draftOrders}
+        previousQuantities={originalQuantities(group)}
+        products={catalog.products}
         note={describeUsualSale(draftOrders)}
       />
       <ul>
@@ -129,23 +135,13 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
           );
         })}
       </ul>
-      {linesToAdd.length > 0 && (
-        <Button ref={addButton} variant="quiet" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)}>
-          <Plus aria-hidden="true" className="size-4.5" />
-          {text.add[group.grouping]}
-        </Button>
-      )}
-      {isAdding && (
-        <ul aria-label={text.add[group.grouping]} className="flex flex-wrap gap-2 pt-1">
-          {linesToAdd.map((line) => (
-            <li key={orderKey(line.order)}>
-              <Button variant="secondary" onClick={() => add(line)}>
-                {line.name}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ItemPicker
+        ref={addButton}
+        label={text.add[group.grouping]}
+        items={linesToAdd}
+        keyOf={({ order }) => orderKey(order)}
+        onPick={add}
+      />
     </EditorPanel>
   );
 }

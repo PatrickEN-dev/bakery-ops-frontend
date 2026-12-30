@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import type { DeliveryRecord } from "./history";
+import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "./history";
 import { averageUnits, lastSalesOnSameWeekday, planDeliveriesAfterRun } from "./planning";
 
 const product = {
   id: "roll",
   name: "Roll",
+  kind: "bread" as const,
   bakedGrams: 50,
   salePriceCents: 58,
   orderStep: 10,
@@ -66,5 +67,25 @@ describe("planDeliveriesAfterRun", () => {
       adjustments: [{ deliveryDate: "2026-08-14", productId: "roll", units: 0 }],
     });
     expect(firstDelivery?.quantities[0]).toMatchObject({ units: 0, suggestedUnits: 100, isAdjusted: true });
+  });
+
+  it("does not expect a special order to come back every week", () => {
+    const special = { customerId: PAST_SPECIAL_ORDERS, dispatchedUnits: 700, soldUnits: 700 };
+    const withSpecialOrders = history.map((record) => ({ ...record, sales: [...record.sales, special] }));
+    const input = { productionDate: "2026-08-12", products: [product], adjustments: [] };
+    expect(planDeliveriesAfterRun({ ...input, history: withSpecialOrders })).toEqual(
+      planDeliveriesAfterRun({ ...input, history }),
+    );
+  });
+
+  it("plans only bread", () => {
+    const pizza = { ...product, id: "margherita", kind: "pizza" as const };
+    const [firstDelivery] = planDeliveriesAfterRun({
+      productionDate: "2026-08-12",
+      products: [product, pizza],
+      history,
+      adjustments: [],
+    });
+    expect(firstDelivery?.quantities.map(({ productId }) => productId)).toEqual(["roll"]);
   });
 });

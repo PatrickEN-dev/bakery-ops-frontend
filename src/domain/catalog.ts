@@ -19,9 +19,14 @@ export type Recipe = {
   items: RecipeItem[];
 };
 
+export const PRODUCT_KINDS = ["bread", "pizza", "savory", "sweet"] as const;
+
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
+
 export type Product = {
   id: string;
   name: string;
+  kind: ProductKind;
   bakedGrams: number;
   salePriceCents: number;
   orderStep: number;
@@ -32,7 +37,9 @@ export function usesIngredient({ recipe }: Product, ingredientId: string): boole
   return recipe.items.some((item) => item.ingredientId === ingredientId);
 }
 
-export type CustomerSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
+export type RegularSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
+
+export type CustomerSegment = RegularSegment | "special-order";
 
 export type Customer = {
   id: string;
@@ -47,6 +54,14 @@ export type Catalog = {
   products: Product[];
   customers: Customer[];
 };
+
+export function isBread({ kind }: Product): boolean {
+  return kind === "bread";
+}
+
+export function isRegular({ segment }: Customer): boolean {
+  return segment !== "special-order";
+}
 
 export function findById<Item extends { id: string }>(items: readonly Item[], id: string): Item {
   const item = items.find((candidate) => candidate.id === id);

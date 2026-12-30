@@ -1,9 +1,10 @@
 import type { IsoDate } from "../calendar";
-import { findById, type Catalog, type Ingredient } from "../catalog";
+import { findById, isBread, isRegular, type Catalog, type Ingredient, type Product } from "../catalog";
 import { targetKey, type DataKind, type DataTarget } from "../data-change";
-import type { DeliveryRecord } from "../history";
+import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "../history";
 import type { PlannedDelivery } from "../planning";
 import type { ProductionRun } from "../production-run";
+import { salesValueCents, type SpecialOrder } from "../special-order";
 import type { Stock, StockMovement } from "../stock";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
 import { EXPORTED_VALUES_SHEET, type ColumnFormat, type SheetColumn, type SheetContent } from "./sheet";
@@ -16,7 +17,15 @@ export const EDITABLE_SHEETS = [
   "sale-prices",
 ] as const satisfies readonly DataKind[];
 
-export const EXPORT_SHEETS = [...EDITABLE_SHEETS, "purchases", "recipes", "production", "sales", "movements"] as const;
+export const EXPORT_SHEETS = [
+  ...EDITABLE_SHEETS,
+  "special-orders",
+  "purchases",
+  "recipes",
+  "production",
+  "sales",
+  "movements",
+] as const;
 
 export type ExportSheet = (typeof EXPORT_SHEETS)[number];
 
@@ -44,6 +53,7 @@ type ColumnTitle =
   | "dispatched"
   | "sold"
   | "soldValue"
+  | "specialOrderUnits"
   | "quantity"
   | "unit"
   | "value";
@@ -52,6 +62,7 @@ export type ExportTitles = {
   sheets: Record<ExportSheet, string>;
   columns: Record<ColumnTitle, string>;
   movements: Record<StockMovement["kind"], string>;
+  pastSpecialOrders: string;
   units: { kilogram: string; unit: string };
   water: string;
 };
@@ -60,6 +71,7 @@ export type ExportData = {
   catalog: Catalog;
   run: ProductionRun;
   plannedDeliveries: readonly PlannedDelivery[];
+  specialOrders: readonly SpecialOrder[];
   stock: Stock;
   history: readonly DeliveryRecord[];
   describePack: (ingredient: Ingredient) => string;
@@ -77,6 +89,7 @@ const TABLES: Record<ExportSheet, (data: ExportData, titles: ExportTitles) => Ex
   stock: stockTable,
   "pack-prices": packPricesTable,
   "sale-prices": salePricesTable,
+  "special-orders": specialOrdersTable,
   purchases: purchasesTable,
   recipes: recipesTable,
   production: productionTable,
@@ -90,25 +103,28 @@ export function exportSheet(sheet: ExportSheet, data: ExportData, titles: Export
 
 function ordersTable({ catalog, run }: ExportData, { columns }: ExportTitles): ExportTable {
   return {
-    columns: [column(columns.bakeDate, "date"), column(columns.customer, "text"), ...productColumns(catalog)],
-    rows: catalog.customers.map((customer) => [
-      run.productionDate,
-      customer.name,
-      ...catalog.products.map(
-        (product) =>
-          run.orders.find(({ customerId, productId }) => customerId === customer.id && productId === product.id)
-            ?.units ?? 0,
-      ),
-    ]),
+    columns: [column(columns.bakeDate, "date"), column(columns.customer, "text"), ...productColumns(catalog.products)],
+    rows: catalog.customers
+      .filter(isRegular)
+      .map((customer) => [
+        run.productionDate,
+        customer.name,
+        ...catalog.products.map(
+          (product) =>
+            run.orders.find(({ customerId, productId }) => customerId === customer.id && productId === product.id)
+              ?.units ?? 0,
+        ),
+      ]),
   };
 }
 
 function planTable({ catalog, plannedDeliveries }: ExportData, { columns }: ExportTitles): ExportTable {
+  const breads = catalog.products.filter(isBread);
   return {
-    columns: [column(columns.deliveryDate, "date"), ...productColumns(catalog)],
+    columns: [column(columns.deliveryDate, "date"), ...productColumns(breads)],
     rows: plannedDeliveries.map(({ deliveryDate, quantities }) => [
       deliveryDate,
-      ...catalog.products.map(({ id }) => quantities.find(({ productId }) => productId === id)?.units ?? 0),
+      ...breads.map(({ id }) => quantities.find(({ productId }) => productId === id)?.units ?? 0),
     ]),
   };
 }
@@ -152,6 +168,29 @@ function salePricesTable({ catalog }: ExportData, { columns }: ExportTitles): Ex
       bakedGrams,
       salePriceCents / CENTS_PER_REAL,
     ]),
+  };
+}
+
+function specialOrdersTable({ catalog, specialOrders }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.deliveryDate, "date"),
+      column(columns.customer, "text"),
+      column(columns.product, "text"),
+      column(columns.specialOrderUnits, "whole"),
+      column(columns.value, "money"),
+    ],
+    rows: specialOrders
+      .toSorted((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))
+      .flatMap(({ deliveryDate, customerName, items }) =>
+        items.map((item) => [
+          deliveryDate,
+          customerName,
+          nameIn(catalog.products, item.productId),
+          item.units,
+          salesValueCents([item], catalog.products) / CENTS_PER_REAL,
+        ]),
+      ),
   };
 }
 
@@ -217,7 +256,8 @@ function productionTable({ catalog, history }: ExportData, { columns }: ExportTi
   };
 }
 
-function salesTable({ catalog, history }: ExportData, { columns }: ExportTitles): ExportTable {
+function salesTable({ catalog, history }: ExportData, { columns, pastSpecialOrders }: ExportTitles): ExportTable {
+  const customers = [...catalog.customers, { id: PAST_SPECIAL_ORDERS, name: pastSpecialOrders }];
   return {
     columns: [
       column(columns.deliveryDate, "date"),
@@ -230,7 +270,7 @@ function salesTable({ catalog, history }: ExportData, { columns }: ExportTitles)
     rows: history.flatMap(({ deliveryDate, productId, salePriceCents, sales }) =>
       sales.map(({ customerId, dispatchedUnits, soldUnits }) => [
         deliveryDate,
-        nameIn(catalog.customers, customerId),
+        nameIn(customers, customerId),
         nameIn(catalog.products, productId),
         dispatchedUnits,
         soldUnits,
@@ -272,7 +312,7 @@ function column(title: string, format: ColumnFormat): SheetColumn {
   return { title, format, width: WIDTHS[format] };
 }
 
-function productColumns({ products }: Catalog): SheetColumn[] {
+function productColumns(products: readonly Product[]): SheetColumn[] {
   return products.map(({ name }) => ({ title: name, format: "whole", width: PRODUCT_WIDTH }));
 }
 
@@ -285,10 +325,12 @@ export function exportedValues(
   kinds: readonly DataKind[],
 ): SheetContent {
   const values: [DataTarget, number][] = [
-    ...run.orders.map(({ customerId, productId, units }): [DataTarget, number] => [
-      { kind: "orders", customerId, productId },
-      units,
-    ]),
+    ...run.orders
+      .filter(({ customerId }) => isRegular(findById(catalog.customers, customerId)))
+      .map(({ customerId, productId, units }): [DataTarget, number] => [
+        { kind: "orders", customerId, productId },
+        units,
+      ]),
     ...plannedDeliveries.flatMap(({ deliveryDate, quantities }) =>
       quantities.map(({ productId, units }): [DataTarget, number] => [
         { kind: "plan", deliveryDate, productId },

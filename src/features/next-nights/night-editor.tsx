@@ -61,9 +61,9 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
       })),
     })),
   };
-  const nightUnits = night.deliveries
-    .flatMap(({ deliveryDate, quantities }) => quantities.map((quantity) => unitsOfCell(deliveryDate, quantity)))
-    .reduce((total, units) => total + units, 0);
+  const nightQuantities = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
+    quantities.map((quantity) => ({ ...quantity, units: unitsOfCell(deliveryDate, quantity) })),
+  );
 
   const adjusted = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
     quantities
@@ -118,7 +118,11 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
       savedValues={savedAdjustments}
       onSave={save}
     >
-      <UnitsTotal units={nightUnits} previousUnits={night.units} />
+      <UnitsTotal
+        quantities={nightQuantities}
+        previousQuantities={night.deliveries.flatMap(({ quantities }) => quantities)}
+        products={products}
+      />
       {night.deliveries.length > 1 && (
         <div className="pt-3">
           <SegmentedControl

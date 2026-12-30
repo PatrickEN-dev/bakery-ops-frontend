@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Ingredient } from "@/domain/catalog";
+import type { Ingredient, Product, ProductKind } from "@/domain/catalog";
 import type { ClosedRun } from "@/domain/night-path";
 import { localizationFor } from "@/i18n/localization";
 import { describeClosedNight } from "./describe-closed-night";
@@ -12,7 +12,19 @@ const ingredient = (id: string, name: string): Ingredient => ({
   packGrams: 25_000,
   packPriceCents: 8_750,
 });
-const ingredients = [ingredient("flour", "Flour"), ingredient("yeast", "Yeast"), ingredient("salt", "Salt")];
+const product = (id: string, kind: ProductKind): Product => ({
+  id,
+  name: id,
+  kind,
+  bakedGrams: 50,
+  salePriceCents: 58,
+  orderStep: 10,
+  recipe: { yieldUnits: 100, waterGrams: 0, items: [] },
+});
+const catalog = {
+  ingredients: [ingredient("flour", "Flour"), ingredient("yeast", "Yeast"), ingredient("salt", "Salt")],
+  products: [product("roll", "bread"), product("margherita", "pizza")],
+};
 
 const rightNight: ClosedRun = {
   productionDate: "2026-08-12",
@@ -55,7 +67,7 @@ const cases: { name: string; run: ClosedRun; en: [string, string]; pt: [string, 
   {
     name: "bread that stayed in the bakery",
     run: { ...rightNight, dispatched: oneMissing },
-    en: ["Night closed, with a loss of R$1.51", "10 units stayed in the bakery."],
+    en: ["Night closed, with a loss of R$1.51", "10 breads stayed in the bakery."],
     pt: ["Noite fechada, com perda de R$ 1,51", "10 pães ficaram na padaria."],
   },
   {
@@ -73,7 +85,7 @@ const cases: { name: string; run: ClosedRun; en: [string, string]; pt: [string, 
 ];
 
 const describeIn = (language: string, run: ClosedRun) => {
-  const { title, note, parts } = describeClosedNight(localizationFor(language), run, ingredients);
+  const { title, note, parts } = describeClosedNight(localizationFor(language), run, catalog);
   const plain = (text: string) => text.replaceAll("\u00a0", " ");
   const path = parts.map((part) =>
     plain(part.kind === "no-loss" ? part.text : [part.label, part.value, ...(part.details ?? [])].join(" | ")),
@@ -109,13 +121,13 @@ describe("the path of a closed night", () => {
     ];
     expect(describeIn("en", { ...rightNight, extraUse }).path.slice(1, 3)).toEqual([
       "Above the recipes | R$51 | 12 kg of flour | 0.4 kg of yeast",
-      "Made | R$299 | 1,000 units",
+      "Made | R$299 | 1,000 breads",
     ]);
     const mixed = [flourAbove, { ingredientId: "yeast", grams: -430, costCents: -774 }];
     expect(describeIn("en", { ...rightNight, extraUse: mixed }).path.slice(1, 4)).toEqual([
       "Above the recipes | R$43 | 12 kg of flour",
       "Below the recipes | R$7.74 | 0.4 kg of yeast",
-      "Made | R$315 | 1,000 units",
+      "Made | R$315 | 1,000 breads",
     ]);
   });
 
@@ -126,9 +138,27 @@ describe("the path of a closed night", () => {
       dispatched: oneMissing,
     };
     expect(describeIn("en", run).path.slice(2)).toEqual([
-      "Made | R$350 | 991 units | 9 units fewer than ordered",
-      "Left in the bakery | R$0.15 | 1 unit",
-      "Shipped to customers | R$350 | 990 units",
+      "Made | R$350 | 991 breads | 9 breads fewer than ordered",
+      "Left in the bakery | R$0.15 | 1 bread",
+      "Shipped to customers | R$350 | 990 breads",
+    ]);
+  });
+
+  it("counts each kind of product by its name", () => {
+    const run: ClosedRun = {
+      ...rightNight,
+      orders: [...rightNight.orders, { customerId: "sun", productId: "margherita", units: 40, originalUnits: 40 }],
+      produced: [...rightNight.produced, { productId: "margherita", units: 38, unitCostCents: 800 }],
+      dispatched: [...rightNight.dispatched, { customerId: "sun", productId: "margherita", units: 37 }],
+    };
+    expect(describeIn("pt-BR", run).answer).toEqual([
+      "Noite fechada, com perda de R$ 8,00",
+      "1 pizza ficou na padaria.",
+    ]);
+    expect(describeIn("en", run).path.slice(2)).toEqual([
+      "Made | R$350 | 1,000 breads and 38 pizzas | 2 pizzas fewer than ordered",
+      "Left in the bakery | R$8.00 | 1 pizza",
+      "Shipped to customers | R$342 | 1,000 breads and 37 pizzas",
     ]);
   });
 });

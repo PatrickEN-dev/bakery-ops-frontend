@@ -15,6 +15,11 @@ export const planAdjustmentsQuery = queryOptions({
   queryFn: () => bakeryApi.getPlanAdjustments(),
 });
 
+export const specialOrdersQuery = queryOptions({
+  queryKey: ["special-orders"],
+  queryFn: () => bakeryApi.getSpecialOrders(),
+});
+
 export const stockQuery = queryOptions({ queryKey: ["stock"], queryFn: () => bakeryApi.getStock() });
 
 export const historyQuery = queryOptions({ queryKey: ["history"], queryFn: () => bakeryApi.getHistory() });

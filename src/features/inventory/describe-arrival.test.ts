@@ -63,6 +63,7 @@ describe("describePriceEffect", () => {
   const breadWith = (id: string, name: string, ingredientId: string): Product => ({
     id,
     name,
+    kind: "bread",
     bakedGrams: 50,
     salePriceCents: 200,
     orderStep: 10,

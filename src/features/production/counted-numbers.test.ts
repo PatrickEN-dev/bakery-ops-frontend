@@ -13,6 +13,7 @@ const flour = {
 const product = (id: string) => ({
   id,
   name: id,
+  kind: "bread" as const,
   bakedGrams: 50,
   salePriceCents: 58,
   orderStep: 10,

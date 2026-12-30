@@ -9,12 +9,15 @@ import {
   type ProductionRun,
 } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
+import { withSpecialOrders, type SpecialOrder } from "@/domain/special-order";
 import { buildCatalog } from "./catalog-data";
 import { buildDeliveryRecords, buildHistory, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
+import { buildPastSpecialOrders } from "./past-special-orders";
 import { pseudoRandomBetween } from "./pseudo-random";
 import { placePurchase, receivePurchase } from "./purchases";
 import { confirmDispatch, confirmPicking, confirmProduction } from "./run-steps";
+import { buildSpecialOrders } from "./special-orders";
 
 const FIRST_PURCHASE_NUMBER = 1_041;
 const FLOUR_SLACK_GRAMS = 10_000;
@@ -22,6 +25,8 @@ const YEAST_ON_THE_WAY = { ingredientId: "fresh-yeast", packs: 2 };
 const YEAST_SUPPLIER_ID = "yeast-maker";
 const RECEIVED_SUPPLIER_ID = "mill";
 const YEAST_SHORTAGE_GRAMS = 8_000;
+const BOUGHT_FOR_EACH_ORDER = "chicken";
+const LEAST_GRAMS: Record<string, number> = { "condensed-milk": 5_000, "chocolate-powder": 1_000 };
 const RECEIVED_ITEMS = [
   { ingredientId: "wheat-flour", packs: 40 },
   { ingredientId: "brioche-premix", packs: 3 },
@@ -44,12 +49,18 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     stage: "open",
     orders: buildRunOrders(productionDate, catalog),
   };
+  const specialOrders = buildSpecialOrders(productionDate);
 
   const opening: DemoState = {
-    run: { productionDate: previousDate, stage: "open", orders: buildRunOrders(previousDate, catalog) },
+    run: {
+      productionDate: previousDate,
+      stage: "open",
+      orders: [...buildRunOrders(previousDate, catalog), ...buildPastSpecialOrders(previousDate)],
+    },
     planAdjustments: [],
+    specialOrders: [],
     priceChanges: { packPricesCents: {}, salePricesCents: {} },
-    openingBalances: openingBalances(targetBalances(run, catalog), picked, catalog),
+    openingBalances: openingBalances(targetBalances(run, specialOrders, catalog), picked, catalog),
     openPurchases: [],
     cancelledPurchases: [],
     receipts: [],
@@ -87,11 +98,16 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );
-  return { ...ordered, run, receipts: [], stepMovementIds: {} };
+  return { ...ordered, run, specialOrders, receipts: [], stepMovementIds: {} };
 }
 
-function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantity[] {
-  const { productionDate } = run;
+function targetBalances(
+  regularRun: ProductionRun,
+  specialOrders: SpecialOrder[],
+  catalog: Catalog,
+): IngredientQuantity[] {
+  const { productionDate } = regularRun;
+  const run = withSpecialOrders(regularRun, specialOrders, catalog.products);
   const history = buildHistory(productionDate, catalog);
   const plannedDeliveries = planDeliveriesAfterRun({
     productionDate,
@@ -100,7 +116,7 @@ function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantit
     adjustments: [],
   });
   const stock = { balances: [], openPurchases: [], receipts: [], movements: [] };
-  return ingredientNeeds({ catalog, run, plannedDeliveries, stock }).map((need) => {
+  return ingredientNeeds({ catalog, run, plannedDeliveries, specialOrders, stock }).map((need) => {
     const ingredientId = need.ingredient.id;
     const neededGrams = need.pendingGrams + need.minimumGrams;
     return { ingredientId, grams: roundUpToScale(targetGrams(ingredientId, neededGrams)) };
@@ -110,7 +126,11 @@ function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantit
 function targetGrams(ingredientId: string, neededGrams: number): number {
   if (ingredientId === "wheat-flour") return neededGrams + FLOUR_SLACK_GRAMS;
   if (ingredientId === YEAST_ON_THE_WAY.ingredientId) return neededGrams - YEAST_SHORTAGE_GRAMS;
-  return neededGrams * pseudoRandomBetween(`balance/${ingredientId}`, 1.2, 1.7);
+  if (ingredientId === BOUGHT_FOR_EACH_ORDER) return 0;
+  return Math.max(
+    LEAST_GRAMS[ingredientId] ?? 0,
+    neededGrams * pseudoRandomBetween(`balance/${ingredientId}`, 1.2, 1.7),
+  );
 }
 
 function openingBalances(

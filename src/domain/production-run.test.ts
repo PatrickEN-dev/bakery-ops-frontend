@@ -3,11 +3,11 @@ import type { Catalog } from "./catalog";
 import {
   gramsOf,
   pickingList,
+  quantitiesBeyond,
   recipeConsumption,
   roundUpToScale,
   runLosses,
   summarizeRunLosses,
-  unbakedUnits,
 } from "./production-run";
 
 const catalog: Pick<Catalog, "products" | "ingredients"> = {
@@ -23,6 +23,7 @@ const catalog: Pick<Catalog, "products" | "ingredients"> = {
     {
       id: "roll",
       name: "Roll",
+      kind: "bread",
       bakedGrams: 50,
       salePriceCents: 58,
       orderStep: 10,
@@ -38,6 +39,7 @@ const catalog: Pick<Catalog, "products" | "ingredients"> = {
     {
       id: "loaf",
       name: "Loaf",
+      kind: "bread",
       bakedGrams: 500,
       salePriceCents: 590,
       orderStep: 10,
@@ -81,8 +83,8 @@ describe("pickingList", () => {
   });
 });
 
-describe("unbakedUnits", () => {
-  it("adds what is short of the orders and ignores what was baked in excess", () => {
+describe("quantitiesBeyond", () => {
+  it("finds what goes beyond the other side, product by product", () => {
     const orders = [
       { productId: "roll", units: 60 },
       { productId: "roll", units: 40 },
@@ -92,7 +94,9 @@ describe("unbakedUnits", () => {
       { productId: "roll", units: 97 },
       { productId: "loaf", units: 25 },
     ];
-    expect(unbakedUnits(orders, produced)).toBe(3);
+    expect(quantitiesBeyond(orders, produced)).toEqual([{ productId: "roll", units: 3 }]);
+    expect(quantitiesBeyond(produced, orders)).toEqual([{ productId: "loaf", units: 5 }]);
+    expect(quantitiesBeyond(orders, orders)).toEqual([]);
   });
 });
 

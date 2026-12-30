@@ -3,23 +3,25 @@ import { cn } from "@/components/cn";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { StepMarker } from "@/components/step-marker";
 import { nightSteps, type NightStep } from "@/domain/night-steps";
-import { unbakedUnits } from "@/domain/production-run";
+import { quantitiesBeyond, totalUnits } from "@/domain/production-run";
 import { missingToPick, type Forecast } from "@/domain/purchasing";
 import { describeFinishedStep } from "@/i18n/describe-finished-step";
-import { describeUnits } from "@/i18n/describe-units";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export function NightProgress({ forecast }: { forecast: Forecast }) {
   const localization = useLocalization();
   const { language, messages } = localization;
   const text = messages.home;
-  const { run } = forecast;
+  const { run, catalog } = forecast;
   const waitsForStock = missingToPick(forecast).length > 0;
 
   const noteOf = (step: NightStep) => {
     if (waitsForStock) return text.waitForStock;
-    const missing = run.stage === "produced" ? unbakedUnits(run.orders, run.produced) : 0;
-    return missing > 0 ? text.whoGetsLess(missing, describeUnits(localization, missing)) : text.stepNotes[step];
+    const missing = run.stage === "produced" ? quantitiesBeyond(run.orders, run.produced) : [];
+    return missing.length > 0
+      ? text.whoGetsLess(totalUnits(missing), describeQuantities(localization, missing, catalog.products))
+      : text.stepNotes[step];
   };
 
   return (
@@ -59,7 +61,7 @@ export function NightProgress({ forecast }: { forecast: Forecast }) {
             <span className="min-w-0 flex-1">
               <span className={cn("block sheet:text-section", isDone ? "font-medium" : "text-soft")}>{name}</span>
               <span className="block text-soft">
-                {isDone ? describeFinishedStep(localization, run, step) : messages.production.toDo}
+                {isDone ? describeFinishedStep(localization, run, step, catalog.products) : messages.production.toDo}
               </span>
             </span>
           </li>

@@ -6,7 +6,12 @@ import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { purchaseCostCents, type SuggestedPurchase } from "@/domain/purchasing";
+import {
+  isOnlyForSpecialOrders,
+  purchaseCostCents,
+  type IngredientNeed,
+  type SuggestedPurchase,
+} from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -32,6 +37,13 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
     onSuccess: (purchaseId) => onPlaced(purchaseId),
   });
   const { supplier, needs, neededOn, isLate } = purchase;
+  const describeNeed = (need: IngredientNeed) => {
+    const packs = describePacks(localization, need.ingredient, need.packsToBuy);
+    const [specialOrder] = need.bookedBy;
+    return specialOrder && isOnlyForSpecialOrders(need)
+      ? text.packsForSpecialOrders(packs, need.bookedBy.length, specialOrder.customerName)
+      : packs;
+  };
   const softText = isMain ? "text-on-action" : "text-soft";
   return (
     <section
@@ -65,9 +77,7 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
           <li key={need.ingredient.id} className="flex items-baseline justify-between gap-4">
             <span>
               {need.ingredient.name}
-              <span className={cn("block text-note", softText)}>
-                {describePacks(localization, need.ingredient, need.packsToBuy)}
-              </span>
+              <span className={cn("block text-note", softText)}>{describeNeed(need)}</span>
             </span>
             <b>{format.price(purchaseCostCents([need]))}</b>
           </li>

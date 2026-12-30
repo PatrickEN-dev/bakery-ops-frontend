@@ -26,6 +26,14 @@ export function describeSuggestedPurchases(
   return localization.messages.toBuy(ingredients.length, ingredientsInSentence(localization, ingredients));
 }
 
+export function describeMissingIngredients(
+  localization: Localization,
+  purchases: readonly SuggestedPurchase[],
+): string {
+  const ingredients = ingredientsOf(purchases);
+  return localization.messages.notEnough(ingredients.length, ingredientsInSentence(localization, ingredients));
+}
+
 export function describeCausedPurchases(
   localization: Localization,
   purchases: readonly SuggestedPurchase[],

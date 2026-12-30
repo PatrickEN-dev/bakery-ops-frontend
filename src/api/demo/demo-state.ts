@@ -2,12 +2,14 @@ import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { IngredientQuantity, ProductionRun } from "@/domain/production-run";
+import { withSpecialOrders, type SpecialOrder } from "@/domain/special-order";
 import type { IngredientMovement, OpenPurchase, ProductMovement, Receipt, StockMovement } from "@/domain/stock";
 import { buildCatalog, type PriceChanges } from "./catalog-data";
 
 export type DemoState = {
   run: ProductionRun;
   planAdjustments: PlanAdjustment[];
+  specialOrders: SpecialOrder[];
   priceChanges: PriceChanges;
   openingBalances: IngredientQuantity[];
   openPurchases: OpenPurchase[];
@@ -35,6 +37,10 @@ export function balancesOf({ openingBalances, movements }: DemoState): Ingredien
 
 export function currentCatalog(state: DemoState) {
   return buildCatalog("en", state.priceChanges);
+}
+
+export function currentRun(state: DemoState): ProductionRun {
+  return withSpecialOrders(state.run, state.specialOrders, currentCatalog(state).products);
 }
 
 export function idsOf(items: { id: string }[]): string[] {

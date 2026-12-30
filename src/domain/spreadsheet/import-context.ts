@@ -1,4 +1,4 @@
-import type { Catalog } from "../catalog";
+import { isRegular, type Catalog } from "../catalog";
 import type { CurrentData, DatedKind } from "../data-change";
 import type { PlannedDelivery } from "../planning";
 import { createCustomerFinder, createNameMatchers, type Vocabulary } from "./names";
@@ -13,11 +13,12 @@ export type ImportContext = SiteData & Vocabulary;
 export type ReadingContext = ImportContext & { statedKinds: ReadonlySet<DatedKind> };
 
 export function createImportContext({ catalogs, words, ...site }: ImportSource): ImportContext {
+  const known = catalogs.map((catalog) => ({ ...catalog, customers: catalog.customers.filter(isRegular) }));
   return {
     ...site,
     words,
     meaningOf: createColumnReader(words),
-    names: createNameMatchers(catalogs, words),
-    customersIn: createCustomerFinder(catalogs, words),
+    names: createNameMatchers(known, words),
+    customersIn: createCustomerFinder(known, words),
   };
 }

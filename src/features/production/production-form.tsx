@@ -4,7 +4,7 @@ import { bakeryApi } from "@/api/client";
 import type { Catalog } from "@/domain/catalog";
 import { MAX_PRODUCED_UNITS, unitsOf, type ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { CountRow } from "./count-row";
+import { CountList } from "./count-list";
 import { withCounts } from "./counted-numbers";
 import { StepForm } from "./step-form";
 
@@ -51,21 +51,18 @@ export function ProductionForm({ run, catalog, counted, isNewStep, onCounted, on
       }
     >
       <p className="px-4 pt-3 text-right text-note text-soft sheet:px-5">{text.inUnits}</p>
-      <ul className="divide-y divide-line-soft">
-        {rows.map(({ id, name, orderedUnits, units }) => (
-          <CountRow
-            key={id}
-            id={id}
-            kind="units"
-            name={name}
-            label={text.producedLabel(name)}
-            value={units}
-            expected={orderedUnits}
-            maximum={MAX_PRODUCED_UNITS}
-            onChange={(typed) => onCounted(withCounts(counted, [{ key: id, counted: typed, expected: orderedUnits }]))}
-          />
-        ))}
-      </ul>
+      <CountList
+        rows={rows.map(({ id, name, orderedUnits, units }) => ({
+          id,
+          kind: "units",
+          name,
+          label: text.producedLabel(name),
+          value: units,
+          expected: orderedUnits,
+          maximum: MAX_PRODUCED_UNITS,
+        }))}
+        onCount={(row) => onCounted(withCounts(counted, [row]))}
+      />
     </StepForm>
   );
 }

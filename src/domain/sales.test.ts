@@ -54,6 +54,7 @@ const salt: Ingredient = { ...flour, id: "salt", name: "Salt", packPriceCents: 1
 const roll: Product = {
   id: "roll",
   name: "Roll",
+  kind: "bread",
   bakedGrams: 50,
   salePriceCents: 60,
   orderStep: 10,

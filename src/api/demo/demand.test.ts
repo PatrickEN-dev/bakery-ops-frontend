@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { recordsOfCustomer, soldUnits } from "@/domain/history";
+import { isBread } from "@/domain/catalog";
+import { PAST_SPECIAL_ORDERS, recordsOfCustomer, soldUnits } from "@/domain/history";
 import { buildCatalog } from "./catalog-data";
 import { buildDeliveryRecords } from "./demand";
 
@@ -22,7 +23,32 @@ describe("the fictional sales of a holiday", () => {
   });
 
   it("have every bread on every day, so no chart loses one", () => {
-    for (const { producedUnits } of buildDeliveryRecords("2026-12-25", catalog))
-      expect(producedUnits).toBeGreaterThan(0);
+    const breads = catalog.products.filter(isBread).map(({ id }) => id);
+    expect(buildDeliveryRecords("2026-12-25", catalog).map(({ productId }) => productId)).toEqual(breads);
+  });
+});
+
+describe("the fictional special orders of the past", () => {
+  const specialOrdersOn = (date: string) =>
+    buildDeliveryRecords(date, catalog).flatMap(({ productId, sales }) =>
+      sales
+        .filter(({ customerId }) => customerId === PAST_SPECIAL_ORDERS)
+        .map(({ dispatchedUnits, soldUnits }) => ({ productId, dispatchedUnits, soldUnits })),
+    );
+
+  it("are pizzas on Wednesdays, savory snacks and sweets on Saturdays, and all of it is sold", () => {
+    expect(specialOrdersOn("2026-08-05")).toEqual([
+      { productId: "mozzarella-pizza", dispatchedUnits: 45, soldUnits: 45 },
+    ]);
+    expect(specialOrdersOn("2026-08-08")).toEqual([
+      { productId: "chicken-coxinha", dispatchedUnits: 600, soldUnits: 600 },
+      { productId: "brigadeiro", dispatchedUnits: 300, soldUnits: 300 },
+    ]);
+  });
+
+  it("do not happen on the other days, nor on the days when the city closes", () => {
+    const otherDays = ["2026-08-03", "2026-08-04", "2026-08-06", "2026-08-07", "2026-08-09"];
+    const closedSaturdays = ["2027-12-25", "2028-01-01"];
+    expect([...otherDays, ...closedSaturdays].flatMap(specialOrdersOn)).toEqual([]);
   });
 });

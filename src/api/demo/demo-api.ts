@@ -4,13 +4,14 @@ import { bakeryDateOf, firstProductionDateFrom, type IsoDate } from "@/domain/ca
 import { applyChanges } from "./apply-changes";
 import { buildCatalog } from "./catalog-data";
 import { buildHistory } from "./demand";
-import { balancesOf, type DemoState } from "./demo-state";
+import { balancesOf, currentRun, type DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
+import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 5;
+const STATE_VERSION = 6;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -45,9 +46,14 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
       return () => removeEventListener("storage", notify);
     },
 
-    getCatalog: async (language) => buildCatalog(language, read().priceChanges),
-    getProductionRun: async () => read().run,
+    getCatalog: async (language) => {
+      const state = read();
+      const catalog = buildCatalog(language, state.priceChanges);
+      return { ...catalog, customers: [...catalog.customers, ...customersOfTheNight(state)] };
+    },
+    getProductionRun: async () => currentRun(read()),
     getPlanAdjustments: async () => read().planAdjustments,
+    getSpecialOrders: async () => read().specialOrders,
     getStock: async () => {
       const state = read();
       return {
@@ -60,6 +66,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
+    saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
     placePurchase: async (command) => {
       const purchaseId = purchases.nextPurchaseId(read());
       update((state) => purchases.placePurchase(state, command, timestamp()));

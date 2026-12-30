@@ -8,7 +8,8 @@ import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
-import { lastClosedPeriod } from "@/domain/history";
+import { isRegular, type Customer } from "@/domain/catalog";
+import { lastClosedPeriod, PAST_SPECIAL_ORDERS } from "@/domain/history";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
 import { describeComparedPeriod } from "@/i18n/describe-compared-period";
@@ -39,7 +40,14 @@ export function ResultsScreen() {
   const period = lastClosedPeriod(run.productionDate, days);
   const results = summarizeResults(history, period);
   const { salesTrend, lossTrend } = results;
-  const chartsProps = { catalog, history, period };
+  const specialOrders: Customer = {
+    id: PAST_SPECIAL_ORDERS,
+    name: messages.segments["special-order"],
+    shortName: messages.segments["special-order"],
+    segment: "special-order",
+  };
+  const customers = [...catalog.customers.filter(isRegular), specialOrders];
+  const chartsProps = { catalog: { ...catalog, customers }, history, period };
   const closedRunLoss = run.stage === "dispatched" ? summarizeRunLosses(run.produced, run.dispatched) : null;
   const totals: Record<Topic, { cents: number; detail: string | null; isWorse: boolean }> = {
     sales: {

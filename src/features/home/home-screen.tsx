@@ -15,9 +15,9 @@ export function HomeScreen() {
   const localization = useLocalization();
   const { catalog, history, ...plan } = useForecast();
   const forecast = { catalog, ...plan };
-  const { run, plannedDeliveries } = forecast;
-  const [, nextNight] = bakeNights(run, plannedDeliveries);
-  const { title, note } = describeNight(localization, { forecast, history, nextNight });
+  const { run } = forecast;
+  const [, nextNight] = bakeNights(forecast);
+  const { title, note } = describeNight(localization, { forecast, customers: catalog.customers, history, nextNight });
 
   return (
     <div className="grid gap-6 sheet:gap-9">

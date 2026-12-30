@@ -1,10 +1,12 @@
 import type { findAttention } from "@/domain/attention";
 import { findById, type Catalog } from "@/domain/catalog";
-import { neededDays, shelfDays } from "@/domain/purchasing";
+import { totalUnits, type ProductQuantity } from "@/domain/production-run";
+import { isOnlyForSpecialOrders, neededDays, shelfDays } from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
+import { describePacks } from "@/i18n/describe-packs";
 import { describeSuggestedPurchases } from "@/i18n/describe-purchase";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe } from "@/i18n/describe-recipe-difference";
-import { describeUnits } from "@/i18n/describe-units";
 import type { Localization } from "@/i18n/localization";
 
 type AttentionItem = ReturnType<typeof findAttention>[number];
@@ -25,6 +27,8 @@ export function describeAttention(
 ): AttentionRow {
   const { messages, format } = localization;
   const text = messages.home;
+  const describe = (quantities: readonly ProductQuantity[]) =>
+    describeQuantities(localization, quantities, catalog.products);
   const customerName = (id: string) => findById(catalog.customers, id).name;
   const shortNames = (customers: readonly { customerId: string }[]) =>
     text.names(format.list(customers.map(({ customerId }) => findById(catalog.customers, customerId).shortName)));
@@ -36,10 +40,10 @@ export function describeAttention(
       if (!first || others.length > 0) {
         return { fact: text.manyGotLess(deliveries.length), reason: shortNames(deliveries), page: "/orders" };
       }
-      const breads = first.productIds.map((id) => findById(catalog.products, id).name);
+      const names = first.missing.map(({ productId }) => findById(catalog.products, productId).name);
       return {
-        fact: text.gotLess(customerName(first.customerId), describeUnits(localization, first.missingUnits)),
-        reason: text.missingBreads(breads.length, format.list(breads)),
+        fact: text.gotLess(customerName(first.customerId), describe(first.missing)),
+        reason: text.missingProducts(names.length, format.list(names)),
         page: "/orders",
         item: first.customerId,
       };
@@ -67,13 +71,13 @@ export function describeAttention(
           page: "/orders",
         };
       }
-      const { customerId, units, usualUnits, difference } = first;
+      const { customerId, quantities, usualUnits, difference } = first;
       const name = customerName(customerId);
       const link = { page: "/orders", item: customerId } as const;
-      if (units === 0) {
+      if (totalUnits(quantities) === 0) {
         return {
           fact: text.orderedNothing(name),
-          reason: text.usualIs(describeUnits(localization, usualUnits ?? 0), deliveryDays),
+          reason: text.usualIs(format.units(usualUnits ?? 0), deliveryDays),
           ...link,
         };
       }
@@ -83,19 +87,16 @@ export function describeAttention(
           difference?.direction ?? "level",
           format.wholePercent(Math.abs(difference?.rate ?? 0)),
         ),
-        reason: text.unitsAgainstUsual(describeUnits(localization, units), format.units(usualUnits ?? 0), deliveryDays),
+        reason: text.unitsAgainstUsual(describe(quantities), format.units(usualUnits ?? 0), deliveryDays),
         ...link,
       };
     }
     case "special-day": {
-      const { occasion, deliveryDate, productionDate, units } = attention;
+      const { occasion, deliveryDate, productionDate, quantities } = attention;
       const weekday = format.weekday(deliveryDate);
       return {
         fact: occasion === "holiday" ? text.holiday(weekday, format.dayAndMonth(deliveryDate)) : text.payday(weekday),
-        reason:
-          occasion === "holiday"
-            ? text.holidayPlan(describeUnits(localization, units))
-            : text.paydayPlan(describeUnits(localization, units)),
+        reason: occasion === "holiday" ? text.holidayPlan(describe(quantities)) : text.paydayPlan(describe(quantities)),
         page: "/production/next-nights",
         item: productionDate,
       };
@@ -113,7 +114,12 @@ function describeUrgency(
   if (!need || others.length > 0) {
     return text.firstDeadline(mostUrgent.isDueToday ? messages.today : format.dateInSentence(mostUrgent.orderBy));
   }
-  const buy = text.buy(describeDeadline(localization, mostUrgent, format.weekdayInSentence));
+  const buy = messages.buy(describeDeadline(localization, mostUrgent, format.weekdayInSentence));
+  const [specialOrder] = need.bookedBy;
+  if (specialOrder && isOnlyForSpecialOrders(need)) {
+    const packs = describePacks(localization, need.ingredient, need.packsToBuy);
+    return `${text.packsForSpecialOrders(packs, need.bookedBy.length, specialOrder.customerName)} ${buy}`;
+  }
   const lastingDays = shelfDays(need);
   return lastingDays === null ? buy : `${text.lasts(lastingDays, neededDays(need))} ${buy}`;
 }

@@ -34,11 +34,12 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
 
   async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
     const localization = localizationFor(language);
-    const [english, portuguese, run, planAdjustments, stock, history] = await Promise.all([
+    const [english, portuguese, run, planAdjustments, specialOrders, stock, history] = await Promise.all([
       api.getCatalog("en"),
       api.getCatalog("pt-BR"),
       api.getProductionRun(),
       api.getPlanAdjustments(),
+      api.getSpecialOrders(),
       api.getStock(),
       api.getHistory(),
     ]);
@@ -63,6 +64,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         catalog,
         run,
         plannedDeliveries,
+        specialOrders,
         stock,
         history,
         describePack,
@@ -79,8 +81,12 @@ export async function exportedFile(
   language: Language,
   sheets: readonly ExportSheet[] = EXPORT_SHEETS,
 ): Promise<Sheet[]> {
-  const { spreadsheets, inventory } = localizationFor(language).messages;
-  const titles = { ...spreadsheets.workbook, movements: inventory.kinds };
+  const { spreadsheets, inventory, segments } = localizationFor(language).messages;
+  const titles = {
+    ...spreadsheets.workbook,
+    movements: inventory.kinds,
+    pastSpecialOrders: segments["special-order"],
+  };
   const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));
   const kinds = EDITABLE_SHEETS.filter((kind) => sheets.includes(kind));
   return sheetsIn(await writeXlsx([...contents, exportedValues(data, kinds)]));

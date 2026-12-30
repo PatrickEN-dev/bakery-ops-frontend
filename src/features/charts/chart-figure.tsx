@@ -17,12 +17,12 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
   const titleId = useId();
   return (
     <Panel aria-labelledby={titleId} className={cn("flex flex-col", className)}>
-      <div className="grow px-4 pt-4 pb-5 sheet:px-6 sheet:pt-5">
+      <div className="flex grow flex-col px-4 pt-4 pb-5 sheet:px-6 sheet:pt-5">
         <h2 id={titleId} className="text-section font-semibold text-balance">
           {title}
         </h2>
         <p className="mt-0.5 text-small text-pretty text-soft">{note}</p>
-        <div className="mt-4">{children}</div>
+        <div className="mt-4 flex grow flex-col">{children}</div>
       </div>
       {table && (
         <details className="group border-t border-line-soft">
@@ -30,24 +30,30 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
             {messages.charts.showTable}
             <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
           </summary>
-          <table aria-labelledby={titleId} className="data-table max-sheet:text-small max-[22.5rem]:text-note">
-            <thead>
+          <table aria-labelledby={titleId} className="w-full max-sheet:text-small max-[22.5rem]:text-note">
+            <thead className="border-y border-line-soft bg-tint text-note text-soft">
               <tr>
                 {table.columns.map((column) => (
-                  <th key={column} scope="col">
+                  <th
+                    key={column}
+                    scope="col"
+                    className="h-8 px-2 py-1.5 text-right font-medium first:pl-4 first:text-left last:pr-4 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6"
+                  >
                     {column}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line-soft">
               {table.rows.map(({ id, cells: [name, ...values] }) => (
-                <tr key={id}>
-                  <th scope="row" className="first-letter:uppercase">
+                <tr key={id} className="h-10 sheet:h-9">
+                  <th scope="row" className="px-2 pl-4 text-left font-medium first-letter:uppercase sheet:pl-6">
                     {name}
                   </th>
                   {values.map((value, index) => (
-                    <td key={table.columns[index + 1]}>{value}</td>
+                    <td key={table.columns[index + 1]} className="px-2 text-right last:pr-4 sheet:px-3 sheet:last:pr-6">
+                      {value}
+                    </td>
                   ))}
                 </tr>
               ))}

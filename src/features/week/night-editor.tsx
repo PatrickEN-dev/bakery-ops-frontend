@@ -1,0 +1,147 @@
+import { Undo2 } from "lucide-react";
+import { useState } from "react";
+import { bakeryApi } from "@/api/client";
+import { Button } from "@/components/button";
+import { SegmentedControl } from "@/components/segmented-control";
+import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { QuantityRow } from "@/components/side-panel/quantity-row";
+import { usePanel } from "@/components/side-panel/use-panel";
+import type { UndoableChange } from "@/components/undo-notice";
+import type { BakeNight } from "@/domain/bake-nights";
+import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
+import { findById, type Product } from "@/domain/catalog";
+import { plannedKey, type PlannedQuantity } from "@/domain/planning";
+import { MAX_UNITS } from "@/domain/production-run";
+import { ingredientNeeds, purchasesCausedBy, type Forecast, type IngredientNeed } from "@/domain/purchasing";
+import { describeCausedPurchases } from "@/i18n/describe-purchase";
+import { useLocalization } from "@/i18n/localization-provider";
+
+type NightEditorProps = {
+  night: BakeNight;
+  products: Product[];
+  forecast: Forecast;
+  needs: IngredientNeed[];
+  onSaved: (change: UndoableChange) => void;
+};
+
+export function NightEditor({ night, products, forecast, needs, onSaved }: NightEditorProps) {
+  const localization = useLocalization();
+  const { messages, format } = localization;
+  const text = messages.week;
+  const { changes, change } = usePanel();
+  const [openedDate, setOpenedDate] = useState(night.deliveryDates[0]);
+  const delivery = night.deliveries.find(({ deliveryDate }) => deliveryDate === openedDate) ?? night.deliveries[0];
+
+  const savedAdjustment = ({ units, isAdjusted }: PlannedQuantity) => (isAdjusted ? units : null);
+  function unitsOfCell(deliveryDate: IsoDate, quantity: PlannedQuantity): number {
+    const changed = changes[plannedKey({ deliveryDate, productId: quantity.productId })];
+    return changed === undefined ? quantity.units : (changed ?? quantity.suggestedUnits);
+  }
+  const needsAfter = ingredientNeeds({
+    ...forecast,
+    plannedDeliveries: forecast.plannedDeliveries.map((planned) => ({
+      ...planned,
+      quantities: planned.quantities.map((quantity) => ({
+        ...quantity,
+        units: unitsOfCell(planned.deliveryDate, quantity),
+      })),
+    })),
+  });
+  const nightUnits = night.deliveries
+    .flatMap(({ deliveryDate, quantities }) => quantities.map((quantity) => unitsOfCell(deliveryDate, quantity)))
+    .reduce((total, units) => total + units, 0);
+
+  async function save() {
+    const { productionDate } = forecast.run;
+    const cells = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
+      quantities
+        .filter(({ productId }) => plannedKey({ deliveryDate, productId }) in changes)
+        .map((quantity) => ({ deliveryDate, productId: quantity.productId, saved: savedAdjustment(quantity) })),
+    );
+    const cellWith = (cell: (typeof cells)[number], units: number | null) => ({
+      deliveryDate: cell.deliveryDate,
+      productId: cell.productId,
+      units,
+    });
+    await bakeryApi.setPlannedQuantities({
+      productionDate,
+      changes: cells.map((cell) => cellWith(cell, changes[plannedKey(cell)] ?? null)),
+    });
+    onSaved({
+      text: text.saved(format.weekdayInSentence(night.productionDate)),
+      undo: () =>
+        bakeryApi.setPlannedQuantities({ productionDate, changes: cells.map((cell) => cellWith(cell, cell.saved)) }),
+    });
+  }
+
+  if (!delivery) return null;
+  const { deliveryDate, quantities } = delivery;
+  const reason = isHoliday(deliveryDate) ? text.holidayNote : isPayday(deliveryDate) && text.paydayNote;
+
+  return (
+    <EditorPanel
+      title={text.nightOf(format.fullDate(night.productionDate))}
+      description={text.deliveredOn(
+        format.list(night.deliveryDates.map((date) => messages.onDay(format.weekdayInSentence(date)))),
+      )}
+      saveLabel={text.save}
+      warning={describeCausedPurchases(localization, purchasesCausedBy(needs, needsAfter))}
+      onSave={save}
+    >
+      <p className="flex items-baseline gap-3 pb-3">
+        <span role="status" className="text-total font-semibold">
+          {format.units(nightUnits)}
+        </span>
+        <span className="text-soft">
+          {nightUnits === night.units ? messages.units(nightUnits) : messages.previously(format.units(night.units))}
+        </span>
+      </p>
+      {night.deliveries.length > 1 && (
+        <SegmentedControl
+          legend={text.delivery}
+          options={night.deliveryDates.map((date) => ({
+            value: date,
+            label: text.forDay(format.weekdayInSentence(date)),
+          }))}
+          value={deliveryDate}
+          onChange={setOpenedDate}
+        />
+      )}
+      {reason && <p className="mt-2 font-medium">{reason}</p>}
+      <ul className="border-t border-line-soft not-first:mt-3">
+        {quantities.map((quantity) => {
+          const product = findById(products, quantity.productId);
+          const { suggestedUnits } = quantity;
+          const key = plannedKey({ deliveryDate, productId: product.id });
+          const units = unitsOfCell(deliveryDate, quantity);
+          const isEdited = units !== suggestedUnits;
+          const plan = (planned: number) =>
+            change(key, planned === suggestedUnits ? null : planned, savedAdjustment(quantity));
+          return (
+            <QuantityRow
+              key={key}
+              name={product.name}
+              note={text.average(format.units(suggestedUnits))}
+              label={text.quantityLabel(product.name, format.weekdayInSentence(deliveryDate))}
+              value={units}
+              step={product.orderStep}
+              maximum={MAX_UNITS}
+              isEdited={isEdited}
+              onChange={plan}
+              action={
+                <Button
+                  variant="icon"
+                  aria-label={text.useAverage(product.name, format.units(suggestedUnits))}
+                  onClick={() => plan(suggestedUnits)}
+                  className={isEdited ? undefined : "invisible"}
+                >
+                  <Undo2 aria-hidden="true" className="size-4.5 stroke-[1.75]" />
+                </Button>
+              }
+            />
+          );
+        })}
+      </ul>
+    </EditorPanel>
+  );
+}

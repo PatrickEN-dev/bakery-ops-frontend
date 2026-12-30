@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
-import { ingredientNeeds, stockCoverage } from "./purchasing";
+import { firstToRunOut, ingredientNeeds, purchasesCausedBy, stockCoverage, type IngredientNeed } from "./purchasing";
 
 const catalog = {
   ingredients: [
@@ -20,6 +20,7 @@ const catalog = {
       name: "Roll",
       bakedGrams: 50,
       salePriceCents: 58,
+      orderStep: 10,
       recipe: { yieldUnits: 1_000, waterGrams: 0, items: [{ ingredientId: "flour", grams: 35_000 }] },
     },
   ],
@@ -35,7 +36,7 @@ const plannedDeliveries: PlannedDelivery[] = [
   {
     deliveryDate: "2026-08-14",
     productionDate: "2026-08-13",
-    quantities: [{ productId: "roll", units: 6_000, suggestedUnits: 6_000, isAdjusted: false, occurrences: [] }],
+    quantities: [{ productId: "roll", units: 6_000, suggestedUnits: 6_000, isAdjusted: false }],
   },
 ];
 
@@ -88,7 +89,7 @@ describe("ingredientNeeds", () => {
 
   it("needs seven delivery days plus the minimum before picking", () => {
     const need = flourNeed(140_000);
-    expect(need && stockCoverage(need)).toEqual({ coveredDays: 4, neededDays: 8 });
+    expect(need && stockCoverage(need)).toEqual({ lastingDays: 4, neededDays: 8 });
   });
 
   it("stops asking once the purchase is on the way", () => {
@@ -107,5 +108,42 @@ describe("ingredientNeeds", () => {
     const after = flourNeed(260_000 - pickedGrams, 0, pickedRun);
     expect(after?.packsToBuy).toBe(before?.packsToBuy);
     expect(after?.projectedGrams).toBe(before?.projectedGrams);
+  });
+});
+
+describe("stockCoverage", () => {
+  it("never says a short ingredient lasts as long as it is needed", () => {
+    for (let balanceGrams = 200_000; balanceGrams < 280_000; balanceGrams += 700) {
+      const need = flourNeed(balanceGrams);
+      const coverage = need && stockCoverage(need);
+      expect(need?.packsToBuy).toBeGreaterThan(0);
+      expect(coverage?.lastingDays).toBeLessThan(coverage?.neededDays ?? 0);
+    }
+  });
+});
+
+describe("comparing needs", () => {
+  const need = (id: string, availableGrams: number, minimumGrams: number, packsToBuy = 0): IngredientNeed => ({
+    ingredient: { id, name: id, supplierId: "mill", packKind: "sack", packGrams: 1_000, packPriceCents: 100 },
+    balanceGrams: availableGrams,
+    orderedGrams: 0,
+    availableGrams,
+    runGrams: 0,
+    pendingGrams: 0,
+    minimumGrams,
+    projectedGrams: availableGrams,
+    missingGrams: packsToBuy * 1_000,
+    packsToBuy,
+  });
+
+  it("puts what has to be bought first, then what ends first, and unused ingredients last", () => {
+    const needs = [need("unused", 0, 0), need("long", 90, 10), need("short", 95, 10, 1), need("soon", 50, 10)];
+    expect(firstToRunOut(needs).map(({ ingredient }) => ingredient.id)).toEqual(["short", "soon", "long", "unused"]);
+  });
+
+  it("keeps only the purchases that a change causes or increases", () => {
+    const before = [need("same", 10, 10, 1), need("more", 10, 10, 1), need("new", 10, 10), need("less", 10, 10, 3)];
+    const after = [need("same", 10, 10, 1), need("more", 10, 10, 2), need("new", 10, 10, 1), need("less", 10, 10, 1)];
+    expect(purchasesCausedBy(before, after).map(({ ingredient }) => ingredient.id)).toEqual(["more", "new"]);
   });
 });

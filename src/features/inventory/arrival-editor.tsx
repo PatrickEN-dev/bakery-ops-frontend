@@ -1,0 +1,52 @@
+import { bakeryApi } from "@/api/client";
+import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { QuantityRow } from "@/components/side-panel/quantity-row";
+import { usePanel } from "@/components/side-panel/use-panel";
+import { findById, type Catalog } from "@/domain/catalog";
+import { MAX_UNITS } from "@/domain/production-run";
+import type { OpenPurchase } from "@/domain/stock";
+import { useLocalization } from "@/i18n/localization-provider";
+
+export function ArrivalEditor({ purchase, catalog }: { purchase: OpenPurchase; catalog: Catalog }) {
+  const { messages, format } = useLocalization();
+  const text = messages.inventory;
+  const { changes, change } = usePanel();
+  return (
+    <EditorPanel
+      title={text.receiveTitle}
+      description={findById(catalog.suppliers, purchase.supplierId).name}
+      saveLabel={text.confirmArrival}
+      savesUnchanged
+      onSave={() =>
+        bakeryApi.receivePurchase({
+          purchaseId: purchase.id,
+          items: purchase.items.map(({ ingredientId, packs }) => ({
+            ingredientId,
+            packs: changes[ingredientId] ?? packs,
+          })),
+        })
+      }
+    >
+      <p className="border-b border-line-soft pb-3 text-soft">{text.arrivalNote}</p>
+      <ul>
+        {purchase.items.map(({ ingredientId, packs: orderedPacks }) => {
+          const { name, packKind } = findById(catalog.ingredients, ingredientId);
+          const packs = changes[ingredientId] ?? orderedPacks;
+          return (
+            <QuantityRow
+              key={ingredientId}
+              name={name}
+              note={text.ordered(messages.packs(packKind, orderedPacks, format.units(orderedPacks)))}
+              label={text.packsLabel(name)}
+              value={packs}
+              step={1}
+              maximum={MAX_UNITS}
+              isEdited={packs !== orderedPacks}
+              onChange={(typed) => change(ingredientId, typed, orderedPacks)}
+            />
+          );
+        })}
+      </ul>
+    </EditorPanel>
+  );
+}

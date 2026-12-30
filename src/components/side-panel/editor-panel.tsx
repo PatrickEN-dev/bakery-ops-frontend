@@ -1,0 +1,88 @@
+import { useMutation } from "@tanstack/react-query";
+import { cn } from "cn";
+import { useRef, type ReactNode } from "react";
+import { errorCodeOf } from "@/api/api-error";
+import { useLocalization } from "@/i18n/localization-provider";
+import { Button } from "../button";
+import { focusRefusedField } from "../focus-refused-field";
+import { PanelBody, SidePanel } from "./side-panel";
+import { UnsavedQuestion } from "./unsaved-question";
+import { usePanel } from "./use-panel";
+
+type EditorPanelProps = {
+  title: string;
+  description?: ReactNode;
+  saveLabel: string;
+  warning?: string;
+  note?: string;
+  savesUnchanged?: boolean;
+  onSave: () => Promise<void>;
+  children: ReactNode;
+};
+
+export function EditorPanel({
+  title,
+  description,
+  saveLabel,
+  warning,
+  note,
+  savesUnchanged = false,
+  onSave,
+  children,
+}: EditorPanelProps) {
+  const { messages } = useLocalization();
+  const panel = usePanel();
+  const form = useRef<HTMLFormElement>(null);
+  const save = useMutation({
+    mutationFn: onSave,
+    meta: { showsOwnError: true },
+    onSuccess: panel.finish,
+    onError: panel.keepEditing,
+  });
+
+  const problem = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
+
+  function submit() {
+    if (form.current && focusRefusedField(form.current)) {
+      panel.keepEditing();
+      return;
+    }
+    if (panel.hasChanges || savesUnchanged) save.mutate();
+    else panel.finish();
+  }
+
+  return (
+    <>
+      <SidePanel title={title} description={description}>
+        <form
+          ref={form}
+          noValidate
+          aria-label={title}
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <PanelBody>{children}</PanelBody>
+          <div className="grid gap-3 border-t border-line-soft px-4 py-3 sheet:px-6 sheet:pb-6 wide:px-8">
+            <p role="status" className={cn("font-medium empty:hidden", problem ? "text-alert" : "text-soft")}>
+              {problem ?? note}
+            </p>
+            <div className="grid grid-cols-[auto_1fr] gap-3">
+              <Button variant="secondary" onClick={panel.finish}>
+                {messages.shell.cancel}
+              </Button>
+              <Button type="submit" focusableWhenDisabled disabled={save.isPending}>
+                {saveLabel}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </SidePanel>
+      {panel.isLeaving && (
+        <UnsavedQuestion title={title} onSave={submit} onDiscard={panel.finish} onKeepEditing={panel.keepEditing} />
+      )}
+    </>
+  );
+}

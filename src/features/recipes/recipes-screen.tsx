@@ -3,104 +3,93 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { catalogQuery } from "@/api/queries";
-import { Disclosure } from "@/components/disclosure";
-import { Panel } from "@/components/panel";
-import { useSheetLayout } from "@/components/use-sheet-layout";
-import { ScreenIntro } from "@/components/screen";
-import { rawMaterialMargin, recipeCost, type RawMaterialMargin } from "@/domain/costing";
+import { Answer } from "@/components/answer";
+import { ItemRow } from "@/components/side-panel/item-row";
+import { usePanel } from "@/components/side-panel/use-panel";
+import { UndoNotice, type UndoableChange } from "@/components/undo-notice";
+import { WorkArea } from "@/components/work-area";
+import { findById } from "@/domain/catalog";
+import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { useLocalization } from "@/i18n/localization-provider";
-import { RecipeDetail, type PricedRecipe } from "./recipe-detail";
+import { RecipeEditor } from "./recipe-editor";
+
+const CENTS_PER_REAL = 100;
 
 export function RecipesScreen() {
-  const { language, messages } = useLocalization();
-  const isSheetLayout = useSheetLayout();
+  const { language, messages, format } = useLocalization();
+  const text = messages.recipes;
+  const { item } = usePanel();
   const { data: catalog } = useSuspenseQuery(catalogQuery(language));
-  const recipes = catalog.products.map((product) => {
-    const cost = recipeCost(product, catalog.ingredients);
-    return { product, cost, margin: rawMaterialMargin(product.salePriceCents, cost.unitCostCents) };
-  });
-  return (
-    <>
-      <ScreenIntro>{messages.recipes.note}</ScreenIntro>
-      {isSheetLayout ? <RecipeBook recipes={recipes} /> : <RecipeList recipes={recipes} />}
-    </>
-  );
-}
+  const [lastChange, setLastChange] = useState<UndoableChange | null>(null);
+  const [orderOfIds] = useState(() => leastProfitableFirst(catalog).map(({ id }) => id));
 
-function RecipeBook({ recipes }: { recipes: PricedRecipe[] }) {
-  const text = useLocalization().messages.recipes;
-  const [selectedId, setSelectedId] = useState(recipes[0]?.product.id);
-  const selected = recipes.find(({ product }) => product.id === selectedId);
+  const marginOf = (productId: string) => {
+    const product = findById(catalog.products, productId);
+    return rawMaterialMargin(product.salePriceCents, recipeCost(product, catalog.ingredients).unitCostCents);
+  };
+  const [weakest] = leastProfitableFirst(catalog);
+  const weakestRate = weakest ? (marginOf(weakest.id)?.marginRate ?? null) : null;
+  const opened = catalog.products.find(({ id }) => id === item);
+
   return (
-    <Panel className="grid grid-cols-[16.5rem_minmax(0,1fr)] wide:grid-cols-[21rem_minmax(0,1fr)]">
-      <div className="border-r border-line px-2 pb-3">
-        <p
-          aria-hidden="true"
-          className="flex h-10 items-center justify-between px-3 text-note font-medium text-soft"
+    <WorkArea
+      answer={
+        <Answer
+          period={text.period}
+          note={weakestRate !== null && weakestRate > 0 && text.outOfEachReal(format.price(weakestRate * CENTS_PER_REAL))}
         >
-          <span>{text.product}</span>
-          <span>{text.margin}</span>
-        </p>
-        <ul aria-label={text.productsLabel}>
-          {recipes.map((recipe) => (
-            <li key={recipe.product.id}>
-              <button
-                type="button"
-                aria-current={recipe.product.id === selectedId}
-                onClick={() => setSelectedId(recipe.product.id)}
-                className="grid w-full grid-cols-[1fr_auto] gap-x-4 rounded-control px-3 py-1.5 text-left font-semibold -outline-offset-2 hover:bg-tint aria-[current=true]:bg-band forced-colors:aria-[current=true]:outline-2 forced-colors:aria-[current=true]:outline-[Highlight]"
+          {weakest
+            ? weakestRate !== null && weakestRate <= 0
+              ? text.losesMoney(weakest.name)
+              : text.earnsTheLeast(weakest.name)
+            : text.title}
+        </Answer>
+      }
+      panel={
+        opened && <RecipeEditor key={opened.id} product={opened} catalog={catalog} onSaved={setLastChange} />
+      }
+    >
+      <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
+      <ul aria-label={text.products} className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+        {orderOfIds.map((id) => {
+          const { name, salePriceCents } = findById(catalog.products, id);
+          const rate = marginOf(id)?.marginRate ?? null;
+          return (
+            <li key={id}>
+              <ItemRow
+                item={id}
+                action="change"
+                className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sheet:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_4.5rem]"
               >
-                {recipe.product.name}
-                <span className="text-right">
-                  <span className="sr-only">{text.margin} </span>
-                  <Margin value={recipe.margin} />
+                <span>
+                  <span className="font-medium">{name}</span>
+                  <span className="block text-note text-soft">{text.soldAt(format.price(salePriceCents))}</span>
                 </span>
-                <small className="col-start-1 text-note font-normal text-soft">
-                  <PriceAndCost recipe={recipe} />
-                </small>
-              </button>
+                <span
+                  aria-hidden="true"
+                  className="flex h-2 overflow-hidden rounded-mark bg-bar forced-color-adjust-none max-sheet:hidden forced-colors:bg-[GrayText]"
+                >
+                  <span
+                    className="bg-accent forced-colors:bg-[CanvasText]"
+                    style={{ width: `${Math.max(0, rate ?? 0) * 100}%` }}
+                  />
+                </span>
+                <span className="text-right">
+                  <span className="sr-only">{text.left} </span>
+                  {rate === null ? (
+                    <span className="text-note text-soft">{text.noPrice}</span>
+                  ) : (
+                    <span className={rate <= 0 ? "text-result font-semibold text-alert" : "text-result font-semibold"}>
+                      {format.wholePercent(rate)}
+                    </span>
+                  )}
+                </span>
+              </ItemRow>
             </li>
-          ))}
-        </ul>
-      </div>
-      {selected && (
-        <section aria-labelledby="recipe" className="max-w-220 px-6 pt-5 pb-6">
-          <h2 id="recipe" className="text-figure font-semibold">
-            {selected.product.name}
-          </h2>
-          <RecipeDetail key={selected.product.id} {...selected} />
-        </section>
-      )}
-    </Panel>
+          );
+        })}
+      </ul>
+      <p className="mt-3 px-1 text-soft sheet:px-0">{text.note}</p>
+    </WorkArea>
   );
-}
-
-function RecipeList({ recipes }: { recipes: PricedRecipe[] }) {
-  const text = useLocalization().messages.recipes;
-  return (
-    <Panel aria-label={text.productsLabel}>
-      {recipes.map((recipe, index) => (
-        <Disclosure
-          key={recipe.product.id}
-          startsOpen={index === 0}
-          title={recipe.product.name}
-          figure={<Margin value={recipe.margin} />}
-          detail={<PriceAndCost recipe={recipe} />}
-          figureDetail={text.margin}
-        >
-          <RecipeDetail {...recipe} />
-        </Disclosure>
-      ))}
-    </Panel>
-  );
-}
-
-function Margin({ value }: { value: RawMaterialMargin | null }) {
-  const { messages, format } = useLocalization();
-  return value === null ? <span className="text-small">{messages.recipes.noMargin}</span> : format.percent(value.marginRate);
-}
-
-function PriceAndCost({ recipe: { product, cost } }: { recipe: PricedRecipe }) {
-  const { messages, format } = useLocalization();
-  return `${format.price(product.salePriceCents)}, ${messages.recipes.unitCost} ${format.unitCost(cost.unitCostCents)}`;
 }

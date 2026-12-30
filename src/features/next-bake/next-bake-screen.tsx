@@ -1,68 +1,80 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { bakeryApi } from "@/api/client";
+import { useState } from "react";
 import { useIngredientNeeds } from "@/api/use-ingredient-needs";
-import { useSheetLayout } from "@/components/use-sheet-layout";
-import { coveredDeliveries, type IsoDate } from "@/domain/calendar";
-import { batchesFor, totalUnits } from "@/domain/production-run";
+import { Answer } from "@/components/answer";
+import { SegmentedControl } from "@/components/segmented-control";
+import { usePanel } from "@/components/side-panel/use-panel";
+import { UndoNotice, type UndoableChange } from "@/components/undo-notice";
+import { WorkArea } from "@/components/work-area";
+import { coveredDeliveries } from "@/domain/calendar";
+import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { IngredientSection } from "./ingredient-section";
+import { NextStep } from "./next-step";
+import { OrderEditor } from "./order-editor";
+import { groupOrders, type OrderGrouping } from "./order-groups";
 import { OrderList } from "./order-list";
-import { OrderNotice } from "./order-notice";
-import type { OrderViewProps } from "./order-quantity";
-import { OrderSheet } from "./order-sheet";
+import { OrderDetail } from "./order-detail";
 
 export function NextBakeScreen() {
-  const { messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.nextBake;
-  const isSheetLayout = useSheetLayout();
-  const { catalog, run, needs } = useIngredientNeeds();
-  const setOrderQuantity = useMutation({ mutationFn: bakeryApi.setOrderQuantity });
+  const { item } = usePanel();
+  const { catalog, run, needs, forecast } = useIngredientNeeds();
+  const [grouping, setGrouping] = useState<OrderGrouping>("product");
+  const [lastChange, setLastChange] = useState<UndoableChange | null>(null);
 
   const isOpen = run.stage === "open";
-  const hasEdits = run.orders.some(({ units, originalUnits }) => units !== originalUnits);
-  const rows = catalog.products.map((product) => {
-    const orders = run.orders.filter(({ productId }) => productId === product.id);
-    const units = totalUnits(orders);
-    return {
-      product,
-      orders,
-      units,
-      originalUnits: orders.reduce((total, order) => total + order.originalUnits, 0),
-      batches: batchesFor(product, units),
-    };
-  });
-  const orderView: OrderViewProps = {
-    rows,
-    customers: catalog.customers,
-    isOpen,
-    onChange: ({ customerId, productId }, units) =>
-      setOrderQuantity.mutateAsync({ productionDate: run.productionDate, customerId, productId, units }),
-  };
-  const onDay = (date: IsoDate) => messages.onDay(format.fullDate(date));
+  const hasShortage = needs.some(({ packsToBuy }) => packsToBuy > 0);
+  const opened = [
+    ...groupOrders("product", run.orders, catalog, localization),
+    ...groupOrders("customer", run.orders, catalog, localization),
+  ].find(({ id }) => id === item);
+  const deliveryDays = coveredDeliveries(run.productionDate).map((date) =>
+    messages.onDay(format.weekdayInSentence(date)),
+  );
+  const isBaked = run.stage === "produced" || run.stage === "dispatched";
 
   return (
-    <>
-      <div className="mb-3 contents sheet:mb-4 sheet:flex sheet:items-end sheet:justify-between sheet:gap-8">
-        <p className="px-4 text-soft max-sheet:pb-3 sheet:w-72 sheet:shrink-0 sheet:px-0 desk:w-auto">
-          <span className="max-desk:block">
-            {text.bake} <b className="font-medium text-ink">{onDay(run.productionDate)}</b>.
-          </span>{" "}
-          <span className="max-desk:block">
-            {text.deliver}{" "}
-            <b className="font-medium text-ink">
-              {format.list(coveredDeliveries(run.productionDate).map(onDay))}
-            </b>
-            .
-          </span>
-        </p>
-        <OrderNotice needs={needs} isOpen={isOpen} hasEdits={hasEdits} />
+    <WorkArea
+      answer={
+        <Answer
+          period={text.period(format.fullDate(run.productionDate), format.list(deliveryDays))}
+          note={isOpen ? !hasShortage && text.enough : text.locked}
+        >
+          {isBaked
+            ? text.baked(format.units(totalUnits(run.produced)))
+            : text.toBake(format.units(totalUnits(run.orders)))}
+        </Answer>
+      }
+      cards={<NextStep run={run} needs={needs} />}
+      panel={
+        opened &&
+        (isOpen ? (
+          <OrderEditor key={opened.id} group={opened} forecast={forecast} needs={needs} onSaved={setLastChange} />
+        ) : (
+          <OrderDetail group={opened} />
+        ))
+      }
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+        <SegmentedControl
+          legend={text.grouping}
+          options={[
+            { value: "product", label: text.byProduct },
+            { value: "customer", label: text.byCustomer },
+          ]}
+          value={grouping}
+          onChange={setGrouping}
+        />
+        <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
       </div>
-      <div className="grid gap-4 sheet:gap-6">
-        {isSheetLayout ? <OrderSheet {...orderView} /> : <OrderList {...orderView} />}
-        <IngredientSection needs={needs} />
-      </div>
-    </>
+      <OrderList
+        label={text.listLabel}
+        groups={groupOrders(grouping, run.orders, catalog, localization)}
+        isOpen={isOpen}
+      />
+    </WorkArea>
   );
 }

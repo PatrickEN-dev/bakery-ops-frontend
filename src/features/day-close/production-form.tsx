@@ -1,70 +1,77 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { NumberField } from "@/components/number-field";
 import type { Catalog } from "@/domain/catalog";
-import { MAX_PRODUCED_UNITS, unitsOf, type ProductionRun } from "@/domain/production-run";
+import {
+  MAX_PRODUCED_UNITS,
+  unitsOf,
+  type ProductionRun,
+  type ProductQuantity,
+} from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
+import { CountRow } from "./count-row";
 import { StepForm } from "./step-form";
 
-type ProductionFormProps = { run: ProductionRun; catalog: Catalog };
+type ProductionFormProps = {
+  run: ProductionRun;
+  catalog: Catalog;
+  startingFrom: ProductQuantity[];
+  onConfirmed: () => void;
+};
 
-export function ProductionForm({ run, catalog }: ProductionFormProps) {
+export function ProductionForm({ run, catalog, startingFrom, onConfirmed }: ProductionFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
-  const [typedUnits, setTypedUnits] = useState<Record<string, number>>({});
-  const confirmProduction = useMutation({ mutationFn: bakeryApi.confirmProduction });
+  const [typedUnits, setTypedUnits] = useState<Record<string, number>>(() =>
+    Object.fromEntries(
+      startingFrom
+        .filter(({ productId, units }) => units !== unitsOf(run.orders, productId))
+        .map(({ productId, units }) => [productId, units]),
+    ),
+  );
+  const confirmProduction = useMutation({ mutationFn: bakeryApi.confirmProduction, onSuccess: onConfirmed });
 
-  const rows = catalog.products.map((product) => {
-    const orderedUnits = unitsOf(run.orders, product.id);
-    return { product, orderedUnits, units: typedUnits[product.id] ?? orderedUnits };
+  const rows = catalog.products.map(({ id, name }) => {
+    const orderedUnits = unitsOf(run.orders, id);
+    return { id, name, orderedUnits, units: typedUnits[id] ?? orderedUnits };
   });
 
   return (
     <StepForm
-      label={text.steps.production}
+      label={text.tasks.picked}
       confirmLabel={text.confirmProduction}
+      effect={text.productionEffect}
+      differences={rows
+        .filter(({ units, orderedUnits }) => units !== orderedUnits)
+        .map(({ name, units, orderedUnits }) => ({
+          name,
+          now: format.units(units),
+          expected: format.units(orderedUnits),
+        }))}
       isSaving={confirmProduction.isPending}
       onConfirm={() =>
         confirmProduction.mutate({
           productionDate: run.productionDate,
-          produced: rows.map(({ product, units }) => ({ productId: product.id, units })),
+          produced: rows.map(({ id: productId, units }) => ({ productId, units })),
         })
       }
     >
-      <table aria-label={text.steps.production} className="data-table has-fields">
-        <thead>
-          <tr>
-            <th scope="col">
-              {text.product}
-            </th>
-            <th scope="col">{text.ordered}</th>
-            <th scope="col">{text.produced}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ product, orderedUnits, units }) => (
-            <tr key={product.id}>
-              <th scope="row">
-                {product.name}
-              </th>
-              <td className="text-soft">{format.units(orderedUnits)}</td>
-              <td>
-                <NumberField
-                  commitsWhileTyping
-                  kind="units"
-                  label={text.producedLabel(product.name)}
-                  value={units}
-                  maximum={MAX_PRODUCED_UNITS}
-                  isEdited={units !== orderedUnits}
-                  className="ml-auto w-24 sheet:w-26"
-                  onCommit={(typed) => setTypedUnits({ ...typedUnits, [product.id]: typed })}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <p className="px-4 pt-3 text-right text-note text-soft sheet:px-5">{text.inUnits}</p>
+      <ul className="divide-y divide-line-soft">
+        {rows.map(({ id, name, orderedUnits, units }) => (
+          <CountRow
+            key={id}
+            id={id}
+            kind="units"
+            name={name}
+            label={text.producedLabel(name)}
+            value={units}
+            expected={orderedUnits}
+            maximum={MAX_PRODUCED_UNITS}
+            onChange={(typed) => setTypedUnits({ ...typedUnits, [id]: typed })}
+          />
+        ))}
+      </ul>
     </StepForm>
   );
 }

@@ -8,6 +8,7 @@ const product = {
   name: "Roll",
   bakedGrams: 50,
   salePriceCents: 58,
+  orderStep: 10,
   recipe: { yieldUnits: 1_000, waterGrams: 0, items: [] },
 };
 

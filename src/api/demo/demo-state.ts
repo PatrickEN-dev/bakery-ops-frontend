@@ -2,17 +2,19 @@ import type {
   ConfirmDispatch,
   ConfirmPicking,
   ConfirmProduction,
+  CountStock,
   PlacePurchase,
-  SetOrderQuantity,
-  SetPackPrice,
-  SetPlannedQuantity,
-  SetSalePrice,
+  ReceivePurchase,
+  ReopenLastStep,
+  SetOrderQuantities,
+  SetPlannedQuantities,
+  SetPrices,
 } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { ingredientCostCents, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
-import { plannedDeliveryDates, type PlanAdjustment } from "@/domain/planning";
+import { plannedDeliveryDates, plannedKey, type PlanAdjustment } from "@/domain/planning";
 import {
   dispatchBalance,
   gramsOf,
@@ -24,7 +26,13 @@ import {
   type IngredientQuantity,
   type ProductionRun,
 } from "@/domain/production-run";
-import type { IngredientMovement, OpenPurchase, ProductMovement, StockMovement } from "@/domain/stock";
+import {
+  MAX_STOCK_GRAMS,
+  type IngredientMovement,
+  type OpenPurchase,
+  type ProductMovement,
+  type StockMovement,
+} from "@/domain/stock";
 import { buildCatalog, type PriceChanges } from "./catalog-data";
 
 export type DemoState = {
@@ -33,9 +41,13 @@ export type DemoState = {
   priceChanges: PriceChanges;
   openingBalances: IngredientQuantity[];
   openPurchases: OpenPurchase[];
+  cancelledPurchases: OpenPurchase[];
   nextPurchaseNumber: number;
   movements: StockMovement[];
+  stepMovementIds: Partial<Record<ConfirmedStage, string[]>>;
 };
+
+type ConfirmedStage = Exclude<ProductionRun["stage"], "open">;
 
 type NewMovement =
   | Omit<IngredientMovement, "id" | "occurredAt">
@@ -54,43 +66,58 @@ export function balancesOf({ openingBalances, movements }: DemoState): Ingredien
   }));
 }
 
-export function setOrderQuantity(state: DemoState, command: SetOrderQuantity): DemoState {
-  const { units } = command;
+export function setOrderQuantities(state: DemoState, command: SetOrderQuantities): DemoState {
+  const { quantities } = command;
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "open") throw new ApiError("run-locked");
-  requireKnown([orderKey(command)], state.run.orders.map(orderKey));
-  requireUnits(units);
-  const orders = state.run.orders.map((order) =>
-    orderKey(order) === orderKey(command) ? { ...order, units } : order,
-  );
+  requireKnown(quantities.map(orderKey), state.run.orders.map(orderKey));
+  for (const { units } of quantities) requireUnits(units);
+  const unitsByOrder = new Map(quantities.map((quantity) => [orderKey(quantity), quantity.units]));
+  const orders = state.run.orders.map((order) => ({
+    ...order,
+    units: unitsByOrder.get(orderKey(order)) ?? order.units,
+  }));
   return { ...state, run: { ...state.run, orders } };
 }
 
-export function setPlannedQuantity(state: DemoState, command: SetPlannedQuantity): DemoState {
-  const { deliveryDate, productId, units } = command;
+export function setPlannedQuantities(state: DemoState, command: SetPlannedQuantities): DemoState {
+  const { changes } = command;
   requireCurrentRun(state, command.productionDate);
-  requireKnown([deliveryDate], plannedDeliveryDates(command.productionDate));
-  requireKnown([productId], idsOf(currentCatalog(state).products));
-  const otherAdjustments = state.planAdjustments.filter(
-    (adjustment) => adjustment.deliveryDate !== deliveryDate || adjustment.productId !== productId,
+  const productIds = idsOf(currentCatalog(state).products);
+  const knownKeys = plannedDeliveryDates(command.productionDate).flatMap((deliveryDate) =>
+    productIds.map((productId) => plannedKey({ deliveryDate, productId })),
   );
-  if (units === null) return { ...state, planAdjustments: otherAdjustments };
-  requireUnits(units);
-  return { ...state, planAdjustments: [...otherAdjustments, { deliveryDate, productId, units }] };
+  const changedKeys = changes.map(plannedKey);
+  requireKnown(changedKeys, knownKeys);
+  const adjustments = changes.flatMap(({ units, ...planned }) => {
+    if (units === null) return [];
+    requireUnits(units);
+    return [{ ...planned, units }];
+  });
+  const untouched = state.planAdjustments.filter((adjustment) => !changedKeys.includes(plannedKey(adjustment)));
+  return { ...state, planAdjustments: [...untouched, ...adjustments] };
 }
 
-export function setPackPrice(state: DemoState, { ingredientId, packPriceCents }: SetPackPrice): DemoState {
-  requireKnown([ingredientId], idsOf(currentCatalog(state).ingredients));
-  requirePrice(packPriceCents);
-  const packPricesCents = { ...state.priceChanges.packPricesCents, [ingredientId]: packPriceCents };
-  return { ...state, priceChanges: { ...state.priceChanges, packPricesCents } };
-}
-
-export function setSalePrice(state: DemoState, { productId, salePriceCents }: SetSalePrice): DemoState {
-  requireKnown([productId], idsOf(currentCatalog(state).products));
-  requirePrice(salePriceCents);
-  const salePricesCents = { ...state.priceChanges.salePricesCents, [productId]: salePriceCents };
-  return { ...state, priceChanges: { ...state.priceChanges, salePricesCents } };
+export function setPrices(state: DemoState, { packPrices, salePrices }: SetPrices): DemoState {
+  const { ingredients, products } = currentCatalog(state);
+  requireKnown(packPrices.map(({ ingredientId }) => ingredientId), idsOf(ingredients));
+  requireKnown(salePrices.map(({ productId }) => productId), idsOf(products));
+  for (const { packPriceCents } of packPrices) requirePrice(packPriceCents);
+  for (const { salePriceCents } of salePrices) requirePrice(salePriceCents);
+  const { packPricesCents, salePricesCents } = state.priceChanges;
+  return {
+    ...state,
+    priceChanges: {
+      packPricesCents: {
+        ...packPricesCents,
+        ...Object.fromEntries(packPrices.map((price) => [price.ingredientId, price.packPriceCents])),
+      },
+      salePricesCents: {
+        ...salePricesCents,
+        ...Object.fromEntries(salePrices.map((price) => [price.productId, price.salePriceCents])),
+      },
+    },
+  };
 }
 
 export function placePurchase(
@@ -122,21 +149,65 @@ export function placePurchase(
   };
 }
 
-export function receivePurchase(state: DemoState, purchaseId: string, occurredAt: string): DemoState {
-  const purchase = state.openPurchases.find(({ id }) => id === purchaseId);
-  if (!purchase) throw new ApiError("purchase-not-found");
+export function receivePurchase(
+  state: DemoState,
+  { purchaseId, items }: ReceivePurchase,
+  occurredAt: string,
+): DemoState {
+  const purchase = requirePurchase(state.openPurchases, purchaseId);
+  requireEachOnce(
+    items.map(({ ingredientId }) => ingredientId),
+    purchase.items.map(({ ingredientId }) => ingredientId),
+  );
+  for (const { packs } of items) requireUnits(packs);
+  if (items.every(({ packs }) => packs === 0)) throw new ApiError("invalid-number");
+  const packsByIngredient = new Map(items.map(({ ingredientId, packs }) => [ingredientId, packs]));
   const { ingredients } = currentCatalog(state);
-  const movements = purchase.items.map(({ ingredientId, packs, packPriceCents }): NewMovement => ({
-    kind: "purchase",
-    ingredientId,
-    grams: packs * findById(ingredients, ingredientId).packGrams,
-    valueCents: packs * packPriceCents,
-  }));
+  const movements = purchase.items.map(({ ingredientId, packPriceCents }): NewMovement => {
+    const packs = packsByIngredient.get(ingredientId) ?? 0;
+    return {
+      kind: "purchase",
+      ingredientId,
+      grams: packs * findById(ingredients, ingredientId).packGrams,
+      valueCents: packs * packPriceCents,
+    };
+  });
   return {
     ...state,
     openPurchases: state.openPurchases.filter(({ id }) => id !== purchaseId),
     movements: appendMovements(state, movements, occurredAt),
   };
+}
+
+export function cancelPurchase(state: DemoState, purchaseId: string): DemoState {
+  const purchase = requirePurchase(state.openPurchases, purchaseId);
+  return {
+    ...state,
+    openPurchases: state.openPurchases.filter(({ id }) => id !== purchaseId),
+    cancelledPurchases: [...state.cancelledPurchases, purchase],
+  };
+}
+
+export function restorePurchase(state: DemoState, purchaseId: string): DemoState {
+  const purchase = requirePurchase(state.cancelledPurchases, purchaseId);
+  return {
+    ...state,
+    openPurchases: [...state.openPurchases, purchase],
+    cancelledPurchases: state.cancelledPurchases.filter(({ id }) => id !== purchaseId),
+  };
+}
+
+export function countStock(state: DemoState, { counts }: CountStock, occurredAt: string): DemoState {
+  const { ingredients } = currentCatalog(state);
+  requireKnown(counts.map(({ ingredientId }) => ingredientId), idsOf(ingredients));
+  const balances = balancesOf(state);
+  const movements = counts.map(({ ingredientId, grams: countedGrams }): NewMovement => {
+    if (!isWholeNumber(countedGrams) || countedGrams > MAX_STOCK_GRAMS) throw new ApiError("invalid-number");
+    const grams = countedGrams - gramsOf(balances, ingredientId);
+    const valueCents = ingredientCostCents(findById(ingredients, ingredientId), grams);
+    return { kind: "count", ingredientId, grams, valueCents };
+  });
+  return { ...state, movements: appendMovements(state, movements, occurredAt) };
 }
 
 export function confirmPicking(state: DemoState, command: ConfirmPicking, occurredAt: string): DemoState {
@@ -156,11 +227,7 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
     grams: -grams,
     valueCents: -ingredientCostCents(findById(ingredients, ingredientId), grams),
   }));
-  return {
-    ...state,
-    run: { ...state.run, stage: "picked", picked },
-    movements: appendMovements(state, movements, occurredAt),
-  };
+  return confirmStep(state, { ...state.run, stage: "picked", picked }, movements, occurredAt);
 }
 
 export function confirmProduction(
@@ -183,11 +250,7 @@ export function confirmProduction(
     units,
     valueCents: units * unitCostCents,
   }));
-  return {
-    ...state,
-    run: { ...state.run, stage: "produced", produced },
-    movements: appendMovements(state, movements, occurredAt),
-  };
+  return confirmStep(state, { ...state.run, stage: "produced", produced }, movements, occurredAt);
 }
 
 export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occurredAt: string): DemoState {
@@ -210,11 +273,52 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     units: -units,
     valueCents: -lossCents,
   }));
+  return confirmStep(
+    state,
+    { ...state.run, stage: "dispatched", dispatched },
+    [...dispatches, ...losses],
+    occurredAt,
+  );
+}
+
+export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurredAt: string): DemoState {
+  requireCurrentRun(state, command.productionDate);
+  const { stage } = state.run;
+  if (stage === "open") throw new ApiError("stage-out-of-order");
+  const undoneIds = state.stepMovementIds[stage] ?? [];
+  const corrections = state.movements.filter(({ id }) => undoneIds.includes(id)).map(reversed);
   return {
     ...state,
-    run: { ...state.run, stage: "dispatched", dispatched },
-    movements: appendMovements(state, [...dispatches, ...losses], occurredAt),
+    run: withoutLastStep(state.run),
+    movements: appendMovements(state, corrections, occurredAt),
   };
+}
+
+function withoutLastStep(run: ProductionRun): ProductionRun {
+  const { productionDate, orders } = run;
+  if (run.stage === "dispatched") {
+    return { productionDate, orders, stage: "produced", picked: run.picked, produced: run.produced };
+  }
+  if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked: run.picked };
+  return { productionDate, orders, stage: "open" };
+}
+
+function reversed(movement: StockMovement): NewMovement {
+  const valueCents = -movement.valueCents;
+  return "ingredientId" in movement
+    ? { kind: "correction", ingredientId: movement.ingredientId, grams: -movement.grams, valueCents }
+    : { kind: "correction", productId: movement.productId, units: -movement.units, valueCents };
+}
+
+function confirmStep(
+  state: DemoState,
+  run: ProductionRun & { stage: ConfirmedStage },
+  newMovements: NewMovement[],
+  occurredAt: string,
+): DemoState {
+  const movements = appendMovements(state, newMovements, occurredAt);
+  const recordedIds = movements.slice(state.movements.length).map(({ id }) => id);
+  return { ...state, run, movements, stepMovementIds: { ...state.stepMovementIds, [run.stage]: recordedIds } };
 }
 
 function currentCatalog(state: DemoState) {
@@ -223,6 +327,12 @@ function currentCatalog(state: DemoState) {
 
 function idsOf(items: { id: string }[]): string[] {
   return items.map(({ id }) => id);
+}
+
+function requirePurchase(purchases: OpenPurchase[], purchaseId: string): OpenPurchase {
+  const purchase = purchases.find(({ id }) => id === purchaseId);
+  if (!purchase) throw new ApiError("purchase-not-found");
+  return purchase;
 }
 
 function appendMovements(

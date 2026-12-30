@@ -1,53 +1,37 @@
-import { Disclosure } from "@/components/disclosure";
-import { BatchMarks } from "@/components/marks";
-import { Panel } from "@/components/panel";
-import { groupBySegment } from "@/domain/catalog";
-import { totalUnits } from "@/domain/production-run";
+import { ItemRow } from "@/components/side-panel/item-row";
 import { useLocalization } from "@/i18n/localization-provider";
-import { BatchCount, OrderQuantity, ProductDetail, type OrderViewProps } from "./order-quantity";
+import type { OrderGroup } from "./order-groups";
 
-export function OrderList({ rows, customers, isOpen, onChange }: OrderViewProps) {
+type OrderListProps = { label: string; groups: OrderGroup[]; isOpen: boolean };
+
+export function OrderList({ label, groups, isOpen }: OrderListProps) {
   const { messages, format } = useLocalization();
-  const text = messages.nextBake;
   return (
-    <Panel aria-label={text.tableLabel}>
-      {rows.map((row) => (
-        <Disclosure
-          key={row.product.id}
-          title={
-            <>
-              {row.product.name}{" "}
-              <small className="text-note font-normal text-soft">
-                <ProductDetail row={row} />
-              </small>
-            </>
-          }
-          figure={format.units(row.units)}
-          detail={<BatchMarks batches={row.batches} />}
-          figureDetail={<BatchCount row={row} />}
-        >
-          {groupBySegment(customers).map(({ segment, customers: segmentCustomers }) => (
-            <div key={segment} className="border-t border-line-soft">
-              <p className="px-4 pt-3 text-note text-soft">{messages.segments[segment]}</p>
-              <ul aria-label={messages.segments[segment]}>
-                {segmentCustomers.map((customer) => (
-                  <li
-                    key={customer.id}
-                    className="flex min-h-14 items-center justify-between gap-3 border-t border-line-soft px-4 first:border-t-0"
-                  >
-                    <span>{customer.shortName}</span>
-                    <OrderQuantity row={row} customer={customer} look="box" isOpen={isOpen} onChange={onChange} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </Disclosure>
+    <ul aria-label={label} className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
+      {groups.map(({ id, name, detail, units, originalUnits }) => (
+        <li key={id}>
+          <ItemRow
+            item={id}
+            action={isOpen ? "change" : "see"}
+            className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sheet:grid-cols-[minmax(0,1fr)_7rem_6rem]"
+          >
+            <span className="flex flex-wrap items-center gap-x-2 font-medium max-sheet:row-start-1 max-sheet:self-end">
+              {name}
+              {units !== originalUnits && (
+                <span className="rounded-field bg-butter px-1.5 py-0.5 text-note">
+                  {messages.previously(format.units(originalUnits))}
+                </span>
+              )}
+            </span>
+            <span className="text-note text-soft max-sheet:row-start-2 max-sheet:self-start sheet:text-body">
+              {detail}
+            </span>
+            <span className="text-right text-result font-semibold max-sheet:col-start-2 max-sheet:row-span-2 max-sheet:row-start-1">
+              {format.units(units)}
+            </span>
+          </ItemRow>
+        </li>
       ))}
-      <p className="flex items-baseline justify-between border-t border-line bg-tint px-4 py-3">
-        {text.total}
-        <span className="text-result font-semibold">{format.units(totalUnits(rows))}</span>
-      </p>
-    </Panel>
+    </ul>
   );
 }

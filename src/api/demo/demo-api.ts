@@ -8,7 +8,7 @@ import type { DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
 const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -56,20 +56,24 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     },
     getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
 
-    setOrderQuantity: async (command) => update((state) => commands.setOrderQuantity(state, command)),
-    setPlannedQuantity: async (command) => update((state) => commands.setPlannedQuantity(state, command)),
-    setPackPrice: async (command) => update((state) => commands.setPackPrice(state, command)),
-    setSalePrice: async (command) => update((state) => commands.setSalePrice(state, command)),
+    setOrderQuantities: async (command) => update((state) => commands.setOrderQuantities(state, command)),
+    setPlannedQuantities: async (command) => update((state) => commands.setPlannedQuantities(state, command)),
+    setPrices: async (command) => update((state) => commands.setPrices(state, command)),
     placePurchase: async (command) =>
       update((state) => commands.placePurchase(state, command, timestamp())),
-    receivePurchase: async (purchaseId) =>
-      update((state) => commands.receivePurchase(state, purchaseId, timestamp())),
+    receivePurchase: async (command) =>
+      update((state) => commands.receivePurchase(state, command, timestamp())),
+    cancelPurchase: async (purchaseId) => update((state) => commands.cancelPurchase(state, purchaseId)),
+    restorePurchase: async (purchaseId) => update((state) => commands.restorePurchase(state, purchaseId)),
+    countStock: async (command) => update((state) => commands.countStock(state, command, timestamp())),
     confirmPicking: async (command) =>
       update((state) => commands.confirmPicking(state, command, timestamp())),
     confirmProduction: async (command) =>
       update((state) => commands.confirmProduction(state, command, timestamp())),
     confirmDispatch: async (command) =>
       update((state) => commands.confirmDispatch(state, command, timestamp())),
+    reopenLastStep: async (command) =>
+      update((state) => commands.reopenLastStep(state, command, timestamp())),
   };
 }
 

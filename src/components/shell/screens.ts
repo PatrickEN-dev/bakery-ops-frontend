@@ -11,8 +11,8 @@ import { CroissantIcon } from "./croissant-icon";
 
 const SCREENS = [
   { path: "", name: "nextBake", icon: CroissantIcon, isTab: true },
-  { path: "/week", name: "week", icon: CalendarDays, isTab: false },
   { path: "/day-close", name: "dayClose", icon: ClipboardCheck, isTab: true },
+  { path: "/week", name: "week", icon: CalendarDays, isTab: false },
   { path: "/inventory", name: "inventory", icon: Package, isTab: true },
   { path: "/recipes", name: "recipes", icon: NotebookText, isTab: false },
   { path: "/charts", name: "charts", icon: ChartColumn, isTab: true },

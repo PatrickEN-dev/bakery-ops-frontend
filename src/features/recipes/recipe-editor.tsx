@@ -1,0 +1,141 @@
+import { bakeryApi } from "@/api/client";
+import type { SetPrices } from "@/api/bakery-api";
+import { NumberField } from "@/components/number-field";
+import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { usePanel } from "@/components/side-panel/use-panel";
+import type { UndoableChange } from "@/components/undo-notice";
+import type { Catalog, Product } from "@/domain/catalog";
+import { MAX_PRICE_CENTS, rawMaterialMargin, recipeCost } from "@/domain/costing";
+import { describePacks } from "@/i18n/describe-packs";
+import { useLocalization } from "@/i18n/localization-provider";
+
+type RecipeEditorProps = { product: Product; catalog: Catalog; onSaved: (change: UndoableChange) => void };
+
+export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
+  const localization = useLocalization();
+  const { messages, format } = localization;
+  const text = messages.recipes;
+  const { changes, change } = usePanel();
+
+  const ingredients = catalog.ingredients.map((ingredient) => ({
+    ...ingredient,
+    packPriceCents: changes[ingredient.id] ?? ingredient.packPriceCents,
+  }));
+  const salePriceCents = changes[product.id] ?? product.salePriceCents;
+  const cost = recipeCost(product, ingredients);
+  const margin = rawMaterialMargin(salePriceCents, cost.unitCostCents);
+  const changedIngredients = catalog.ingredients.filter(({ id }) => id in changes);
+  const otherProducts = catalog.products.filter(
+    ({ id, recipe }) =>
+      id !== product.id && recipe.items.some(({ ingredientId }) => changedIngredients.some((one) => one.id === ingredientId)),
+  );
+
+  async function save() {
+    const pricesFrom = (sale: number, packPriceOf: (id: string, saved: number) => number): SetPrices => ({
+      salePrices: product.id in changes ? [{ productId: product.id, salePriceCents: sale }] : [],
+      packPrices: changedIngredients.map(({ id, packPriceCents }) => ({
+        ingredientId: id,
+        packPriceCents: packPriceOf(id, packPriceCents),
+      })),
+    });
+    const previous = pricesFrom(product.salePriceCents, (_, saved) => saved);
+    await bakeryApi.setPrices(pricesFrom(salePriceCents, (id, saved) => changes[id] ?? saved));
+    onSaved({ text: text.saved(product.name), undo: () => bakeryApi.setPrices(previous) });
+  }
+
+  return (
+    <EditorPanel
+      title={product.name}
+      description={text.batchOf(format.units(product.recipe.yieldUnits), product.bakedGrams)}
+      saveLabel={text.save}
+      note={otherProducts.length > 0 ? text.alsoChanges(format.list(otherProducts.map(({ name }) => name))) : undefined}
+      onSave={save}
+    >
+      <PriceRow
+        name={text.salePrice}
+        note={text.perUnit}
+        label={text.salePriceLabel(product.name)}
+        cents={salePriceCents}
+        savedCents={product.salePriceCents}
+        onChange={(cents) => change(product.id, cents, product.salePriceCents)}
+      />
+      <p role="status" className="border-y border-line-soft py-3">
+        {margin === null ? (
+          text.noPrice
+        ) : (
+          <>
+            <span className={margin.marginCents <= 0 ? "text-result font-semibold text-alert" : "text-result font-semibold"}>
+              {margin.marginCents <= 0
+                ? text.loses(format.price(-margin.marginCents))
+                : text.leaves(format.price(margin.marginCents))}
+            </span>
+            <span className="block text-soft">{text.unitCost(format.price(cost.unitCostCents))}</span>
+          </>
+        )}
+      </p>
+      <h3 className="mt-6 font-semibold">{text.ingredients}</h3>
+      <p className="text-soft">{text.batchCost(format.price(cost.batchCostCents))}</p>
+      <ul className="mt-1 divide-y divide-line-soft">
+        {cost.lines.map(({ ingredient, grams, costCents }) => {
+          const pack = describePacks(localization, ingredient, 1);
+          const savedCents = catalog.ingredients.find(({ id }) => id === ingredient.id)?.packPriceCents ?? 0;
+          return (
+            <li key={ingredient.id}>
+              <PriceRow
+                name={ingredient.name}
+                note={text.amountAndCost(format.recipeKilograms(grams), format.price(costCents))}
+                hint={pack}
+                label={text.packPriceLabel(ingredient.name, pack)}
+                cents={ingredient.packPriceCents}
+                savedCents={savedCents}
+                onChange={(cents) => change(ingredient.id, cents, savedCents)}
+              />
+            </li>
+          );
+        })}
+        <li className="flex min-h-13 items-center justify-between gap-4 text-soft">
+          {text.water}
+          <span>{text.kilograms(format.recipeKilograms(product.recipe.waterGrams))}</span>
+        </li>
+      </ul>
+    </EditorPanel>
+  );
+}
+
+type PriceRowProps = {
+  name: string;
+  note: string;
+  hint?: string;
+  label: string;
+  cents: number;
+  savedCents: number;
+  onChange: (cents: number) => void;
+};
+
+function PriceRow({ name, note, hint, label, cents, savedCents, onChange }: PriceRowProps) {
+  const { messages, format } = useLocalization();
+  const isEdited = cents !== savedCents;
+  return (
+    <div className="flex items-start justify-between gap-4 py-3">
+      <p className="pt-0.5">
+        <span className="font-medium">{name}</span>
+        <span className="block text-note text-soft">{note}</span>
+      </p>
+      <div className="w-32 shrink-0">
+        <NumberField
+          kind="cents"
+          label={label}
+          value={cents}
+          maximum={MAX_PRICE_CENTS}
+          isEdited={isEdited}
+          onChange={onChange}
+        />
+        {(isEdited || hint) && (
+          <p className="mt-1 text-right text-note text-soft">
+            {isEdited ? messages.previously(format.priceInput(savedCents)) : hint}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

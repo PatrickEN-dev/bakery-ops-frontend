@@ -3,7 +3,7 @@ import { BrowserOnly } from "./browser-only";
 import { ScreenTitle } from "./screen-title";
 
 export const screenFrame =
-  "min-w-0 max-w-376 pt-3 pb-24 sheet:px-6 sheet:pt-5 sheet:pb-12 wide:px-8 wide:pt-6";
+  "mx-auto min-w-0 max-w-376 px-3 pt-4 pb-24 sheet:px-6 sheet:pt-6 sheet:pb-12 wide:px-10 wide:pt-9";
 
 export function Screen({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -12,8 +12,4 @@ export function Screen({ title, children }: { title: string; children: ReactNode
       <BrowserOnly>{children}</BrowserOnly>
     </main>
   );
-}
-
-export function ScreenIntro({ children }: { children: ReactNode }) {
-  return <div className="mb-3 max-w-200 px-4 text-soft sheet:mb-4 sheet:px-0">{children}</div>;
 }

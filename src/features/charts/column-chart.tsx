@@ -1,39 +1,55 @@
 import { cn } from "cn";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { IsoDate } from "@/domain/calendar";
 import { useLocalization } from "@/i18n/localization-provider";
 import { axisLines } from "./axis-lines";
 import { ChartKey } from "./chart-key";
 import { DayPlot } from "./day-plot";
+import { LOSS_COLORS } from "./loss-colors";
 
-const LOWER = "bg-chart-blue forced-color-adjust-none forced-colors:bg-[CanvasText]";
-const UPPER =
-  "bg-chart-amber forced-color-adjust-none forced-colors:bg-[Canvas] forced-colors:inset-ring forced-colors:inset-ring-[CanvasText]";
+type LossDay = { date: IsoDate; bakeryCents: number; customersCents: number };
 
 type ColumnChartProps = {
-  days: { date: IsoDate; lowerCents: number; upperCents: number }[];
-  lowerName: string;
-  upperName: string;
+  days: LossDay[];
+  averageCents: number;
   highlightedIndex: number;
+  actionFor: (date: IsoDate) => ReactNode;
 };
 
-export function ColumnChart({ days, lowerName, upperName, highlightedIndex }: ColumnChartProps) {
-  const { format } = useLocalization();
+export function ColumnChart({ days, averageCents, highlightedIndex, actionFor }: ColumnChartProps) {
+  const { messages, format } = useLocalization();
+  const text = messages.charts;
+  const [pickedIndex, setPickedIndex] = useState(highlightedIndex);
   const [pointedIndex, setPointedIndex] = useState<number | null>(null);
-  const lines = axisLines(Math.max(...days.map(({ lowerCents, upperCents }) => lowerCents + upperCents)));
+  const lines = axisLines(Math.max(...days.map(({ bakeryCents, customersCents }) => bakeryCents + customersCents)));
   const top = lines.at(-1) || 1;
-  const selectedIndex = pointedIndex ?? highlightedIndex;
+  const selectedIndex = pointedIndex ?? pickedIndex;
   const selected = days[selectedIndex];
 
   return (
     <>
-      <ChartKey
-        heading={selected && format.weekdayAndDate(selected.date)}
-        entries={[
-          { name: lowerName, swatch: LOWER, value: selected && format.wholePrice(selected.lowerCents) },
-          { name: upperName, swatch: UPPER, value: selected && format.wholePrice(selected.upperCents) },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-x-6">
+        <ChartKey
+          heading={selected && format.weekdayAndDate(selected.date)}
+          entries={[
+            {
+              name: text.lostInTheBakery,
+              swatch: LOSS_COLORS.bakery,
+              value: selected && format.wholePrice(selected.bakeryCents),
+            },
+            {
+              name: text.leftWithCustomers,
+              swatch: LOSS_COLORS.customers,
+              value: selected && format.wholePrice(selected.customersCents),
+            },
+            {
+              name: text.average(format.wholePrice(averageCents)),
+              swatch: "h-0 w-4 rounded-none border-t border-dashed border-ink",
+            },
+          ]}
+        />
+        {selected && actionFor(selected.date)}
+      </div>
       <DayPlot
         dates={days.map(({ date }) => date)}
         lines={lines}
@@ -42,13 +58,17 @@ export function ColumnChart({ days, lowerName, upperName, highlightedIndex }: Co
         describeDay={(index) => {
           const day = days[index];
           return day
-            ? `${format.fullDate(day.date)}: ${lowerName} ${format.price(day.lowerCents)}, ${upperName} ${format.price(day.upperCents)}`
+            ? `${format.fullDate(day.date)}: ${text.lostInTheBakery} ${format.price(day.bakeryCents)}, ${text.leftWithCustomers} ${format.price(day.customersCents)}`
             : "";
         }}
-        onSelect={setPointedIndex}
+        onPoint={setPointedIndex}
+        onPick={(index) => {
+          setPickedIndex(index);
+          setPointedIndex(null);
+        }}
       >
         <div className="absolute inset-0 flex">
-          {days.map(({ date, lowerCents, upperCents }, index) => (
+          {days.map(({ date, bakeryCents, customersCents }, index) => (
             <div
               key={date}
               className={cn(
@@ -57,13 +77,20 @@ export function ColumnChart({ days, lowerName, upperName, highlightedIndex }: Co
               )}
             >
               <span
-                className={cn("w-[68%] max-w-7 rounded-t-[3px]", UPPER)}
-                style={{ height: `${(upperCents / top) * 100}%` }}
+                className={cn("w-[68%] max-w-7 rounded-t-[3px]", LOSS_COLORS.customers)}
+                style={{ height: `${(customersCents / top) * 100}%` }}
               />
-              <span className={cn("w-[68%] max-w-7", LOWER)} style={{ height: `${(lowerCents / top) * 100}%` }} />
+              <span
+                className={cn("w-[68%] max-w-7", LOSS_COLORS.bakery)}
+                style={{ height: `${(bakeryCents / top) * 100}%` }}
+              />
             </div>
           ))}
         </div>
+        <span
+          className="absolute inset-x-0 border-t border-dashed border-ink"
+          style={{ bottom: `${(averageCents / top) * 100}%` }}
+        />
       </DayPlot>
     </>
   );

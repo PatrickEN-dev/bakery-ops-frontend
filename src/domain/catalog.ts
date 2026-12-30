@@ -24,6 +24,7 @@ export type Product = {
   name: string;
   bakedGrams: number;
   salePriceCents: number;
+  orderStep: number;
   recipe: Recipe;
 };
 
@@ -42,16 +43,6 @@ export type Catalog = {
   products: Product[];
   customers: Customer[];
 };
-
-export type SegmentGroup = { segment: CustomerSegment; customers: Customer[] };
-
-export function groupBySegment(customers: readonly Customer[]): SegmentGroup[] {
-  const segments = [...new Set(customers.map(({ segment }) => segment))];
-  return segments.map((segment) => ({
-    segment,
-    customers: customers.filter((customer) => customer.segment === segment),
-  }));
-}
 
 export function findById<Item extends { id: string }>(items: readonly Item[], id: string): Item {
   const item = items.find((candidate) => candidate.id === id);

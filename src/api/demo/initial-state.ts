@@ -56,8 +56,10 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     priceChanges: { packPricesCents: {}, salePricesCents: {} },
     openingBalances: openingBalances(targetBalances(run, catalog), picked, catalog),
     openPurchases: [],
+    cancelledPurchases: [],
     nextPurchaseNumber: FIRST_PURCHASE_NUMBER,
     movements: [],
+    stepMovementIds: {},
   };
   const received = receivePurchase(
     placePurchase(
@@ -65,7 +67,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
       { supplierId: RECEIVED_SUPPLIER_ID, items: RECEIVED_ITEMS },
       timestamp(previousDate, "08:10"),
     ),
-    `purchase-${FIRST_PURCHASE_NUMBER}`,
+    { purchaseId: `purchase-${FIRST_PURCHASE_NUMBER}`, items: RECEIVED_ITEMS },
     timestamp(previousDate, "10:25"),
   );
   const pickedState = confirmPicking(
@@ -84,7 +86,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     timestamp(previousDate, "23:15"),
   );
   return placePurchase(
-    { ...closed, run },
+    { ...closed, run, stepMovementIds: {} },
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );

@@ -35,7 +35,7 @@ export function createFormat(language: Language) {
   const upToThreeDecimals = decimal(0, 3);
   const price = currency(2);
   const wholePrice = currency(0);
-  const unitCost = currency(4);
+  const shortPrice = number({ style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
   const list = new Intl.ListFormat(locale, { type: "conjunction" });
   const moment = new Intl.DateTimeFormat(locale, {
     day: "numeric",
@@ -45,29 +45,33 @@ export function createFormat(language: Language) {
     timeZone: BAKERY_TIME_ZONE,
   });
 
+  const dateRange = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
+  const atMidnight = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
+
   const longWeekday = calendarDate({ weekday: "long" });
   const shortWeekday = calendarDate({ weekday: "short" });
-  const weekdayName = (date: IsoDate) => capitalize(longWeekday(date).replace("-feira", ""));
+  const weekdayInSentence = (date: IsoDate) => longWeekday(date).replace("-feira", "");
+  const weekdayName = (date: IsoDate) => capitalize(weekdayInSentence(date));
   return {
     units: decimal(0),
-    batches: twoDecimals,
-    days: oneDecimal,
+    batches: decimal(0, 1),
     kilograms: (grams: number) => oneDecimal(grams / GRAMS_PER_KILOGRAM),
-    missingKilograms: (grams: number) => oneDecimal(Math.ceil(grams / 100) / 10),
     scaleKilograms: (grams: number) => twoDecimals(grams / GRAMS_PER_KILOGRAM),
     recipeKilograms: (grams: number) => upToThreeDecimals(grams / GRAMS_PER_KILOGRAM),
     price: (cents: number) => price(cents / CENTS_PER_REAL),
     wholePrice: (cents: number) => wholePrice(cents / CENTS_PER_REAL),
     priceInput: (cents: number) => twoDecimals(cents / CENTS_PER_REAL),
-    unitCost: (cents: number) => unitCost(cents / CENTS_PER_REAL),
+    shortPrice: (cents: number) => shortPrice(cents / CENTS_PER_REAL),
     percent: number({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     wholePercent: number({ style: "percent", maximumFractionDigits: 0 }),
     times: oneDecimal,
     list: (items: string[]) => list.format(items),
     fullDate: calendarDate({ weekday: "long", day: "numeric", month: "long" }),
+    dateRange: (first: IsoDate, last: IsoDate) => dateRange.formatRange(atMidnight(first), atMidnight(last)),
     dayAndMonth: calendarDate({ day: "numeric", month: "long" }),
     shortDate: calendarDate({ day: "numeric", month: "short" }),
     weekday: weekdayName,
+    weekdayInSentence,
     shortWeekday: (weekday: number) => shortWeekday(dateOfWeekday(weekday)).replace(".", ""),
     weekdayName: (weekday: number) => weekdayName(dateOfWeekday(weekday)),
     weekdayAndDate: calendarDate({ weekday: "short", day: "numeric", month: "short" }),

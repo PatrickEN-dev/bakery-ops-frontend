@@ -17,17 +17,18 @@ export type IngredientNeed = {
 };
 
 const PLANNING_PRECISION_GRAMS = 100;
+const ROUNDING_DAYS = 0.1;
 
-export type StockCoverage = { coveredDays: number; neededDays: number };
+export type StockCoverage = { lastingDays: number; neededDays: number };
 
-type NeedsInput = {
+export type Forecast = {
   catalog: Pick<Catalog, "products" | "ingredients">;
   run: ProductionRun;
   plannedDeliveries: readonly PlannedDelivery[];
   stock: Stock;
 };
 
-export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: NeedsInput): IngredientNeed[] {
+export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: Forecast): IngredientNeed[] {
   const runConsumption = recipeConsumption(run.orders, catalog);
   const plannedConsumption = recipeConsumption(
     plannedDeliveries.flatMap(({ quantities }) => quantities),
@@ -69,10 +70,27 @@ function roundDownForPlanning(grams: number): number {
 export function stockCoverage(need: IngredientNeed): StockCoverage | null {
   const averageDayGrams = need.minimumGrams;
   if (averageDayGrams === 0) return null;
-  return {
-    coveredDays: need.availableGrams / averageDayGrams,
-    neededDays: (need.pendingGrams + need.minimumGrams) / averageDayGrams,
-  };
+  const neededDays = Math.ceil((need.pendingGrams + need.minimumGrams) / averageDayGrams - ROUNDING_DAYS);
+  const lastingDays = Math.floor(need.availableGrams / averageDayGrams);
+  return { neededDays, lastingDays: need.packsToBuy > 0 ? Math.min(lastingDays, neededDays - 1) : lastingDays };
+}
+
+export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[] {
+  const daysLeft = (need: IngredientNeed) =>
+    need.minimumGrams === 0 ? Number.MAX_VALUE : need.availableGrams / need.minimumGrams;
+  return needs.toSorted(
+    (a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) || daysLeft(a) - daysLeft(b),
+  );
+}
+
+export function purchasesCausedBy(
+  before: readonly IngredientNeed[],
+  after: readonly IngredientNeed[],
+): IngredientNeed[] {
+  return after.filter(({ ingredient, packsToBuy }) => {
+    const previous = before.find((need) => need.ingredient.id === ingredient.id);
+    return packsToBuy > (previous?.packsToBuy ?? 0);
+  });
 }
 
 export function purchaseCostCents(needs: readonly IngredientNeed[]): number {

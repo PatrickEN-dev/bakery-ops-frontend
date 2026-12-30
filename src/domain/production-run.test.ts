@@ -25,6 +25,7 @@ const catalog: Pick<Catalog, "products" | "ingredients"> = {
       name: "Roll",
       bakedGrams: 50,
       salePriceCents: 58,
+      orderStep: 10,
       recipe: {
         yieldUnits: 1_000,
         waterGrams: 0,
@@ -39,6 +40,7 @@ const catalog: Pick<Catalog, "products" | "ingredients"> = {
       name: "Loaf",
       bakedGrams: 500,
       salePriceCents: 590,
+      orderStep: 10,
       recipe: { yieldUnits: 10, waterGrams: 0, items: [{ ingredientId: "flour", grams: 3_000 }] },
     },
   ],

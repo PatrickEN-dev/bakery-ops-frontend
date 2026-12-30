@@ -1,0 +1,104 @@
+import { cn } from "cn";
+import { GuardedLink } from "@/components/side-panel/guarded-link";
+import { ItemRow, RowIcon } from "@/components/side-panel/item-row";
+import { useSheetLayout } from "@/components/use-sheet-layout";
+import type { BakeNight } from "@/domain/bake-nights";
+import { isHoliday, isPayday } from "@/domain/calendar";
+import { totalUnits } from "@/domain/production-run";
+import { useLocalization } from "@/i18n/localization-provider";
+
+type NightChartProps = { nights: BakeNight[]; heaviest: BakeNight | null };
+
+const nightLayout =
+  "grid min-h-19 flex-1 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:h-full sheet:grid-cols-[1fr_auto] sheet:grid-rows-[1fr_auto] sheet:gap-x-0 sheet:gap-y-3";
+
+export function NightChart({ nights, heaviest }: NightChartProps) {
+  const { language, messages } = useLocalization();
+  const largest = Math.max(1, ...nights.map(({ units }) => units));
+  return (
+    <ul
+      aria-label={messages.week.nights}
+      className="divide-line-soft overflow-hidden rounded-panel bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:divide-x"
+    >
+      {nights.map((night) => {
+        const content = (
+          <Night night={night} share={night.units / largest} isHeaviest={night === heaviest} />
+        );
+        return (
+          <li key={night.productionDate} className="min-w-0">
+            {night.deliveries.length > 0 ? (
+              <ItemRow item={night.productionDate} action="change" layout="column" className={nightLayout}>
+                {content}
+              </ItemRow>
+            ) : (
+              <GuardedLink
+                href={`/${language}`}
+                className="group/row flex h-full w-full items-center px-4 -outline-offset-2 transition-colors hover:bg-tint sheet:p-4 wide:p-5"
+              >
+                <span className="sr-only">{messages.week.seeOrders} </span>
+                <span className={nightLayout}>{content}</span>
+              </GuardedLink>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; isHeaviest: boolean }) {
+  const { messages, format } = useLocalization();
+  const isSheetLayout = useSheetLayout();
+  const size = `${share * 100}%`;
+  const parts = night.deliveries.length > 1 ? night.deliveries : [];
+  const flag = night.deliveryDates.some(isHoliday)
+    ? messages.week.holiday
+    : night.deliveryDates.some(isPayday) && messages.week.payday;
+  return (
+    <>
+      <span className="sheet:order-1 sheet:whitespace-nowrap">
+        <span className="font-semibold">{format.weekday(night.productionDate)}</span>{" "}
+        <span className="text-note text-soft sheet:block">{format.shortDate(night.productionDate)}</span>
+        {flag && <span className="text-note font-medium max-sheet:ml-2 sheet:block">{flag}</span>}
+        {night.isAdjusted && (
+          <span className="rounded-field bg-butter px-1.5 py-0.5 text-note max-sheet:ml-2 sheet:mt-1 sheet:inline-block">
+            {messages.week.adjusted}
+          </span>
+        )}
+      </span>
+      <span className="text-right text-result font-semibold sheet:hidden">{format.units(night.units)}</span>
+      <RowIcon
+        action={night.deliveries.length > 0 ? "change" : "see"}
+        className="max-sheet:row-span-2 max-sheet:self-center sheet:order-2 sheet:self-start"
+      />
+      <span className="col-span-2 max-sheet:h-2.5 sheet:flex sheet:h-full sheet:min-h-0 sheet:flex-col sheet:justify-end">
+        <span className="mb-1.5 text-figure font-semibold max-sheet:hidden wide:text-result">
+          {format.units(night.units)}
+        </span>
+        <span
+          className="flex gap-0.5 overflow-hidden rounded-mark forced-color-adjust-none max-sheet:h-full sheet:max-h-[calc(100%-2.5rem)] sheet:flex-col-reverse"
+          style={isSheetLayout ? { height: size } : { width: size }}
+        >
+          {parts.length === 0 && (
+            <span className={cn("flex-1 forced-colors:bg-[CanvasText]", isHeaviest ? "bg-accent" : "bg-plan")} />
+          )}
+          {parts.map(({ deliveryDate, quantities }) => (
+            <span
+              key={deliveryDate}
+              className={cn(
+                "flex items-end p-2 text-note font-medium forced-colors:bg-[CanvasText] forced-colors:text-[Canvas]",
+                isHeaviest ? "bg-accent text-white" : "bg-plan text-ink",
+              )}
+              style={{ flexGrow: totalUnits(quantities), flexBasis: 0 }}
+            >
+              <span className="leading-tight max-sheet:hidden">
+                {messages.week.forDay(format.weekdayInSentence(deliveryDate))}{" "}
+                <span className="block">{format.units(totalUnits(quantities))}</span>
+              </span>
+            </span>
+          ))}
+        </span>
+      </span>
+    </>
+  );
+}

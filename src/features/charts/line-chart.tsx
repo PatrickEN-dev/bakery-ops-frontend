@@ -39,7 +39,8 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
           const day = days[index];
           return day ? `${format.fullDate(day.date)}: ${format.wholePrice(day.cents)}` : "";
         }}
-        onSelect={setPointedIndex}
+        onPoint={setPointedIndex}
+        onPick={setPointedIndex}
       >
         <svg
           viewBox={`0 0 ${days.length} ${top}`}

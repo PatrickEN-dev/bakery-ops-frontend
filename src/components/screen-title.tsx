@@ -11,7 +11,7 @@ export function ScreenTitle({ children }: { children: string }) {
     hasShownAScreen = true;
   }, []);
   return (
-    <h1 ref={heading} tabIndex={-1} className="px-4 text-title font-semibold outline-none sheet:px-0">
+    <h1 ref={heading} tabIndex={-1} className="px-1 text-figure font-semibold outline-none sheet:px-0">
       {children}
     </h1>
   );

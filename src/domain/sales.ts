@@ -17,6 +17,10 @@ export type SegmentSales = { segment: CustomerSegment; salesCents: number; share
 
 export type WeekdayAverage = { weekday: number; units: number; ratioToAverage: number };
 
+export type WeekdaySales = { weekday: number; averageCents: number };
+
+export type WeekdayContrast = { strongest: WeekdaySales; weakest: WeekdaySales; rate: number };
+
 export type StrongestWeekday = { weekday: number; productCount: number };
 
 export type IngredientSpend = { ingredientId: string; costCents: number };
@@ -82,6 +86,23 @@ export function weekdayAverages(records: readonly DeliveryRecord[], productId: s
     ...average,
     ratioToAverage: shareOf(average.units * WEEKDAYS_FROM_MONDAY.length, weekUnits),
   }));
+}
+
+export function averageSalesByWeekday(days: readonly DailySales[]): WeekdaySales[] {
+  const usualDays = days.filter(({ deliveryDate }) => !isHoliday(deliveryDate));
+  return WEEKDAYS_FROM_MONDAY.map((weekday) => {
+    const sameWeekday = usualDays.filter(({ deliveryDate }) => weekdayOf(deliveryDate) === weekday);
+    const totalCents = sameWeekday.reduce((total, { salesCents }) => total + salesCents, 0);
+    return { weekday, averageCents: shareOf(totalCents, sameWeekday.length) };
+  });
+}
+
+export function weekdayContrast(weekdays: readonly WeekdaySales[]): WeekdayContrast | null {
+  const sorted = weekdays.filter(({ averageCents }) => averageCents > 0).toSorted((a, b) => b.averageCents - a.averageCents);
+  const strongest = sorted[0];
+  const weakest = sorted.at(-1);
+  if (!strongest || !weakest || strongest === weakest) return null;
+  return { strongest, weakest, rate: strongest.averageCents / weakest.averageCents - 1 };
 }
 
 export function strongestWeekday(products: readonly WeekdayAverage[][]): StrongestWeekday | null {

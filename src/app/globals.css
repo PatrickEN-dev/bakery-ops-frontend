@@ -1,11 +1,4 @@
 @import "tailwindcss";
-@import "./tables.css";
-
-@custom-variant roomy {
-  @container sheet (width >= 52rem) {
-    @slot;
-  }
-}
 
 @theme {
   --color-*: initial;
@@ -13,7 +6,6 @@
   --color-page: #f2f4f5;
   --color-side: #e8ecee;
   --color-side-hover: #dde3e6;
-  --color-side-well: #dae1e4;
   --color-tint: #f6f8f9;
   --color-band: #eaf3ee;
   --color-line: #dce3e6;
@@ -26,23 +18,19 @@
   --color-accent: #0b7549;
   --color-accent-deep: #085a38;
   --color-accent-press: #064229;
-  --color-plan: #49906f;
-  --color-track: #dce9e2;
-  --color-track-band: #c6dcd0;
+  --color-plan: #5a9b7c;
   --color-butter: #ffe7a0;
   --color-butter-edge: #8a7430;
+  --color-action: #10432f;
+  --color-on-action: #cfe2d8;
   --color-alert: #ae2218;
   --color-alert-pale: #fbebe8;
-  --color-alert-track: #f1cfcb;
-  --color-loss-production: #2b4350;
-  --color-loss-sales: #edb93f;
-  --color-loss-sales-edge: #a87808;
   --color-bar: #7f95a0;
   --color-chart-green: #0b7549;
   --color-chart-blue: #2457a0;
   --color-chart-amber: #c77f0c;
   --color-chart-sky: #3b97d9;
-  --color-chart-context: #9fb0b8;
+  --color-chart-context: #7f95a0;
   --color-chart-pointed: #edf2f3;
   --color-heat-1: #f1f7f4;
   --color-heat-2: #d5e8dd;
@@ -75,12 +63,15 @@
   --text-result: 1.4375rem;
   --text-result--line-height: 2rem;
   --text-result--letter-spacing: -0.018em;
+  --text-answer: 1.75rem;
+  --text-answer--line-height: 2.125rem;
+  --text-answer--letter-spacing: -0.02em;
+  --text-answer-wide: 2.5rem;
+  --text-answer-wide--line-height: 2.875rem;
+  --text-answer-wide--letter-spacing: -0.026em;
   --text-title: 1.625rem;
   --text-title--line-height: 2rem;
   --text-title--letter-spacing: -0.016em;
-  --text-margin: 1.75rem;
-  --text-margin--line-height: 2.25rem;
-  --text-margin--letter-spacing: -0.02em;
   --text-total: 2rem;
   --text-total--line-height: 2.25rem;
   --text-total--letter-spacing: -0.022em;
@@ -90,12 +81,13 @@
   --radius-*: initial;
   --radius-mark: 2px;
   --radius-field: 0.25rem;
-  --radius-control: 0.375rem;
-  --radius-panel: 0.5rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.625rem;
   --radius-sheet: 0.75rem;
 
   --shadow-*: initial;
   --shadow-raised: 0 1px 2px rgb(21 35 45 / 0.1);
+  --shadow-panel: -12px 0 32px rgb(21 35 45 / 0.08);
   --shadow-hint: 0 6px 20px rgb(21 35 45 / 0.22);
   --shadow-toast: 0 10px 32px rgb(21 35 45 / 0.26);
   --shadow-dialog: 0 16px 48px rgb(21 35 45 / 0.28);
@@ -103,7 +95,6 @@
   --breakpoint-*: initial;
   --breakpoint-sheet: 56.25rem;
   --breakpoint-wide: 77.5rem;
-  --breakpoint-desk: 87.5rem;
 
   --animate-*: initial;
   --animate-appear: appear 160ms ease-out;
@@ -119,6 +110,10 @@
 @layer base {
   html {
     scroll-padding-block: 8.5rem 9.5rem;
+  }
+
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 
   body {

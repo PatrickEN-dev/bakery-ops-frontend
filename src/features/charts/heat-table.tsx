@@ -16,10 +16,10 @@ type HeatTableProps = {
 
 export function HeatTable({ rowHeader, columns, rows }: HeatTableProps) {
   return (
-    <table className="w-full table-fixed border-separate border-spacing-0.5 text-center text-small max-sheet:text-note max-[22.5rem]:text-[0.6875rem]">
-      <thead className="text-soft">
-        <tr>
-          <th scope="col" className="w-[30%] sheet:w-[17%]">
+    <table className="w-full text-center text-small max-sheet:block max-sheet:text-note sheet:table-fixed sheet:border-separate sheet:border-spacing-0.5">
+      <thead className="text-soft max-sheet:block">
+        <tr className="max-sheet:grid max-sheet:grid-cols-7">
+          <th scope="col" className="max-sheet:sr-only sheet:w-[17%]">
             <span className="sr-only">{rowHeader}</span>
           </th>
           {columns.map((column) => (
@@ -29,17 +29,17 @@ export function HeatTable({ rowHeader, columns, rows }: HeatTableProps) {
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody className="max-sheet:block">
         {rows.map(({ id, name, cells }) => (
-          <tr key={id}>
-            <th scope="row" className="pr-2 text-left leading-tight font-normal">
+          <tr key={id} className="max-sheet:grid max-sheet:grid-cols-7 max-sheet:gap-0.5 max-sheet:pt-2">
+            <th scope="row" className="text-left font-medium max-sheet:col-span-7 sheet:pr-2 sheet:font-normal">
               {name}
             </th>
             {cells.map(({ value, ratioToAverage }, index) => (
               <td
                 key={columns[index]}
                 className={cn(
-                  "h-9 rounded-mark forced-colors:border",
+                  "h-9 rounded-mark forced-colors:border max-sheet:h-8 max-sheet:leading-8",
                   TINTS.find(({ below }) => ratioToAverage < below)?.tint ?? STRONGEST_TINT,
                 )}
               >

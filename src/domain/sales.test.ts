@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Customer, Ingredient, Product } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import {
+  averageSalesByWeekday,
   customerSalesCents,
   ingredientSpending,
   salesByDay,
@@ -10,6 +11,7 @@ import {
   summarizeEarnings,
   trendBetween,
   weekdayAverages,
+  weekdayContrast,
 } from "./sales";
 
 const MONDAY = "2026-08-10";
@@ -57,6 +59,7 @@ const roll: Product = {
   name: "Roll",
   bakedGrams: 50,
   salePriceCents: 60,
+  orderStep: 10,
   recipe: {
     yieldUnits: 10,
     waterGrams: 0,
@@ -129,5 +132,29 @@ describe("sales", () => {
     expect(trendBetween(1_000, 1_100)).toEqual({ direction: "up", rate: 0.1 });
     expect(trendBetween(1_000, 900)?.direction).toBe("down");
     expect(trendBetween(0, 900)).toBeNull();
+  });
+});
+
+describe("sales by weekday", () => {
+  const days = [
+    { deliveryDate: "2026-09-07", salesCents: 90_000 },
+    { deliveryDate: "2026-09-14", salesCents: 10_000 },
+    { deliveryDate: "2026-09-21", salesCents: 20_000 },
+    { deliveryDate: "2026-09-19", salesCents: 30_000 },
+  ] as const;
+
+  it("averages the days of each weekday from Monday on and leaves holidays out", () => {
+    const weekdays = averageSalesByWeekday(days);
+    expect(weekdays.map(({ weekday }) => weekday)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(weekdays[0]).toEqual({ weekday: 1, averageCents: 15_000 });
+    expect(weekdays[5]).toEqual({ weekday: 6, averageCents: 30_000 });
+    expect(weekdays[1]?.averageCents).toBe(0);
+  });
+
+  it("compares the strongest with the weakest weekday that has sales", () => {
+    const contrast = weekdayContrast(averageSalesByWeekday(days));
+    expect(contrast).toMatchObject({ strongest: { weekday: 6 }, weakest: { weekday: 1 }, rate: 1 });
+    expect(weekdayContrast(averageSalesByWeekday([]))).toBeNull();
+    expect(weekdayContrast([{ weekday: 1, averageCents: 100 }])).toBeNull();
   });
 });

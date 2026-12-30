@@ -12,24 +12,25 @@ type DayPlotProps = {
   formatLine: (value: number) => string;
   selectedIndex: number;
   describeDay: (index: number) => string;
-  onSelect: (index: number | null) => void;
+  onPoint: (index: number | null) => void;
+  onPick: (index: number) => void;
   children: ReactNode;
 };
 
 export function DayPlot(props: DayPlotProps) {
-  const { dates, lines, formatLine, selectedIndex, describeDay, onSelect, children } = props;
+  const { dates, lines, formatLine, selectedIndex, describeDay, onPoint, onPick, children } = props;
   const { messages } = useLocalization();
   const highest = lines.at(-1) ?? 0;
   const bottomOf = (value: number) => ({ bottom: `${highest > 0 ? (value / highest) * 100 : 0}%` });
 
-  function selectPointedDay({ currentTarget, clientX }: PointerEvent<HTMLDivElement>) {
+  function dayUnder({ currentTarget, clientX }: PointerEvent<HTMLDivElement>): number {
     const { left, width } = currentTarget.getBoundingClientRect();
     const index = Math.floor(((clientX - left) / width) * dates.length);
-    onSelect(Math.min(Math.max(index, 0), dates.length - 1));
+    return Math.min(Math.max(index, 0), dates.length - 1);
   }
 
   return (
-    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] pt-2 text-note text-soft">
+    <div className="grid grow grid-cols-[3.25rem_minmax(0,1fr)] grid-rows-[1fr_auto] pt-2 text-note text-soft">
       <div aria-hidden="true" className="relative">
         {lines.map((value) => (
           <span key={value} className="absolute left-0 translate-y-1/2" style={bottomOf(value)}>
@@ -38,12 +39,12 @@ export function DayPlot(props: DayPlotProps) {
         ))}
       </div>
       <div
-        onPointerDown={selectPointedDay}
-        onPointerMove={selectPointedDay}
+        onPointerDown={(event) => onPick(dayUnder(event))}
+        onPointerMove={(event) => onPoint(dayUnder(event))}
         onPointerLeave={({ pointerType }) => {
-          if (pointerType === "mouse") onSelect(null);
+          if (pointerType === "mouse") onPoint(null);
         }}
-        className="relative h-46 touch-pan-y rounded-mark outline-offset-4 outline-accent has-focus-visible:outline-2 sheet:h-60"
+        className="relative min-h-46 touch-pan-y rounded-mark outline-offset-4 outline-accent has-focus-visible:outline-2 sheet:min-h-60"
       >
         <div aria-hidden="true">
           {lines.map((value) => (
@@ -62,8 +63,8 @@ export function DayPlot(props: DayPlotProps) {
           value={selectedIndex}
           aria-label={messages.charts.day}
           aria-valuetext={describeDay(selectedIndex)}
-          onChange={(event) => onSelect(event.currentTarget.valueAsNumber)}
-          onBlur={() => onSelect(null)}
+          onChange={(event) => onPick(event.currentTarget.valueAsNumber)}
+          onBlur={() => onPoint(null)}
           className="pointer-events-none absolute inset-0 size-full opacity-0"
         />
       </div>
@@ -75,15 +76,22 @@ export function DayPlot(props: DayPlotProps) {
 function DateLabels({ dates }: { dates: IsoDate[] }) {
   const { format } = useLocalization();
   const showsEveryDay = dates.length <= DAYS_PER_WEEK;
+  const labelled = dates
+    .map((date, index) => ({ date, index }))
+    .filter(({ date }) => showsEveryDay || weekdayOf(date) === MONDAY);
   return (
     <div aria-hidden="true" className="relative col-start-2 h-6">
-      {dates.map((date, index) => {
-        if (!showsEveryDay && weekdayOf(date) !== MONDAY) return null;
+      {labelled.map(({ date, index }, position) => {
+        const isSecondLabel = !showsEveryDay && (labelled.length - position) % 2 === 0;
         const wouldLeaveThePlot = !showsEveryDay && dates.length - index <= 2;
         return (
           <span
             key={date}
-            className={cn("absolute top-2 whitespace-nowrap", !wouldLeaveThePlot && "-translate-x-1/2")}
+            className={cn(
+              "absolute top-2 whitespace-nowrap",
+              !wouldLeaveThePlot && "-translate-x-1/2",
+              isSecondLabel && "max-sheet:hidden",
+            )}
             style={wouldLeaveThePlot ? { right: 0 } : { left: `${((index + 0.5) / dates.length) * 100}%` }}
           >
             {showsEveryDay ? format.shortWeekday(weekdayOf(date)) : format.shortDate(date)}

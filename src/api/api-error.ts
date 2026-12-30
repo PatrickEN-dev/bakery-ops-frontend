@@ -18,3 +18,7 @@ export class ApiError extends Error {
     this.code = code;
   }
 }
+
+export function errorCodeOf(error: unknown): ApiErrorCode | "unexpected" {
+  return error instanceof ApiError ? error.code : "unexpected";
+}

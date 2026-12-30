@@ -1,76 +1,96 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { useSheetLayout } from "@/components/use-sheet-layout";
+import { ItemRow } from "@/components/side-panel/item-row";
+import { usePanel } from "@/components/side-panel/use-panel";
+import type { IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
-import {
-  dispatchBalance,
-  orderKey,
-  unitsOf,
-  type ProducedQuantity,
-  type ProductionRun,
-} from "@/domain/production-run";
+import { dispatchBalance, totalUnits, type ProducedQuantity } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import { DispatchList } from "./dispatch-list";
-import { DispatchSheet } from "./dispatch-sheet";
-import type { DispatchViewProps } from "./dispatch-quantity";
+import type { DispatchLine } from "./dispatch-lines";
 import { StepForm } from "./step-form";
 
 type DispatchFormProps = {
-  run: ProductionRun;
+  productionDate: IsoDate;
   produced: ProducedQuantity[];
   catalog: Catalog;
+  lines: DispatchLine[];
+  onConfirmed: () => void;
 };
 
-export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
+export function DispatchForm({ productionDate, produced, catalog, lines, onConfirmed }: DispatchFormProps) {
   const { messages, format } = useLocalization();
-  const isSheetLayout = useSheetLayout();
   const text = messages.dayClose;
-  const [typedUnits, setTypedUnits] = useState<Record<string, number>>({});
-  const confirmDispatch = useMutation({ mutationFn: bakeryApi.confirmDispatch });
+  const panel = usePanel();
+  const confirmDispatch = useMutation({ mutationFn: bakeryApi.confirmDispatch, onSuccess: onConfirmed });
 
-  const deliveries = run.orders.map((order) => ({
-    order,
-    units: typedUnits[orderKey(order)] ?? order.units,
-  }));
-  const dispatched = deliveries.map(({ order: { customerId, productId }, units }) => ({
-    customerId,
-    productId,
-    units,
-  }));
-  const rows = catalog.products.map((product) => ({
+  const dispatched = lines.map(({ order: { customerId, productId }, units }) => ({ customerId, productId, units }));
+  const balances = catalog.products.map((product) => ({
     product,
-    deliveries: deliveries.filter(({ order }) => order.productId === product.id && order.units > 0),
-    producedUnits: unitsOf(produced, product.id),
-    dispatchedUnits: unitsOf(dispatched, product.id),
-    balance: dispatchBalance(produced, dispatched, product.id),
+    units: dispatchBalance(produced, dispatched, product.id),
   }));
-  const short = rows.filter(({ balance }) => balance < 0);
-  const view: DispatchViewProps = {
-    rows,
-    customers: catalog.customers,
-    onDispatch: (order, units) => setTypedUnits({ ...typedUnits, [orderKey(order)]: units }),
-  };
+  const short = balances.filter(({ units }) => units < 0);
+  const [firstShort] = short;
+  const leftOver = totalUnits(balances.filter(({ units }) => units > 0));
 
   return (
     <StepForm
-      label={text.steps.dispatch}
-      problem={
-        short.length > 0
-          ? text.notEnoughProduced(
-              format.list(
-                short.map(({ product, balance }) =>
-                  text.missingUnits(product.name, messages.unitCount(-balance, format.units(-balance))),
-                ),
-              ),
-            )
-          : undefined
-      }
+      label={text.tasks.produced}
       confirmLabel={text.confirmDispatch}
+      effect={leftOver > 0 ? text.leftOver(messages.unitCount(leftOver, format.units(leftOver))) : text.nothingLeftOver}
+      problem={
+        firstShort && {
+          text: text.notEnoughProduced(format.list(short.map(({ product }) => product.name))),
+          show: () => panel.open(firstShort.product.id),
+        }
+      }
+      differences={lines
+        .filter(({ units, order }) => units !== order.units)
+        .map(({ customer, product, units, order }) => ({
+          name: text.dispatchedLabel(product.name, customer.shortName),
+          now: format.units(units),
+          expected: format.units(order.units),
+        }))}
       isSaving={confirmDispatch.isPending}
-      onConfirm={() => confirmDispatch.mutate({ productionDate: run.productionDate, dispatched })}
+      onConfirm={() => confirmDispatch.mutate({ productionDate, dispatched })}
     >
-      {isSheetLayout ? <DispatchSheet {...view} /> : <DispatchList {...view} />}
+      <ul className="divide-y divide-line-soft overflow-hidden rounded-t-panel">
+        {short.map(({ product, units }) => (
+          <li key={product.id} className="bg-alert-pale">
+            <ItemRow item={product.id} action="change" className="grid min-h-15 content-center">
+              <span className="font-medium">{product.name}</span>
+              <span className="text-note font-semibold text-alert">
+                {text.missingUnits(messages.unitCount(-units, format.units(-units)))}
+              </span>
+            </ItemRow>
+          </li>
+        ))}
+        {catalog.customers.map(({ id, shortName }) => {
+          const ownLines = lines.filter(({ order }) => order.customerId === id);
+          const units = totalUnits(ownLines);
+          const changes = ownLines.filter((line) => line.units !== line.order.units).length;
+          return (
+            <li key={id}>
+              <ItemRow
+                item={id}
+                action="change"
+                className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4"
+              >
+                <span>
+                  <span className="font-medium">{shortName}</span>
+                  <span className="block text-note text-soft">
+                    {changes === 0 ? (
+                      text.asOrdered
+                    ) : (
+                      <span className="rounded-field bg-butter px-1.5 text-ink">{text.changedLines(changes)}</span>
+                    )}
+                  </span>
+                </span>
+                <span className="text-result font-semibold">{format.units(units)}</span>
+              </ItemRow>
+            </li>
+          );
+        })}
+      </ul>
     </StepForm>
   );
 }

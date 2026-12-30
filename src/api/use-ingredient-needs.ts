@@ -16,5 +16,6 @@ export function useIngredientNeeds() {
     history,
     adjustments,
   });
-  return { catalog, run, stock, needs: ingredientNeeds({ catalog, run, plannedDeliveries, stock }) };
+  const forecast = { catalog, run, plannedDeliveries, stock };
+  return { ...forecast, forecast, history, needs: ingredientNeeds(forecast) };
 }

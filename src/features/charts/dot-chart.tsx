@@ -9,11 +9,11 @@ const LABEL_ROOM = 0.78;
 
 type DotChartProps = {
   dots: { id: string; name: string; cents: number; rate: number }[];
-  highlightedId?: string;
+  highlightedId: string;
 };
 
 export function DotChart({ dots, highlightedId }: DotChartProps) {
-  const { format } = useLocalization();
+  const { messages, format } = useLocalization();
   const rates = dots.map(({ rate }) => rate);
   const lowestRate = Math.floor(Math.min(...rates) / RATE_STEP - 0.5) * RATE_STEP;
   const highestRate = Math.ceil(Math.max(...rates) / RATE_STEP + 0.5) * RATE_STEP;
@@ -62,15 +62,14 @@ export function DotChart({ dots, highlightedId }: DotChartProps) {
             style={{ bottom: `${(index / (rateLines.length - 1)) * 100}%` }}
           />
         ))}
+        <span className="absolute top-2 right-0">{messages.charts.sellsAndEarnsALot}</span>
+        <span className="absolute bottom-2 left-2">{messages.charts.sellsAndEarnsLittle}</span>
         {placed.map(({ id, name, left, bottom, isLabelOnTheLeft }) => {
           const labelSide = isLabelOnTheLeft ? { right: `${(1 - left) * 100}%` } : { left: `${left * 100}%` };
           return (
             <span key={id} className={cn(id === highlightedId && "font-semibold", "text-small text-ink")}>
               <span
-                className={cn(
-                  "absolute size-4 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-white",
-                  id === highlightedId ? "bg-chart-amber" : "bg-chart-green",
-                )}
+                className="absolute size-4 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-white bg-chart-green"
                 style={{ left: `${left * 100}%`, bottom: `${bottom}%` }}
               />
               <span

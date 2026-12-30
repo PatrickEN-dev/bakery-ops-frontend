@@ -12,6 +12,8 @@ export type LossSummary = {
 
 export type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
 
+export type ProductLoss = LossSummary & { productId: string };
+
 export type WorstLossDay = DailyLoss & { timesTheAverage: number };
 
 export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
@@ -57,6 +59,16 @@ export function lossesByDay(records: readonly DeliveryRecord[]): DailyLoss[] {
     deliveryDate,
     ...summarizeLosses(records.filter((record) => record.deliveryDate === deliveryDate)),
   }));
+}
+
+export function lossesByProduct(records: readonly DeliveryRecord[]): ProductLoss[] {
+  const productIds = [...new Set(records.map(({ productId }) => productId))];
+  return productIds
+    .map((productId) => ({
+      productId,
+      ...summarizeLosses(records.filter((record) => record.productId === productId)),
+    }))
+    .toSorted((a, b) => b.totalLossCents - a.totalLossCents);
 }
 
 export function worstLossDay(days: readonly DailyLoss[]): WorstLossDay | null {

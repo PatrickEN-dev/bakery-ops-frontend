@@ -1,5 +1,5 @@
 import { addDays, coveredDeliveries, previousProductionDate, weekdayOf, type IsoDate } from "@/domain/calendar";
-import type { Catalog, Customer, CustomerSegment } from "@/domain/catalog";
+import type { Catalog, Customer, CustomerSegment, Product } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { CustomerSale, DeliveryRecord } from "@/domain/history";
 import type { Order } from "@/domain/production-run";
@@ -7,9 +7,6 @@ import { pseudoRandomBetween } from "./pseudo-random";
 
 const HISTORY_DAYS = 56;
 const DAYS_SINCE_OVEN_FAILURE = 10;
-const DEFAULT_ROUNDING = 10;
-
-const ROUNDING_BY_PRODUCT: Record<string, number> = { "french-roll": 50, "white-loaf": 2 };
 
 const USUAL_ORDERS: Record<string, Record<string, number>> = {
   arco: {
@@ -56,26 +53,26 @@ const UNSOLD_RATE: Record<CustomerSegment, readonly [number, number]> = {
   hospitality: [0.01, 0.05],
 };
 
-function orderedUnits(customer: Customer, productId: string, deliveryDate: IsoDate): number {
+function orderedUnits(
+  customer: Customer,
+  { id: productId, orderStep }: Product,
+  deliveryDate: IsoDate,
+): number {
   const usualUnits = USUAL_ORDERS[customer.id]?.[productId] ?? 0;
   const weekdayFactor = DEMAND_BY_WEEKDAY[customer.segment][weekdayOf(deliveryDate)] ?? 1;
   const daysSinceMonday = (weekdayOf(deliveryDate) + 6) % 7;
   const weekKey = `week/${addDays(deliveryDate, -daysSinceMonday)}/${customer.segment}`;
   const weekFactor = pseudoRandomBetween(weekKey, 0.92, 1.08);
   const variation = pseudoRandomBetween(`${deliveryDate}/${customer.id}/${productId}`, 0.93, 1.07);
-  const rounding = ROUNDING_BY_PRODUCT[productId] ?? DEFAULT_ROUNDING;
-  return Math.round((usualUnits * weekdayFactor * weekFactor * variation) / rounding) * rounding;
+  return Math.round((usualUnits * weekdayFactor * weekFactor * variation) / orderStep) * orderStep;
 }
 
 export function buildRunOrders(productionDate: IsoDate, catalog: Catalog): Order[] {
   const deliveryDates = coveredDeliveries(productionDate);
-  return catalog.products.flatMap(({ id: productId }) =>
+  return catalog.products.flatMap((product) =>
     catalog.customers.map((customer) => {
-      const units = deliveryDates.reduce(
-        (total, date) => total + orderedUnits(customer, productId, date),
-        0,
-      );
-      return { customerId: customer.id, productId, units, originalUnits: units };
+      const units = deliveryDates.reduce((total, date) => total + orderedUnits(customer, product, date), 0);
+      return { customerId: customer.id, productId: product.id, units, originalUnits: units };
     }),
   );
 }
@@ -87,7 +84,7 @@ export function buildDeliveryRecords(
 ): DeliveryRecord[] {
   return catalog.products.map((product) => {
     const sales = catalog.customers.flatMap((customer): CustomerSale[] => {
-      const dispatchedUnits = orderedUnits(customer, product.id, deliveryDate);
+      const dispatchedUnits = orderedUnits(customer, product, deliveryDate);
       if (dispatchedUnits === 0) return [];
       const [minimum, maximum] = UNSOLD_RATE[customer.segment];
       const unsoldKey = `unsold/${deliveryDate}/${customer.id}/${product.id}`;

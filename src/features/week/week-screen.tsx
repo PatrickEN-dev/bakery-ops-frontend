@@ -1,59 +1,59 @@
 "use client";
 
-import { useMutation, useSuspenseQueries } from "@tanstack/react-query";
-import { bakeryApi } from "@/api/client";
-import { catalogQuery, historyQuery, planAdjustmentsQuery, productionRunQuery } from "@/api/queries";
-import { useSheetLayout } from "@/components/use-sheet-layout";
-import { ScreenIntro } from "@/components/screen";
-import { addDays, coveredDeliveries } from "@/domain/calendar";
-import { findById } from "@/domain/catalog";
-import { planDeliveriesAfterRun, PLANNED_DELIVERY_DAYS } from "@/domain/planning";
-import { batchesFor, unitsOf } from "@/domain/production-run";
+import { useState } from "react";
+import { useIngredientNeeds } from "@/api/use-ingredient-needs";
+import { Answer } from "@/components/answer";
+import { usePanel } from "@/components/side-panel/use-panel";
+import { UndoNotice, type UndoableChange } from "@/components/undo-notice";
+import { WorkArea } from "@/components/work-area";
+import { bakeNights, heaviestNight } from "@/domain/bake-nights";
+import { addDays } from "@/domain/calendar";
+import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
 import { useLocalization } from "@/i18n/localization-provider";
-import { WeekList } from "./week-list";
-import { WeekSheet } from "./week-sheet";
-import type { WeekViewProps } from "./week-view";
+import { NightChart } from "./night-chart";
+import { NightEditor } from "./night-editor";
 
 export function WeekScreen() {
-  const { language, messages, format } = useLocalization();
-  const isSheetLayout = useSheetLayout();
-  const setPlannedQuantity = useMutation({ mutationFn: bakeryApi.setPlannedQuantity });
-  const [{ data: catalog }, { data: run }, { data: adjustments }, { data: history }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, planAdjustmentsQuery, historyQuery],
-  });
-  const { productionDate } = run;
-  const { products } = catalog;
+  const { messages, format } = useLocalization();
+  const text = messages.week;
+  const { item } = usePanel();
+  const { catalog, run, needs, forecast } = useIngredientNeeds();
+  const [lastChange, setLastChange] = useState<UndoableChange | null>(null);
 
-  const view: WeekViewProps = {
-    productionDate,
-    runDeliveries: coveredDeliveries(productionDate),
-    runQuantities: products.map((product) => {
-      const units = unitsOf(run.orders, product.id);
-      return { product, units, batches: batchesFor(product, units) };
-    }),
-    days: planDeliveriesAfterRun({ productionDate, products, history, adjustments }).map(
-      ({ deliveryDate, productionDate: bakeDate, quantities }) => ({
-        deliveryDate,
-        productionDate: bakeDate,
-        cells: quantities.map((quantity) => {
-          const product = findById(products, quantity.productId);
-          return { ...quantity, deliveryDate, product, batches: batchesFor(product, quantity.units) };
-        }),
-      }),
-    ),
-    onPlan: ({ deliveryDate, productId }, units) =>
-      setPlannedQuantity.mutateAsync({ productionDate, deliveryDate, productId, units }),
-  };
+  const nights = bakeNights(run, forecast.plannedDeliveries);
+  const heaviest = heaviestNight(nights);
+  const opened = nights.find(({ productionDate, deliveries }) => productionDate === item && deliveries.length > 0);
+  const deliveriesOfHeaviest = format.list((heaviest?.deliveryDates ?? []).map(format.weekdayInSentence));
 
   return (
-    <>
-      <ScreenIntro>
-        {messages.week.period(
-          format.fullDate(addDays(productionDate, 1)),
-          format.fullDate(addDays(productionDate, PLANNED_DELIVERY_DAYS)),
-        )}
-      </ScreenIntro>
-      {isSheetLayout ? <WeekSheet {...view} /> : <WeekList {...view} />}
-    </>
+    <WorkArea
+      usesFullWidth
+      answer={
+        <Answer
+          period={text.period(
+            format.dateRange(addDays(run.productionDate, 1), addDays(run.productionDate, PLANNED_DELIVERY_DAYS)),
+          )}
+          note={heaviest && heaviest.deliveryDates.length > 1 && text.bakesFor(deliveriesOfHeaviest)}
+        >
+          {heaviest ? text.heaviest(format.weekday(heaviest.productionDate)) : text.even}
+        </Answer>
+      }
+      panel={
+        opened && (
+          <NightEditor
+            key={opened.productionDate}
+            night={opened}
+            products={catalog.products}
+            forecast={forecast}
+            needs={needs}
+            onSaved={setLastChange}
+          />
+        )
+      }
+    >
+      <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
+      <NightChart nights={nights} heaviest={heaviest} />
+      <p className="mt-3 max-w-190 px-1 text-soft sheet:px-0">{text.rule(format.weekdayInSentence(run.productionDate))}</p>
+    </WorkArea>
   );
 }

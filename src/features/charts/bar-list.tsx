@@ -3,24 +3,28 @@ import { cn } from "cn";
 type BarListProps = {
   bars: { id: string; name: string; value: string; parts: { share: number; color: string }[] }[];
   reference?: { share: number; label: string };
+  valueHeading?: string;
 };
 
-export function BarList({ bars, reference }: BarListProps) {
+export function BarList({ bars, reference, valueHeading }: BarListProps) {
   return (
     <ul className="grid grid-cols-[fit-content(45%)_minmax(3rem,1fr)_auto] gap-x-3.5">
-      {reference && (
+      {(reference || valueHeading) && (
         <li aria-hidden="true" className="col-span-3 grid grid-cols-subgrid text-note text-soft">
           <span className="relative col-start-2 h-5">
-            <span
-              className={cn(
-                "absolute whitespace-nowrap",
-                reference.share > 0.5 ? "-translate-x-full pr-1" : "pl-1",
-              )}
-              style={{ left: `${reference.share * 100}%` }}
-            >
-              {reference.label}
-            </span>
+            {reference && (
+              <span
+                className={cn(
+                  "absolute whitespace-nowrap",
+                  reference.share > 0.5 ? "-translate-x-full pr-1" : "pl-1",
+                )}
+                style={{ left: `${reference.share * 100}%` }}
+              >
+                {reference.label}
+              </span>
+            )}
           </span>
+          <span className="text-right">{valueHeading}</span>
         </li>
       )}
       {bars.map(({ id, name, value, parts }) => (

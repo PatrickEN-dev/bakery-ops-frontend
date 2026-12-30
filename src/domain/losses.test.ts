@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeliveryRecord } from "./history";
-import { customerLoss, lossesByDay, summarizeLosses, worstLossDay } from "./losses";
+import { customerLoss, lossesByDay, lossesByProduct, summarizeLosses, worstLossDay } from "./losses";
 
 const records: DeliveryRecord[] = [
   {
@@ -40,6 +40,15 @@ describe("losses", () => {
     const { productionLossCents, salesLossCents, totalLossCents } = summarizeLosses(fractional);
     expect(Number.isInteger(productionLossCents) && Number.isInteger(salesLossCents)).toBe(true);
     expect(totalLossCents).toBe(productionLossCents + salesLossCents);
+  });
+
+  it("lists the products from the most lost to the least", () => {
+    const bun = records.map((record) => ({ ...record, productId: "bun", unitCostCents: 1 }));
+    const losses = lossesByProduct([...bun, ...records]);
+    expect(losses.map(({ productId, totalLossCents }) => [productId, totalLossCents])).toEqual([
+      ["roll", 800],
+      ["bun", 70],
+    ]);
   });
 
   it("charges a customer only for what it received and did not sell", () => {

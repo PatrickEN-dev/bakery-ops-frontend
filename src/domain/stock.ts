@@ -1,10 +1,12 @@
 import type { Ingredient } from "./catalog";
 import type { IngredientQuantity } from "./production-run";
 
+export const MAX_STOCK_GRAMS = 99_999_000;
+
 export type IngredientMovement = {
   id: string;
   occurredAt: string;
-  kind: "purchase" | "picking";
+  kind: "purchase" | "picking" | "count" | "correction";
   ingredientId: string;
   grams: number;
   valueCents: number;
@@ -13,7 +15,7 @@ export type IngredientMovement = {
 export type ProductMovement = {
   id: string;
   occurredAt: string;
-  kind: "production" | "dispatch" | "loss";
+  kind: "production" | "dispatch" | "loss" | "correction";
   productId: string;
   units: number;
   valueCents: number;

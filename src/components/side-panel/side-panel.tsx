@@ -1,0 +1,69 @@
+import { ArrowLeft, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLocalization } from "@/i18n/localization-provider";
+import { Button } from "../button";
+import { useSheetLayout } from "../use-sheet-layout";
+import { itemRowId } from "./item-row";
+import { usePanel } from "./use-panel";
+
+type SidePanelProps = { title: string; description?: ReactNode; children: ReactNode };
+
+export function SidePanel({ title, description, children }: SidePanelProps) {
+  const { messages } = useLocalization();
+  const { item, close } = usePanel();
+  const isSheetLayout = useSheetLayout();
+  const titleId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (isSheetLayout) element?.show();
+    else element?.showModal();
+    return () => element?.close();
+  }, [isSheetLayout]);
+
+  useEffect(() => {
+    heading.current?.focus();
+    return () => {
+      if (item !== null) document.getElementById(itemRowId(item))?.focus();
+    };
+  }, [item]);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        close();
+      }}
+      className="fixed inset-0 z-30 h-dvh max-h-none w-full max-w-none animate-appear flex-col bg-white text-ink open:flex sheet:left-auto sheet:w-100 sheet:shadow-panel wide:w-114"
+    >
+      <header className="flex items-start gap-2 px-3 pt-3 pb-2 sheet:px-6 sheet:pt-6 wide:px-8">
+        <div className="min-w-0 flex-1 max-sheet:order-last max-sheet:pt-2">
+          <h2 ref={heading} id={titleId} tabIndex={-1} className="text-figure font-semibold outline-none first-letter:uppercase">
+            {title}
+          </h2>
+          {description && <p className="text-soft">{description}</p>}
+        </div>
+        <Button variant="icon" aria-label={messages.shell.close} onClick={close} className="sheet:-mr-3">
+          <ArrowLeft aria-hidden="true" className="size-5.5 sheet:hidden" />
+          <X aria-hidden="true" className="size-5 max-sheet:hidden" />
+        </Button>
+      </header>
+      {children}
+    </dialog>
+  );
+}
+
+export function PanelBody({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-14 sheet:px-6 wide:px-8">{children}</div>
+  );
+}

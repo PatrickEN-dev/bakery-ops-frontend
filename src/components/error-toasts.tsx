@@ -2,19 +2,18 @@
 
 import { Toast } from "@base-ui/react/toast";
 import type { ReactNode } from "react";
-import { ApiError, type ApiErrorCode } from "@/api/api-error";
+import { errorCodeOf } from "@/api/api-error";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type ErrorToast = { code: ApiErrorCode | "unexpected" };
+type ErrorToast = { code: ReturnType<typeof errorCodeOf> };
 
 const errorToasts = Toast.createToastManager<ErrorToast>();
 
 let shownToastId: string | undefined;
 
 export function showError(error: unknown): void {
-  const code = error instanceof ApiError ? error.code : "unexpected";
   if (shownToastId) errorToasts.close(shownToastId);
-  shownToastId = errorToasts.add({ data: { code }, timeout: 0 });
+  shownToastId = errorToasts.add({ data: { code: errorCodeOf(error) }, timeout: 0 });
 }
 
 export function ErrorToastProvider({ children }: { children: ReactNode }) {

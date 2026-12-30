@@ -7,7 +7,7 @@ type ChartKeyProps = {
 
 export function ChartKey({ heading, entries }: ChartKeyProps) {
   return (
-    <div aria-hidden="true" className="mb-3 flex min-h-5 flex-wrap items-baseline gap-x-5 gap-y-1 text-small text-soft">
+    <div aria-hidden="true" className="mb-3 flex min-h-5 flex-wrap items-center gap-x-5 gap-y-1 text-small text-soft">
       {heading && <b className="text-ink first-letter:uppercase max-sheet:w-full">{heading}</b>}
       {entries.map(({ name, swatch, value }) => (
         <span key={name} className="flex items-center gap-2">

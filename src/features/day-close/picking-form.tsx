@@ -1,96 +1,87 @@
 import { useMutation } from "@tanstack/react-query";
-import { cn } from "cn";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { NumberField } from "@/components/number-field";
 import type { Catalog } from "@/domain/catalog";
-import {
-  gramsOf,
-  pickingList,
-  type IngredientQuantity,
-  type ProductionRun,
-} from "@/domain/production-run";
+import { gramsOf, pickingList, type IngredientQuantity, type ProductionRun } from "@/domain/production-run";
+import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
+import { CountRow, focusCountRow } from "./count-row";
 import { StepForm } from "./step-form";
 
 type PickingFormProps = {
   run: ProductionRun;
   catalog: Catalog;
   balances: IngredientQuantity[];
+  startingFrom: IngredientQuantity[];
+  onConfirmed: () => void;
 };
 
-export function PickingForm({ run, catalog, balances }: PickingFormProps) {
+export function PickingForm({ run, catalog, balances, startingFrom, onConfirmed }: PickingFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.dayClose;
-  const [typedGrams, setTypedGrams] = useState<Record<string, number>>({});
-  const confirmPicking = useMutation({ mutationFn: bakeryApi.confirmPicking });
+  const expected = pickingList(run.orders, catalog);
+  const [typedGrams, setTypedGrams] = useState<Record<string, number>>(() =>
+    Object.fromEntries(
+      startingFrom
+        .filter(({ ingredientId, grams }) => grams !== gramsOf(expected, ingredientId))
+        .map(({ ingredientId, grams }) => [ingredientId, grams]),
+    ),
+  );
+  const confirmPicking = useMutation({ mutationFn: bakeryApi.confirmPicking, onSuccess: onConfirmed });
 
-  const suggested = pickingList(run.orders, catalog);
-  const rows = catalog.ingredients.map((ingredient) => {
-    const suggestedGrams = gramsOf(suggested, ingredient.id);
-    const grams = typedGrams[ingredient.id] ?? suggestedGrams;
-    const balanceGrams = gramsOf(balances, ingredient.id);
-    return { ingredient, suggestedGrams, grams, balanceGrams, isShort: grams > balanceGrams };
+  const rows = catalog.ingredients.map(({ id, name }) => {
+    const expectedGrams = gramsOf(expected, id);
+    const grams = typedGrams[id] ?? expectedGrams;
+    const balanceGrams = gramsOf(balances, id);
+    return { id, name, expectedGrams, grams, balanceGrams, isShort: grams > balanceGrams };
   });
   const short = rows.filter(({ isShort }) => isShort);
+  const [firstShort] = short;
+  const kilograms = (grams: number) => messages.inventory.kilograms(format.scaleKilograms(grams));
 
   return (
     <StepForm
-      label={text.steps.picking}
-      problem={
-        short.length > 0
-          ? text.notEnoughStock(format.list(short.map(({ ingredient }) => ingredient.name.toLowerCase())))
-          : undefined
-      }
+      label={text.tasks.open}
       confirmLabel={text.confirmPicking}
+      effect={text.pickingEffect}
+      problem={
+        firstShort && {
+          text: text.notEnoughStock(format.list(short.map(({ name }) => name.toLowerCase()))),
+          show: () => focusCountRow(firstShort.id),
+        }
+      }
+      differences={rows
+        .filter(({ grams, expectedGrams }) => grams !== expectedGrams)
+        .map(({ name, grams, expectedGrams }) => ({
+          name,
+          now: kilograms(grams),
+          expected: kilograms(expectedGrams),
+        }))}
       isSaving={confirmPicking.isPending}
       onConfirm={() =>
         confirmPicking.mutate({
           productionDate: run.productionDate,
-          picked: rows.map(({ ingredient, grams }) => ({ ingredientId: ingredient.id, grams })),
+          picked: rows.map(({ id: ingredientId, grams }) => ({ ingredientId, grams })),
         })
       }
     >
-      <table aria-label={text.steps.picking} className="data-table has-fields">
-        <thead>
-          <tr>
-            <th scope="col">
-              {text.ingredient}
-            </th>
-            <th scope="col" className="max-sheet:hidden">
-              {text.recipeAmount}
-            </th>
-            <th scope="col">{text.inStock}</th>
-            <th scope="col">{text.picked}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ ingredient, suggestedGrams, grams, balanceGrams, isShort }) => (
-            <tr key={ingredient.id}>
-              <th scope="row">
-                {ingredient.name}
-              </th>
-              <td className="text-soft max-sheet:hidden">
-                {format.scaleKilograms(suggestedGrams)}
-              </td>
-              <td className={cn(isShort ? "font-semibold text-alert" : "text-soft")}>
-                {format.scaleKilograms(balanceGrams)}
-              </td>
-              <td>
-                <NumberField
-                  commitsWhileTyping
-                  kind="grams"
-                  label={text.pickedLabel(ingredient.name)}
-                  value={grams}
-                  isEdited={grams !== suggestedGrams}
-                  className="ml-auto w-24 sheet:w-26"
-                  onCommit={(typed) => setTypedGrams({ ...typedGrams, [ingredient.id]: typed })}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <p className="px-4 pt-3 text-right text-note text-soft sheet:px-5">{text.inKilograms}</p>
+      <ul className="divide-y divide-line-soft">
+        {rows.map(({ id, name, expectedGrams, grams, balanceGrams, isShort }) => (
+          <CountRow
+            key={id}
+            id={id}
+            kind="grams"
+            name={name}
+            label={text.pickedLabel(name)}
+            value={grams}
+            expected={expectedGrams}
+            maximum={MAX_STOCK_GRAMS}
+            problem={isShort ? text.onlyInStock(kilograms(balanceGrams)) : undefined}
+            onChange={(typed) => setTypedGrams({ ...typedGrams, [id]: typed })}
+          />
+        ))}
+      </ul>
     </StepForm>
   );
 }

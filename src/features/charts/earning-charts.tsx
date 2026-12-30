@@ -1,5 +1,4 @@
 import type { Catalog } from "@/domain/catalog";
-import { rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { recordsIn, type DeliveryRecord, type Period } from "@/domain/history";
 import { ingredientSpending, summarizeEarnings } from "@/domain/sales";
 import { shareOf } from "@/domain/share";
@@ -16,7 +15,7 @@ type EarningChartsProps = { catalog: Catalog; history: DeliveryRecord[]; period:
 export function EarningCharts({ catalog, history, period }: EarningChartsProps) {
   const records = recordsIn(history, period);
   return (
-    <div className="grid gap-3 sheet:gap-4 desk:grid-cols-2">
+    <div className="grid gap-3 sheet:gap-4 wide:grid-cols-2">
       <EarningsByProduct catalog={catalog} records={records} />
       <SpendingByIngredient catalog={catalog} records={records} />
       <SalesAndMargin catalog={catalog} records={records} />
@@ -58,6 +57,7 @@ function EarningsByProduct({ catalog, records }: RecordsProps) {
         ]}
       />
       <BarList
+        valueHeading={text.left}
         bars={products.map(({ id, name, ingredientsCents, leftCents }) => ({
           id,
           name,
@@ -80,7 +80,6 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
     id: ingredientId,
     name: names.get(ingredientId) ?? "",
     costCents,
-    color: "bg-chart-green",
   }));
   const totalCents = spending.reduce((total, { costCents }) => total + costCents, 0);
   const others = spending.slice(INGREDIENTS_SHOWN);
@@ -90,7 +89,6 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
       id: "others",
       name: text.others(others.length),
       costCents: others.reduce((total, { costCents }) => total + costCents, 0),
-      color: "bg-chart-context",
     },
   ];
   const [largest] = spending;
@@ -111,11 +109,11 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
       }}
     >
       <BarList
-        bars={shown.map(({ id, name, costCents, color }) => ({
+        bars={shown.map(({ id, name, costCents }) => ({
           id,
           name,
           value: format.wholePrice(costCents),
-          parts: [{ share: shareOf(costCents, largestCents), color }],
+          parts: [{ share: shareOf(costCents, largestCents), color: "bg-chart-context" }],
         }))}
       />
     </ChartFigure>
@@ -126,20 +124,17 @@ function SalesAndMargin({ catalog, records }: RecordsProps) {
   const { messages, format } = useLocalization();
   const text = messages.charts;
   const products = catalog.products
-    .flatMap((product) => {
-      const margin = rawMaterialMargin(
-        product.salePriceCents,
-        recipeCost(product, catalog.ingredients).unitCostCents,
-      );
-      const { salesCents } = summarizeEarnings(records.filter(({ productId }) => productId === product.id));
-      return margin ? [{ id: product.id, name: product.name, cents: salesCents, rate: margin.marginRate }] : [];
+    .map(({ id, name }) => {
+      const { salesCents, leftCents } = summarizeEarnings(records.filter(({ productId }) => productId === id));
+      return { id, name, cents: salesCents, rate: shareOf(leftCents, salesCents) };
     })
+    .filter(({ cents }) => cents > 0)
     .toSorted((a, b) => b.rate - a.rate);
   const lowest = products.at(-1);
   if (!lowest) return null;
   return (
     <ChartFigure
-      className="desk:col-span-2"
+      className="wide:col-span-2"
       title={text.lowestMargin(lowest.name, format.wholePercent(lowest.rate))}
       note={text.marginNote}
       table={{
@@ -159,7 +154,7 @@ function SalesAndMargin({ catalog, records }: RecordsProps) {
             id,
             name,
             value: format.wholePercent(rate),
-            parts: [{ share: rate, color: id === lowest.id ? "bg-chart-amber" : "bg-chart-green" }],
+            parts: [{ share: rate, color: "bg-chart-green" }],
           }))}
         />
       </div>

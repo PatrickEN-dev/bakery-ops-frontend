@@ -1,4 +1,4 @@
-import { findById, type Ingredient, type Product } from "./catalog";
+import { findById, type Catalog, type Ingredient, type Product } from "./catalog";
 
 export const MAX_PRICE_CENTS = 9_999_999;
 
@@ -29,4 +29,13 @@ export function rawMaterialMargin(salePriceCents: number, unitCostCents: number)
   if (salePriceCents <= 0) return null;
   const marginCents = salePriceCents - unitCostCents;
   return { marginCents, marginRate: marginCents / salePriceCents };
+}
+
+export function leastProfitableFirst({
+  products,
+  ingredients,
+}: Pick<Catalog, "products" | "ingredients">): Product[] {
+  const rate = (product: Product) =>
+    rawMaterialMargin(product.salePriceCents, recipeCost(product, ingredients).unitCostCents)?.marginRate ?? 1;
+  return products.toSorted((a, b) => rate(a) - rate(b));
 }

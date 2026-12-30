@@ -21,7 +21,6 @@ export type SalesOccurrence = { deliveryDate: IsoDate; units: number };
 export type PlannedQuantity = ProductQuantity & {
   suggestedUnits: number;
   isAdjusted: boolean;
-  occurrences: SalesOccurrence[];
 };
 
 export type PlannedDelivery = {
@@ -36,6 +35,10 @@ type PlanInput = {
   history: readonly DeliveryRecord[];
   adjustments: readonly PlanAdjustment[];
 };
+
+export function plannedKey({ deliveryDate, productId }: Pick<PlanAdjustment, "deliveryDate" | "productId">): string {
+  return `${deliveryDate}/${productId}`;
+}
 
 export function lastSalesOnSameWeekday(
   history: readonly DeliveryRecord[],
@@ -71,8 +74,7 @@ export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
     deliveryDate,
     productionDate: previousProductionDate(deliveryDate),
     quantities: products.map(({ id: productId }) => {
-      const occurrences = lastSalesOnSameWeekday(history, productId, deliveryDate);
-      const suggestedUnits = averageUnits(occurrences);
+      const suggestedUnits = averageUnits(lastSalesOnSameWeekday(history, productId, deliveryDate));
       const adjustment = adjustments.find(
         (candidate) => candidate.deliveryDate === deliveryDate && candidate.productId === productId,
       );
@@ -81,7 +83,6 @@ export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
         units: adjustment?.units ?? suggestedUnits,
         suggestedUnits,
         isAdjusted: adjustment !== undefined,
-        occurrences,
       };
     }),
   }));

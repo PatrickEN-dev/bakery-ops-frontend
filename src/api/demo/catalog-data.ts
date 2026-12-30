@@ -121,6 +121,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "French roll", "pt-BR": "Pão francês" },
     bakedGrams: 50,
     salePriceCents: 58,
+    orderStep: 50,
     recipe: {
       yieldUnits: 1_400,
       waterGrams: 31_000,
@@ -137,6 +138,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "Mini French roll", "pt-BR": "Mini francês" },
     bakedGrams: 25,
     salePriceCents: 32,
+    orderStep: 10,
     recipe: {
       yieldUnits: 280,
       waterGrams: 3_100,
@@ -153,6 +155,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "Hot dog bun", "pt-BR": "Pão de hot dog" },
     bakedGrams: 50,
     salePriceCents: 72,
+    orderStep: 10,
     recipe: {
       yieldUnits: 320,
       waterGrams: 4_920,
@@ -172,6 +175,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "Brioche burger bun", "pt-BR": "Pão brioche" },
     bakedGrams: 70,
     salePriceCents: 165,
+    orderStep: 10,
     recipe: {
       yieldUnits: 240,
       waterGrams: 3_200,
@@ -188,6 +192,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "White loaf", "pt-BR": "Pão de forma" },
     bakedGrams: 500,
     salePriceCents: 590,
+    orderStep: 2,
     recipe: {
       yieldUnits: 32,
       waterGrams: 6_000,
@@ -207,6 +212,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "Ciabatta", "pt-BR": "Ciabatta" },
     bakedGrams: 85,
     salePriceCents: 95,
+    orderStep: 10,
     recipe: {
       yieldUnits: 180,
       waterGrams: 7_200,
@@ -224,6 +230,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "Sweet bun", "pt-BR": "Pão doce" },
     bakedGrams: 50,
     salePriceCents: 78,
+    orderStep: 10,
     recipe: {
       yieldUnits: 340,
       waterGrams: 4_200,
@@ -244,6 +251,7 @@ const PRODUCTS: Localized<Product>[] = [
     name: { en: "Cheese bread", "pt-BR": "Pão de queijo" },
     bakedGrams: 30,
     salePriceCents: 115,
+    orderStep: 10,
     recipe: {
       yieldUnits: 175,
       waterGrams: 1_175,

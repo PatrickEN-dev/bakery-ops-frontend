@@ -462,10 +462,10 @@ describe("demo commands", () => {
     await expect(setValues(api, [FRENCH_ROLLS, units])).rejects.toEqual(failure("invalid-number"));
   });
 
-  async function expectUnknownItem(command: () => Promise<unknown>) {
+  async function expectRefusal(command: () => Promise<unknown>, code: ApiErrorCode = "unknown-item") {
     const contents = storage.contents();
     expect(contents).toHaveLength(1);
-    await expect(command()).rejects.toEqual(failure("unknown-item"));
+    await expect(command()).rejects.toEqual(failure(code));
     expect(storage.contents()).toEqual(contents);
   }
 
@@ -502,7 +502,7 @@ describe("demo commands", () => {
     ["a count of an unknown ingredient", () => set({ kind: "stock", ingredientId: "gold" })],
   ])("refuses %s and changes nothing", async (_, command) => {
     await orderMoreFrenchRolls(api, 1);
-    await expectUnknownItem(command);
+    await expectRefusal(command);
   });
 
   describe.each<[string, <Row>(rows: Row[], unknownRow: Row) => Row[]]>([
@@ -515,7 +515,7 @@ describe("demo commands", () => {
     it("refuses the picking and changes nothing", async () => {
       const { catalog, run } = await readNeeds(api);
       const picked = spoil(pickingList(run.orders, catalog), { ingredientId: "plutonium", grams: 0 });
-      await expectUnknownItem(() => api.confirmPicking({ productionDate: WEDNESDAY, picked }));
+      await expectRefusal(() => api.confirmPicking({ productionDate: WEDNESDAY, picked }));
     });
 
     it("refuses the production and changes nothing", async () => {
@@ -523,7 +523,7 @@ describe("demo commands", () => {
       const { products } = await api.getCatalog("en");
       const rows = products.map(({ id: productId }) => ({ productId, units: 1 }));
       const produced = spoil(rows, { productId: "cake", units: 0 });
-      await expectUnknownItem(() => api.confirmProduction({ productionDate: WEDNESDAY, produced }));
+      await expectRefusal(() => api.confirmProduction({ productionDate: WEDNESDAY, produced }));
     });
 
     it("refuses the dispatch and changes nothing", async () => {
@@ -531,7 +531,7 @@ describe("demo commands", () => {
       await produceOrdersPlus(99_999);
       const { orders } = await api.getProductionRun();
       const dispatched = spoil(orders, { customerId: "nobody", productId: "french-roll", units: 10, originalUnits: 0 });
-      await expectUnknownItem(() => api.confirmDispatch({ productionDate: WEDNESDAY, dispatched }));
+      await expectRefusal(() => api.confirmDispatch({ productionDate: WEDNESDAY, dispatched }));
     });
   });
 
@@ -570,17 +570,19 @@ describe("demo commands", () => {
     await expect(saveLunch(lunch, larger, "2026-08-11")).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each<[string, Partial<SpecialOrder>]>([
-    ["without a customer", { customerName: " " }],
-    ["without a product", { items: [] }],
-    ["with an unknown product", { items: [{ productId: "cake", units: 1 }] }],
-    ["with the same product twice", { items: [...lunch.items, ...lunch.items] }],
-    ["for the day of the bake", { deliveryDate: WEDNESDAY }],
-    ["for a day that is too far", { deliveryDate: "2026-10-12" }],
-    ["without a delivery day", { deliveryDate: "" }],
-  ])("refuses a special order %s and changes nothing", async (_, spoiled) => {
+  it.each<[string, Partial<SpecialOrder>, ApiErrorCode]>([
+    ["without a customer", { customerName: " " }, "incomplete-item"],
+    ["without a product", { items: [] }, "incomplete-item"],
+    ["with an unknown product", { items: [{ productId: "cake", units: 1 }] }, "unknown-item"],
+    ["with the same product twice", { items: [...lunch.items, ...lunch.items] }, "unknown-item"],
+    ["for the day of the bake", { deliveryDate: WEDNESDAY }, "unknown-item"],
+    ["for a day that is too far", { deliveryDate: "2026-10-12" }, "unknown-item"],
+    ["without a delivery day", { deliveryDate: "" }, "unknown-item"],
+    ["for August 32", { deliveryDate: "2026-08-32" }, "unknown-item"],
+    ["for September 31", { deliveryDate: "2026-09-31" }, "unknown-item"],
+  ])("refuses a special order %s and changes nothing", async (_, spoiled, code) => {
     await orderMoreFrenchRolls(api, 1);
-    await expectUnknownItem(() => saveLunch(null, { ...lunch, ...spoiled }));
+    await expectRefusal(() => saveLunch(null, { ...lunch, ...spoiled }), code);
   });
 
   it.each([-1, 1.5, 100_000])("refuses %d as the quantity of a special order", async (units) => {

@@ -1,4 +1,4 @@
-import { addDays, weekdayOf, type IsoDate } from "../calendar";
+import { addDays, isRealDate, weekdayOf, type IsoDate } from "../calendar";
 import { textOf, type Cell } from "./sheet";
 import { cleanText, normalizeText, type SpreadsheetWords } from "./words";
 
@@ -131,9 +131,7 @@ function isoReading(year: string, month: string, day: string): DateReading | nul
 
 function partialDate(year: string, month: string, day: string): PartialDate | null {
   const monthAndDay = `${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-  const date = new Date(`${year || "2000"}-${monthAndDay}T00:00:00Z`);
-  const isReal = !Number.isNaN(date.getTime()) && date.toISOString().slice(5, 10) === monthAndDay;
-  return isReal ? { year, monthAndDay } : null;
+  return isRealDate(`${year || "2000"}-${monthAndDay}`) ? { year, monthAndDay } : null;
 }
 
 export function dateOrderOf(readings: readonly (DateReading | null)[]): DateOrder | null {

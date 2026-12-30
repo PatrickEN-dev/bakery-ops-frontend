@@ -1,6 +1,6 @@
 import type { SaveSpecialOrder } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { addDays, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { addDays, firstProductionDateFrom, isRealDate, type IsoDate } from "@/domain/calendar";
 import type { Customer } from "@/domain/catalog";
 import { MAX_UNITS } from "@/domain/production-run";
 import { isOpenToChanges, isSameSpecialOrder, nightOf, problemsOf, type SpecialOrder } from "@/domain/special-order";
@@ -69,7 +69,10 @@ export function saveSpecialOrder(state: DemoState, command: SaveSpecialOrder): D
 }
 
 function requireComplete(state: DemoState, order: SpecialOrder): void {
-  if (problemsOf(order, state.run).length > 0) throw new ApiError("unknown-item");
+  if (!isRealDate(order.deliveryDate)) throw new ApiError("unknown-item");
+  const [problem] = problemsOf(order, state.run);
+  if (problem === "too-early" || problem === "too-late") throw new ApiError("unknown-item");
+  if (problem) throw new ApiError("incomplete-item");
   requireKnown(
     order.items.map(({ productId }) => productId),
     idsOf(currentCatalog(state).products),

@@ -14,6 +14,11 @@ export function bakeryDateOf(moment: Date): IsoDate {
   return isoDateInTheBakery.format(moment);
 }
 
+export function isRealDate(text: string): boolean {
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
+}
+
 export function addDays(date: IsoDate, days: number): IsoDate {
   const shifted = new Date(`${date}T00:00:00Z`);
   shifted.setUTCDate(shifted.getUTCDate() + days);

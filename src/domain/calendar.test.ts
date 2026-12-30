@@ -6,6 +6,7 @@ import {
   coveredDeliveries,
   firstProductionDateFrom,
   isPayday,
+  isRealDate,
   lastOrderDate,
   previousProductionDate,
 } from "./calendar";
@@ -65,6 +66,19 @@ describe("the days that a supplier takes", () => {
       for (const leadDays of [1, 2, 3]) expect(arrivalDate(lastOrderDate(neededOn, leadDays), leadDays)).toBe(neededOn);
     }
   });
+});
+
+describe("isRealDate", () => {
+  it.each(["2026-08-12", "2028-02-29"])("accepts %s", (date) => {
+    expect(isRealDate(date)).toBe(true);
+  });
+
+  it.each(["", "tomorrow", "2026-08-32", "2026-09-31", "2026-02-29", "2026-08-1x", "2026-8-1"])(
+    "refuses %j",
+    (text) => {
+      expect(isRealDate(text)).toBe(false);
+    },
+  );
 });
 
 describe("isPayday", () => {

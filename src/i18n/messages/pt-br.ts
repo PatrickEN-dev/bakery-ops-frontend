@@ -416,7 +416,7 @@ export const ptBR: Messages = {
     recognized: (known, total) => `Nomes desta padaria: ${known} de ${total}.`,
     ordersOfBake: (date) => `Pedidos da fornada de ${date}`,
     allGood: "Tudo certo?",
-    canBeUndone: "Nada mudou ainda, e depois dá para desfazer.",
+    canBeUndone: "Nada mudou ainda. Dá para desfazer até recarregar ou fechar esta página.",
     unanswered: (count) =>
       count === 1 ? "1 pergunta sem resposta vai ficar de fora." : `${count} perguntas sem resposta vão ficar de fora.`,
     apply: (count) => `Aplicar ${count} ${count === 1 ? "mudança" : "mudanças"}`,

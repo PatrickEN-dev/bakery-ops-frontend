@@ -425,7 +425,7 @@ export const en = {
     recognized: (known: number, total: number) => `Names from this bakery: ${known} of ${total}.`,
     ordersOfBake: (date: string) => `Orders for the ${date} bake`,
     allGood: "Everything right?",
-    canBeUndone: "Nothing has changed yet, and you can undo it later.",
+    canBeUndone: "Nothing has changed yet. You can undo it until you reload or close this page.",
     unanswered: (count: number) =>
       count === 1 ? "1 unanswered question will be left out." : `${count} unanswered questions will be left out.`,
     apply: (count: number) => `Apply ${count} ${count === 1 ? "change" : "changes"}`,

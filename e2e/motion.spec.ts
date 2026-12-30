@@ -68,6 +68,21 @@ test("a saved order marks its row and moves nothing else", async ({ page }) => {
   expect(await movements()).toEqual({ appear: 1, saved: 1 });
 });
 
+test("a new special order marks the row that it just got", async ({ page }) => {
+  const movements = await watchMovements(page);
+  await page.goto("/en/orders/special-orders?item=new");
+  const editor = page.getByRole("dialog", { name: "New special order" });
+  await editor.getByLabel("Customer", { exact: true }).fill("Vento Sul Club");
+  await editor.getByLabel("Delivery", { exact: true }).fill("2026-08-18");
+  await editor.getByRole("button", { name: "Add a product" }).press("Enter");
+  await editor.getByRole("button", { name: "Brigadeiro" }).press("Enter");
+  await movements();
+  await editor.getByRole("button", { name: "Save special order" }).press("Enter");
+  await expect(row(page, "Vento Sul Club")).toHaveAttribute("data-saved", "");
+  await expect(row(page, "Vento Sul Club")).not.toHaveAttribute("data-saved");
+  expect(await movements()).toEqual({ appear: 1, saved: 1 });
+});
+
 test("another row changes the open panel without moving it", async ({ page }) => {
   test.skip(isPhone(page), "the panel covers the list on phones");
   const movements = await watchMovements(page);

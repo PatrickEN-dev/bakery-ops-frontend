@@ -1,8 +1,9 @@
 import type { findAttention } from "@/domain/attention";
 import { findById, type Catalog } from "@/domain/catalog";
 import { totalUnits, type ProductQuantity } from "@/domain/production-run";
-import { neededDays, shelfDays } from "@/domain/purchasing";
+import { isOnlyForSpecialOrders, neededDays, shelfDays } from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
+import { describePacks } from "@/i18n/describe-packs";
 import { describeSuggestedPurchases } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import type { Localization } from "@/i18n/localization";
@@ -108,7 +109,12 @@ function describeUrgency(
   if (!need || others.length > 0) {
     return text.firstDeadline(mostUrgent.isDueToday ? messages.today : format.dateInSentence(mostUrgent.orderBy));
   }
-  const buy = text.buy(describeDeadline(localization, mostUrgent, format.weekdayInSentence));
+  const buy = messages.buy(describeDeadline(localization, mostUrgent, format.weekdayInSentence));
+  const [specialOrder] = need.bookedBy;
+  if (specialOrder && isOnlyForSpecialOrders(need)) {
+    const packs = describePacks(localization, need.ingredient, need.packsToBuy);
+    return `${text.packsForSpecialOrders(packs, need.bookedBy.length, specialOrder.customerName)} ${buy}`;
+  }
   const lastingDays = shelfDays(need);
   return lastingDays === null ? buy : `${text.lasts(lastingDays, neededDays(need))} ${buy}`;
 }

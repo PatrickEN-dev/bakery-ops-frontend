@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { bakeNights, datesWithoutProduction, heaviestNight, needsCheck, type BakeNight } from "./bake-nights";
+import {
+  bakeNights,
+  datesWithoutProduction,
+  heaviestNight,
+  madeBesidesTheBread,
+  needsCheck,
+  type BakeNight,
+} from "./bake-nights";
 import type { Product, ProductKind } from "./catalog";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
+import { withSpecialOrders, type SpecialOrder } from "./special-order";
 
 const product = (id: string, kind: ProductKind): Product => ({
   id,
@@ -32,6 +40,25 @@ const delivery = (
   quantities: [{ productId: "roll", units, suggestedUnits: isAdjusted ? units + 100 : units, isAdjusted }],
 });
 
+const nightsOf = (
+  open: ProductionRun,
+  plannedDeliveries: readonly PlannedDelivery[],
+  specialOrders: readonly SpecialOrder[] = [],
+) =>
+  bakeNights({
+    run: withSpecialOrders(open, specialOrders, products),
+    plannedDeliveries,
+    specialOrders,
+    catalog: { products },
+  });
+
+const pizzasFor = (deliveryDate: string, units: number): SpecialOrder => ({
+  id: `pizzas-${deliveryDate}`,
+  customerName: "Party",
+  deliveryDate,
+  items: [{ productId: "margherita", units }],
+});
+
 describe("bakeNights", () => {
   it("joins the deliveries that one night bakes for", () => {
     const planned = [
@@ -39,7 +66,7 @@ describe("bakeNights", () => {
       delivery("2026-08-17", "2026-08-15", 40, true),
       delivery("2026-08-18", "2026-08-17", 50),
     ];
-    expect(bakeNights(run, planned, products)).toMatchObject([
+    expect(nightsOf(run, planned)).toMatchObject([
       { productionDate: "2026-08-14", deliveryDates: ["2026-08-15"], units: 70, isAdjusted: false },
       {
         productionDate: "2026-08-15",
@@ -53,13 +80,28 @@ describe("bakeNights", () => {
 
   it("compares the nights by bread alone, because only bread has a plan", () => {
     const pizzas = { customerId: "a", productId: "margherita", units: 40, originalUnits: 40 };
-    expect(bakeNights({ ...run, orders: [...run.orders, pizzas] }, [], products)).toMatchObject([{ units: 70 }]);
+    const nights = nightsOf({ ...run, orders: [...run.orders, pizzas] }, []);
+    expect(nights).toMatchObject([{ units: 70 }]);
+    expect(nights.map((night) => madeBesidesTheBread(night, products))).toEqual([[pizzas]]);
+  });
+
+  it("puts each special order on the night before its delivery, and only while that night is planned", () => {
+    const planned = [delivery("2026-08-16", "2026-08-15", 60), delivery("2026-08-17", "2026-08-15", 40)];
+    const specialOrders = [pizzasFor("2026-08-15", 40), pizzasFor("2026-08-17", 30), pizzasFor("2026-08-30", 20)];
+    const nights = nightsOf(run, planned, specialOrders);
+    expect(nights.map(({ units }) => units)).toEqual([70, 100]);
+    expect(nights.map((night) => madeBesidesTheBread(night, products).map(({ units }) => units))).toEqual([
+      [0, 40],
+      [30],
+    ]);
   });
 });
 
 const night = (productionDate: string, units = 100): BakeNight => ({
   productionDate,
   units,
+  regular: [],
+  booked: [],
   deliveryDates: [],
   deliveries: [],
   isAdjusted: false,
@@ -69,7 +111,7 @@ it("does not call a confirmed average a change", () => {
   const confirmed = { productId: "roll", units: 900, suggestedUnits: 900, isAdjusted: true };
   const planned = [{ deliveryDate: "2026-08-14", productionDate: "2026-08-13", quantities: [confirmed] }];
   const run: ProductionRun = { productionDate: "2026-08-12", stage: "open", orders: [] };
-  expect(bakeNights(run, planned, products)[1]).toMatchObject({ units: 900, isAdjusted: false });
+  expect(nightsOf(run, planned)[1]).toMatchObject({ units: 900, isAdjusted: false });
 });
 
 describe("needsCheck", () => {

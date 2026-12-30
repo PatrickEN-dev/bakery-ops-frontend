@@ -17,6 +17,8 @@ export function needToBuy(name: string, packsToBuy: number, packGrams = 25_000):
     availableGrams: 0,
     nights: [],
     pendingGrams: missingGrams,
+    bookedGrams: 0,
+    bookedBy: [],
     minimumGrams: 0,
     spareGrams: -missingGrams,
     missingGrams,

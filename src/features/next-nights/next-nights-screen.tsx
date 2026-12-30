@@ -16,10 +16,10 @@ export function NextNightsScreen() {
   const text = messages.nextNights;
   const { item } = usePanel();
   const forecast = useForecast();
-  const { catalog, run, plannedDeliveries } = forecast;
+  const { catalog, run } = forecast;
   const [lastChange, setLastChange] = useState<SavedChange | null>(null);
 
-  const nights = bakeNights(run, plannedDeliveries, catalog.products);
+  const nights = bakeNights(forecast);
   const heaviest = heaviestNight(nights);
   const lastNight = nights.at(-1)?.productionDate ?? run.productionDate;
   const idleDays = datesWithoutProduction(nights).map((date) => messages.onDay(format.weekdayInSentence(date)));
@@ -50,7 +50,7 @@ export function NextNightsScreen() {
       }
     >
       <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
-      <NightChart nights={nights} heaviest={heaviest} />
+      <NightChart nights={nights} heaviest={heaviest} products={catalog.products} />
       <p className="mt-3 max-w-190 px-1 text-soft sheet:px-0">
         {text.rule(format.weekdayInSentence(run.productionDate))}{" "}
         {idleDays.length > 0 && text.noProduction(format.list(idleDays))}

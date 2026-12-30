@@ -2,18 +2,21 @@ import { cn } from "@/components/cn";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { ItemRow, RowIcon } from "@/components/side-panel/item-row";
 import { useSheetLayout } from "@/components/use-sheet-layout";
-import type { BakeNight } from "@/domain/bake-nights";
+import { madeBesidesTheBread, type BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
+import type { Product } from "@/domain/catalog";
 import { totalUnits } from "@/domain/production-run";
+import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type NightChartProps = { nights: BakeNight[]; heaviest: BakeNight | null };
+type NightChartProps = { nights: BakeNight[]; heaviest: BakeNight | null; products: Product[] };
 
 const nightLayout =
   "grid min-h-19 flex-1 max-sheet:py-3 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:row-span-2 sheet:grid-cols-[minmax(0,1fr)_auto] sheet:grid-rows-subgrid sheet:content-stretch sheet:items-stretch sheet:gap-x-0 sheet:gap-y-3";
 
-export function NightChart({ nights, heaviest }: NightChartProps) {
-  const { language, messages } = useLocalization();
+export function NightChart({ nights, heaviest, products }: NightChartProps) {
+  const localization = useLocalization();
+  const { language, messages } = localization;
   const largest = Math.max(1, ...nights.map(({ units }) => units));
   return (
     <ul
@@ -21,7 +24,19 @@ export function NightChart({ nights, heaviest }: NightChartProps) {
       className="@container divide-line-soft overflow-hidden rounded-panel bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:grid-rows-[1fr_auto] sheet:divide-x"
     >
       {nights.map((night) => {
-        const content = <Night night={night} share={night.units / largest} isHeaviest={night === heaviest} />;
+        const besidesBread = madeBesidesTheBread(night, products);
+        const content = (
+          <Night
+            night={night}
+            share={night.units / largest}
+            isHeaviest={night === heaviest}
+            addition={
+              totalUnits(besidesBread) > 0
+                ? messages.nextNights.plus(describeQuantities(localization, besidesBread, products))
+                : undefined
+            }
+          />
+        );
         return (
           <li key={night.productionDate} className="min-w-0 sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid">
             {night.deliveries.length > 0 ? (
@@ -44,7 +59,9 @@ export function NightChart({ nights, heaviest }: NightChartProps) {
   );
 }
 
-function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; isHeaviest: boolean }) {
+type NightProps = { night: BakeNight; share: number; isHeaviest: boolean; addition?: string };
+
+function Night({ night, share, isHeaviest, addition }: NightProps) {
   const { messages, format } = useLocalization();
   const isSheetLayout = useSheetLayout();
   const size = `${share * 100}%`;
@@ -75,6 +92,7 @@ function Night({ night, share, isHeaviest }: { night: BakeNight; share: number; 
           )}
         </span>
         {flag && <span className="block text-note font-medium whitespace-normal">{flag}</span>}
+        {addition && <span className="block text-note font-medium whitespace-normal">{addition}</span>}
       </span>
       <span className="text-right text-result font-semibold sheet:hidden">{format.units(night.units)}</span>
       <RowIcon className="max-sheet:row-span-2 max-sheet:self-center sheet:order-2 sheet:self-start sheet:@max-3xl:hidden" />

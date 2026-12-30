@@ -53,8 +53,9 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
     { label: text.onTheWay, grams: need.orderedGrams },
     {
       label: text.period(format.dayAndMonth(addDays(run.productionDate, PLANNED_DELIVERY_DAYS))),
-      grams: need.pendingGrams,
+      grams: need.pendingGrams - need.bookedGrams,
     },
+    { label: text.specialOrders, grams: need.bookedGrams },
     { label: text.reserve, grams: need.minimumGrams },
   ].filter(({ grams }) => grams > 0);
 

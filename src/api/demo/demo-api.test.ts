@@ -2,14 +2,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { BakeryApi } from "@/api/bakery-api";
 import type { ApiErrorCode } from "@/api/api-error";
 import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
-import { findById } from "@/domain/catalog";
+import { findById, isBread } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import type { DataTarget } from "@/domain/data-change";
 import { dispatchedUnits } from "@/domain/history";
 import { lastSalesOnSameWeekday, planDeliveriesAfterRun } from "@/domain/planning";
 import { gramsOf, pickingList, recipeConsumption, unitsOf } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
+import type { SpecialOrder } from "@/domain/special-order";
 import type { StockMovement } from "@/domain/stock";
+import { supplyOf } from "@/domain/supply";
 import { createDemoApi } from "./demo-api";
 import { setValues, type WantedValue } from "./test-changes";
 
@@ -28,10 +30,11 @@ function memoryStorage() {
 const atNoon = (date: IsoDate) => () => new Date(`${date}T12:00:00-03:00`);
 
 async function readNeeds(api: BakeryApi) {
-  const [catalog, run, adjustments, stock, history] = await Promise.all([
+  const [catalog, run, adjustments, specialOrders, stock, history] = await Promise.all([
     api.getCatalog("en"),
     api.getProductionRun(),
     api.getPlanAdjustments(),
+    api.getSpecialOrders(),
     api.getStock(),
     api.getHistory(),
   ]);
@@ -42,14 +45,8 @@ async function readNeeds(api: BakeryApi) {
     history,
     adjustments,
   });
-  return {
-    catalog,
-    run,
-    stock,
-    history,
-    plannedDeliveries,
-    needs: ingredientNeeds({ catalog, run, plannedDeliveries, stock }),
-  };
+  const forecast = { catalog, run, plannedDeliveries, specialOrders, stock };
+  return { ...forecast, history, needs: ingredientNeeds(forecast) };
 }
 
 const FRENCH_ROLLS = { kind: "orders", customerId: "arco", productId: "french-roll" } as const;
@@ -109,7 +106,7 @@ describe("demo data", () => {
       expect(
         needs.filter(({ packsToBuy }) => packsToBuy > 0),
         date,
-      ).toEqual([]);
+      ).toMatchObject([{ ingredient: { id: "chicken" }, packsToBuy: 1 }]);
       for (const { ingredientId, grams } of recipeConsumption(run.orders, catalog)) {
         expect(gramsOf(stock.balances, ingredientId), `${date} ${ingredientId}`).toBeGreaterThanOrEqual(grams);
       }
@@ -120,8 +117,27 @@ describe("demo data", () => {
       expect(
         toBuy.map(({ ingredient }) => ingredient.id),
         date,
-      ).toEqual(["wheat-flour"]);
+      ).toEqual(["wheat-flour", "chicken"]);
     }
+  });
+
+  it.each([
+    ["an ordinary Wednesday", "2026-08-12"],
+    ["a Saturday, whose bake has two deliveries", "2026-08-15"],
+    ["the day before a holiday", "2026-09-04"],
+    ["Christmas eve", "2026-12-24"],
+    ["the last bake of a year", "2026-12-31"],
+    ["the Saturday of a carnival", "2027-02-06"],
+    ["the day before Good Friday", "2027-03-25"],
+    ["a Christmas eve before a Saturday", "2027-12-24"],
+  ])("opens on %s with a special order that waits for chicken, and it can still arrive", async (_, date) => {
+    const api = createDemoApi({ openStorage: memoryStorage, now: atNoon(date) });
+    const { specialOrders, ...forecast } = await readNeeds(api);
+    expect(specialOrders.map((order) => supplyOf(order, { ...forecast, specialOrders }))).toMatchObject([
+      { kind: "in-stock" },
+      { kind: "to-buy", purchases: [{ supplier: { id: "butcher" }, isDueToday: false, isLate: false }] },
+      { kind: "later" },
+    ]);
   });
 
   it.each([
@@ -145,14 +161,14 @@ describe("demo data", () => {
     expect(unitsMoved("loss")).toEqual([-1]);
   });
 
-  it("adds up the orders of every delivery a run covers", async () => {
+  it("adds up the orders of bread of every delivery a run covers", async () => {
     const saturday = "2026-08-15";
     const deliveryDates = coveredDeliveries(saturday);
     expect(deliveryDates).toEqual(["2026-08-16", "2026-08-17"]);
     const run = await createDemoApi({ openStorage: memoryStorage, now: atNoon(saturday) }).getProductionRun();
     const later = createDemoApi({ openStorage: memoryStorage, now: atNoon("2026-08-20") });
     const deliveries = (await later.getHistory()).filter(({ deliveryDate }) => deliveryDates.includes(deliveryDate));
-    for (const { id: productId } of (await later.getCatalog("en")).products) {
+    for (const { id: productId } of (await later.getCatalog("en")).products.filter(isBread)) {
       const dispatched = deliveries
         .filter((record) => record.productId === productId)
         .reduce((total, record) => total + dispatchedUnits(record), 0);
@@ -494,6 +510,95 @@ describe("demo commands", () => {
     });
   });
 
+  const lunch: SpecialOrder = {
+    id: "lunch",
+    customerName: "Company Lunch",
+    deliveryDate: "2026-08-17",
+    items: [
+      { productId: "brigadeiro", units: 200 },
+      { productId: "french-roll", units: 50 },
+    ],
+  };
+  const saveLunch = (before: SpecialOrder | null, after: SpecialOrder | null, productionDate = WEDNESDAY) =>
+    api.saveSpecialOrder({ productionDate, before, after });
+  const ordersWith = async (customerId: string) =>
+    (await api.getProductionRun()).orders.filter((order) => order.customerId === customerId && order.units > 0);
+
+  it("creates, changes, removes and brings back a special order", async () => {
+    const opening = await api.getSpecialOrders();
+    await saveLunch(null, lunch);
+    expect(await api.getSpecialOrders()).toEqual([...opening, lunch]);
+    const larger = { ...lunch, items: [{ productId: "brigadeiro", units: 300 }] };
+    await saveLunch(lunch, larger);
+    expect(await api.getSpecialOrders()).toEqual([...opening, larger]);
+    await saveLunch(larger, null);
+    expect(await api.getSpecialOrders()).toEqual(opening);
+    await saveLunch(null, larger);
+    expect(await api.getSpecialOrders()).toEqual([...opening, larger]);
+  });
+
+  it("refuses to save over a special order that somebody else changed", async () => {
+    await saveLunch(null, lunch);
+    const larger = { ...lunch, items: [{ productId: "brigadeiro", units: 300 }] };
+    await expect(saveLunch(null, larger)).rejects.toEqual(failure("stale-values"));
+    await expect(saveLunch(larger, null)).rejects.toEqual(failure("stale-values"));
+    await expect(saveLunch(lunch, larger, "2026-08-11")).rejects.toEqual(failure("stale-run"));
+  });
+
+  it.each<[string, Partial<SpecialOrder>]>([
+    ["without a customer", { customerName: " " }],
+    ["without a product", { items: [] }],
+    ["with an unknown product", { items: [{ productId: "cake", units: 1 }] }],
+    ["with the same product twice", { items: [...lunch.items, ...lunch.items] }],
+    ["for the day of the bake", { deliveryDate: WEDNESDAY }],
+    ["for a day that is too far", { deliveryDate: "2026-10-12" }],
+    ["without a delivery day", { deliveryDate: "" }],
+  ])("refuses a special order %s and changes nothing", async (_, spoiled) => {
+    await orderMoreFrenchRolls(api, 1);
+    await expectUnknownItem(() => saveLunch(null, { ...lunch, ...spoiled }));
+  });
+
+  it.each([-1, 1.5, 100_000])("refuses %d as the quantity of a special order", async (units) => {
+    const items = [...lunch.items, { productId: "chicken-coxinha", units }];
+    await expect(saveLunch(null, { ...lunch, items })).rejects.toEqual(failure("invalid-number"));
+  });
+
+  it("makes a special order for the next day part of the night, with its customer", async () => {
+    const tonight = { ...lunch, deliveryDate: "2026-08-13" };
+    await saveLunch(null, tonight);
+    expect(await ordersWith("lunch")).toMatchObject([
+      { productId: "french-roll", units: 50 },
+      { productId: "brigadeiro", units: 200 },
+    ]);
+    const { customers } = await api.getCatalog("en");
+    expect(findById(customers, "lunch")).toMatchObject({ name: "Company Lunch", segment: "special-order" });
+    expect(customers.map(({ id }) => id)).not.toContain("special-2");
+  });
+
+  it("changes the special order when its line in the night changes", async () => {
+    const line = { kind: "orders", customerId: "special-1" } as const;
+    await setValues(api, [{ ...line, productId: "mozzarella-pizza" }, 45], [{ ...line, productId: "brigadeiro" }, 100]);
+    const itemsOfTheSchool = async () =>
+      (await api.getSpecialOrders()).find(({ id }) => id === "special-1")?.items ?? [];
+    expect(await itemsOfTheSchool()).toEqual([
+      { productId: "mozzarella-pizza", units: 45 },
+      { productId: "brigadeiro", units: 100 },
+    ]);
+    await setValues(api, [{ ...line, productId: "mozzarella-pizza" }, 0], [{ ...line, productId: "brigadeiro" }, 0]);
+    expect((await itemsOfTheSchool()).map(({ units }) => units)).toEqual([0, 0]);
+  });
+
+  it("locks the special orders of the night after picking, and leaves the others open", async () => {
+    await saveLunch(null, lunch);
+    const [school] = await api.getSpecialOrders();
+    await pickTheoreticalQuantities();
+    if (!school) throw new Error("The night has no special order");
+    const cancelSchool = () => api.saveSpecialOrder({ productionDate: WEDNESDAY, before: school, after: null });
+    await expect(cancelSchool()).rejects.toEqual(failure("run-locked"));
+    await expect(saveLunch(lunch, { ...lunch, deliveryDate: "2026-08-13" })).rejects.toEqual(failure("run-locked"));
+    await saveLunch(lunch, null);
+  });
+
   it("keeps changes after a reload", async () => {
     await orderMoreFrenchRolls(api, 500);
     const reloaded = createDemoApi({ openStorage: () => storage, now: atNoon(WEDNESDAY) });
@@ -525,7 +630,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":3}', '{"version":2,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":4}', '{"version":2,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

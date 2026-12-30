@@ -58,6 +58,7 @@ const forecastOf = (run: ProductionRun, flourGrams: number): Forecast => ({
   },
   run,
   plannedDeliveries: [],
+  specialOrders: [],
   stock: { balances: [{ ingredientId: "flour", grams: flourGrams }], openPurchases: [], movements: [] },
 });
 

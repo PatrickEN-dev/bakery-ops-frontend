@@ -4,10 +4,13 @@ import { findById, isBread } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
 import { plannedDeliveryDates } from "@/domain/planning";
+import type { ProductQuantity } from "@/domain/production-run";
+import { isSpecial, type SpecialOrder } from "@/domain/special-order";
 import {
   appendMovements,
   balancesOf,
   currentCatalog,
+  currentRun,
   idsOf,
   requireCurrentRun,
   type DemoState,
@@ -23,7 +26,8 @@ export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt
 
 function requireValidChanges(state: DemoState, changes: readonly DataChange[]): void {
   const catalog = currentCatalog(state);
-  const { run, planAdjustments } = state;
+  const { planAdjustments } = state;
+  const run = currentRun(state);
   const data = { run, planAdjustments, balances: balancesOf(state), catalog };
   const planDates = plannedDeliveryDates(run.productionDate);
   if (new Set(changes.map(({ target }) => targetKey(target))).size < changes.length) throw new ApiError("unknown-item");
@@ -42,11 +46,23 @@ function requireValidChanges(state: DemoState, changes: readonly DataChange[]): 
 
 function setOrders(state: DemoState, changes: readonly DataChange[]): DemoState {
   const units = new Map(changes.map(({ target, to }) => [targetKey(target), to]));
-  const orders = state.run.orders.map((order) => ({
+  const orders = currentRun(state).orders.map((order) => ({
     ...order,
     units: units.get(targetKey({ ...order, kind: "orders" })) ?? order.units,
   }));
-  return { ...state, run: { ...state.run, orders } };
+  return {
+    ...state,
+    run: { ...state.run, orders: orders.filter((order) => !isSpecial(order, state.specialOrders)) },
+    specialOrders: state.specialOrders.map((specialOrder) => {
+      const lines = orders.filter(({ customerId }) => customerId === specialOrder.id);
+      return lines.length > 0 ? withUnits(specialOrder, lines) : specialOrder;
+    }),
+  };
+}
+
+function withUnits(order: SpecialOrder, lines: readonly ProductQuantity[]): SpecialOrder {
+  const items = lines.filter(({ units }) => units > 0).map(({ productId, units }) => ({ productId, units }));
+  return { ...order, items: items.length > 0 ? items : order.items.map((item) => ({ ...item, units: 0 })) };
 }
 
 function setPlan(state: DemoState, changes: readonly DataChange[]): DemoState {

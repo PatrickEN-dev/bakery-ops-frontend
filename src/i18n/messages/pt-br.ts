@@ -55,6 +55,7 @@ export const ptBR: Messages = {
     `${count === 1 ? "Falta" : "Faltam"} ${ingredients} para a noite de ${weekday}`,
   willBeMissing: (count, ingredients) => `${count === 1 ? "Vai" : "Vão"} faltar ${ingredients}.`,
   hasToBuy: (packs, deadline) => `Compre ${packs} ${deadline}.`,
+  buy: (deadline) => `Compre ${deadline}.`,
   tooLateFor: (weekday) => `Já não chega antes da noite de ${weekday}.`,
   today: "hoje",
   byDate: (date) => `até ${date}`,
@@ -164,7 +165,8 @@ export const ptBR: Messages = {
     manyGotLess: (count) => `${count} clientes não receberam tudo o que pediram`,
     lasts: (lastingDays, neededDays) =>
       `Dura ${lastingDays} ${lastingDays === 1 ? "dia" : "dias"} e precisa durar ${neededDays}.`,
-    buy: (deadline) => `Compre ${deadline}.`,
+    packsForSpecialOrders: (packs, count, customer) =>
+      count === 1 ? `${packs}, para a encomenda de ${customer}.` : `${packs}, para ${count} encomendas.`,
     firstDeadline: (date) => `O primeiro prazo é ${date}.`,
     orderedUnusual: (customer, direction, rate) =>
       `${customer} pediu ${rate} a ${direction === "down" ? "menos" : "mais"} que o normal`,
@@ -215,7 +217,8 @@ export const ptBR: Messages = {
     even: "As noites desta semana são parecidas",
     bakesFor: (days) => `É quando se faz o pão de ${days}.`,
     rule: (firstNight) =>
-      `A noite de ${firstNight} usa os pedidos. As outras usam a média das últimas 4 vendas no mesmo dia da semana, sem feriados.`,
+      `A noite de ${firstNight} usa os pedidos. As outras usam a média das últimas 4 vendas no mesmo dia da semana, sem feriados. Encomendas aparecem na noite em que são feitas.`,
+    plus: (quantities) => `mais ${quantities}`,
     nights: "Pães para assar em cada noite",
     seeOrders: "Ver os pedidos de",
     holiday: (onDay) => `Feriado ${onDay}`,
@@ -244,6 +247,7 @@ export const ptBR: Messages = {
     waitingForPurchase: "O que falta já está a caminho. A noite só começa quando chegar.",
     runsOutFirst: "O que acaba primeiro",
     lasts: "Dura",
+    onlySpecialOrders: "só encomendas",
     notUsed: "sem uso nesta semana",
     kilogramsInStock: (kilograms) => `${kilograms} no estoque`,
     kilogramsOnTheWay: (inStock, onTheWay) => `${inStock} no estoque, mais ${onTheWay} a caminho`,
@@ -254,6 +258,8 @@ export const ptBR: Messages = {
     buyWhen: (deadline) => `Comprar ${deadline}`,
     total: "Total",
     changePurchase: (supplier) => `Mudar a compra de ${supplier}`,
+    packsForSpecialOrders: (packs, count, customer) =>
+      `${packs}, para ${count === 1 ? customer : `${count} encomendas`}`,
     packAndPrice: (pack, price) => `${pack}, ${price}`,
     packsLabel: (ingredient) => `Embalagens de ${ingredient}`,
     placePurchase: "Já comprei",
@@ -286,6 +292,7 @@ export const ptBR: Messages = {
     countLabel: (ingredient) => `${ingredient} no estoque, em quilos`,
     save: "Salvar",
     saved: (ingredient) => `Salvo: ${ingredient}.`,
+    specialOrders: "Encomendas",
     reserve: "Reserva de um dia",
     missing: "Falta",
     spare: "Sobra depois disso",

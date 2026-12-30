@@ -9,6 +9,7 @@ import {
   type ProductionRun,
 } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
+import { withSpecialOrders, type SpecialOrder } from "@/domain/special-order";
 import { buildCatalog } from "./catalog-data";
 import { buildDeliveryRecords, buildHistory, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
@@ -16,6 +17,7 @@ import { buildPastSpecialOrders } from "./past-special-orders";
 import { pseudoRandomBetween } from "./pseudo-random";
 import { placePurchase, receivePurchase } from "./purchases";
 import { confirmDispatch, confirmPicking, confirmProduction } from "./run-steps";
+import { buildSpecialOrders } from "./special-orders";
 
 const FIRST_PURCHASE_NUMBER = 1_041;
 const FLOUR_SLACK_GRAMS = 10_000;
@@ -47,6 +49,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     stage: "open",
     orders: buildRunOrders(productionDate, catalog),
   };
+  const specialOrders = buildSpecialOrders(productionDate);
 
   const opening: DemoState = {
     run: {
@@ -55,8 +58,9 @@ export function createInitialState(productionDate: IsoDate): DemoState {
       orders: [...buildRunOrders(previousDate, catalog), ...buildPastSpecialOrders(previousDate)],
     },
     planAdjustments: [],
+    specialOrders: [],
     priceChanges: { packPricesCents: {}, salePricesCents: {} },
-    openingBalances: openingBalances(targetBalances(run, catalog), picked, catalog),
+    openingBalances: openingBalances(targetBalances(run, specialOrders, catalog), picked, catalog),
     openPurchases: [],
     cancelledPurchases: [],
     nextPurchaseNumber: FIRST_PURCHASE_NUMBER,
@@ -92,11 +96,16 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );
-  return { ...ordered, run, stepMovementIds: {} };
+  return { ...ordered, run, specialOrders, stepMovementIds: {} };
 }
 
-function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantity[] {
-  const { productionDate } = run;
+function targetBalances(
+  regularRun: ProductionRun,
+  specialOrders: SpecialOrder[],
+  catalog: Catalog,
+): IngredientQuantity[] {
+  const { productionDate } = regularRun;
+  const run = withSpecialOrders(regularRun, specialOrders, catalog.products);
   const history = buildHistory(productionDate, catalog);
   const plannedDeliveries = planDeliveriesAfterRun({
     productionDate,
@@ -105,7 +114,7 @@ function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantit
     adjustments: [],
   });
   const stock = { balances: [], openPurchases: [], movements: [] };
-  return ingredientNeeds({ catalog, run, plannedDeliveries, stock }).map((need) => {
+  return ingredientNeeds({ catalog, run, plannedDeliveries, specialOrders, stock }).map((need) => {
     const ingredientId = need.ingredient.id;
     const neededGrams = need.pendingGrams + need.minimumGrams;
     return { ingredientId, grams: roundUpToScale(targetGrams(ingredientId, neededGrams)) };

@@ -5,7 +5,7 @@ import { cn } from "@/components/cn";
 import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { firstToRunOut, shelfDays, type IngredientNeed } from "@/domain/purchasing";
+import { firstToRunOut, isOnlyForSpecialOrders, shelfDays, type IngredientNeed } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { panelItems } from "./panel-items";
 
@@ -49,7 +49,9 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
                   </span>
                 )}
                 {days === null ? (
-                  <span className="text-note text-soft">{text.notUsed}</span>
+                  <span className="text-note text-soft">
+                    {isOnlyForSpecialOrders(need) ? text.onlySpecialOrders : text.notUsed}
+                  </span>
                 ) : (
                   <span className="whitespace-nowrap">
                     <span className="sr-only">{text.lasts} </span>

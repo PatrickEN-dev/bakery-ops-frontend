@@ -89,7 +89,7 @@ export function describeNight(localization: Localization, { forecast, customers,
         nextNight &&
         text.nextNight(
           format.weekdayInSentence(nextNight.productionDate),
-          describe(nextNight.deliveries.flatMap(({ quantities }) => quantities)),
+          describe([...nextNight.regular, ...nextNight.booked]),
         );
       return {
         title: text.shipped(

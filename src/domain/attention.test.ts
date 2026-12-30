@@ -80,6 +80,7 @@ function attentionWhen({
     history,
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
+    specialOrders: [],
     stock: {
       balances: [
         { ingredientId: "flour", grams: flourGrams },

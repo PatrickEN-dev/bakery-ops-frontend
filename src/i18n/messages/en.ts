@@ -71,6 +71,7 @@ export const en = {
     `Not enough ${ingredients} for ${weekday} night`,
   willBeMissing: (_count: number, ingredients: string) => `There will not be enough ${ingredients}.`,
   hasToBuy: (packs: string, deadline: string) => `Buy ${packs} ${deadline}.`,
+  buy: (deadline: string) => `Buy ${deadline}.`,
   tooLateFor: (weekday: string) => `It can no longer arrive before ${weekday} night.`,
   today: "today",
   byDate: (date: string) => `by ${date}`,
@@ -177,7 +178,8 @@ export const en = {
     manyGotLess: (count: number) => `${count} customers did not get everything they ordered`,
     lasts: (lastingDays: number, neededDays: number) =>
       `Lasts ${lastingDays} ${lastingDays === 1 ? "day" : "days"} and has to last ${neededDays}.`,
-    buy: (deadline: string) => `Buy ${deadline}.`,
+    packsForSpecialOrders: (packs: string, count: number, customer: string) =>
+      count === 1 ? `${packs}, for the special order of ${customer}.` : `${packs}, for ${count} special orders.`,
     firstDeadline: (date: string) => `The first deadline is ${date}.`,
     orderedUnusual: (customer: string, direction: Trend["direction"], rate: string) =>
       `${customer} ordered ${rate} ${direction === "down" ? "less" : "more"} than usual`,
@@ -228,7 +230,8 @@ export const en = {
     even: "The nights of this week are similar",
     bakesFor: (days: string) => `The bread for ${days} is baked that night.`,
     rule: (firstNight: string) =>
-      `${firstNight} uses the orders. The other nights use the average of the last 4 sales on the same weekday, holidays left out.`,
+      `${firstNight} uses the orders. The other nights use the average of the last 4 sales on the same weekday, holidays left out. Special orders appear on the night they are made.`,
+    plus: (quantities: string) => `plus ${quantities}`,
     nights: "Breads to bake each night",
     seeOrders: "See the orders of",
     holiday: (onDay: string) => `Holiday ${onDay}`,
@@ -257,6 +260,7 @@ export const en = {
     waitingForPurchase: "What is missing is on the way. The night can only start when it arrives.",
     runsOutFirst: "What runs out first",
     lasts: "Lasts",
+    onlySpecialOrders: "special orders only",
     notUsed: "not used this week",
     kilogramsInStock: (kilograms: string) => `${kilograms} in stock`,
     kilogramsOnTheWay: (inStock: string, onTheWay: string) => `${inStock} in stock, ${onTheWay} on the way`,
@@ -267,6 +271,8 @@ export const en = {
     buyWhen: (deadline: string) => `Buy ${deadline}`,
     total: "Total",
     changePurchase: (supplier: string) => `Change the purchase from ${supplier}`,
+    packsForSpecialOrders: (packs: string, count: number, customer: string) =>
+      `${packs}, for ${count === 1 ? customer : `${count} special orders`}`,
     packAndPrice: (pack: string, price: string) => `${pack}, ${price}`,
     packsLabel: (ingredient: string) => `Packs of ${ingredient}`,
     placePurchase: "I bought it",
@@ -301,6 +307,7 @@ export const en = {
     countLabel: (ingredient: string) => `${ingredient} in stock, in kilograms`,
     save: "Save",
     saved: (ingredient: string) => `Saved: ${ingredient}.`,
+    specialOrders: "Special orders",
     reserve: "Reserve of one day",
     missing: "Missing",
     spare: "Left over after that",

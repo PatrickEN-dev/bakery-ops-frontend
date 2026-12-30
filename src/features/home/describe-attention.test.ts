@@ -58,6 +58,16 @@ const specialDay = (occasion: "holiday" | "payday"): AttentionItem => ({
   productionDate: "2026-09-05",
   quantities: [{ productId: "roll", units: 5_346 }],
 });
+const reservedBy = (...customerNames: string[]): IngredientNeed => ({
+  ...needToBuy("Chicken", 1),
+  bookedGrams: 25_000,
+  bookedBy: customerNames.map((customerName) => ({
+    id: customerName,
+    customerName,
+    deliveryDate: "2026-08-19",
+    items: [],
+  })),
+});
 const shortStock = (ingredients: string[], deadline: Partial<SuggestedPurchase> = {}): AttentionItem => {
   const purchase = {
     supplier: mill,
@@ -102,6 +112,20 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     item: shortStock(["Flour", "Sugar"]),
     en: ["Buy flour and sugar", "The first deadline is Saturday, August 15."],
     pt: ["Comprar flour e sugar", "O primeiro prazo é sábado, 15 de agosto."],
+    link: "/inventory",
+  },
+  {
+    name: "one ingredient that only a special order uses",
+    item: shortStock([], { needs: [reservedBy("Lantern Party")] }),
+    en: ["Buy chicken", "1 sack of 25 kg, for the special order of Lantern Party. Buy by Saturday."],
+    pt: ["Comprar chicken", "1 saco de 25 kg, para a encomenda de Lantern Party. Compre até sábado."],
+    link: "/inventory",
+  },
+  {
+    name: "one ingredient that several special orders use",
+    item: shortStock([], { needs: [reservedBy("Lantern Party", "Autumn Fair")] }),
+    en: ["Buy chicken", "1 sack of 25 kg, for 2 special orders. Buy by Saturday."],
+    pt: ["Comprar chicken", "1 saco de 25 kg, para 2 encomendas. Compre até sábado."],
     link: "/inventory",
   },
   {

@@ -23,7 +23,7 @@ export function createAmountReader(
   const sharedCells = isPriceKind(meaning.kind) ? new Set() : cellsOfSeveralItems(table, layout, meaning);
 
   function unitInTitle({ title }: Column): string {
-    if (layout.across === null) return title;
+    if (layout.across === null || meaning.kind === "stock") return title;
     return layout.across === "product" ? withoutSize(title) : "";
   }
 

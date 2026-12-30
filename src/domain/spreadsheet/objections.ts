@@ -1,0 +1,215 @@
+import {
+  addDays,
+  coveredDeliveries,
+  DAYS_PER_WEEK,
+  previousProductionDate,
+  weekdayOf,
+  type IsoDate,
+} from "../calendar";
+import { isPriceKind } from "../data-change";
+import type { ImportContext } from "./import-context";
+import type { Vocabulary } from "./names";
+import type { Layout, Meaning } from "./recognition";
+import { pastIn, type StatedDay } from "./statements";
+import { distinctTexts, type Table } from "./tables";
+import type { Titles } from "./titles";
+import {
+  DATE_ORDERS,
+  dateOrderOf,
+  dayNear,
+  mayBeOneOf,
+  rangeOf,
+  type DateOrder,
+  type DateRange,
+  type DateReading,
+} from "./values";
+import { mentions } from "./words";
+
+export const DATED_KINDS = ["orders", "plan", "stock"] as const;
+
+export type DatedKind = (typeof DATED_KINDS)[number];
+
+export type ExpectedDays = {
+  kind: DatedKind;
+  days: readonly IsoDate[];
+  hasWeekdays: boolean;
+  firstWeekday: number | null;
+  order: DateOrder | null;
+  productionDate: IsoDate;
+};
+
+type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees";
+
+const FIRST_DAYS_OF_A_WEEK = [0, 1];
+const LONE_YEAR = /(?<!\d|\d[/.-]\d{1,2}[/.-])20\d{2}(?![/.-]?\d)/g;
+
+export function expectedDays(
+  kind: DatedKind,
+  readings: readonly (DateReading | null)[],
+  hasWeekdays: boolean,
+  { current, plannedDeliveries }: ImportContext,
+): ExpectedDays {
+  const { productionDate } = current.run;
+  const [first] = readings.filter((reading) => reading !== null);
+  const days = {
+    orders: coveredDeliveries(productionDate),
+    plan: plannedDeliveries.map(({ deliveryDate }) => deliveryDate),
+    stock: recentDays(productionDate),
+  };
+  return {
+    kind,
+    days: days[kind],
+    hasWeekdays,
+    firstWeekday: first?.kind === "weekday" ? first.weekday : null,
+    order: dateOrderOf(readings),
+    productionDate,
+  };
+}
+
+export function compareDays(
+  stated: readonly StatedDay[],
+  expected: ExpectedDays,
+  isStatedElsewhere = false,
+): { answer: "yes" | "no" | "ask"; isVouched: boolean; quoted: StatedDay[] } {
+  const order = expected.order ?? dateOrderOf(stated.flatMap(({ dates }) => dates));
+  const judged = stated.map((day) => ({ day, verdict: verdictOn(day, expected, order) }));
+  const isVouched = judged.some(({ day, verdict }) => verdict === "agrees" && day.canVouch);
+  const told = judged.filter(({ day }) => day.role !== "writtenOn");
+  const isObjection = ({ verdict }: { verdict: Verdict }) => verdict === "unclear" || verdict === "disagrees";
+  const objections = (isVouched ? told : judged).filter(isObjection);
+  const isAnswered = objections.length === 0 && daysInWeeks(stated, expected).length > 0;
+  const clear = judged.filter((one) => one.day.canVouch || isObjection(one));
+  const quoted = (clear.length > 0 ? clear : judged).map(({ day }) => day);
+  if (isAnswered && (isVouched || !needsAnswer(expected))) return { answer: "yes", isVouched, quoted };
+  const isOther = told.length > 0 && told.every(({ verdict }) => verdict === "disagrees" || verdict === "recent");
+  return { answer: isStatedElsewhere && isOther ? "no" : "ask", isVouched: false, quoted };
+}
+
+export function daysInWeeks(stated: readonly StatedDay[], expected: ExpectedDays): readonly IsoDate[] {
+  const { days } = expected;
+  const weeks = stated
+    .flatMap((day) => DATE_ORDERS.flatMap((order) => weekOf(day, expected, order) ?? []))
+    .filter((week) => includesAny(week, days));
+  return days.filter((day) => weeks.every((week) => includesAny(week, [day])));
+}
+
+export function otherYears(
+  { texts, days }: Titles,
+  readings: readonly (DateReading | null)[],
+  { productionDate, days: expected }: ExpectedDays,
+): string[] {
+  const stated = [
+    ...days.map(({ text, dates }) => ({ text, years: yearsOf(dates) })),
+    ...texts.map((text) => ({ text, years: text.match(LONE_YEAR) ?? [] })),
+  ].filter(({ years }) => years.length > 0);
+  const known = [productionDate, ...expected].map((day) => day.slice(0, 4));
+  const isKnown =
+    yearsOf(readings).length > 0 || stated.some(({ years }) => years.some((year) => known.includes(year)));
+  return isKnown ? [] : stated.map(({ text }) => text);
+}
+
+function yearsOf(readings: readonly (DateReading | null)[]): string[] {
+  return readings.flatMap(
+    (reading) => (reading?.kind === "date" && (reading.dayFirst ?? reading.monthFirst)?.year) || [],
+  );
+}
+
+function verdictOn(day: StatedDay, expected: ExpectedDays, order: DateOrder | null): Verdict {
+  if (order) return verdictAs(day, expected, order);
+  const usual = verdictAs(day, expected, "dayFirst");
+  if (usual !== "disagrees") return usual;
+  const other = verdictAs(day, expected, "monthFirst");
+  if (other === "disagrees") return other;
+  const [date] = day.dates;
+  const isAhead =
+    date?.kind === "date" &&
+    Boolean(date.dayFirst?.year) &&
+    (dayNear(date, "dayFirst", expected.productionDate) ?? "") > expected.productionDate;
+  return isAhead && !needsAnswer(expected) ? other : "unclear";
+}
+
+function verdictAs(day: StatedDay, expected: ExpectedDays, order: DateOrder): Verdict {
+  const { kind, days, hasWeekdays, productionDate } = expected;
+  const [first, ...others] = day.dates;
+  if (day.role === "today") return "possible";
+  if (!first) return "unclear";
+  if (first.kind === "weekday") {
+    if (hasWeekdays || day.dates.some((date) => mayBeOneOf(date, days))) return "possible";
+    return day.role === "mention" ? "unclear" : "disagrees";
+  }
+  const week = weekOf(day, expected, order);
+  if (week && !includesAny(week, days)) return "disagrees";
+  if (week && !needsAnswer(expected)) return "agrees";
+  if (week)
+    return day.role !== "delivery" || (days.includes(week.from) && days.includes(week.to)) ? "possible" : "unclear";
+  if (others.length > 0) return "unclear";
+  const date = dayNear(first, order, productionDate);
+  if (date === null) return "unclear";
+  if (day.role === "writtenOn" && kind !== "stock") {
+    const isOfThisWeek = date > addDays(productionDate, -DAYS_PER_WEEK) && date <= productionDate;
+    return isOfThisWeek ? "recent" : "disagrees";
+  }
+  if (days.includes(date)) return kind === "plan" ? "unclear" : "agrees";
+  return day.role !== "delivery" && recentDays(productionDate).includes(date) ? "recent" : "disagrees";
+}
+
+function weekOf(day: StatedDay, expected: ExpectedDays, order: DateOrder): DateRange | null {
+  const { hasWeekdays, firstWeekday, productionDate } = expected;
+  const [first, last] = day.dates;
+  if (first?.kind !== "date") return null;
+  if (last) return rangeOf([first, last], productionDate);
+  const date = dayNear(first, order, productionDate);
+  if (date === null || day.role === "writtenOn") return null;
+  if (day.role === "lastDay") return { from: addDays(date, 1 - DAYS_PER_WEEK), to: date };
+  const isFirstDay = [...FIRST_DAYS_OF_A_WEEK, firstWeekday].includes(weekdayOf(date));
+  return (hasWeekdays ? isFirstDay : day.role === "week") ? { from: date, to: addDays(date, DAYS_PER_WEEK - 1) } : null;
+}
+
+function needsAnswer({ kind, hasWeekdays }: ExpectedDays): boolean {
+  return kind === "orders" && !hasWeekdays;
+}
+
+function recentDays(productionDate: IsoDate): IsoDate[] {
+  const previousDate = previousProductionDate(productionDate);
+  return [previousDate, ...coveredDeliveries(previousDate)];
+}
+
+function includesAny({ from, to }: DateRange, days: readonly IsoDate[]): boolean {
+  return days.some((day) => from <= day && day <= to);
+}
+
+export function otherSubjects(
+  table: Table,
+  { names: nameColumns, across }: Layout,
+  { kind, amounts }: Meaning,
+  { names, customersIn, words }: Vocabulary,
+): string[] {
+  const pastTitles = [
+    ...table.pastTitles,
+    ...pastIn(
+      amounts.map(({ title }) => title),
+      words,
+    ),
+  ];
+  const { texts: titles } = table.titles;
+  const namesCustomer = (text: string) => customersIn(text).length > 0;
+  if (kind === "orders") {
+    const column = nameColumns.customer;
+    const texts = column
+      ? distinctTexts(table, column)
+      : across === "customer"
+        ? amounts.map(({ title }) => title)
+        : [];
+    const named = titles.flatMap(customersIn);
+    const isOther = texts.some((text) => {
+      const match = names.customer(text);
+      return match.kind !== "unknown" && !named.includes(match.id);
+    });
+    return [...pastTitles, ...(isOther ? titles.filter(namesCustomer) : [])];
+  }
+  if (isPriceKind(kind)) return [];
+  if (kind === "stock") return [...pastTitles, ...titles.filter(namesCustomer)];
+  const isOrder = (text: string) =>
+    namesCustomer(text) || (mentions(text, words.orderTitles) && !mentions(text, words.planTitles));
+  return [...pastTitles, ...titles.filter(isOrder)];
+}

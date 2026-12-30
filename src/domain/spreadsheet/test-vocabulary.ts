@@ -1,5 +1,5 @@
 import type { Catalog } from "../catalog";
-import { createNameMatchers, type Vocabulary } from "./names";
+import { createCustomerFinder, createNameMatchers, type Vocabulary } from "./names";
 import type { Cell, Sheet } from "./sheet";
 import { createColumnReader, type SpreadsheetWords } from "./words";
 
@@ -41,7 +41,11 @@ export const testWords: SpreadsheetWords = {
   plainTitleWords: ["in", "new"],
   weekdays: [["sunday"], ["monday"], ["tuesday"], ["wednesday"], ["thursday"], ["friday", "sexta feira"], ["saturday"]],
   months: [["march", "mar"]],
-  relativeDays: ["tomorrow", "next week"],
+  otherPeriods: ["tomorrow", "next week"],
+  dayRoles: { delivery: ["delivery"], week: ["week"], lastDay: ["ending"], writtenOn: ["printed"], today: ["today"] },
+  orderTitles: ["order", "orders"],
+  planTitles: ["plan"],
+  otherTitles: ["draft"],
   totals: ["total", "grand total"],
   fillers: ["the", "of", "sack", "box"],
   shortForms: new Map([["choc", "chocolate"]]),
@@ -84,6 +88,7 @@ export const testVocabulary: Vocabulary = {
   words: testWords,
   meaningOf: createColumnReader(testWords),
   names: createNameMatchers([testCatalog], testWords),
+  customersIn: createCustomerFinder([testCatalog], testWords),
 };
 
 export function sheetFrom(text: string, name = "Sheet"): Sheet {

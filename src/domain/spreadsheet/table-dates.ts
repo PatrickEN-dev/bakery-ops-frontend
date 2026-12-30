@@ -1,26 +1,16 @@
-import { coveredDeliveries, previousProductionDate, type IsoDate } from "../calendar";
+import { coveredDeliveries, type IsoDate } from "../calendar";
 import type { DataKind } from "../data-change";
 import type { ImportContext, ReadingContext } from "./import-context";
+import { compareDays, daysInWeeks, expectedDays, otherYears, type DatedKind, type ExpectedDays } from "./objections";
 import type { Ask } from "./questions";
 import type { Layout } from "./recognition";
 import type { Section } from "./sections";
-import { cellText, type SheetRow } from "./sheet";
+import { cellText, type Cell, type SheetRow } from "./sheet";
+import { daysIn, roleOf, type StatedDay } from "./statements";
 import type { Failure } from "./stored-value";
 import { headingDate, type Column, type Table } from "./tables";
-import {
-  dateAmong,
-  dateOrderOf,
-  hasAmount,
-  isOneOf,
-  mayBeOneOf,
-  rangeOf,
-  readDate,
-  weeksFrom,
-  type DateOrder,
-  type DateRange,
-  type DateReading,
-  type StatedDates,
-} from "./values";
+import { dateAmong, dateOrderOf, isOneOf, mayBeOneOf, readDate, type DateOrder, type DateReading } from "./values";
+import { mentions } from "./words";
 
 type DayReader = (
   cells: SheetRow["cells"],
@@ -28,43 +18,75 @@ type DayReader = (
   section: Section,
 ) => { day: IsoDate | null; isWaiting: boolean } | Failure | null;
 
+type Stated = { answer: string | undefined; days: readonly StatedDay[] };
+
+const FAILURES = { orders: "other-bake", plan: "other-week", stock: "other-count" } as const;
+
 export function createDayReader(
   table: Table,
   layout: Layout,
-  kind: DataKind,
+  amounts: readonly Column[],
+  kind: DatedKind,
   context: ReadingContext,
   ask: Ask,
 ): DayReader {
-  const { words, current, plannedDeliveries } = context;
-  const isAcross = layout.across === "date";
-  const dateColumn = isAcross ? undefined : (layout.dates ?? layout.bakeDates);
+  const { words, current, statedKinds } = context;
   const { productionDate } = current.run;
   const deliveries = coveredDeliveries(productionDate);
-  const orderDates = hasOwnDays(layout) ? deliveries : [productionDate];
-  const allowed = kind === "orders" ? orderDates : plannedDeliveries.map(({ deliveryDate }) => deliveryDate);
+  const isAcross = layout.across === "date" && kind !== "stock";
+  const dateColumn = isAcross || kind === "stock" ? undefined : (layout.dates ?? layout.bakeDates);
   const readings = ownDates(table, layout, context);
+  const expected = expectedIn(table, layout, kind, context);
+  const years = otherYears(table.titles, readings, expected);
+  const allowed = kind === "orders" && !hasOwnDays(layout) ? [productionDate] : expected.days;
+  const isDated =
+    kind !== "stock" && ((hasOwnDays(layout) && hasFullDate(readings)) || layout.bakeDates?.meaning === "bakeDate");
+  const unusedDays = table.columns.filter((column) => !amounts.includes(column) && headingDate(column, words) !== null);
+  const daysInTitle = [
+    ...(isAcross ? [] : amounts.flatMap(({ heading }) => daysIn([heading], words))),
+    ...unusedDays.flatMap(({ heading }) => daysIn([heading], words)).map((day) => ({ ...day, dates: [] })),
+  ];
+  const daysInRow = rowDayReader(table, layout, amounts, kind, context);
+  const statedIn = new Map<Section, Stated>();
+
   const hasAllowedDay = (order: DateOrder) => readings.some((reading) => reading && dateAmong(reading, allowed, order));
   const knownOrder = dateOrderOf(readings);
   const isDoubtful = knownOrder === null && !hasAllowedDay("dayFirst") && hasAllowedDay("monthFirst");
-  const daysOf = new Map(
-    table.sections.map((section) => {
-      const isOrder = kind === "orders" && hasNumbers(table, section);
-      return [
-        section,
-        {
-          isThisBake: isOrder ? askAboutBake(table, section, layout, readings, context, ask) : "yes",
-          inItsWeek: daysInWeekOf(section, allowed, productionDate),
-          stated: onlyDeliveryOf(section, deliveries),
-        },
-      ];
-    }),
-  );
+
+  function answerAbout(days: readonly StatedDay[]): string | undefined {
+    const { answer, quoted } = isDated
+      ? { answer: "yes" as const, quoted: [] }
+      : compareDays(days, expected, statedKinds.has(kind));
+    if (answer === "no" || (answer === "yes" && years.length === 0)) return answer;
+    const stated = [...new Set([...years, ...(answer === "ask" ? quoted.map(({ text }) => text) : [])])];
+    if (stated.length === 0) return ask({ id: "which-bake", type: "which-bake" });
+    const { sheetName } = table;
+    return ask({
+      id: ["stated-day", kind, sheetName, ...stated].join("/"),
+      type: "stated-day",
+      kind,
+      sheetName,
+      stated,
+    });
+  }
+
+  function statedFor(section: Section, cells: SheetRow["cells"]): Stated {
+    const known = statedIn.get(section);
+    const inRow = kind === "stock" ? [] : daysInRow(cells);
+    if (known && inRow.length === 0) return known;
+    const inRows = kind === "stock" ? section.rows.flatMap((row) => daysInRow(row.cells)) : inRow;
+    const days = [...section.days, ...daysInTitle, ...inRows];
+    const stated = { answer: answerAbout(days), days };
+    if (inRow.length === 0) statedIn.set(section, stated);
+    return stated;
+  }
 
   return (cells, { heading }, section) => {
-    const { isThisBake, inItsWeek = allowed, stated = null } = daysOf.get(section) ?? {};
-    if (isThisBake === "no") return { failure: "other-bake", detail: section.dates.map(({ text }) => text).join(", ") };
-    const isWaiting = isThisBake === undefined;
-    if (!isAcross && !dateColumn) return { day: stated, isWaiting };
+    const { answer, days } = statedFor(section, cells);
+    if (answer === "no") return { failure: FAILURES[kind], detail: days.map(({ text }) => text).join(", ") };
+    const isWaiting = answer === undefined;
+    const statedDay = onlyDeliveryOf(days, deliveries);
+    if (!isAcross && !dateColumn) return { day: statedDay, isWaiting };
 
     const cell = dateColumn ? cells[dateColumn.index] : heading;
     const reading = readDate(cell, words);
@@ -81,9 +103,11 @@ export function createDayReader(
       if (chosen === undefined) return null;
       if (chosen === "monthFirst") order = chosen;
     }
-    const day = dateAmong(reading, reading.kind === "weekday" ? inItsWeek : allowed, order);
-    if (!day) return { failure: kind === "orders" ? "other-bake" : "other-week", detail: cellText(cell) };
-    return { day: kind === "orders" && !hasOwnDays(layout) ? stated : day, isWaiting };
+    const inTheWeek = daysInWeeks(days, expected);
+    const isNamed = reading.kind === "weekday" && hasOwnDays(layout) && inTheWeek.length > 0;
+    const day = dateAmong(reading, isNamed ? inTheWeek : allowed, order);
+    if (!day) return { failure: FAILURES[kind], detail: cellText(cell) };
+    return { day: kind === "orders" && !hasOwnDays(layout) ? statedDay : day, isWaiting };
   };
 }
 
@@ -95,100 +119,54 @@ export function withBakeDay(table: Table, layout: Layout, kind: DataKind, { word
   return isBakeDay ? { ...layout, dates: undefined, bakeDates: dates } : layout;
 }
 
-export function statesBake(table: Table, productionDate: IsoDate): boolean {
-  return table.sections.some((section) => hasNumbers(table, section) && saysTheBake(section.dates, productionDate));
+export function statesItsDays(table: Table, layout: Layout, kind: DatedKind, context: ImportContext): boolean {
+  const expected = expectedIn(table, layout, kind, context);
+  return table.sections.some((section) => compareDays(section.days, expected).isVouched);
 }
 
-export function isStockOfAnotherDay(table: Table, layout: Layout, context: ImportContext): boolean {
-  const { productionDate } = context.current.run;
-  const recent = recentDays(productionDate);
-  const inRows = ownDates(table, layout, context).filter((reading) => reading?.kind === "date");
-  const isRecent = datedTitles(table).every(({ dates }) => {
-    const range = rangeOf(dates, yearOf(productionDate));
-    return range ? includesAny(range, recent) : dates.some((date) => isOneOf(date, recent));
-  });
-  return !isRecent || !inRows.every((reading) => isOneOf(reading, recent));
+function expectedIn(table: Table, layout: Layout, kind: DatedKind, context: ImportContext): ExpectedDays {
+  const readings = ownDates(table, layout, context);
+  return expectedDays(kind, readings, kind !== "stock" && hasOwnDays(layout) && !hasFullDate(readings), context);
 }
 
-export function isPlanOfAnotherWeek(table: Table, layout: Layout, context: ImportContext): boolean {
-  const { current, plannedDeliveries } = context;
-  const days = plannedDeliveries.map(({ deliveryDate }) => deliveryDate);
-  const titles = datedTitles(table);
-  const isDated = hasFullDate(ownDates(table, layout, context));
-  return titles.length > 0 && !isDated && !areAbout(titles, days, current.run.productionDate);
-}
-
-function askAboutBake(
-  { sheetName }: Table,
-  { dates }: Section,
+function rowDayReader(
+  { columns }: Table,
   layout: Layout,
-  ownReadings: readonly (DateReading | null)[],
-  { current, isBakeStated }: ReadingContext,
-  ask: Ask,
-): string | undefined {
-  const { productionDate } = current.run;
-  if (layout.bakeDates?.meaning === "bakeDate") return "yes";
-  const deliveries = coveredDeliveries(productionDate);
-  const titles = hasOwnDays(layout) ? withFullDates(dates) : dates;
-  const isAnswered = hasOwnDays(layout)
-    ? titles.length === 0 || hasFullDate(ownReadings) || areAbout(titles, deliveries, productionDate)
-    : saysTheBake(titles, productionDate);
-  if (isAnswered) return "yes";
-  if (titles.length === 0) return ask({ id: "which-bake", type: "which-bake", stated: null });
-  const mayBeThisBake = titles.some((title) => {
-    const range = rangeOf(title.dates, yearOf(productionDate));
-    if (range) return includesAny(range, deliveries);
-    return title.dates.length === 0 || title.dates.some((date) => mayBeOneOf(date, deliveries));
-  });
-  if (isBakeStated && !mayBeThisBake) return "no";
-  const texts = titles.map(({ text }) => text);
-  return ask({
-    id: ["which-bake", sheetName, ...texts].join("/"),
-    type: "which-bake",
-    stated: { sheetName, dates: texts },
-  });
+  amounts: readonly Column[],
+  kind: DatedKind,
+  { words, plannedDeliveries }: ImportContext,
+): (cells: SheetRow["cells"]) => StatedDay[] {
+  const { delivery } = words.dayRoles;
+  const usedForDays = layout.across === "date" || kind === "stock" ? [] : [layout.dates ?? layout.bakeDates];
+  const used = [...Object.values(layout.names), ...usedForDays, layout.units, ...amounts];
+  const others = columns.filter((column) => !used.includes(column));
+  const isForDays = (column: Column) =>
+    column === layout.dates ||
+    column === layout.bakeDates ||
+    column.title === "" ||
+    roleOf(column.title, words) !== null;
+  const forDays = others.filter(isForDays);
+  const forNotes = others.filter((column) => column.meaning === "ignored");
+  const laterDays = plannedDeliveries.map(({ deliveryDate }) => deliveryDate);
+  const isLater = ({ dates }: StatedDay) => dates.some((date) => date.kind === "date" && mayBeOneOf(date, laterDays));
+  const daysInNote = (cell: Cell | undefined) => {
+    const days = daysIn([cell], words);
+    return mentions(cellText(cell), delivery) ? days : days.filter(isLater);
+  };
+  return (cells) => [
+    ...forDays.flatMap(({ index, heading }) => daysIn([heading, cells[index]], words)),
+    ...forNotes.flatMap(({ index }) => daysInNote(cells[index])),
+  ];
 }
 
-function saysTheBake(titles: readonly StatedDates[], productionDate: IsoDate): boolean {
-  const deliveries = coveredDeliveries(productionDate);
-  return titles.some(
-    ({ dates }) => !rangeOf(dates, yearOf(productionDate)) && dates.some((date) => isOneOf(date, deliveries)),
-  );
-}
-
-function onlyDeliveryOf({ dates }: Section, deliveries: readonly IsoDate[]): IsoDate | null {
-  const stated = deliveries.filter((day) => dates.some((title) => title.dates.some((date) => isOneOf(date, [day]))));
-  const [day] = stated;
-  return stated.length === 1 && day ? day : null;
-}
-
-function daysInWeekOf({ dates }: Section, days: readonly IsoDate[], productionDate: IsoDate): readonly IsoDate[] {
-  const weeks = dates.flatMap((title) => weeksFrom(title.dates, yearOf(productionDate)));
-  const inTheWeek = days.filter((day) => weeks.some((week) => includesAny(week, [day])));
-  return inTheWeek.length > 0 ? inTheWeek : days;
-}
-
-function areAbout(titles: readonly StatedDates[], days: readonly IsoDate[], productionDate: IsoDate): boolean {
-  const ranges = titles.flatMap(({ dates }) => rangeOf(dates, yearOf(productionDate)) ?? []);
-  if (ranges.length > 0) return ranges.some((range) => includesAny(range, days));
-  const accepted = [...days, ...recentDays(productionDate)];
-  return titles.some(({ dates }) => dates.some((date) => isOneOf(date, accepted)));
+function onlyDeliveryOf(days: readonly StatedDay[], deliveries: readonly IsoDate[]): IsoDate | null {
+  const dates = days.filter(({ role }) => role !== "writtenOn").flatMap((stated) => stated.dates);
+  const [day, ...others] = deliveries.filter((delivery) => dates.some((date) => mayBeOneOf(date, [delivery])));
+  return day && others.length === 0 ? day : null;
 }
 
 function hasOwnDays({ across, dates }: Layout): boolean {
   return across === "date" || dates !== undefined;
-}
-
-function hasNumbers({ columns }: Table, { rows }: Section): boolean {
-  return rows.some(({ cells }) => columns.some(({ index }) => hasAmount(cells[index])));
-}
-
-function datedTitles({ sections }: Table): StatedDates[] {
-  return withFullDates(sections.flatMap(({ dates }) => dates));
-}
-
-function withFullDates(titles: readonly StatedDates[]): StatedDates[] {
-  return titles.filter(({ dates }) => hasFullDate(dates));
 }
 
 function hasFullDate(readings: readonly (DateReading | null)[]): boolean {
@@ -199,17 +177,4 @@ function ownDates(table: Table, layout: Layout, { words }: ImportContext): (Date
   if (layout.across === "date") return table.columns.map((column) => headingDate(column, words));
   const column = layout.dates ?? layout.bakeDates;
   return column ? table.rows.map(({ cells }) => readDate(cells[column.index], words)) : [];
-}
-
-function recentDays(productionDate: IsoDate): IsoDate[] {
-  const previousDate = previousProductionDate(productionDate);
-  return [previousDate, ...coveredDeliveries(previousDate)];
-}
-
-function includesAny({ from, to }: DateRange, days: readonly IsoDate[]): boolean {
-  return days.some((day) => from <= day && day <= to);
-}
-
-function yearOf(date: IsoDate): string {
-  return date.slice(0, 4);
 }

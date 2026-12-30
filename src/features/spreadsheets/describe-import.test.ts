@@ -55,11 +55,13 @@ describe("a number that can be read in two ways", () => {
 });
 
 describe("a sheet that needs an explanation", () => {
-  const meaning = (options: Extract<Question, { type: "meaning" }>["options"]): Question => ({
+  type MeaningQuestion = Extract<Question, { type: "meaning" }>;
+  const meaning = (options: MeaningQuestion["options"]): MeaningQuestion => ({
     id: "meaning",
     type: "meaning",
     sheetName: "Pedidos",
     reason: "unclear-columns",
+    quoted: [],
     options,
   });
   const orders = { kind: "orders", unit: null, title: "Quantity" } as const;
@@ -100,23 +102,52 @@ describe("a sheet that needs an explanation", () => {
     ]);
   });
 
-  it.each<[Language, string[], string]>([
-    ["en", ["12/03/2027"], "“Pedidos” is dated “12/03/2027”. Are these orders for the bake of Wednesday, March 10?"],
+  it("quotes the text of the file that names something else", () => {
+    const about = (...quoted: string[]): Question => ({ ...meaning([]), reason: "other-subject", quoted });
+    expect(ask(about("Vendas médias da semana")).legend).toBe(
+      "“Pedidos” says “Vendas médias da semana”. What is in it?",
+    );
+    expect(ask(about("Vendas médias da semana"), "pt-BR").legend).toBe(
+      "“Pedidos” traz “Vendas médias da semana”. O que há nela?",
+    );
+    expect(ask(about("Pedidos")).legend).toBe("What is in “Pedidos”?");
+    expect(ask(about("a", "b", "c", "d", "e", "f", "g")).legend).toBe(
+      "“Pedidos” says “a”, “b”, “c”, “d”, “e” and 2 more. What is in it?",
+    );
+  });
+
+  it.each<[Language, "orders" | "plan" | "stock", string[], string]>([
     [
       "en",
-      ["10/03/2027", "2027-03-12"],
-      "“Pedidos” is dated “10/03/2027” and March 12. Are these orders for the bake of Wednesday, March 10?",
+      "orders",
+      ["12/03/2027"],
+      "“Pedidos” says “12/03/2027”. Are these orders for the bake of Wednesday, March 10?",
     ],
-    ["en", ["2027-03-12"], "“Pedidos” is dated March 12. Are these orders for the bake of Wednesday, March 10?"],
+    [
+      "en",
+      "orders",
+      ["10/03/2027", "2027-03-12"],
+      "“Pedidos” says “10/03/2027” and March 12. Are these orders for the bake of Wednesday, March 10?",
+    ],
+    ["en", "orders", ["2027-03-12"], "“Pedidos” says March 12. Are these orders for the bake of Wednesday, March 10?"],
     [
       "pt-BR",
+      "orders",
       ["12/03/2027"],
-      "“Pedidos” traz a data “12/03/2027”. Estes pedidos são da fornada de quarta-feira, 10 de março?",
+      "“Pedidos” traz “12/03/2027”. Estes pedidos são da fornada de quarta-feira, 10 de março?",
     ],
-    ["en", ["Pedidos"], "Are the orders of “Pedidos” for the bake of Wednesday, March 10?"],
-    ["pt-BR", ["Pedidos"], "Os pedidos de “Pedidos” são da fornada de quarta-feira, 10 de março?"],
-  ])("quotes the date of the file in %s: %s", (language, dates, legend) => {
-    const question: Question = { id: "bake", type: "which-bake", stated: { sheetName: "Pedidos", dates } };
+    ["en", "orders", ["Pedidos"], "Are the orders of “Pedidos” for the bake of Wednesday, March 10?"],
+    ["pt-BR", "orders", ["Pedidos"], "Os pedidos de “Pedidos” são da fornada de quarta-feira, 10 de março?"],
+    ["en", "plan", ["Next week"], "“Pedidos” says “Next week”. Is this the plan for the coming days?"],
+    ["pt-BR", "plan", ["22/03/2027"], "“Pedidos” traz “22/03/2027”. Este é o plano dos próximos dias?"],
+    ["en", "plan", ["Pedidos"], "Is “Pedidos” the plan for the coming days?"],
+    ["pt-BR", "plan", ["Pedidos"], "“Pedidos” é o plano dos próximos dias?"],
+    ["en", "stock", ["05/01/2027"], "“Pedidos” says “05/01/2027”. Is this the stock you have now?"],
+    ["pt-BR", "stock", ["05/01/2027"], "“Pedidos” traz “05/01/2027”. Este é o estoque que você tem agora?"],
+    ["en", "stock", ["Pedidos"], "Is “Pedidos” the stock you have now?"],
+    ["pt-BR", "stock", ["Pedidos"], "“Pedidos” é o estoque que você tem agora?"],
+  ])("quotes the date of the file in %s for %s: %s", (language, kind, stated, legend) => {
+    const question: Question = { id: "day", type: "stated-day", kind, sheetName: "Pedidos", stated };
     expect(ask(question, language).legend).toBe(legend);
   });
 

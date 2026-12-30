@@ -321,7 +321,7 @@ describe("a day that is written in words", () => {
   it.each(["Sexta-feira, 12 de março", "12-Mar", "Pedidos de sexta", "Amanhã", "Next week"])(
     "is asked about before the orders below it are taken: %s",
     async (day) => {
-      const id = `which-bake/file/${day}`;
+      const id = `stated-day/orders/file/${day}`;
       expect(await read(matrix(day))).toEqual(
         expect.objectContaining({
           changes: { "orders/arco/french-roll": 1_800 },
@@ -353,7 +353,7 @@ describe("a day that is written in words", () => {
       "Pedidos de sexta;",
       "Ciabatta;80",
     );
-    const questions = ["which-bake/file/Pedidos de sexta", "one-customer/file/3/0/arco"];
+    const questions = ["stated-day/orders/file/Pedidos de sexta", "one-customer/file/3/0/arco"];
     expect(await read(text)).toEqual(
       expect.objectContaining({ changes: { "orders/arco/french-roll": 1_700 }, questions }),
     );
@@ -382,7 +382,7 @@ describe("a day that is written in words", () => {
     expect(await read(text)).toEqual(
       expect.objectContaining({
         changes: { "orders/arco/french-roll": 1_700 },
-        questions: ["which-bake/file/Sexta-feira, 12 de março"],
+        questions: ["stated-day/orders/file/Sexta-feira, 12 de março"],
       }),
     );
   });
@@ -390,7 +390,7 @@ describe("a day that is written in words", () => {
   it("is quoted when it is in the title", async () => {
     const text = lines("Pedidos de 12 de março", "Cliente;Pão francês", "Arco do Vale;1800");
     expect(await read(text)).toEqual(
-      expect.objectContaining({ changes: {}, questions: ["which-bake/file/Pedidos de 12 de março"] }),
+      expect.objectContaining({ changes: {}, questions: ["stated-day/orders/file/Pedidos de 12 de março"] }),
     );
   });
 });
@@ -494,7 +494,7 @@ describe("a bake that covers two delivery days", () => {
   });
 
   it("is asked about when one cell has both days", async () => {
-    const id = "which-bake/file/14 e 15/03/2027";
+    const id = "stated-day/orders/file/14 e 15/03/2027";
     const text = matrix("Entrega 14 e 15/03/2027");
     expect(await readOn(text)).toEqual(expect.objectContaining({ changes: {}, questions: [id] }));
     expect(await read(text, { bake: SATURDAY_BAKE, answers: { [id]: "yes" } })).toEqual(
@@ -533,7 +533,7 @@ describe("one date above the forms of several customers", () => {
     expect(await read(forms("2027-03-11"))).toEqual(
       expect.objectContaining({ changes: orders, questions: [], leftOut: [] }),
     );
-    const id = "which-bake/file/2027-03-12";
+    const id = "stated-day/orders/file/2027-03-12";
     expect(await read(forms("2027-03-12"))).toEqual(expect.objectContaining({ changes: {}, questions: [id] }));
     expect(await read(forms("2027-03-12"), { answers: { [id]: "yes" } })).toEqual(
       expect.objectContaining({ changes: orders }),
@@ -574,7 +574,7 @@ describe("one date above the forms of several customers", () => {
 
   it("is asked about once when it is the name of the sheet", async () => {
     const text = forms("").replace("Orders for delivery ,\n", "");
-    expect((await readTabs({ "12-03": text })).questions).toEqual(["which-bake/12-03/12-03"]);
+    expect((await readTabs({ "12-03": text })).questions).toEqual(["stated-day/orders/12-03/12-03"]);
   });
 
   it("is not the date of a form with a title of its own", async () => {
@@ -591,7 +591,7 @@ describe("one date above the forms of several customers", () => {
     expect(await read(text)).toEqual(
       expect.objectContaining({
         changes: { "orders/arco/french-roll": 1_700 },
-        questions: ["which-bake"],
+        questions: ["stated-day/orders/file/11/03/2027"],
       }),
     );
   });
@@ -630,21 +630,21 @@ describe("a file with one part for each day", () => {
 
   it("does not take a day without orders for the day of the file", async () => {
     const text = lines("Emitido em 11/03/2027", "Cliente;Pão francês", "Entrega 12/03/2027", "Arco do Vale;1700");
-    expect((await read(text)).questions).toEqual(["which-bake/file/12/03/2027"]);
+    expect((await read(text)).questions).toEqual(["stated-day/orders/file/12/03/2027"]);
   });
 
   it("does not take the day of the stock count for the day of the orders", async () => {
     const stock = "Ingrediente;Saldo (kg)\nSal;50";
-    expect((await readTabs({ "11-03": stock, "12-03": orders })).questions).toContain("which-bake/12-03/12-03");
+    expect((await readTabs({ "11-03": stock, "12-03": orders })).questions).toContain("stated-day/orders/12-03/12-03");
   });
 
   it("still asks about a week that has this bake inside, and about each day when none is of this bake", async () => {
     expect((await readTabs({ "11-03": orders, "08-03 a 14-03": orders })).questions).toEqual([
-      "which-bake/08-03 a 14-03/08-03 a 14-03",
+      "stated-day/orders/08-03 a 14-03/08-03 a 14-03",
     ]);
     expect((await readTabs({ "12-03": orders, "13-03": orders })).questions).toEqual([
-      "which-bake/12-03/12-03",
-      "which-bake/13-03/13-03",
+      "stated-day/orders/12-03/12-03",
+      "stated-day/orders/13-03/13-03",
     ]);
   });
 });

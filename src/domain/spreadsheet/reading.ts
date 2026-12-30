@@ -56,7 +56,10 @@ export function readTable(
     return answers.get(question.id);
   };
   const readAmount = createAmountReader(table, layout, meaning, context.words);
-  const readDay = createDayReader(table, layout, kind, context, ask);
+  const readDay =
+    kind === "pack-prices" || kind === "sale-prices"
+      ? null
+      : createDayReader(table, layout, meaning.amounts, kind, context, ask);
   const unknownNamesBelow = new Map(
     [...Map.groupBy(table.sections, ({ customer }) => customer)].map(([customer, sections]) => {
       const used = sections.filter(({ rows }) => rows.length > 0);
@@ -90,14 +93,16 @@ export function readTable(
   }
 
   function readTarget(itemId: string, row: SheetRow, column: Column, section: Section): Found | Failure | null {
-    if (kind === "stock" || kind === "pack-prices")
-      return { target: { kind, ingredientId: itemId }, deliveryDate: null };
+    if (kind === "pack-prices") return { target: { kind, ingredientId: itemId }, deliveryDate: null };
     if (kind === "sale-prices") return { target: { kind, productId: itemId }, deliveryDate: null };
-    const found = readDay(row.cells, column, section);
+    const found = readDay?.(row.cells, column, section) ?? null;
     if (!found || "failure" in found) return found;
     const { day: deliveryDate, isWaiting } = found;
+    if (kind === "stock") return { target: { kind, ingredientId: itemId }, deliveryDate: null, isWaiting };
     if (kind === "plan")
-      return deliveryDate === null ? null : { target: { kind, deliveryDate, productId: itemId }, deliveryDate };
+      return deliveryDate === null
+        ? null
+        : { target: { kind, deliveryDate, productId: itemId }, deliveryDate, isWaiting };
     const customerId = readCustomer(row, column, section);
     if (typeof customerId !== "string") return customerId;
     return { target: { kind, customerId, productId: itemId }, deliveryDate, isWaiting };

@@ -1,4 +1,4 @@
-import { addDays, DAYS_PER_WEEK, weekdayOf, type IsoDate } from "../calendar";
+import { addDays, weekdayOf, type IsoDate } from "../calendar";
 import { textOf, type Cell } from "./sheet";
 import { cleanText, normalizeText, type SpreadsheetWords } from "./words";
 
@@ -60,21 +60,23 @@ export function readAmount(digits: string, fallbackMark: DecimalMark | null): nu
 export type DateReading =
   { kind: "weekday"; weekday: number } | { kind: "date"; dayFirst: PartialDate | null; monthFirst: PartialDate | null };
 
-export type StatedDates = { text: string; dates: DateReading[] };
+type DatesInText = { text: string; lead: string; dates: DateReading[] };
 
 export type MonthAndDay = string;
 
 type PartialDate = { year: string; monthAndDay: MonthAndDay };
 
-const DATE_ORDERS = ["dayFirst", "monthFirst"] as const;
+export const DATE_ORDERS = ["dayFirst", "monthFirst"] as const;
 
 export type DateOrder = (typeof DATE_ORDERS)[number];
 
 const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/;
 const SHORT_DATE = /\b(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?\b/;
 const TITLE_DATES =
-  /(?<![\d:])(?:(\d{1,2})\s*(a|à|até|to|e|and|&|-|–)\s*)?(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\4(?:\d{4}|\d{2})|\d{1,2}\/\d{1,2}|\d{2}[.-]\d{2})(?![\d:])/giu;
+  /(?<![\d:])(?:(\d{1,2})\s*(a|à|até|to|e|and|&|-|–)\s*)?(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\4(?:\d{4}|\d{2})|\d{1,2}\/\d{1,2}|\d{1,2}-\d{2}|\d{2}\.\d{2})(?![\d:])/giu;
+const MILLISECONDS_PER_DAY = 86_400_000;
 const MAYBE_A_PAGE = /^\d\/\d$/;
+const JOINS_TWO_DATES = /^(|a|ate|ao|to|through|e|and)$/;
 
 export function readDate(cell: Cell | undefined, { weekdays }: SpreadsheetWords): DateReading | null {
   if (cell?.kind === "date") return isoReading(cell.date.slice(0, 4), cell.date.slice(5, 7), cell.date.slice(8));
@@ -84,20 +86,31 @@ export function readDate(cell: Cell | undefined, { weekdays }: SpreadsheetWords)
   return weekday === -1 ? dateIn(text) : { kind: "weekday", weekday };
 }
 
-export function datesInTitle(title: string): StatedDates | null {
+export function datesInText(title: string, { dayRoles }: SpreadsheetWords): DatesInText[] {
   const text = cleanText(title);
-  const found = [...text.matchAll(TITLE_DATES)].flatMap(({ index, 0: whole, 1: firstDay, 3: date = "" }) => {
-    const start = firstDay ? dateIn(date.replace(/^\d{1,2}(?=\D)/, firstDay)) : null;
-    const dates = [start, dateIn(date)].filter((reading) => reading !== null);
-    return dates.length > 0
-      ? [{ from: index, to: index + whole.length, isMaybeAPage: MAYBE_A_PAGE.test(date), dates }]
-      : [];
-  });
+  const found = [...text.matchAll(TITLE_DATES)].flatMap(
+    ({ index, 0: whole, 1: firstDay, 2: mark = "", 3: date = "" }) => {
+      const wordBefore = normalizeText(text.slice(0, index)).split(" ").at(-1) ?? "";
+      const isNumberOfWeek = /[-–]/.test(mark) && dayRoles.week.includes(wordBefore);
+      const start = firstDay && !isNumberOfWeek ? dateIn(date.replace(/^\d{1,2}(?=\D)/, firstDay)) : null;
+      const dates = [start, dateIn(date)].filter((reading) => reading !== null);
+      return dates.length > 0
+        ? [{ from: index, to: index + whole.length, isMaybeAPage: MAYBE_A_PAGE.test(date), dates }]
+        : [];
+    },
+  );
   const certain = found.filter(({ isMaybeAPage }) => !isMaybeAPage);
   const used = certain.length > 0 || found.length === 1 ? certain : found;
-  const [first] = used;
-  const last = used.at(-1);
-  return first && last ? { text: text.slice(first.from, last.to), dates: used.flatMap(({ dates }) => dates) } : null;
+  const parts: { from: number; to: number; lead: string; dates: DateReading[] }[] = [];
+  for (const { from, to, dates } of used) {
+    const last = parts.at(-1);
+    const lead = text.slice(last?.to ?? 0, from);
+    if (last?.dates.length === 1 && dates.length === 1 && JOINS_TWO_DATES.test(normalizeText(lead))) {
+      last.to = to;
+      last.dates.push(...dates);
+    } else parts.push({ from, to, lead, dates });
+  }
+  return parts.map(({ from, to, lead, dates }) => ({ text: text.slice(from, to), lead, dates }));
 }
 
 function dateIn(text: string): DateReading | null {
@@ -143,6 +156,16 @@ export function isOneOf(reading: DateReading, dates: readonly IsoDate[]): boolea
   return dates.some((date) => fits(reading.dayFirst, date) || fits(reading.monthFirst, date));
 }
 
+export function fallsOn(reading: DateReading | null, weekday: number): boolean {
+  return (
+    reading?.kind === "date" &&
+    DATE_ORDERS.some((order) => {
+      const date = reading[order];
+      return date !== null && (date.year === "" || weekdayOf(`${date.year}-${date.monthAndDay}`) === weekday);
+    })
+  );
+}
+
 export function mayBeOneOf(reading: DateReading, dates: readonly IsoDate[]): boolean {
   return reading.kind === "weekday"
     ? dates.some((date) => weekdayOf(date) === reading.weekday)
@@ -151,34 +174,29 @@ export function mayBeOneOf(reading: DateReading, dates: readonly IsoDate[]): boo
 
 export type DateRange = { from: IsoDate; to: IsoDate };
 
-export function rangeOf([first, last, ...others]: readonly DateReading[], currentYear: string): DateRange | null {
-  if (first?.kind !== "date" || last?.kind !== "date" || others.length > 0) return null;
+export function dayNear(reading: DateReading, order: DateOrder, near: IsoDate): IsoDate | null {
+  if (reading.kind === "weekday") return null;
+  const date = reading[order];
+  if (!date) return null;
+  const year = Number(near.slice(0, 4));
+  const years = date.year ? [date.year] : [year, year - 1, year + 1];
+  const days = years.map((one) => `${one}-${date.monthAndDay}`).filter((day) => addDays(day, 0) === day);
+  const [nearest = null] = days.toSorted((a, b) => daysBetween(a, near) - daysBetween(b, near));
+  return nearest;
+}
+
+export function rangeOf([first, last]: readonly [DateReading, DateReading], near: IsoDate): DateRange | null {
   const ranges = DATE_ORDERS.flatMap((order): DateRange[] => {
-    const [from, to] = [first[order], last[order]];
-    if (!from || !to) return [];
-    const year = to.year || currentYear;
-    const range = { from: `${from.year || year}-${from.monthAndDay}`, to: `${year}-${to.monthAndDay}` };
-    return range.from < range.to ? [range] : [];
+    const to = dayNear(last, order, near);
+    const from = to && dayNear(first, order, to);
+    return from && from < to ? [{ from, to }] : [];
   });
-  const [shortest] = ranges.toSorted((a, b) => lengthOf(a) - lengthOf(b));
-  return shortest ?? null;
+  const [shortest = null] = ranges.toSorted((a, b) => daysBetween(a.from, a.to) - daysBetween(b.from, b.to));
+  return shortest;
 }
 
-export function weeksFrom(dates: readonly DateReading[], currentYear: string): DateRange[] {
-  const range = rangeOf(dates, currentYear);
-  if (range) return [range];
-  return dates.flatMap((date) =>
-    DATE_ORDERS.flatMap((order): DateRange[] => {
-      const first = date.kind === "date" ? date[order] : null;
-      if (!first) return [];
-      const from = `${first.year || currentYear}-${first.monthAndDay}`;
-      return [{ from, to: addDays(from, DAYS_PER_WEEK - 1) }];
-    }),
-  );
-}
-
-function lengthOf({ from, to }: DateRange): number {
-  return Date.parse(to) - Date.parse(from);
+function daysBetween(first: IsoDate, second: IsoDate): number {
+  return Math.abs(Date.parse(first) - Date.parse(second)) / MILLISECONDS_PER_DAY;
 }
 
 export function dateAmong(reading: DateReading, dates: readonly IsoDate[], order: DateOrder): IsoDate | null {

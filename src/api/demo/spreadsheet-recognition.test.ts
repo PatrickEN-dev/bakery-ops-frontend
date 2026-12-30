@@ -303,23 +303,23 @@ describe("files that become a question", () => {
     [
       "a stock count with last month's date in the title",
       "Contagem de 05/02/2027\nIngrediente;Saldo kg\nFarinha de trigo;1262,5\nSal;12",
-      { tables: ["unsure"], questions: ["other-date: stock Saldo kg"] },
+      { tables: ["recognized stock"], questions: ["stated-day"] },
     ],
     [
       "a stock count with last month's date in a column",
       "Data;Ingrediente;Saldo kg\n05/02/2027;Farinha de trigo;1262,5\n05/02/2027;Sal;12",
-      { tables: ["unsure"], questions: ["other-date: stock Saldo kg"] },
+      { tables: ["recognized stock"], questions: ["stated-day"] },
     ],
     [
       "a stock count with last month's date in the name of the file",
       "Ingrediente;Saldo kg\nFarinha de trigo;1262,5\nSal;12",
-      { tables: ["unsure"], questions: ["other-date: stock Saldo kg"] },
+      { tables: ["recognized stock"], questions: ["stated-day"] },
       { fileName: "estoque_05-02-2027.csv" },
     ],
     [
       "an ideal stock",
       "Ingrediente;Estoque ideal kg\nFarinha de trigo;900\nSal;50",
-      { tables: ["unsure"], questions: ["unclear-columns: stock Estoque ideal kg"] },
+      { tables: ["unsure"], questions: ["other-subject: stock Estoque ideal kg"] },
     ],
     [
       "the price of a competitor",
@@ -580,4 +580,101 @@ describe("details that must not become a wrong number", () => {
     const plan = await planFor("Ingrediente;Saldo kg\nFermento em pó;5\nLeite em pó;20");
     expect(summaryOf(plan)).toEqual(expect.objectContaining({ questions: [], leftOut: ["unknown-name 2"] }));
   });
+});
+
+describe("tables where one small detail decides", () => {
+  it.each<Case>([
+    [
+      "a date with points beside a customer that is not on the site",
+      "Cliente: Arco do Vale\nProduto;Entrega;Quantidade\nPão francês;11.03.2027;1700\nPadaria do João;11.03.2027;\nCiabatta;11.03.2027;80",
+      { tables: ["recognized orders"], changes: { "orders/arco/french-roll": 1_700 }, questions: ["one-customer"] },
+    ],
+    [
+      "a list of customers below the name of one of them",
+      "Cliente: Arco do Vale\nEntrega: 11/03/2027\nCliente;Pão francês\nArco do Vale;1700\nLua de Quintal;800",
+      { tables: ["unsure"], questions: ["other-subject: orders Pão francês"] },
+    ],
+    [
+      "a list of its own customer",
+      "Cliente: Arco do Vale\nEntrega: 11/03/2027\nCliente;Pão francês\nArco do Vale;1700",
+      { tables: ["recognized orders"], changes: { "orders/arco/french-roll": 1_700 } },
+    ],
+    [
+      "a stranger in a list below the name of one of its customers",
+      "Pedidos Arco do Vale\nEntrega: 11/03/2027\nCliente;Pão francês\nArco do Vale;1700\nPadaria Nova;800",
+      {
+        tables: ["recognized orders"],
+        changes: { "orders/arco/french-roll": 1_700 },
+        leftOut: ["unknown-name 5"],
+      },
+    ],
+    [
+      "the week form of a customer that is not on the site",
+      "Pedido semanal - Padaria Nova\nProduto;sex;sáb\nPão francês;410;390",
+      { tables: ["unsure"], questions: ["other-subject: plan"] },
+    ],
+    [
+      "a forecast of the orders",
+      "Previsão de pedidos da semana\nProduto;sex;sáb\nPão francês;4100;5200",
+      {
+        tables: ["recognized plan"],
+        changes: { "plan/2027-03-12/french-roll": 4_100, "plan/2027-03-13/french-roll": 5_200 },
+      },
+    ],
+    [
+      "dates below two titles",
+      "Plano\nProduto;Entrega;Entrega\n;11/03/2027;12/03/2027\nPão francês;1700;800",
+      { tables: ["incomplete amount"] },
+    ],
+    [
+      "a bread beside a unit above the titles",
+      "Cliente: Arco do Vale\nEntrega: 11/03/2027\nPão francês;unidade\nProduto;Quantidade\nCiabatta;80",
+      { tables: ["recognized orders"], changes: { "orders/arco/ciabatta": 80 } },
+    ],
+    [
+      "a title with a bread that is almost known",
+      "Entrega 11/03/2027\n;Pão francês;Ciabatta especial\nArco do Vale;1700;20",
+      { tables: ["recognized orders"], changes: { "orders/arco/french-roll": 1_700 }, questions: ["same-name"] },
+    ],
+    [
+      "one title twice",
+      "Entrega 11/03/2027\nProduto;Quantidade;Produto;Preço\nPão francês;1700;Ciabatta;5",
+      { tables: ["unsure"], questions: ["unclear-columns: sale-prices Preço"] },
+    ],
+    [
+      "two columns without a meaning",
+      "Entrega 11/03/2027\nCliente;Produto;A;B\nArco do Vale;Pão francês;1700;5\nLua de Quintal;Pão francês;800;6",
+      { tables: ["incomplete amount"] },
+    ],
+    [
+      "two columns of a count without a unit",
+      "Ingrediente;A;B\nSal;50;20\nAçúcar;30;10",
+      { tables: ["incomplete amount"] },
+    ],
+    [
+      "a size in the title of a count",
+      "Ingrediente;Saldo 25kg\nSal;50\nAçúcar;30",
+      { tables: ["recognized stock"], changes: { "stock/sugar": 750_000 }, questions: ["unusual-value"] },
+    ],
+    [
+      "a similar customer beside its label",
+      "Cliente;Arco do Vale (matriz)\nEntrega 11/03/2027\nProduto;Quantidade\nPão francês;1700",
+      { tables: ["recognized orders"], questions: ["same-name"] },
+    ],
+    [
+      "a customer with a number between the breads of another",
+      "Entrega 11/03/2027\nCliente: Arco do Vale\nProduto;Quantidade\nPão francês;1700\nFarol de Papel;300\nPadaria Nova;\nCiabatta;80\nOutro nome;\nPão doce;20",
+      {
+        tables: ["recognized orders"],
+        changes: { "orders/arco/french-roll": 1_700 },
+        questions: ["one-customer"],
+        leftOut: ["unknown-name 5"],
+      },
+    ],
+    [
+      "a number without a title beside orders without a day",
+      "Cliente;Pão francês;\nArco do Vale;1700;5",
+      { tables: ["recognized orders"], questions: ["which-bake", "untitled-columns"] },
+    ],
+  ])("%s", (_, text, expected) => check(text, expected));
 });

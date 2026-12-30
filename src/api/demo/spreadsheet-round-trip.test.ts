@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { isBread } from "@/domain/catalog";
 import { targetKey, type DataTarget } from "@/domain/data-change";
 import { summarizeEarnings } from "@/domain/sales";
 import { EDITABLE_SHEETS } from "@/domain/spreadsheet/export-sheets";
 import { EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
 import { LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
-import { exportedFile, newValues, openBakery, planWith, summaryOf } from "./test-bakery";
+import { exportedFile, newValues, openBakery, planFor, planWith, summaryOf } from "./test-bakery";
 import { setValues } from "./test-changes";
 
 const { workbook } = localizationFor("pt-BR").messages.spreadsheets;
@@ -244,6 +245,25 @@ describe("the file of one subject", () => {
   );
 });
 
+describe("the plan sheet", () => {
+  it("has a column for each bread, and for nothing else", async () => {
+    const { exportData } = await openBakery().read();
+    const [plan] = await exportedFile(exportData, "pt-BR", ["plan"]);
+    const breads = exportData.catalog.products.filter(isBread).map(({ name }) => name);
+    expect(plan?.rows[0]?.cells.map(textOf)).toEqual([workbook.columns.deliveryDate, ...breads]);
+  });
+
+  it("leaves out a product that has no plan and brings the breads beside it", async () => {
+    const plan = await planFor("Entrega;Pão francês;Pizza de mussarela\n12/03/2027;3.900;40");
+    expect(summaryOf(plan)).toEqual({
+      tables: ["recognized plan"],
+      changes: { "plan/2027-03-12/french-roll": 3_900 },
+      questions: [],
+      leftOut: ["no-plan 2"],
+    });
+  });
+});
+
 describe("the sales sheet", () => {
   it("has the units and the reais of each sale, and adds up to the sales of the site", async () => {
     const { exportData } = await openBakery().read();
@@ -254,6 +274,18 @@ describe("the sales sheet", () => {
     const reais = rows.map(({ cells }) => cells[titles.indexOf("Vendido, R$")]);
     const cents = reais.reduce((total, cell) => total + (cell?.kind === "number" ? cell.number * 100 : 0), 0);
     expect(Math.round(cents)).toBe(summarizeEarnings(exportData.history).salesCents);
+  });
+
+  it.each([
+    ["en", "Special orders"],
+    ["pt-BR", "Encomendas"],
+  ] as const)("names the past special orders as one customer in %s", async (language, name) => {
+    const { exportData } = await openBakery().read(language);
+    const [sales] = await exportedFile(exportData, language, ["sales"]);
+    const customers = new Set(sales?.rows.slice(1).map(({ cells }) => textOf(cells[1])));
+    expect([...customers].toSorted()).toEqual(
+      [...exportData.catalog.customers.map((customer) => customer.name), name].toSorted(),
+    );
   });
 });
 

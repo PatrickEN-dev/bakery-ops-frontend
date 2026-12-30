@@ -40,6 +40,10 @@ describe("names in a file", () => {
     ["ingredient", "fresh-yeast", ["Ferm. fresco cx 10kg", "Fermento biológico fresco"]],
     ["ingredient", "sugar", ["Açúcar", "ACUC CRISTAL", "Granulated sugar"]],
     ["ingredient", "improver", ["Melhorador", "Reforçador"]],
+    ["ingredient", "mozzarella", ["Muçarela", "Mussarela 4kg", "Queijo mussarela"]],
+    ["ingredient", "condensed-milk", ["Leite condensado cx 5kg"]],
+    ["product", "mozzarella-pizza", ["Pizza mussarela", "PIZZA DE MUÇARELA"]],
+    ["product", "chicken-coxinha", ["Coxinha", "Coxinhas"]],
   ])("the %s %s is known without a question", (kind, id, texts) => {
     expect(texts.map(matchers[kind])).toEqual(texts.map(() => certain(id)));
   });
@@ -53,6 +57,8 @@ describe("names in a file", () => {
     ["product", "Ciabata", similar("ciabatta")],
     ["ingredient", "Fermento seco", similar("fresh-yeast")],
     ["ingredient", "Sal refinado", similar("salt")],
+    ["ingredient", "Filé de frango", similar("chicken")],
+    ["product", "Pizza de calabresa", similar("mozzarella-pizza")],
   ])("the %s %s is a question, never used silently", (kind, text, match) => {
     expect(matchers[kind](text)).toEqual(match);
   });
@@ -69,6 +75,7 @@ describe("names in a file", () => {
     ["ingredient", "Farinha de rosca integral"],
     ["ingredient", "Detergente neutro"],
     ["ingredient", "Só"],
+    ["ingredient", "Leite"],
   ])("the %s %s is not known", (kind, text) => {
     expect(matchers[kind](text)).toEqual(unknown);
   });

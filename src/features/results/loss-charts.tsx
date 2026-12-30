@@ -152,10 +152,9 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
 function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: DeliveryRecord[] }) {
   const { messages, format } = useLocalization();
   const text = messages.results;
-  const customers = lossesByCustomer(records, catalog.customers).map((loss) => ({
-    ...loss,
-    name: findById(catalog.customers, loss.customerId).shortName,
-  }));
+  const customers = lossesByCustomer(records, catalog.customers)
+    .filter(({ salesLossCents }) => salesLossCents > 0)
+    .map((loss) => ({ ...loss, name: findById(catalog.customers, loss.customerId).shortName }));
   const [largest] = customers;
   const largestCents = largest?.salesLossCents ?? 0;
   const totalCents = summarizeLosses(records).salesLossCents;

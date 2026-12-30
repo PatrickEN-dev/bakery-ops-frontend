@@ -10,9 +10,10 @@ import {
 } from "@/domain/calendar";
 import type { Catalog, Product, RegularSegment } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
-import type { CustomerSale, DeliveryRecord } from "@/domain/history";
+import { PAST_SPECIAL_ORDERS, type CustomerSale, type DeliveryRecord } from "@/domain/history";
 import type { Order } from "@/domain/production-run";
 import { REGULAR_CUSTOMERS, type RegularCustomer } from "./catalog-data";
+import { pastSpecialUnits } from "./past-special-orders";
 import { pseudoRandomBetween } from "./pseudo-random";
 
 const HISTORY_DAYS = 56;
@@ -101,7 +102,7 @@ export function buildDeliveryRecords(
   catalog: Catalog,
   hadOvenFailure = false,
 ): DeliveryRecord[] {
-  return catalog.products.map((product) => {
+  return catalog.products.flatMap((product) => {
     const sales = REGULAR_CUSTOMERS.flatMap((customer): CustomerSale[] => {
       const dispatchedUnits = orderedUnits(customer, product, deliveryDate);
       if (dispatchedUnits === 0) return [];
@@ -110,6 +111,11 @@ export function buildDeliveryRecords(
       const unsoldUnits = Math.round(dispatchedUnits * pseudoRandomBetween(unsoldKey, minimum, maximum));
       return [{ customerId: customer.id, dispatchedUnits, soldUnits: dispatchedUnits - unsoldUnits }];
     });
+    const specialUnits = pastSpecialUnits(deliveryDate, product.id);
+    if (specialUnits > 0) {
+      sales.push({ customerId: PAST_SPECIAL_ORDERS, dispatchedUnits: specialUnits, soldUnits: specialUnits });
+    }
+    if (sales.length === 0) return [];
     const totalDispatched = sales.reduce((total, sale) => total + sale.dispatchedUnits, 0);
     const lossKey = `loss/${deliveryDate}/${product.id}`;
     const lossRate = hadOvenFailure

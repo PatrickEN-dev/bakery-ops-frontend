@@ -32,13 +32,19 @@ test("the period changes the figures, the charts and their tables together", asy
   await expect(daily.getByRole("row")).toHaveCount(8);
 });
 
-test("the breads and the customers are ranked in every period", async ({ page }) => {
+test("the products and the customers are ranked in every period, with the special orders as one customer", async ({
+  page,
+}) => {
   await page.goto("/en/results");
   for (const days of ["7 days", "28 days"]) {
     await choose(page, days);
-    for (const name of [/^French roll leads, with \d+% of sales$/, /^Arco do Vale buys \d+% of what we sell$/]) {
+    for (const { name, item, count } of [
+      { name: /^French roll leads, with \d+% of sales$/, item: "Mozzarella pizza", count: 11 },
+      { name: /^Arco do Vale buys \d+% of what we sell$/, item: "Special orders", count: 9 },
+    ]) {
       const bars = page.getByRole("region", { name }).getByRole("listitem");
-      await expect(bars).toHaveCount(8);
+      await expect(bars).toHaveCount(count);
+      await expect(bars.filter({ hasText: item })).toHaveCount(1);
       const cents = (await bars.locator("b").allTextContents()).map((text) => Number(text.replaceAll(/\D/g, "")));
       expect(cents, `${days}, ${name.source}`).toEqual(cents.toSorted((a, b) => b - a));
     }
@@ -52,12 +58,12 @@ test("the losses are compared with the period before, and the day that explains 
   const answers = [
     {
       days: "28 days",
-      title: "Losses are 6% above the 28 days before, largely because of August 1",
+      title: "Losses are 8% above the 28 days before, largely because of August 1",
       note: "The worst day was August 1.",
     },
     {
       days: "7 days",
-      title: "Losses are 18% below the 7 days before, which had the heavy loss of August 1",
+      title: "Losses are 22% below the 7 days before, which had the heavy loss of August 1",
       note: "The worst day was August 8.",
     },
   ];
@@ -72,6 +78,7 @@ test("the customers that lose the most money come first, and the table also has 
   const customers = page.getByRole("region", { name: /^Arco do Vale has \d+% of what customers do not sell$/ });
   const bars = customers.getByRole("listitem");
   await expect(bars).toHaveCount(8);
+  await expect(bars.filter({ hasText: "Special orders" })).toHaveCount(0);
   const reais = (await bars.locator("b").allTextContents()).map((text) => Number(text.replaceAll(/\D/g, "")));
   expect(reais).toEqual(reais.toSorted((a, b) => b - a));
   await customers.getByText("See as a table").click();
@@ -123,7 +130,7 @@ test("the topic and the period are part of the address, so reloading and going b
   await expect(page.getByRole("tab", { name: /^Margin/ })).toHaveAttribute("aria-selected", "true");
 });
 
-test("the breads of the chosen day open beside the chart and add up to its loss", async ({ page }) => {
+test("the products of the chosen day open beside the chart and add up to its loss", async ({ page }) => {
   await page.goto("/en/results?topic=losses&days=28");
   const open = page.getByRole("button", { name: "See the products of this day" });
   const day = page.getByRole("slider", { name: "Day" });

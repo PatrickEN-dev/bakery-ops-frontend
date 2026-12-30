@@ -9,6 +9,7 @@ import { dispatchedUnits } from "@/domain/history";
 import { lastSalesOnSameWeekday, planDeliveriesAfterRun } from "@/domain/planning";
 import { gramsOf, pickingList, recipeConsumption, unitsOf } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
+import type { StockMovement } from "@/domain/stock";
 import { createDemoApi } from "./demo-api";
 import { setValues, type WantedValue } from "./test-changes";
 
@@ -75,6 +76,9 @@ describe("demo data", () => {
       ciabatta: 100,
       "sweet-bun": 56,
       "cheese-bread": 35,
+      "mozzarella-pizza": 614,
+      "chicken-coxinha": 60,
+      brigadeiro: 23,
     };
     const api = createDemoApi({ openStorage: memoryStorage, now: atNoon(WEDNESDAY) });
     const { products, ingredients } = await api.getCatalog("en");
@@ -107,7 +111,7 @@ describe("demo data", () => {
         date,
       ).toEqual([]);
       for (const { ingredientId, grams } of recipeConsumption(run.orders, catalog)) {
-        expect(gramsOf(stock.balances, ingredientId), `${date} ${ingredientId}`).toBeGreaterThan(grams);
+        expect(gramsOf(stock.balances, ingredientId), `${date} ${ingredientId}`).toBeGreaterThanOrEqual(grams);
       }
 
       await setValues(api, [FRENCH_ROLLS, 9_000]);
@@ -127,6 +131,18 @@ describe("demo data", () => {
   ])("reports only finished deliveries on %s", async (_, today, lastDelivery) => {
     const history = await createDemoApi({ openStorage: memoryStorage, now: atNoon(today) }).getHistory();
     expect(history.at(-1)?.deliveryDate).toBe(lastDelivery);
+  });
+
+  it("ships the special orders of the night before, so they do not become a loss", async () => {
+    const { movements } = await createDemoApi({ openStorage: memoryStorage, now: atNoon(WEDNESDAY) }).getStock();
+    const unitsMoved = (kind: StockMovement["kind"]) =>
+      movements.flatMap((movement) =>
+        movement.kind === kind && "productId" in movement && movement.productId === "mozzarella-pizza"
+          ? [movement.units]
+          : [],
+      );
+    expect(unitsMoved("dispatch")).toEqual([-50]);
+    expect(unitsMoved("loss")).toEqual([-1]);
   });
 
   it("adds up the orders of every delivery a run covers", async () => {
@@ -417,6 +433,7 @@ describe("demo commands", () => {
     ],
     ["the same order twice", () => set(FRENCH_ROLLS, FRENCH_ROLLS)],
     ["a plan for an unknown product", () => set({ ...plan, productId: "cake" })],
+    ["a plan for something that is not bread", () => set({ ...plan, productId: "mozzarella-pizza" })],
     ["a plan for a day of the next bake", () => set({ ...plan, deliveryDate: "2026-08-13" })],
     ["a plan after the last planned day", () => set({ ...plan, deliveryDate: "2026-08-20" })],
     ["a plan for a text that is not a date", () => set({ ...plan, deliveryDate: "tomorrow" })],
@@ -496,7 +513,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":2}', '{"version":1,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":3}', '{"version":2,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

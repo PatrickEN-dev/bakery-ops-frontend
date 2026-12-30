@@ -183,13 +183,15 @@ function specialOrdersTable({ catalog, specialOrders }: ExportData, { columns }:
     rows: specialOrders
       .toSorted((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))
       .flatMap(({ deliveryDate, customerName, items }) =>
-        items.map((item) => [
-          deliveryDate,
-          customerName,
-          nameIn(catalog.products, item.productId),
-          item.units,
-          salesValueCents([item], catalog.products) / CENTS_PER_REAL,
-        ]),
+        items
+          .filter(({ units }) => units > 0)
+          .map((item) => [
+            deliveryDate,
+            customerName,
+            nameIn(catalog.products, item.productId),
+            item.units,
+            salesValueCents([item], catalog.products) / CENTS_PER_REAL,
+          ]),
       ),
   };
 }

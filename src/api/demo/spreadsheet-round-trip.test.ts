@@ -302,6 +302,14 @@ describe("the sheet of special orders", () => {
       ["Buffet Lanterna de Vidro", "Pizza de mussarela", 30, 660],
     ]);
   });
+
+  it("has no row for an order that was emptied in the orders of the night", async () => {
+    const { api, read } = openBakery();
+    await setValues(api, [{ kind: "orders", customerId: "special-1", productId: "mozzarella-pizza" }, 0]);
+    const [sheet] = await exportedFile((await read()).exportData, "pt-BR", ["special-orders"]);
+    const customers = sheet?.rows.slice(1).map(({ cells }) => textOf(cells[1]));
+    expect(new Set(customers)).toEqual(new Set(["Marta Luneta", "Buffet Lanterna de Vidro"]));
+  });
 });
 
 describe("the sales sheet", () => {

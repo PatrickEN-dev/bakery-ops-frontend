@@ -40,7 +40,7 @@ export function refusalOf(
 }
 
 export function specialOrdersOf(productId: string, specialOrders: readonly SpecialOrder[]): SpecialOrder[] {
-  return specialOrders.filter(({ items }) => items.some((item) => item.productId === productId));
+  return specialOrders.filter(({ items }) => items.some((item) => item.productId === productId && item.units > 0));
 }
 
 export function isProductUsed(

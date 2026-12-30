@@ -9,6 +9,7 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
 import { addDays, type IsoDate } from "@/domain/calendar";
+import { totalUnits } from "@/domain/production-run";
 import { isOpenToChanges, isSameSpecialOrder } from "@/domain/special-order";
 import { supplyOf } from "@/domain/supply";
 import { describeMissingIngredients } from "@/i18n/describe-purchase";
@@ -30,6 +31,7 @@ export function SpecialOrdersScreen() {
   const [lastChange, setLastChange] = useState<SpecialOrderChange | null>(null);
 
   const orders = specialOrders
+    .filter(({ items }) => totalUnits(items) > 0)
     .toSorted((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))
     .map((order) => ({ order, supply: supplyOf(order, forecast), canChange: isOpenToChanges(order, run) }));
   const [first] = orders;

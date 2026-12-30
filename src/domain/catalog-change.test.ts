@@ -156,6 +156,10 @@ describe("specialOrdersOf", () => {
     expect(specialOrdersOf("pie", [party])).toEqual([party]);
     expect(specialOrdersOf("roll", [party])).toEqual([]);
   });
+
+  it("leaves out an order that was emptied in the orders of the night", () => {
+    expect(specialOrdersOf("pie", [{ ...party, items: [{ productId: "pie", units: 0 }] }])).toEqual([]);
+  });
 });
 
 describe("isIngredientUsed", () => {

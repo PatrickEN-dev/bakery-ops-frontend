@@ -126,6 +126,17 @@ test("an order for the next day passes through the steps of the night", async ({
   await expect(row(page, "Marta Luneta")).toBeVisible();
 });
 
+test("an order emptied in the orders of the night leaves the list", async ({ page }) => {
+  await page.goto("/en/orders");
+  const line = await openEditor(page, "Escola Pé de Amora");
+  await line.getByRole("button", { name: "Remove Mozzarella pizza" }).click();
+  await line.getByRole("button", { name: "Save orders" }).click();
+  await expect(page.getByText("Orders saved: Escola Pé de Amora.")).toBeVisible();
+  await screenLink(page, "Special orders").click();
+  await expect(page.getByText("2 special orders, the first for Saturday.")).toBeVisible();
+  await expect(row(page, "Escola Pé de Amora")).toHaveCount(0);
+});
+
 test("an order that another window changed is not erased", async ({ page, context }) => {
   await page.goto(SPECIAL_ORDERS);
   const editor = await openEditor(page, "Marta Luneta");

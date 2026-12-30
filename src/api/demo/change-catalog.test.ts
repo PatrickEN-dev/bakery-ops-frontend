@@ -272,6 +272,21 @@ describe("removing a product", () => {
     expect((await api.getCatalog("en")).products.map(({ id }) => id)).not.toContain("pie");
   });
 
+  it("accepts one whose special order was emptied in the orders of the night, and the night can still be made", async () => {
+    const tonight = { id: "party", customerName: "Clube Vento Sul", deliveryDate: "2026-08-13" };
+    await change(creation);
+    await api.saveSpecialOrder({
+      productionDate,
+      before: null,
+      after: { ...tonight, items: [{ productId: "pie", units: 200 }] },
+    });
+    await setValues(api, [{ kind: "orders", customerId: "party", productId: "pie" }, 0]);
+    await change(removal);
+    await pickWhatTheRecipesAsk();
+    await makeWhatWasOrdered();
+    expect(await api.getProductionRun()).toMatchObject({ stage: "produced", extraUse: [] });
+  });
+
   it("does not bring back a purchase of an ingredient that is gone", async () => {
     await change(creation);
     const purchaseId = await api.placePurchase({ supplierId: "butcher", items: [{ ingredientId: "beef", packs: 1 }] });

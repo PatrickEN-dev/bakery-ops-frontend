@@ -3,7 +3,17 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 
 const features = ["next-bake", "week", "inventory", "recipes", "day-close", "charts", "spreadsheets"];
-const rawHtml = ["dangerouslySetInnerHTML", "innerHTML", "outerHTML", "insertAdjacentHTML", "setHTMLUnsafe", "srcDoc"];
+const rawHtml = [
+  "dangerouslySetInnerHTML",
+  "innerHTML",
+  "outerHTML",
+  "insertAdjacentHTML",
+  "createContextualFragment",
+  "setHTMLUnsafe",
+  "srcDoc",
+  "srcdoc",
+].join("|");
+const noRawHtml = "Render text with React, never raw HTML.";
 const demoApiConsumers = ["src/api/client.ts", "src/app/[[]lang[]]/error.tsx", "src/components/shell/restore-demo.tsx"];
 
 export default defineConfig([
@@ -16,7 +26,8 @@ export default defineConfig([
       "@typescript-eslint/no-non-null-assertion": "error",
       "no-restricted-syntax": [
         "error",
-        { selector: `[name=/^(${rawHtml.join("|")})$/]`, message: "Render text with React, never raw HTML." },
+        { selector: `[name=/^(${rawHtml})$/], Literal[value=/^(${rawHtml})$/]`, message: noRawHtml },
+        { selector: "MemberExpression[object.name='document'][property.name=/^write/]", message: noRawHtml },
       ],
       "import/no-restricted-paths": [
         "error",
@@ -37,6 +48,14 @@ export default defineConfig([
               from: ["./src/app", "./src/features"],
               message: "Shared code never depends on a screen.",
             },
+            { target: "./src/api", from: "./src/components", message: "Data does not know how it is shown." },
+            {
+              target: "./src/i18n",
+              from: ["./src/components", "./src/api"],
+              except: ["./api-error.ts"],
+              message: "Texts depend only on the rules and on the error codes.",
+            },
+            { target: "./src/components", from: "./src/files", message: "Only the spreadsheets screen reads files." },
             { target: "./src/features", from: "./src/app" },
             ...features.map((feature) => ({
               target: `./src/features/${feature}`,
@@ -56,6 +75,17 @@ export default defineConfig([
       "no-restricted-imports": [
         "error",
         { patterns: [{ group: ["@/api/demo/*", "**/demo/*"], message: "Use the api through @/api/client." }] },
+      ],
+    },
+  },
+  {
+    files: ["src/{domain,files}/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [{ group: ["react", "react-dom", "react/*", "next", "next/*"], message: "Plain TypeScript only." }],
+        },
       ],
     },
   },

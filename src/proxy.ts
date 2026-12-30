@@ -11,9 +11,19 @@ export function proxy({ nextUrl, headers }: NextRequest) {
   if (respelled) return NextResponse.redirect(new URL(["", respelled, ...rest].join("/"), nextUrl));
 
   const language = preferredLanguage(headers.get("accept-language"));
-  return segment === ""
-    ? NextResponse.redirect(new URL(`/${language}`, nextUrl))
-    : NextResponse.rewrite(new URL(`/${language}${nextUrl.pathname}`, nextUrl));
+  if (segment === "") return NextResponse.redirect(new URL(`/${language}`, nextUrl));
+  return isReadable(nextUrl.pathname)
+    ? NextResponse.rewrite(new URL(`/${language}${nextUrl.pathname}`, nextUrl))
+    : NextResponse.redirect(new URL(`/${language}/not-found`, nextUrl));
+}
+
+function isReadable(path: string): boolean {
+  try {
+    decodeURIComponent(path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function preferredLanguage(acceptLanguage: string | null): Language {

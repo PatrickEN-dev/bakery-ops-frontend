@@ -9,7 +9,7 @@
     "url": "git+https://github.com/PatrickEN-dev/bakery-ops-frontend.git"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "next dev",

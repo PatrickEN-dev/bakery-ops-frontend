@@ -5,6 +5,7 @@ This project is a front end with fictional data. It has no login and no database
 ## What it protects
 
 - Other sites cannot show the app inside a frame, and the browser refuses scripts, styles and requests from other sites.
+- A spreadsheet is read in the browser, never uploaded, with limits for size and time. Only numbers of known items are stored, after a review.
 - Text is always shown as text. Raw HTML in the code fails lint.
 - A new version of a dependency waits seven days, and install scripts never run.
 

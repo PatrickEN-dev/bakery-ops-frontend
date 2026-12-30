@@ -9,53 +9,65 @@ A wholesale bakery receives orders all day, bakes at night and delivers before s
 
 It is a complete, interactive template with fictional data. There is no login and no server: everything runs in the browser, behind an interface that a C# API can implement later.
 
-![Next bake: a sheet with customers as rows and products as columns. The sum of each product, its batches and an alert about flour are on top](docs/images/next-bake.png)
+![Next bake: how many units to bake, one line for each bread, and a green card with the next step](docs/images/next-bake.png)
 
 ## Try it in one minute
 
-1. **Next bake.** Add 500 French rolls to _Arco do Vale_ and press Enter. The total, the batches and the ingredients follow, and the flour alert appears.
-2. **Inventory.** Place the purchase, then receive it. The alert is gone and the movement is on record.
-3. **Recipes.** Double the price of flour. Every margin that depends on it changes.
-4. **Day close.** Confirm picking, then report 100 French rolls fewer than ordered. Dispatch stops until you choose who gets less.
-5. **Losses.** The bake you just closed shows up apart from the 28 days of history.
+1. **Next bake.** Open _French roll_, type 2,550 for _Arco do Vale_ and save. The total follows, and the site warns that flour will run short.
+2. **Inventory.** Record the purchase, then receive it. The warning is gone and the movement is on record.
+3. **Recipes.** Double the price of flour. What is left of every bread that uses it changes.
+4. **Day close.** Confirm the picking, then count 100 French rolls fewer than planned. The day only closes after you choose who gets less.
+5. **Charts.** Under _Losses_, pick a day and see which breads were lost.
+6. **Spreadsheets.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
 _Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese.
 
 ## Screens
 
-| Screen     | What it decides                                                                                                             |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Next bake  | Orders by customer and product, units and batches to bake, ingredients that will be short                                   |
-| Week       | The next 7 delivery days: orders for the next bake, the average of the last 4 same weekdays for the others, or a typed plan |
-| Inventory  | How many days each ingredient lasts, what to buy from whom, purchases on the way, every movement                            |
-| Recipes    | Cost per batch and per unit, and the margin over raw material, with editable prices                                         |
-| Day close  | Picking, production and dispatch, in this order, each confirmed once                                                        |
-| Losses     | What was baked and not dispatched, and what was dispatched and not sold, by day, product and customer                       |
+| Screen       | The question it answers | What can be done there                                                                                     |
+| ------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Next bake    | How much do we bake?    | Change the orders by bread or by customer                                                                  |
+| Day close    | What is the next step?  | Pick the ingredients, count what was baked, check what leaves, and correct the last step                   |
+| Week         | Which night is heavy?   | Plan the next nights over the average of the last 4 sales of the same weekday                              |
+| Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                                 |
+| Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                                       |
+| Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, pies, dots and a heat map |
+| Spreadsheets | What changed in Excel?  | Bring in orders, plan, stock and prices; take all the data out                                             |
 
 <table>
   <tr>
-    <td width="74%"><img src="docs/images/week.png" alt="Week: one row per delivery day, one column per product, and where the selected number comes from"></td>
-    <td rowspan="2"><img src="docs/images/next-bake-phone.png" alt="Next bake on a phone: one row per product, open to change the order of each customer"></td>
+    <td width="74%"><img src="docs/images/charts.png" alt="Charts: sales of the last 28 days against the 28 before, by type of customer, by weekday and by bread"></td>
+    <td rowspan="2"><img src="docs/images/next-bake-phone.png" alt="Next bake on a phone: the total to bake, the next step and one line for each bread"></td>
   </tr>
   <tr>
-    <td><img src="docs/images/losses.png" alt="Losses: production and sales losses of the last 28 days, with the worst day named on the chart"></td>
+    <td><img src="docs/images/spreadsheets.png" alt="Spreadsheets: a supplier price list, with a question about a name, the prices that would change and what stayed out"></td>
   </tr>
 </table>
 
 ## Interface
 
-- **Products are always the columns.** Next bake, Week and Dispatch are the same sheet, so the numbers of a column can be compared and added, and the sum sits on top because it is the answer.
-- **One mark is one thing you can count**: a batch, or an average day of stock. The line across the stock marks is how many days are needed.
-- **Colour has three meanings**: green is action and quantity, yellow is a number changed by a person, red is something missing. Each one also has a text or a shape.
-- **On phones** the sheets become one row per product or day, and the shortage alert stays in view while someone types.
-- Every field and button works with the keyboard, and the layout holds from 320 to 1920 px.
+- **Each screen opens with its answer**, in one sentence and large type. Details stay closed until someone opens them.
+- **At most one green card**: the next thing to do.
+- **A row is a button.** The pencil opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
+- **Chart titles say what the chart shows**, such as "Saturday sells 41% more than Tuesday". Each chart also opens as a table, and its days can be read with the arrow keys.
+- Every field and button works with the keyboard, colour is never the only signal, and the layout holds from 320 to 1920 px.
+
+## Spreadsheets
+
+The import reads `.xlsx` and `.csv` files that were not made for it. It looks for the names of this bakery's breads, ingredients and customers, works out what each column means, and accepts names written another way, tables with titles above them, customers as rows or as columns, and numbers and dates in both notations.
+
+- **It never guesses in silence.** An unclear column, a similar name, a date that could be two days or a price three times higher becomes a question, and a question without an answer stays out.
+- **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll or the price list of another bakery is refused.
+- **Nothing changes before the review.** All the changes are applied together or not at all. Undo keeps what somebody changed later.
+- **The export is the template.** It remembers the values it was made with, so an old file cannot bring old numbers back without asking.
+- **A file is not trusted.** It is read inside the browser, in a worker that is stopped after 10 seconds, with limits for size, rows and expanded content. Macros, passwords, damaged files and XML entities are refused, and formulas are never evaluated.
 
 ## Business rules worth knowing
 
 - A **run** is one production day and every delivery it covers. Nothing is baked on Sundays, on January 1st or on December 25th, so a Saturday run covers Sunday and Monday.
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional; only purchases round up, to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
-- Averages skip national holidays with a fixed date and always show the four sales behind them.
+- Averages skip national holidays with a fixed date.
 - Confirming picking locks the orders. Confirming production freezes the cost per unit, so a later price change never rewrites a past loss.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
 
@@ -67,6 +79,7 @@ flowchart LR
   features --> components["components<br/>shared interface"]
   features --> queries["api<br/>contract and queries"]
   features --> domain["domain<br/>business rules"]
+  features --> files["files<br/>spreadsheet bytes and cells"]
   queries --> client["api/client.ts"]
   client --> demo["api/demo<br/>runs in the browser"]
   client -.-> http["C# API<br/>later"]
@@ -76,6 +89,7 @@ flowchart LR
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
+- **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
 - **`src/i18n`** has one typed object per language. A missing or extra text does not compile.
 
@@ -95,6 +109,7 @@ In place:
 
 - **Headers**, in the production build. The browser only loads files from this site, and no other site can show the app inside a frame. A `<style>` or a `style` attribute in the server HTML breaks this policy: change the component, not the policy.
 - **Addresses.** Every unknown address answers with the same stored 404 page, so invented addresses cannot fill the server.
+- **Files.** See [Spreadsheets](#spreadsheets).
 - **Commands.** The API refuses items and dates that do not exist, and lists with a missing or repeated row. A refused command changes nothing.
 - **Dependencies.** Install scripts never run, and a new version waits seven days (with npm 11.10 or newer). For an urgent fix, use `npm install <package>@<version> --min-release-age=0`. The CI pins every action by commit and checks signatures and known vulnerabilities.
 
@@ -111,17 +126,18 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 
 ## Decisions
 
-| Decision                                                    | Instead of                    | Why                                                                                                             |
-| ----------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Next.js 16 with Cache Components, every page static         | A plain single-page app       | Titles and navigation arrive as HTML; only the data waits for the browser                                       |
-| TanStack Query over a typed interface                       | A global store                | The screens already behave as if the data were remote, including pending and failed changes                     |
-| Invalidate everything after a change                        | Invalidating query by query   | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read                 |
-| Base UI for the button, input, dialog and notifications     | A styled component library    | Keyboard and focus behaviour come tested; the look stays ours                                                   |
-| Plain tables                                                | A table library               | Nothing here sorts, filters or virtualises                                                                      |
-| One small HTML and CSS chart                                | A chart library               | One stacked bar chart does not pay for a dependency                                                             |
-| Lucide for eleven icons                                     | Drawing them by hand          | Only the icons in use reach the browser                                                                         |
-| Two typed objects for the languages                         | An i18n library               | Two languages, no translators, and the compiler checks the texts                                                |
-| TypeScript 6                                                | TypeScript 7                  | The ESLint tooling for Next.js does not accept version 7 yet                                                    |
+| Decision                                                | Instead of                   | Why                                                                                                           |
+| ------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Next.js 16 with Cache Components, every page static     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                     |
+| TanStack Query over a typed interface                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                   |
+| Invalidate everything after a change                    | Invalidating query by query  | Five small reads. A forgotten key would show a wrong total, which is worse than a repeated read               |
+| Base UI for the button, input, dialog and notifications | A styled component library   | Keyboard and focus behaviour come tested; the look stays ours                                                 |
+| Charts in HTML, CSS and SVG                             | A chart library              | Six simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency     |
+| Own reader and writer for `.xlsx` and `.csv`            | A spreadsheet library        | The libraries we measured had open vulnerabilities, no limit for the expanded size, or needed a weaker policy |
+| Recognise a file by the names it contains               | Asking people to map columns | The names are what makes a file about this bakery; a question appears only when there is a real doubt         |
+| Lucide for the few icons                                | Drawing them by hand         | Only the icons in use reach the browser                                                                       |
+| Two typed objects for the languages                     | An i18n library              | Two languages, no translators, and the compiler checks the texts                                              |
+| TypeScript 6                                            | TypeScript 7                 | The ESLint tooling for Next.js does not accept version 7 yet                                                  |
 
 ## Running it
 
@@ -132,12 +148,12 @@ npm install
 npm run dev
 ```
 
-| Command            | What it does                                                                   |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `npm test`         | Rules and demo API, including every day of a year                              |
-| `npm run build`    | Production build                                                               |
-| `npm run test:e2e` | A whole bakery day with the keyboard, and accessibility and security checks on every screen, at 1440 and 360 px |
-| `npm run check`    | Lint, types, tests and build                                                   |
+| Command            | What it does                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `npm test`         | Rules and demo API, including every day of a year                                                             |
+| `npm run build`    | Production build                                                                                              |
+| `npm run test:e2e` | A whole bakery day with the keyboard, spreadsheets out and in, accessibility and security, at 1440 and 360 px |
+| `npm run check`    | Lint, types, tests and build                                                                                  |
 
 The browser tests use the production build: run `npm run build` and, the first time, `npx playwright install chromium webkit` before them.
 
@@ -145,6 +161,8 @@ The browser tests use the production build: run `npm run build` and, the first t
 
 - The data lives in one browser. Clearing the site data, or opening it on another production day, starts the demonstration again.
 - Numbers typed in Day close are kept only when the step is confirmed.
+- The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery. It leaves out, and lists, a customer written only in the first row of a group without merged cells, and it does not see a unit that exists only in the number format of a cell.
+- Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
 - There is no lot or expiry date control, no route planning and no nutrition label.
 - Prices are illustrative, and the margin covers raw material only.

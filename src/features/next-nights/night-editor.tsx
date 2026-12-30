@@ -151,7 +151,7 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
           {text.allToAverage}
         </Button>
       )}
-      <ul ref={breads} className="border-t border-line-soft not-first:mt-3">
+      <ul ref={breads}>
         {quantities.map((quantity) => {
           const product = findById(products, quantity.productId);
           const { suggestedUnits } = quantity;

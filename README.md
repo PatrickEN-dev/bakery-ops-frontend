@@ -32,7 +32,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Inventory    | What do we have to buy? | Record, receive and cancel purchases, correct a count, read every movement                      |
 | Recipes      | Which bread earns less? | Change the price of a bread or of an ingredient and see what is left                            |
 | Charts       | Are we doing better?    | Sales, what is left and losses over 7, 14 or 28 days, with lines, columns, bars, a pie and dots |
-| Spreadsheets | What changed in Excel?  | Bring in orders, plan, stock and prices; take all the data out                                  |
+| Spreadsheets | What changed in Excel?  | Import orders, plan, stock and prices; download all the data                                    |
 
 <table>
   <tr>
@@ -56,9 +56,9 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 
 The import reads `.xlsx` and `.csv` files that were not made for it. It looks for the names of this bakery's breads, ingredients and customers, works out what each column means, and accepts names written another way, tables with titles above them, customers as rows or as columns, and numbers and dates in both notations.
 
-- **It never guesses in silence.** An unclear column, a similar name, a date that could be two days or a price three times higher becomes a question, and a question without an answer stays out.
+- **It never guesses in silence.** An unclear column, a similar name, a date that could be two days, a price three times higher or a stock ten times smaller becomes a question of its own, and a question without an answer stays out.
 - **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll or the price list of another bakery is refused.
-- **Nothing changes before the review.** All the changes are applied together or not at all. Undo keeps what somebody changed later.
+- **Nothing changes before the review.** All the changes are applied together or not at all. What was not used is listed with the reason, and undo keeps what somebody changed later.
 - **The export is the template.** It remembers the values it was made with, so an old file cannot bring old numbers back without asking.
 - **A file is not trusted.** It is read inside the browser, in a worker that is stopped after 10 seconds, with limits for size, rows and expanded content. Macros, passwords, damaged files and XML entities are refused, and formulas are never evaluated.
 

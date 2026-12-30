@@ -10,10 +10,9 @@ import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-n
 import { WorkArea } from "@/components/work-area";
 import { findById } from "@/domain/catalog";
 import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "@/domain/costing";
+import { CENTS_PER_REAL } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { RecipeEditor } from "./recipe-editor";
-
-const CENTS_PER_REAL = 100;
 
 export function RecipesScreen() {
   const { language, messages, format } = useLocalization();

@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { firstToRunOut, stockCoverage, type IngredientNeed } from "@/domain/purchasing";
@@ -52,10 +53,11 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
         })}
       </ul>
       <div className="mt-1 flex flex-wrap justify-between gap-x-6 px-1 sheet:px-5">
-        <Button variant="quiet" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
-          {showsAll ? text.showFewer : text.showOthers(needs.length - FIRST_INGREDIENTS)}
-          <ChevronDown aria-hidden="true" className={showsAll ? "size-4 rotate-180" : "size-4"} />
-        </Button>
+        <ShowAllButton
+          isOpen={showsAll}
+          label={showsAll ? text.showFewer : text.showOthers(needs.length - FIRST_INGREDIENTS)}
+          onToggle={() => setShowsAll(!showsAll)}
+        />
         <Button variant="quiet" {...panel.triggerFor(panelItems.movements)}>
           {text.movementsTitle}
           <ChevronRight aria-hidden="true" className="size-4" />

@@ -1,9 +1,8 @@
 import { addDays, BAKERY_TIME_ZONE, bakeryDateOf, type IsoDate } from "@/domain/calendar";
+import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "@/domain/units";
 import type { Language } from "./languages";
 
 const LOCALES: Record<Language, string> = { en: "en-US", "pt-BR": "pt-BR" };
-const GRAMS_PER_KILOGRAM = 1_000;
-const CENTS_PER_REAL = 100;
 const ANY_SUNDAY = "2026-01-04";
 const MINUS_SIGN = "\u2212";
 

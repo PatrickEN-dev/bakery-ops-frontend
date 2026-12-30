@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SCALE_PRECISION_GRAMS } from "@/domain/production-run";
+import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { parseDecimal, parseWholeNumber } from "@/i18n/parse-number";
 
@@ -10,11 +11,11 @@ const kinds = {
   units: { parse: parseWholeNumber, stepsPerTyped: 1, storedPerStep: 1, formatter: "units" },
   grams: {
     parse: parseDecimal,
-    stepsPerTyped: 1_000 / SCALE_PRECISION_GRAMS,
+    stepsPerTyped: GRAMS_PER_KILOGRAM / SCALE_PRECISION_GRAMS,
     storedPerStep: SCALE_PRECISION_GRAMS,
     formatter: "scaleKilograms",
   },
-  cents: { parse: parseDecimal, stepsPerTyped: 100, storedPerStep: 1, formatter: "priceInput" },
+  cents: { parse: parseDecimal, stepsPerTyped: CENTS_PER_REAL, storedPerStep: 1, formatter: "priceInput" },
 } as const;
 
 const looks = {

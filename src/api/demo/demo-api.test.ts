@@ -17,6 +17,7 @@ function memoryStorage() {
     getItem: (key: string) => entries.get(key) ?? null,
     setItem: (key: string, value: string) => void entries.set(key, value),
     corrupt: (value: string) => entries.forEach((_, key) => entries.set(key, value)),
+    contents: () => [...entries.values()],
   };
 }
 
@@ -273,7 +274,8 @@ describe("demo commands", () => {
 
   it("refuses to produce more than the orders of a run can reach", async () => {
     await pickTheoreticalQuantities();
-    const produced = [{ productId: "french-roll", units: 1_000_000 }];
+    const { products } = await api.getCatalog("en");
+    const produced = products.map(({ id: productId }) => ({ productId, units: 1_000_000 }));
     await expect(api.confirmProduction({ productionDate: WEDNESDAY, produced })).rejects.toEqual(
       failure("invalid-number"),
     );
@@ -287,6 +289,65 @@ describe("demo commands", () => {
   it.each([-1, 1.5, Number.NaN, 100_000])("refuses %d as an order quantity", async (units) => {
     const command = { productionDate: WEDNESDAY, customerId: "arco", productId: "french-roll", units };
     await expect(api.setOrderQuantity(command)).rejects.toEqual(failure("invalid-number"));
+  });
+
+  async function expectUnknownItem(command: () => Promise<void>) {
+    const contents = storage.contents();
+    expect(contents).toHaveLength(1);
+    await expect(command()).rejects.toEqual(failure("unknown-item"));
+    expect(storage.contents()).toEqual(contents);
+  }
+
+  const order = { productionDate: WEDNESDAY, customerId: "arco", productId: "french-roll", units: 10 };
+  const plan = { productionDate: WEDNESDAY, deliveryDate: "2026-08-14", productId: "french-roll", units: 10 };
+  const flour = { ingredientId: "wheat-flour", packs: 1 };
+
+  it.each<[string, () => Promise<void>]>([
+    ["an order from an unknown customer", () => api.setOrderQuantity({ ...order, customerId: "nobody" })],
+    ["an order of an unknown product", () => api.setOrderQuantity({ ...order, productId: "cake" })],
+    ["a plan for an unknown product", () => api.setPlannedQuantity({ ...plan, productId: "cake" })],
+    ["a plan for a day of the next bake", () => api.setPlannedQuantity({ ...plan, deliveryDate: "2026-08-13" })],
+    ["a plan after the last planned day", () => api.setPlannedQuantity({ ...plan, deliveryDate: "2026-08-20" })],
+    ["a plan for a text that is not a date", () => api.setPlannedQuantity({ ...plan, deliveryDate: "tomorrow" })],
+    ["a price for an unknown ingredient", () => api.setPackPrice({ ingredientId: "gold", packPriceCents: 1 })],
+    ["a price for __proto__", () => api.setPackPrice({ ingredientId: "__proto__", packPriceCents: 1 })],
+    ["a price for constructor", () => api.setSalePrice({ productId: "constructor", salePriceCents: 1 })],
+    ["a purchase from an unknown supplier", () => api.placePurchase({ supplierId: "nobody", items: [flour] })],
+    ["a purchase the supplier does not sell", () => api.placePurchase({ supplierId: "dairy", items: [flour] })],
+    ["a purchase of the same item twice", () => api.placePurchase({ supplierId: "mill", items: [flour, flour] })],
+  ])("refuses %s and changes nothing", async (_, command) => {
+    await orderMoreFrenchRolls(api, 1);
+    await expectUnknownItem(command);
+  });
+
+  describe.each<[string, <Row>(rows: Row[], unknownRow: Row) => Row[]]>([
+    ["a missing row", (rows) => rows.slice(1)],
+    ["a repeated row", (rows) => [...rows, ...rows.slice(0, 1)]],
+    ["an unknown row", (rows, unknownRow) => [...rows.slice(1), unknownRow]],
+  ])("with %s", (_, spoil) => {
+    beforeEach(() => orderMoreFrenchRolls(api, 1));
+
+    it("refuses the picking and changes nothing", async () => {
+      const { catalog, run } = await readNeeds(api);
+      const picked = spoil(pickingList(run.orders, catalog), { ingredientId: "plutonium", grams: 0 });
+      await expectUnknownItem(() => api.confirmPicking({ productionDate: WEDNESDAY, picked }));
+    });
+
+    it("refuses the production and changes nothing", async () => {
+      await pickTheoreticalQuantities();
+      const { products } = await api.getCatalog("en");
+      const rows = products.map(({ id: productId }) => ({ productId, units: 1 }));
+      const produced = spoil(rows, { productId: "cake", units: 0 });
+      await expectUnknownItem(() => api.confirmProduction({ productionDate: WEDNESDAY, produced }));
+    });
+
+    it("refuses the dispatch and changes nothing", async () => {
+      await pickTheoreticalQuantities();
+      await produceOrdersPlus(99_999);
+      const { orders } = await api.getProductionRun();
+      const dispatched = spoil(orders, { ...order, customerId: "nobody", originalUnits: 0 });
+      await expectUnknownItem(() => api.confirmDispatch({ productionDate: WEDNESDAY, dispatched }));
+    });
   });
 
   it("keeps changes after a reload", async () => {

@@ -18,6 +18,7 @@ const segments: Record<CustomerSegment, string> = {
 
 const errors: Record<ApiErrorCode | "unexpected", string> = {
   "invalid-number": "That number was not accepted, so nothing changed.",
+  "unknown-item": "This change has an item or a date that is unknown, missing or repeated, so nothing changed.",
   "run-locked": "Picking was already confirmed, so these orders can no longer change.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
   "stale-run": "The production day changed in another tab. The screen now shows the current one.",

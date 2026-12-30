@@ -5,8 +5,8 @@ import { useSheetLayout } from "@/components/use-sheet-layout";
 import type { Catalog } from "@/domain/catalog";
 import {
   dispatchBalance,
+  orderKey,
   unitsOf,
-  type CustomerQuantity,
   type ProducedQuantity,
   type ProductionRun,
 } from "@/domain/production-run";
@@ -21,8 +21,6 @@ type DispatchFormProps = {
   produced: ProducedQuantity[];
   catalog: Catalog;
 };
-
-const orderKey = ({ customerId, productId }: CustomerQuantity) => `${customerId}/${productId}`;
 
 export function DispatchForm({ run, produced, catalog }: DispatchFormProps) {
   const { messages, format } = useLocalization();

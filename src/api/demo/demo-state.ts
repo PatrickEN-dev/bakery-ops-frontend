@@ -12,12 +12,13 @@ import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { ingredientCostCents, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
-import type { PlanAdjustment } from "@/domain/planning";
+import { plannedDeliveryDates, type PlanAdjustment } from "@/domain/planning";
 import {
   dispatchBalance,
   gramsOf,
   MAX_PRODUCED_UNITS,
   MAX_UNITS,
+  orderKey,
   runLosses,
   unitsOf,
   type IngredientQuantity,
@@ -54,12 +55,13 @@ export function balancesOf({ openingBalances, movements }: DemoState): Ingredien
 }
 
 export function setOrderQuantity(state: DemoState, command: SetOrderQuantity): DemoState {
-  const { customerId, productId, units } = command;
+  const { units } = command;
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "open") throw new ApiError("run-locked");
+  requireKnown([orderKey(command)], state.run.orders.map(orderKey));
   requireUnits(units);
   const orders = state.run.orders.map((order) =>
-    order.customerId === customerId && order.productId === productId ? { ...order, units } : order,
+    orderKey(order) === orderKey(command) ? { ...order, units } : order,
   );
   return { ...state, run: { ...state.run, orders } };
 }
@@ -67,6 +69,8 @@ export function setOrderQuantity(state: DemoState, command: SetOrderQuantity): D
 export function setPlannedQuantity(state: DemoState, command: SetPlannedQuantity): DemoState {
   const { deliveryDate, productId, units } = command;
   requireCurrentRun(state, command.productionDate);
+  requireKnown([deliveryDate], plannedDeliveryDates(command.productionDate));
+  requireKnown([productId], idsOf(currentCatalog(state).products));
   const otherAdjustments = state.planAdjustments.filter(
     (adjustment) => adjustment.deliveryDate !== deliveryDate || adjustment.productId !== productId,
   );
@@ -76,12 +80,14 @@ export function setPlannedQuantity(state: DemoState, command: SetPlannedQuantity
 }
 
 export function setPackPrice(state: DemoState, { ingredientId, packPriceCents }: SetPackPrice): DemoState {
+  requireKnown([ingredientId], idsOf(currentCatalog(state).ingredients));
   requirePrice(packPriceCents);
   const packPricesCents = { ...state.priceChanges.packPricesCents, [ingredientId]: packPriceCents };
   return { ...state, priceChanges: { ...state.priceChanges, packPricesCents } };
 }
 
 export function setSalePrice(state: DemoState, { productId, salePriceCents }: SetSalePrice): DemoState {
+  requireKnown([productId], idsOf(currentCatalog(state).products));
   requirePrice(salePriceCents);
   const salePricesCents = { ...state.priceChanges.salePricesCents, [productId]: salePriceCents };
   return { ...state, priceChanges: { ...state.priceChanges, salePricesCents } };
@@ -93,11 +99,13 @@ export function placePurchase(
   placedAt: string,
 ): DemoState {
   if (items.length === 0) throw new ApiError("invalid-number");
+  const { ingredients } = currentCatalog(state);
+  const soldBySupplier = ingredients.filter((ingredient) => ingredient.supplierId === supplierId);
+  requireKnown(items.map(({ ingredientId }) => ingredientId), idsOf(soldBySupplier));
   for (const { packs } of items) {
     if (packs === 0) throw new ApiError("invalid-number");
     requireUnits(packs);
   }
-  const { ingredients } = currentCatalog(state);
   const purchase: OpenPurchase = {
     id: `purchase-${state.nextPurchaseNumber}`,
     supplierId,
@@ -135,6 +143,7 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "open") throw new ApiError("stage-out-of-order");
   const { ingredients } = currentCatalog(state);
+  requireEachOnce(command.picked.map(({ ingredientId }) => ingredientId), idsOf(ingredients));
   const picked = balancesOf(state).map(({ ingredientId, grams: balanceGrams }) => {
     const grams = gramsOf(command.picked, ingredientId);
     if (!isWholeNumber(grams)) throw new ApiError("invalid-number");
@@ -162,6 +171,7 @@ export function confirmProduction(
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "picked") throw new ApiError("stage-out-of-order");
   const { products, ingredients } = currentCatalog(state);
+  requireEachOnce(command.produced.map(({ productId }) => productId), idsOf(products));
   const produced = products.map((product) => {
     const units = unitsOf(command.produced, product.id);
     if (!isWholeNumber(units) || units > MAX_PRODUCED_UNITS) throw new ApiError("invalid-number");
@@ -185,6 +195,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
   if (state.run.stage !== "produced") throw new ApiError("stage-out-of-order");
   const { produced } = state.run;
   const { dispatched } = command;
+  requireEachOnce(dispatched.map(orderKey), state.run.orders.map(orderKey));
   for (const { units } of dispatched) requireUnits(units);
   const dispatches = produced.map(({ productId, unitCostCents }): NewMovement => {
     if (dispatchBalance(produced, dispatched, productId) < 0) {
@@ -210,6 +221,10 @@ function currentCatalog(state: DemoState) {
   return buildCatalog("en", state.priceChanges);
 }
 
+function idsOf(items: { id: string }[]): string[] {
+  return items.map(({ id }) => id);
+}
+
 function appendMovements(
   { movements }: DemoState,
   newMovements: NewMovement[],
@@ -228,6 +243,16 @@ function appendMovements(
 
 function requireCurrentRun({ run }: DemoState, productionDate: IsoDate): void {
   if (run.productionDate !== productionDate) throw new ApiError("stale-run");
+}
+
+function requireKnown(ids: string[], knownIds: string[]): void {
+  const isRepeated = new Set(ids).size < ids.length;
+  if (isRepeated || !ids.every((id) => knownIds.includes(id))) throw new ApiError("unknown-item");
+}
+
+function requireEachOnce(ids: string[], expectedIds: string[]): void {
+  requireKnown(ids, expectedIds);
+  if (ids.length < expectedIds.length) throw new ApiError("unknown-item");
 }
 
 function requireUnits(units: number): void {

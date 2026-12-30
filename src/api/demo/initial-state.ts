@@ -43,9 +43,6 @@ export function createInitialState(productionDate: IsoDate): DemoState {
       0,
     ),
   }));
-  const dispatched = records.flatMap(({ productId, sales }) =>
-    sales.map(({ customerId, dispatchedUnits: units }) => ({ customerId, productId, units })),
-  );
   const picked = pickingList(produced, catalog);
   const run: ProductionRun = {
     productionDate,
@@ -83,7 +80,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
   );
   const closed = confirmDispatch(
     producedState,
-    { productionDate: previousDate, dispatched },
+    { productionDate: previousDate, dispatched: producedState.run.orders },
     timestamp(previousDate, "23:15"),
   );
   return placePurchase(

@@ -1,5 +1,6 @@
 export type ApiErrorCode =
   | "invalid-number"
+  | "unknown-item"
   | "run-locked"
   | "stage-out-of-order"
   | "stale-run"

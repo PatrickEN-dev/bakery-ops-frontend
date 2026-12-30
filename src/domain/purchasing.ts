@@ -6,7 +6,7 @@ import { PLANNED_DELIVERY_DAYS } from "./planning";
 import { gramsOf, pickingList, recipeConsumption, totalGrams } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import { arrivalsOf, type Arrival, type Stock } from "./stock";
-import { CENTS_PER_REAL } from "./units";
+import { CENTS_PER_REAL, toWholeReais } from "./units";
 
 type NightUse = { productionDate: IsoDate; deliveryDays: number; grams: number };
 
@@ -218,8 +218,10 @@ export function weekValue(needs: readonly IngredientNeed[]): WeekValue {
     neededCents += ingredientCostCents(ingredient, neededGrams);
     coveredCents += ingredientCostCents(ingredient, Math.min(availableGrams, neededGrams));
   }
+  const wholeNeededCents = toWholeReais(neededCents);
+  if (coveredCents >= neededCents) return { neededCents: wholeNeededCents, coveredCents: wholeNeededCents };
   return {
-    neededCents: Math.ceil(neededCents / CENTS_PER_REAL) * CENTS_PER_REAL,
-    coveredCents: Math.floor(coveredCents / CENTS_PER_REAL) * CENTS_PER_REAL,
+    neededCents: wholeNeededCents,
+    coveredCents: Math.min(toWholeReais(coveredCents), wholeNeededCents - CENTS_PER_REAL),
   };
 }

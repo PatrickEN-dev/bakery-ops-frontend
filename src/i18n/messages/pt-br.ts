@@ -26,8 +26,10 @@ export const ptBR: Messages = {
   numberProblems: {
     units: (maximum) => `Digite um número inteiro até ${maximum}.`,
     grams: () => "Digite os quilos, por exemplo 12,50.",
-    cents: () => "Digite um preço, por exemplo 12,50.",
+    cents: (maximum) => `Digite um preço até ${maximum}, por exemplo 12,50.`,
   },
+  edited: "Alterado",
+  skipToContent: "Ir para o conteúdo",
   onDay: (date) => (MASCULINE_WEEKDAY.test(date) ? `no ${date}` : `na ${date}`),
   unitCount: (count, formattedCount) => `${formattedCount} ${count === 1 ? "unidade" : "unidades"}`,
   packs: (kind, count, formattedCount) => {

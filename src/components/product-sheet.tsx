@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Product } from "@/domain/catalog";
+import { totalUnits } from "@/domain/production-run";
 
 type ProductSheetProps = {
   label: string;
@@ -49,10 +50,9 @@ export function ProductSheet({
   );
 }
 
-const LONGEST_FULL_SIZE_UNITS = 99_999;
-
 export function totalTextStyle(productTotals: { units: number }[]): string {
-  return productTotals.some(({ units }) => units > LONGEST_FULL_SIZE_UNITS)
-    ? "text-note font-semibold roomy:text-section"
-    : "text-figure font-semibold roomy:text-result";
+  const longest = Math.max(0, ...productTotals.map(({ units }) => units));
+  if (totalUnits(productTotals) >= 100_000) return "text-note font-semibold roomy:text-section";
+  if (longest >= 10_000) return "text-section font-semibold @[68rem]/sheet:text-result";
+  return "text-figure font-semibold roomy:text-result";
 }

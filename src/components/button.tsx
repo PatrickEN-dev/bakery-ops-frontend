@@ -4,7 +4,7 @@ import { cn } from "cn";
 const solid =
   "inline-flex h-11 items-center justify-center rounded-control border px-4.5 font-semibold whitespace-nowrap transition-colors sheet:h-9 sheet:px-3.5";
 const disabled =
-  "data-disabled:cursor-not-allowed data-disabled:border-transparent data-disabled:bg-disabled data-disabled:text-disabled-ink";
+  "data-disabled:cursor-not-allowed data-disabled:border-transparent data-disabled:bg-disabled data-disabled:text-disabled-ink forced-colors:data-disabled:border-[GrayText] forced-colors:data-disabled:text-[GrayText]";
 
 export const buttonStyles = {
   primary: `${solid} ${disabled} border-transparent bg-accent text-white hover:bg-accent-deep active:bg-accent-press`,

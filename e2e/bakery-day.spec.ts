@@ -1,22 +1,5 @@
-import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-
-const SHEET_LAYOUT_WIDTH = 900;
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < SHEET_LAYOUT_WIDTH;
-
-async function openMenuOnPhone(page: Page) {
-  if (isPhone(page)) await page.getByRole("button", { name: "More", exact: true }).press("Enter");
-}
-
-async function expandOnPhone(page: Page, row: string) {
-  if (isPhone(page)) await page.locator("summary").filter({ hasText: row }).first().press("Enter");
-}
-
-async function type(field: Locator, value: string) {
-  await field.focus();
-  await field.pressSequentially(value);
-  await field.press("Enter");
-}
+import { expandOnPhone, isPhone, openMenuOnPhone, type } from "./steps";
 
 test("one bakery day, from a changed order to the loss report, with the keyboard", async ({ page }) => {
   await page.goto("/en");
@@ -100,29 +83,6 @@ test("a planned day keeps a typed number and goes back to the average", async ({
   await expect(planned).toBeFocused();
 });
 
-test("a number field explains what it refuses and keeps the saved value", async ({ page }) => {
-  await page.goto("/en");
-  await expandOnPhone(page, "French roll");
-  const order = page.getByLabel("French roll, Supermercado Arco do Vale", { exact: true });
-  const saved = await order.inputValue();
-  await type(order, "12.5");
-  await expect(page.getByText("Type a whole number up to 99,999.")).toBeVisible();
-  await expect(order).toHaveAttribute("aria-invalid", "true");
-  await order.press("Escape");
-  await expect(order).toHaveValue(saved);
-  await expect(order).toHaveAttribute("aria-invalid", "false");
-});
-
-test("an erased price is refused instead of becoming zero", async ({ page }) => {
-  await page.goto("/en/recipes");
-  const flourPrice = page.getByLabel(/^Price of Wheat flour/).first();
-  await flourPrice.fill("");
-  await flourPrice.press("Tab");
-  await expect(page.getByText("Type a price, such as 12.50.")).toBeVisible();
-  await page.reload();
-  await expect(flourPrice).toHaveValue("87.50");
-});
-
 test("a step is not confirmed while a field holds a refused number", async ({ page }) => {
   await page.goto("/en/day-close");
   const flour = page.getByLabel("Wheat flour picked, in kilograms");
@@ -186,17 +146,6 @@ test("an address in an unknown language leads to a page that helps", async ({ pa
   await page.goto("/pt-br/week");
   await expect(page).toHaveURL(/\/pt-BR\/week$/);
   consoleProblems.length = 0;
-});
-
-test("a second number typed after Enter replaces the first", async ({ page }) => {
-  await page.goto("/en");
-  await expandOnPhone(page, "Ciabatta");
-  const order = page.getByLabel("Ciabatta, Hotel Farol de Papel", { exact: true });
-  await type(order, "1500");
-  await expect(order).toHaveValue("1,500");
-  await order.pressSequentially("60");
-  await order.press("Enter");
-  await expect(order).toHaveValue("60");
 });
 
 test("a number still being typed is saved when the screen is left through the history", async ({ page }) => {

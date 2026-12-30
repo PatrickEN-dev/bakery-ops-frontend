@@ -12,7 +12,7 @@ import { useScreens } from "./screens";
 import { SOURCE_CODE_URL } from "./source-code";
 
 const tab =
-  "flex h-13 flex-auto flex-col items-center justify-center gap-[3px] rounded-control px-[5px] text-tab font-medium text-soft -outline-offset-2 active:bg-tint aria-[current]:font-semibold aria-[current]:text-accent forced-colors:aria-[current]:outline-2 forced-colors:aria-[current]:-outline-offset-2 forced-colors:aria-[current]:outline-[Highlight]";
+  "flex h-13 flex-auto flex-col items-center justify-center gap-[3px] rounded-control px-[5px] text-[min(0.75rem,3.75vw)] leading-3.5 font-medium text-soft -outline-offset-2 active:bg-tint aria-[current]:font-semibold aria-[current]:text-accent forced-colors:aria-[current]:outline-2 forced-colors:aria-[current]:-outline-offset-2 forced-colors:aria-[current]:outline-[Highlight]";
 const row = "flex min-h-13 w-full items-center gap-3 px-5 font-medium -outline-offset-2 active:bg-tint";
 
 export function TabBar() {

@@ -1,7 +1,16 @@
 "use client";
 
 import { cn } from "cn";
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import { parseDecimal, parseWholeNumber } from "@/i18n/parse-number";
 import { SCALE_PRECISION_GRAMS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -24,10 +33,12 @@ const looks = {
     "h-[3.1875rem] bg-transparent px-2 pb-4 -outline-offset-2 hover:bg-tint hover:shadow-[inset_0_0_0_1px_var(--color-field)] roomy:px-3",
 };
 
-const MAX_CHARACTERS = 12;
+const MAX_CHARACTERS = 40;
+
+type Draft = { text: string; status: "typing" | "refused" | "saved" };
 
 type NumberFieldProps = {
-  ref?: Ref<HTMLInputElement>;
+  ref?: RefObject<HTMLInputElement | null>;
   kind: keyof typeof kinds;
   look?: keyof typeof looks;
   label: string;
@@ -37,6 +48,7 @@ type NumberFieldProps = {
   onSelect?: () => void;
   maximum?: number;
   blankWhenZero?: boolean;
+  commitsWhileTyping?: boolean;
   isEdited?: boolean;
   className?: string;
 };
@@ -52,19 +64,33 @@ export function NumberField({
   onSelect,
   maximum = Infinity,
   blankWhenZero = false,
+  commitsWhileTyping = false,
   isEdited = false,
   className,
 }: NumberFieldProps) {
   const { language, messages, format } = useLocalization();
-  const problemId = useId();
-  const [draft, setDraft] = useState<string | null>(null);
-  const [refusedDraft, setRefusedDraft] = useState<string | null>(null);
+  const id = useId();
+  const ownRef = useRef<HTMLInputElement>(null);
+  const input = ref ?? ownRef;
+  const isPressThatFocuses = useRef(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [lastValue, setLastValue] = useState(value);
+  const isTyping = draft?.status === "typing";
+  const isRefused = draft?.status === "refused";
   const { parse, stepsPerTyped, storedPerStep, formatter } = kinds[kind];
-  const textBeingSaved = useRef<string | null>(null);
   const textOf = (stored: number) => (blankWhenZero && stored === 0 ? "" : format[formatter](stored));
-  const savedText = textOf(value);
-  const problem = messages.numberProblems[kind](format.units(maximum));
-  const isRefused = draft !== null && draft === refusedDraft;
+  const shownText = draft?.text ?? textOf(value);
+
+  const descriptions = [isEdited && `${id}-edited`, isRefused && `${id}-problem`].filter(Boolean);
+
+  if (value !== lastValue) {
+    setLastValue(value);
+    if (!isTyping) setDraft(null);
+  }
+
+  useLayoutEffect(() => {
+    if (!isTyping && document.activeElement === input.current) input.current?.select();
+  }, [input, isTyping, shownText]);
 
   function read(text: string): number | null {
     if (text.trim() === "") return blankWhenZero ? 0 : null;
@@ -74,38 +100,38 @@ export function NumberField({
     return stored <= maximum ? stored : null;
   }
 
+  function type(text: string) {
+    setDraft({ text, status: "typing" });
+    const typedValue = read(text);
+    if (commitsWhileTyping && typedValue !== null && typedValue !== value) onCommit(typedValue);
+  }
+
   async function commit() {
-    if (draft === null || draft === textBeingSaved.current) return;
-    const erased = draft.trim() === "" && onClear;
-    const typedValue = erased ? null : read(draft);
-    if (!erased && typedValue === null) {
-      setRefusedDraft(draft);
+    if (!draft || !isTyping) return;
+    const isErased = draft.text.trim() === "" && onClear !== undefined;
+    const typedValue = isErased ? null : read(draft.text);
+    if (!isErased && typedValue === null) {
+      setDraft({ text: draft.text, status: "refused" });
       return;
     }
-    const text = typedValue === null ? draft : textOf(typedValue);
-    setDraft(text);
-    if (erased || typedValue !== value) {
-      textBeingSaved.current = text;
-      await Promise.allSettled([typedValue === null ? onClear?.() : onCommit(typedValue)]);
-      textBeingSaved.current = null;
+    if (typedValue === value) {
+      setDraft(null);
+      return;
     }
-    setDraft((current) => (current === text ? null : current));
+    const saved: Draft = { text: typedValue === null ? "" : textOf(typedValue), status: "saved" };
+    setDraft(saved);
+    const [result] = await Promise.allSettled([typedValue === null ? onClear?.() : onCommit(typedValue)]);
+    const showsWhatWasSaved = typedValue !== null && result.status === "fulfilled";
+    if (!showsWhatWasSaved) setDraft((current) => (current === saved ? null : current));
   }
 
   const commitBeforeLeaving = useEffectEvent(() => void commit());
   useEffect(() => () => commitBeforeLeaving(), []);
 
-  async function commitAndSelect(input: HTMLInputElement) {
-    const saving = commit();
-    selectOnNextFrame(input);
-    await saving;
-    if (input.value === "") selectOnNextFrame(input);
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault();
-      void commitAndSelect(event.currentTarget);
+      void commit();
     }
     if (event.key === "Escape") setDraft(null);
   }
@@ -113,7 +139,7 @@ export function NumberField({
   return (
     <span
       className={cn(
-        "relative block focus-within:z-6",
+        "group/field relative block focus-within:z-6",
         look === "box" && "w-28",
         look !== "box" &&
           isEdited &&
@@ -122,16 +148,23 @@ export function NumberField({
       )}
     >
       <input
-        ref={ref}
+        ref={input}
         type="text"
         aria-label={label}
         aria-invalid={isRefused}
-        aria-describedby={isRefused ? problemId : undefined}
+        aria-describedby={descriptions.length > 0 ? descriptions.join(" ") : undefined}
         inputMode={kind === "units" ? "numeric" : "decimal"}
         autoComplete="off"
         maxLength={MAX_CHARACTERS}
-        value={draft ?? savedText}
-        onChange={(event) => setDraft(event.currentTarget.value)}
+        value={shownText}
+        onChange={(event) => type(event.currentTarget.value)}
+        onMouseDown={(event) => {
+          isPressThatFocuses.current = document.activeElement !== event.currentTarget;
+        }}
+        onMouseUp={(event) => {
+          if (isPressThatFocuses.current) event.preventDefault();
+          isPressThatFocuses.current = false;
+        }}
         onFocus={(event) => {
           event.currentTarget.select();
           onSelect?.();
@@ -145,24 +178,23 @@ export function NumberField({
           isRefused && "bg-white outline-2 outline-alert focus:outline-alert",
         )}
       />
+      {isEdited && (
+        <span id={`${id}-edited`} className="sr-only">
+          {messages.edited}
+        </span>
+      )}
       {isRefused && (
         <span
-          id={problemId}
           role="alert"
           className={cn(
-            "pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white shadow-hint",
+            "pointer-events-none absolute top-full right-0 z-5 mt-2 w-58 animate-appear rounded-control bg-ink px-3 py-2 text-left text-note font-medium text-white not-group-focus-within/field:opacity-0 shadow-hint",
             look !== "box" && "[td:nth-child(2)_&]:right-auto [td:nth-child(2)_&]:left-0",
           )}
         >
-          {problem}
+          <span className="sr-only">{label}: </span>
+          <span id={`${id}-problem`}>{messages.numberProblems[kind](textOf(maximum))}</span>
         </span>
       )}
     </span>
   );
-}
-
-function selectOnNextFrame(input: HTMLInputElement) {
-  requestAnimationFrame(() => {
-    if (document.activeElement === input) input.select();
-  });
 }

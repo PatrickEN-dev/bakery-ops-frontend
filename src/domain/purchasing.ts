@@ -38,7 +38,7 @@ export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: Need
     const windowGrams = runGrams + roundForPlanning(gramsOf(plannedConsumption, ingredient.id));
     const minimumGrams = roundForPlanning(windowGrams / PLANNED_DELIVERY_DAYS);
     const pendingGrams = run.stage === "open" ? windowGrams : windowGrams - runGrams;
-    const balanceGrams = gramsOf(stock.balances, ingredient.id);
+    const balanceGrams = roundDownForPlanning(gramsOf(stock.balances, ingredient.id));
     const incomingGrams = orderedGrams(stock.openPurchases, ingredient);
     const availableGrams = balanceGrams + incomingGrams;
     const projectedGrams = availableGrams - pendingGrams;
@@ -60,6 +60,10 @@ export function ingredientNeeds({ catalog, run, plannedDeliveries, stock }: Need
 
 function roundForPlanning(grams: number): number {
   return Math.round(grams / PLANNING_PRECISION_GRAMS) * PLANNING_PRECISION_GRAMS;
+}
+
+function roundDownForPlanning(grams: number): number {
+  return Math.floor(grams / PLANNING_PRECISION_GRAMS) * PLANNING_PRECISION_GRAMS;
 }
 
 export function stockCoverage(need: IngredientNeed): StockCoverage | null {

@@ -37,8 +37,10 @@ export const en = {
   numberProblems: {
     units: (maximum: string) => `Type a whole number up to ${maximum}.`,
     grams: () => "Type kilograms, such as 12.50.",
-    cents: () => "Type a price, such as 12.50.",
+    cents: (maximum: string) => `Type a price up to ${maximum}, such as 12.50.`,
   },
+  edited: "Changed",
+  skipToContent: "Skip to the content",
   onDay: (date: string) => `on ${date}`,
   unitCount: (count: number, formattedCount: string) => `${formattedCount} ${count === 1 ? "unit" : "units"}`,
   packs: (kind: PackKind, count: number, formattedCount: string) =>

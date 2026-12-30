@@ -9,9 +9,12 @@ type ErrorToast = { code: ApiErrorCode | "unexpected" };
 
 const errorToasts = Toast.createToastManager<ErrorToast>();
 
+let shownToastId: string | undefined;
+
 export function showError(error: unknown): void {
   const code = error instanceof ApiError ? error.code : "unexpected";
-  errorToasts.add({ id: code, data: { code } });
+  if (shownToastId) errorToasts.close(shownToastId);
+  shownToastId = errorToasts.add({ data: { code }, timeout: 0 });
 }
 
 export function ErrorToastProvider({ children }: { children: ReactNode }) {
@@ -41,6 +44,7 @@ function ErrorToastList() {
       className="animate-appear rounded-panel bg-ink text-white shadow-toast data-limited:hidden"
     >
       <Toast.Content className="flex items-start justify-between gap-4 px-4 py-3.5">
+        <Toast.Title className="sr-only">{messages.shell.notifications}</Toast.Title>
         <Toast.Description>{messages.errors[toast.data?.code ?? "unexpected"]}</Toast.Description>
         <Toast.Close className="font-medium underline max-sheet:-my-3 max-sheet:min-h-11 sheet:min-h-6 underline-offset-3 focus-visible:outline-white">
           {messages.shell.close}

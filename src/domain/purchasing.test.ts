@@ -74,14 +74,14 @@ describe("ingredientNeeds", () => {
     });
   });
 
-  it("rounds a one-gram shortage up to a whole pack", () => {
-    expect(flourNeed(279_999)).toMatchObject({ missingGrams: 1, packsToBuy: 1 });
+  it("rounds the smallest shortage up to a whole pack", () => {
+    expect(flourNeed(279_999)).toMatchObject({ missingGrams: 100, packsToBuy: 1 });
   });
 
   it("plans in steps of 100 g, so the columns on the screen add up", () => {
     const need = flourNeed(283_337);
     expect(need?.pendingGrams).toBe(245_000);
-    expect(need?.projectedGrams).toBe(38_337);
+    expect(need).toMatchObject({ balanceGrams: 283_300, projectedGrams: 38_300 });
     const oddRun = { ...openRun, orders: [{ customerId: "a", productId: "roll", units: 1_001, originalUnits: 1_001 }] };
     expect(flourNeed(283_337, 0, oddRun)).toMatchObject({ runGrams: 35_000, minimumGrams: 35_000 });
   });

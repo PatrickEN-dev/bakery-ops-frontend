@@ -41,7 +41,9 @@ export function WeekSheet({
         summary={
           <>
             <tr className="section-row">
-              <th colSpan={columnCount}>{bake(productionDate)}</th>
+              <th scope="rowgroup" colSpan={columnCount}>
+                {bake(productionDate)}
+              </th>
             </tr>
             <tr className="*:pb-2.5 *:align-top">
               <th scope="row" className="leading-4.5 font-medium">

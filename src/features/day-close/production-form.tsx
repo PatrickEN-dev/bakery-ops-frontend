@@ -51,6 +51,7 @@ export function ProductionForm({ run, catalog }: ProductionFormProps) {
               <td className="text-soft">{format.units(orderedUnits)}</td>
               <td>
                 <NumberField
+                  commitsWhileTyping
                   kind="units"
                   label={text.producedLabel(product.name)}
                   value={units}

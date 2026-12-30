@@ -97,7 +97,7 @@ function RecipeList({ recipes }: { recipes: PricedRecipe[] }) {
 
 function Margin({ value }: { value: RawMaterialMargin | null }) {
   const { messages, format } = useLocalization();
-  return value === null ? messages.recipes.noMargin : format.percent(value.marginRate);
+  return value === null ? <span className="text-small">{messages.recipes.noMargin}</span> : format.percent(value.marginRate);
 }
 
 function PriceAndCost({ recipe: { product, cost } }: { recipe: PricedRecipe }) {

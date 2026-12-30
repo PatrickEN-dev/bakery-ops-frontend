@@ -26,12 +26,10 @@ export function StepForm({ label, problem, confirmLabel, isSaving, onConfirm, ch
 
   return (
     <form noValidate aria-label={label} onSubmit={handleSubmit}>
-      <div role="status" className="max-sheet:sticky max-sheet:top-0 max-sheet:z-8">
-        {problem && <AlertNotice className="mb-3">{problem}</AlertNotice>}
-      </div>
       <Panel>
         {children}
-        <div className="sticky bottom-tab-bar z-3 grid border-t border-line bg-white px-4 py-2.5 sheet:bottom-0 sheet:justify-items-end sheet:rounded-b-panel sheet:py-3">
+        <div className="bottom-tab-bar z-7 grid gap-x-4 gap-y-2 border-t border-line bg-white px-4 py-2.5 sheet:bottom-0 sheet:grid-cols-[1fr_auto] sheet:items-center sheet:rounded-b-panel sheet:py-3 [@media(min-height:30rem)]:sticky">
+          <div role="status">{problem && <AlertNotice>{problem}</AlertNotice>}</div>
           <Button type="submit" focusableWhenDisabled disabled={problem !== undefined || isSaving}>
             {confirmLabel}
           </Button>

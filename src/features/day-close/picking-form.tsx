@@ -78,6 +78,7 @@ export function PickingForm({ run, catalog, balances }: PickingFormProps) {
               </td>
               <td>
                 <NumberField
+                  commitsWhileTyping
                   kind="grams"
                   label={text.pickedLabel(ingredient.name)}
                   value={grams}

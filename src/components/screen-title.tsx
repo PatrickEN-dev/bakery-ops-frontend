@@ -7,7 +7,7 @@ let hasShownAScreen = false;
 export function ScreenTitle({ children }: { children: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (hasShownAScreen && !document.activeElement?.closest("nav")) heading.current?.focus();
+    if (hasShownAScreen && !document.activeElement?.closest("nav")?.checkVisibility()) heading.current?.focus();
     hasShownAScreen = true;
   }, []);
   return (

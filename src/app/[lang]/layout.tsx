@@ -36,10 +36,18 @@ export default async function RootLayout({
   return (
     <html lang={lang} className={hankenGrotesk.variable}>
       <body>
+        <a
+          href="#content"
+          className="sr-only z-50 rounded-control bg-white px-3 py-2 font-medium underline focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        >
+          {localizationFor(lang).messages.skipToContent}
+        </a>
         <AppProviders language={lang}>
           <div className="sheet:grid sheet:min-h-dvh sheet:grid-cols-[5.5rem_minmax(0,1fr)] wide:grid-cols-[14rem_minmax(0,1fr)]">
             <Sidebar />
-            {children}
+            <div id="content" tabIndex={-1} className="min-w-0 outline-none">
+              {children}
+            </div>
           </div>
           <TabBar />
         </AppProviders>

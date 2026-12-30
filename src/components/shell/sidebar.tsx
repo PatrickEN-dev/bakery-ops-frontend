@@ -19,7 +19,7 @@ export function Sidebar() {
         aria-label={shell.home}
         className="mb-3 w-max self-center rounded-control px-2.5 py-1 wide:mb-5 wide:self-start"
       >
-        <BrandSymbol className="size-7 fill-ink" />
+        <BrandSymbol className="size-7 fill-ink forced-colors:fill-[CanvasText]" />
       </Link>
       <nav aria-label={shell.mainNavigation} className="grid gap-0.5">
         {useScreens().map(({ path, title, icon: Icon, isCurrent }) => (

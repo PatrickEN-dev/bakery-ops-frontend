@@ -119,7 +119,7 @@ npm run dev
 | `npm run test:e2e` | A whole bakery day with the keyboard, and accessibility checks on every screen, at 1440 and 360 px |
 | `npm run check`    | Lint, types, tests and build                                                   |
 
-The browser tests use the production build: run `npm run build` and, the first time, `npx playwright install chromium` before them.
+The browser tests use the production build: run `npm run build` and, the first time, `npx playwright install chromium webkit` before them.
 
 ## Known limits
 

@@ -9,7 +9,7 @@ type OrderNoticeProps = { needs: IngredientNeed[]; isOpen: boolean; hasEdits: bo
 export function OrderNotice({ needs, isOpen, hasEdits }: OrderNoticeProps) {
   const { language, messages, format } = useLocalization();
   const text = messages.nextBake;
-  const [firstShort, ...othersShort] = needs.filter(({ packsToBuy }) => packsToBuy > 0);
+  const [firstShort, ...othersShort] = needs.filter(({ packsToBuy }) => isOpen && packsToBuy > 0);
   const openText = hasEdits ? text.open : text.invitation;
   return (
     <div

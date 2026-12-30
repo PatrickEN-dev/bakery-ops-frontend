@@ -30,6 +30,7 @@ export function DispatchQuantity({ row, customer, look, onDispatch }: DispatchQu
   const { order, units } = delivery;
   return (
     <NumberField
+      commitsWhileTyping
       kind="units"
       look={look}
       label={messages.dayClose.dispatchedLabel(row.product.name, customer.name)}

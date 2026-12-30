@@ -171,7 +171,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 - Numbers counted in Day close follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
 - The Forward button of the browser, or Back pressed again while the question is open, leaves a screen without saving the numbers in its panel.
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery.
-- The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. It does not see a unit that exists only in the number format of a cell.
+- The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. A title with two months, or with only a short month name such as "May" or "Feb", is not compared either. It does not see a unit that exists only in the number format of a cell.
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
 - Recipes, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.

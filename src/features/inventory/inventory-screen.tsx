@@ -13,9 +13,9 @@ import { WorkArea } from "@/components/work-area";
 import { addDays } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
-import { ingredientNeeds, missingToPick, stockCoverage } from "@/domain/purchasing";
+import { ingredientNeeds, missingToPick, suggestPurchases, weekValue } from "@/domain/purchasing";
 import type { OpenPurchase } from "@/domain/stock";
-import { ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
+import { describeSuggestedPurchases, ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ArrivalEditor } from "./arrival-editor";
 import { IngredientEditor } from "./ingredient-editor";
@@ -27,7 +27,7 @@ import { PurchaseEditor } from "./purchase-editor";
 import { StockList } from "./stock-list";
 
 type Notice =
-  | { kind: "counted"; change: SavedChange }
+  | { kind: "saved"; change: SavedChange }
   | { kind: "placed"; purchaseId: string }
   | { kind: "cancelled"; purchaseId: string }
   | { kind: "received" };
@@ -50,35 +50,28 @@ export function InventoryScreen() {
     },
   });
 
-  const short = needs.filter(({ packsToBuy }) => packsToBuy > 0);
-  const [onlyShort] = short.length === 1 ? short : [];
+  const purchases = suggestPurchases(needs, forecast);
   const missingTonight = missingToPick(forecast);
   const describeStock = () => {
-    const onTheWay = missingTonight.filter(({ id }) => !short.some(({ ingredient }) => ingredient.id === id));
-    if (onTheWay.length > 0) {
-      return {
-        title: messages.cannotStart(
-          missingTonight.length,
-          ingredientsInSentence(localization, missingTonight),
-          format.weekdayInSentence(run.productionDate),
-        ),
-        note: onTheWay.length === missingTonight.length && text.waitingForPurchase,
-      };
+    const { neededCents, coveredCents } = weekValue(needs);
+    const needed = format.wholePrice(neededCents);
+    const note =
+      purchases.length > 0 ? text.weekIsShort(needed, format.wholePrice(coveredCents)) : text.weekIsCovered(needed);
+    if (missingTonight.length > 0) {
+      const title = messages.cannotStart(
+        missingTonight.length,
+        ingredientsInSentence(localization, missingTonight),
+        format.weekdayInSentence(run.productionDate),
+      );
+      const isOnTheWay = missingTonight.every(
+        ({ id }) => needs.find(({ ingredient }) => ingredient.id === id)?.packsToBuy === 0,
+      );
+      return { title, note: isOnTheWay ? text.waitingForPurchase : note };
     }
-    if (short.length > 0) {
-      const ingredients = short.map(({ ingredient }) => ingredient);
-      const coverage = onlyShort && stockCoverage(onlyShort);
-      return {
-        title: messages.isMissing(short.length, ingredientsInSentence(localization, ingredients)),
-        note: coverage && messages.lasts(coverage.lastingDays, coverage.neededDays),
-      };
-    }
-    return { title: text.nothingToBuy, note: stock.openPurchases.length > 0 ? text.enoughWithPurchases : text.enough };
+    if (purchases.length > 0) return { title: describeSuggestedPurchases(localization, purchases), note };
+    return { title: text.nothingToBuy, note };
   };
   const answer = describeStock();
-  const suggestions = catalog.suppliers
-    .map((supplier) => ({ supplier, needs: short.filter(({ ingredient }) => ingredient.supplierId === supplier.id) }))
-    .filter((suggestion) => suggestion.needs.length > 0);
 
   const describePurchase = ({ items }: OpenPurchase) =>
     packsInSentence(
@@ -102,9 +95,9 @@ export function InventoryScreen() {
   }
 
   function findPanel() {
-    const suggestion = suggestions.find(({ supplier }) => panelItems.purchase(supplier) === item);
-    if (suggestion) return <PurchaseEditor key={item} {...suggestion} onPlaced={showPlaced} />;
-    const arriving = stock.openPurchases.find((purchase) => panelItems.arrival(purchase) === item);
+    const purchase = purchases.find(({ supplier }) => panelItems.purchase(supplier) === item);
+    if (purchase) return <PurchaseEditor key={item} purchase={purchase} onPlaced={showPlaced} />;
+    const arriving = stock.openPurchases.find((open) => panelItems.arrival(open) === item);
     if (arriving)
       return (
         <ArrivalEditor
@@ -121,7 +114,7 @@ export function InventoryScreen() {
           key={item}
           savedNeed={need}
           forecast={forecast}
-          onSaved={(change) => setNotice({ kind: "counted", change })}
+          onSaved={(change) => setNotice({ kind: "saved", change })}
         />
       );
     return item === panelItems.movements && <MovementsPanel catalog={catalog} movements={stock.movements} />;
@@ -140,10 +133,10 @@ export function InventoryScreen() {
       }
       cards={
         <>
-          {suggestions.map((suggestion, index) => (
+          {purchases.map((purchase, index) => (
             <PurchaseCard
-              key={suggestion.supplier.id}
-              {...suggestion}
+              key={purchase.supplier.id}
+              purchase={purchase}
               isMain={index === 0}
               onPlaced={(purchaseId) => {
                 showPlaced(purchaseId);
@@ -153,6 +146,7 @@ export function InventoryScreen() {
           ))}
           {stock.openPurchases.length > 0 && (
             <OnTheWay
+              productionDate={run.productionDate}
               purchases={stock.openPurchases}
               describe={describePurchase}
               isCancelling={cancelPurchase.isPending}
@@ -160,7 +154,7 @@ export function InventoryScreen() {
             />
           )}
           <SavedChangeNotice
-            change={notice?.kind === "counted" ? notice.change : null}
+            change={notice?.kind === "saved" ? notice.change : null}
             isReplaced={notice !== null}
             onUndone={() => setNotice(null)}
           />

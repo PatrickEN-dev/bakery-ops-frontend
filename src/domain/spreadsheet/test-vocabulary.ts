@@ -79,7 +79,7 @@ const flour = {
 } as const;
 
 export const testCatalog: Catalog = {
-  suppliers: [{ id: "mill", name: "Glass Mill" }],
+  suppliers: [{ id: "mill", name: "Glass Mill", leadDays: 2 }],
   customers: [
     { id: "moon", name: "Moon Market", shortName: "Moon", segment: "supermarket" },
     { id: "harbor", name: "Harbor Hotel", shortName: "Harbor", segment: "hospitality" },

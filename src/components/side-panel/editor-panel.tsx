@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { errorCodeOf } from "@/api/api-error";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
@@ -11,6 +11,8 @@ import { PanelBody, SidePanel } from "./side-panel";
 import { UnsavedQuestion } from "./unsaved-question";
 import { usePanel } from "./use-panel";
 
+type Save = () => Promise<void>;
+
 type EditorPanelProps = {
   title: string;
   description?: ReactNode;
@@ -19,7 +21,8 @@ type EditorPanelProps = {
   note?: string;
   savesUnchanged?: boolean;
   savedValues?: PanelValues;
-  onSave: () => Promise<void>;
+  question?: (answers: { save: (onSave: Save) => void; goBack: () => void }) => ReactNode;
+  onSave: Save;
   children: ReactNode;
 };
 
@@ -31,6 +34,7 @@ export function EditorPanel({
   note,
   savesUnchanged = false,
   savedValues = {},
+  question,
   onSave,
   children,
 }: EditorPanelProps) {
@@ -38,8 +42,9 @@ export function EditorPanel({
   const panel = usePanel();
   const { setDraft, setDeparture } = usePanelState();
   const form = useRef<HTMLFormElement>(null);
+  const [isAsking, setIsAsking] = useState(false);
   const save = useMutation({
-    mutationFn: onSave,
+    mutationFn: (saveValues: Save) => saveValues(),
     meta: { showsOwnError: true },
     onSuccess: panel.finish,
     onError: (error) => {
@@ -63,8 +68,9 @@ export function EditorPanel({
       panel.keepEditing();
       return;
     }
-    if (panel.hasChanges || savesUnchanged) save.mutate();
-    else panel.finish();
+    if (!panel.hasChanges && !savesUnchanged) panel.finish();
+    else if (question) setIsAsking(true);
+    else save.mutate(onSave);
   }
 
   return (
@@ -96,7 +102,7 @@ export function EditorPanel({
           </div>
         </form>
       </SidePanel>
-      {panel.isLeaving && (
+      {panel.isLeaving && !isAsking && (
         <UnsavedQuestion
           saveLabel={saveLabel}
           onSave={submit}
@@ -104,6 +110,17 @@ export function EditorPanel({
           onKeepEditing={panel.keepEditing}
         />
       )}
+      {isAsking &&
+        question?.({
+          save(answer) {
+            setIsAsking(false);
+            save.mutate(answer);
+          },
+          goBack() {
+            setIsAsking(false);
+            panel.keepEditing();
+          },
+        })}
     </>
   );
 }

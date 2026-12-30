@@ -1,5 +1,6 @@
 import type { PlacePurchase, ReceivePurchase } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
+import { arrivalDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { MAX_UNITS } from "@/domain/production-run";
 import type { OpenPurchase } from "@/domain/stock";
@@ -20,7 +21,7 @@ export function nextPurchaseId({ nextPurchaseNumber }: DemoState): string {
 
 export function placePurchase(state: DemoState, { supplierId, items }: PlacePurchase, placedAt: string): DemoState {
   if (items.length === 0) throw new ApiError("nothing-bought");
-  const { ingredients } = currentCatalog(state);
+  const { suppliers, ingredients } = currentCatalog(state);
   const soldBySupplier = ingredients.filter((ingredient) => ingredient.supplierId === supplierId);
   requireKnown(
     items.map(({ ingredientId }) => ingredientId),
@@ -34,6 +35,7 @@ export function placePurchase(state: DemoState, { supplierId, items }: PlacePurc
     id: nextPurchaseId(state),
     supplierId,
     placedAt,
+    expectedOn: arrivalDate(state.run.productionDate, findById(suppliers, supplierId).leadDays),
     items: items.map((item) => ({
       ...item,
       packPriceCents: findById(ingredients, item.ingredientId).packPriceCents,

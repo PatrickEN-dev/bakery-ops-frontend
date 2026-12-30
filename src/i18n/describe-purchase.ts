@@ -1,5 +1,6 @@
 import type { Ingredient } from "@/domain/catalog";
-import type { IngredientNeed } from "@/domain/purchasing";
+import type { SuggestedPurchase } from "@/domain/purchasing";
+import { describeDeadline } from "./describe-deadline";
 import type { Localization } from "./localization";
 
 export function ingredientsInSentence({ format }: Localization, ingredients: readonly Ingredient[]): string {
@@ -17,16 +18,31 @@ export function packsInSentence(
   );
 }
 
+export function describeSuggestedPurchases(
+  localization: Localization,
+  purchases: readonly SuggestedPurchase[],
+): string {
+  const ingredients = ingredientsOf(purchases);
+  return localization.messages.toBuy(ingredients.length, ingredientsInSentence(localization, ingredients));
+}
+
 export function describeCausedPurchases(
   localization: Localization,
-  needs: readonly IngredientNeed[],
+  purchases: readonly SuggestedPurchase[],
 ): string | undefined {
   const { messages, format } = localization;
-  const [first] = needs;
-  if (!first) return undefined;
-  const ingredients = needs.map(({ ingredient }) => ingredient);
-  const missing = messages.willBeMissing(needs.length, ingredientsInSentence(localization, ingredients));
-  if (needs.length > 1) return missing;
-  const { packsToBuy, ingredient } = first;
-  return `${missing} ${messages.hasToBuy(messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)))}`;
+  const [first] = purchases;
+  const [need, ...others] = purchases.flatMap(({ needs }) => needs);
+  if (!first || !need) return undefined;
+  const ingredients = ingredientsOf(purchases);
+  const missing = messages.willBeMissing(ingredients.length, ingredientsInSentence(localization, ingredients));
+  if (others.length > 0) return missing;
+  const packs = messages.packs(need.ingredient.packKind, need.packsToBuy, format.units(need.packsToBuy));
+  const sentences = [missing, messages.hasToBuy(packs, describeDeadline(localization, first))];
+  if (first.isLate) sentences.push(messages.tooLateFor(format.weekdayInSentence(first.neededOn)));
+  return sentences.join(" ");
+}
+
+function ingredientsOf(purchases: readonly SuggestedPurchase[]): Ingredient[] {
+  return purchases.flatMap(({ needs }) => needs.map(({ ingredient }) => ingredient));
 }

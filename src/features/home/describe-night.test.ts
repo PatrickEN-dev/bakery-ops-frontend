@@ -43,6 +43,7 @@ const roll: Product = {
 
 const forecastOf = (run: ProductionRun, flourGrams: number): Forecast => ({
   catalog: {
+    suppliers: [{ id: "mill", name: "Mill", leadDays: 2 }],
     products: [roll, { ...roll, id: "margherita", kind: "pizza" }, { ...roll, id: "coxinha", kind: "savory" }],
     ingredients: [
       {

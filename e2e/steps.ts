@@ -22,6 +22,18 @@ export async function type(field: Locator, value: string) {
   await field.press("Enter");
 }
 
+export async function countStock(page: Page, ingredient: string, kilograms: string) {
+  const editor = await openEditor(page, ingredient);
+  await type(editor.getByLabel(`${ingredient} in stock, in kilograms`), kilograms);
+  await editor.getByRole("button", { name: "Save", exact: true }).press("Enter");
+}
+
+export async function answerCountQuestion(page: Page, answer: string) {
+  const question = page.getByRole("dialog", { name: "Is this difference right?" });
+  await question.getByRole("button", { name: answer }).press("Enter");
+  await expect(question).toHaveCount(0);
+}
+
 export async function confirmStep(page: Page, name: string) {
   const confirm = page.getByRole("button", { name });
   await expect(confirm).toBeEnabled();

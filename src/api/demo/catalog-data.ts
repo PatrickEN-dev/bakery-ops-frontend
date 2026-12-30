@@ -11,11 +11,11 @@ export type PriceChanges = {
 };
 
 const SUPPLIERS: Supplier[] = [
-  { id: "mill", name: "Moinho Espiga de Vidro" },
-  { id: "distributor", name: "Distribuidora Caixa Redonda" },
-  { id: "dairy", name: "Laticínios Serra Quieta" },
-  { id: "yeast-maker", name: "Fermentos Bolha Mansa" },
-  { id: "butcher", name: "Frigorífico Pasto de Nuvem" },
+  { id: "mill", name: "Moinho Espiga de Vidro", leadDays: 2 },
+  { id: "distributor", name: "Distribuidora Caixa Redonda", leadDays: 2 },
+  { id: "dairy", name: "Laticínios Serra Quieta", leadDays: 2 },
+  { id: "yeast-maker", name: "Fermentos Bolha Mansa", leadDays: 1 },
+  { id: "butcher", name: "Frigorífico Pasto de Nuvem", leadDays: 1 },
 ];
 
 const INGREDIENTS: Localized<Ingredient>[] = [

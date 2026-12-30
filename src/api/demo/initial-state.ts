@@ -87,11 +87,12 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     { productionDate: previousDate, dispatched: producedState.run.orders },
     timestamp(previousDate, "23:15"),
   );
-  return placePurchase(
-    { ...closed, run, stepMovementIds: {} },
+  const ordered = placePurchase(
+    closed,
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );
+  return { ...ordered, run, stepMovementIds: {} };
 }
 
 function targetBalances(run: ProductionRun, catalog: Catalog): IngredientQuantity[] {

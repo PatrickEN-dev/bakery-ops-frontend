@@ -57,6 +57,14 @@ export function previousProductionDate(date: IsoDate): IsoDate {
   return hasProduction(previousDate) ? previousDate : previousProductionDate(previousDate);
 }
 
+export function arrivalDate(placedOn: IsoDate, leadDays: number): IsoDate {
+  return leadDays === 0 ? placedOn : arrivalDate(firstProductionDateFrom(addDays(placedOn, 1)), leadDays - 1);
+}
+
+export function lastOrderDate(neededOn: IsoDate, leadDays: number): IsoDate {
+  return leadDays === 0 ? neededOn : lastOrderDate(previousProductionDate(neededOn), leadDays - 1);
+}
+
 export function coveredDeliveries(productionDate: IsoDate): IsoDate[] {
   const nextProductionDate = firstProductionDateFrom(addDays(productionDate, 1));
   const deliveries: IsoDate[] = [];

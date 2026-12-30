@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openEditor, type } from "./steps";
+import { answerCountQuestion, countStock, openEditor, type } from "./steps";
 
 const screens = [
   { path: "/en", title: "Home", answer: "6,972 breads to bake" },
@@ -76,6 +76,19 @@ for (const { path, row, field } of editors) {
     await expectAccessible(page);
   });
 }
+
+test("the question about a count and the purchases to make are accessible and fit the window", async ({ page }) => {
+  await page.goto("/en/inventory");
+  await countStock(page, "Wheat flour", "40");
+  await expect(page.getByRole("dialog", { name: "Is this difference right?" })).toBeVisible();
+  await expectAccessible(page);
+  await answerCountQuestion(page, "Yes, it is 40 kg");
+  await page.getByRole("button", { name: /^Cancel the purchase of/ }).press("Enter");
+  await expect(page.getByRole("button", { name: "I bought it" })).toHaveCount(2);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: NARROWEST_PHONE, height: 800 });
+  await expectNoSidewaysScroll(page);
+});
 
 test("the root address follows the language of the browser", async ({ browser }) => {
   for (const [locale, address] of [

@@ -17,7 +17,7 @@ It is a complete, interactive template with fictional data. There is no login an
 
 1. **Home.** The night, its next step, what is out of the ordinary and the last 7 days, on one screen.
 2. **Orders.** Open _Supermercado Arco do Vale_, type 9,000 for _French roll_ and save. Back on Home, the order is pointed out as unusual, and flour no longer lasts the week.
-3. **Inventory.** Record the purchase, then receive it. The flour warning leaves Home, and the purchase is in the stock history.
+3. **Inventory.** It says how much flour to buy and until which day. Copy the order, press _I bought it_, and the warning leaves Home. Then type 40 as the count of flour, as if counting sacks: it asks before it believes you.
 4. **Production.** Confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less.
 5. **Results.** Under _Losses_, pick a day and see which products were lost.
 6. **Breads and prices.** Double the price of flour. The margin of every product that uses it changes.
@@ -33,7 +33,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Orders                  | Who ordered what?        | Change the orders by customer or by product, next to what each customer usually orders               |
 | Production              | What is the next step?   | Pick the ingredients, count what was made, check what ships, and correct the last step               |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
-| Inventory               | What do we have to buy?  | Record, receive and cancel purchases, correct a count, read the stock history                        |
+| Inventory               | What do we have to buy?  | See until when to buy, copy the order, receive it, correct a count or a price                        |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
 | Breads and prices       | What earns us the least? | Change the price of a product or of an ingredient and see the margin                                 |
 | Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
@@ -53,7 +53,7 @@ The last two sit below a line in the menu, because nobody opens them every day.
 ## Interface
 
 - **Each screen opens with its answer**, in one sentence and large type. Details stay closed until someone opens them.
-- **Home shows only what is out of the ordinary**: stock that does not last, an order far from the usual, a holiday, a purchase the week depends on, a customer that got less. When nothing needs attention, it says so in one line.
+- **Home shows only what is out of the ordinary**: stock that does not last, an order far from the usual, a holiday, a customer that got less. When nothing needs attention, it says so in one line.
 - **At most one green block**: the next thing to do.
 - **A row is a button.** It opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
 - **Chart titles say what the chart shows**, such as "French roll leads, with 37% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
@@ -74,6 +74,10 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A **run** is one production day and every delivery it covers. Nothing is baked on Sundays, on January 1st or on December 25th, so a Saturday run covers Sunday and Monday.
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
+- The need is added night by night, and a Saturday night uses the ingredients of two deliveries. The days that an ingredient lasts count only what is on the shelf, because what is on the way cannot be picked yet.
+- The last day to buy is the first night that would run short, less the days that the supplier takes. Sundays, December 25th and January 1st do not count as days of the supplier. When that day has passed, the screen says that the purchase can no longer arrive in time.
+- The value of the week counts each ingredient only up to what the week needs, so what is left of one never hides what is missing of another.
+- A count at least 3 times away from the balance, and by at least one pack, is asked about before it is saved.
 - Averages skip national holidays with a fixed date. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
 - Only bread has a plan. What is sold as a special order stays out of the averages, because it does not come back every week.
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
@@ -115,7 +119,7 @@ ESLint enforces the main directions, so a wrong import fails lint, and the CI, i
 
 The screens and the queries stay as they are. Three things to know before starting:
 
-- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, and the balance of a dispatch with its losses.
+- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, and the balance of a dispatch with its losses.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
 - **`onChangeElsewhere`** can return an empty function until the server can push changes.
 

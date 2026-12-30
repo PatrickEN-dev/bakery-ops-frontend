@@ -1,12 +1,11 @@
 import type { findAttention } from "@/domain/attention";
 import { findById, type Catalog } from "@/domain/catalog";
 import { totalUnits, type ProductQuantity } from "@/domain/production-run";
-import { stockCoverage } from "@/domain/purchasing";
-import { ingredientsInSentence, packsInSentence } from "@/i18n/describe-purchase";
+import { neededDays, shelfDays } from "@/domain/purchasing";
+import { describeDeadline } from "@/i18n/describe-deadline";
+import { describeSuggestedPurchases } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import type { Localization } from "@/i18n/localization";
-
-const MOST_ITEMS_IN_SENTENCE = 2;
 
 type AttentionItem = ReturnType<typeof findAttention>[number];
 
@@ -48,15 +47,12 @@ export function describeAttention(
       };
     }
     case "short-stock": {
-      const { needs } = attention;
-      const [first, ...others] = needs;
-      const coverage = first && others.length === 0 ? stockCoverage(first) : null;
-      const ingredients = needs.map(({ ingredient }) => ingredient);
+      const { purchases, mostUrgent } = attention;
       return {
-        fact: messages.isMissing(needs.length, ingredientsInSentence(localization, ingredients)),
-        reason: coverage ? messages.lasts(coverage.lastingDays, coverage.neededDays) : text.stockIsShortForTheWeek,
+        fact: describeSuggestedPurchases(localization, purchases),
+        reason: describeUrgency(localization, attention),
         page: "/inventory",
-        isUrgent: true,
+        isUrgent: mostUrgent.isDueToday,
       };
     }
     case "unusual-orders": {
@@ -99,19 +95,20 @@ export function describeAttention(
         item: productionDate,
       };
     }
-    case "awaited-purchases": {
-      const { purchases } = attention;
-      const items = purchases.flat();
-      const [first, ...others] = items;
-      const coverage = first && others.length === 0 ? stockCoverage(first.needWithout) : null;
-      return {
-        fact:
-          purchases.length === 1 && items.length <= MOST_ITEMS_IN_SENTENCE
-            ? text.onTheWay(packsInSentence(localization, items))
-            : text.purchasesOnTheWay(purchases.length),
-        reason: coverage ? text.withoutIt(coverage.lastingDays, coverage.neededDays) : text.withoutItForTheWeek,
-        page: "/inventory",
-      };
-    }
   }
+}
+
+function describeUrgency(
+  localization: Localization,
+  { purchases, mostUrgent }: Extract<AttentionItem, { kind: "short-stock" }>,
+): string {
+  const { messages, format } = localization;
+  const text = messages.home;
+  const [need, ...others] = purchases.flatMap(({ needs }) => needs);
+  if (!need || others.length > 0) {
+    return text.firstDeadline(mostUrgent.isDueToday ? messages.today : format.dateInSentence(mostUrgent.orderBy));
+  }
+  const buy = text.buy(describeDeadline(localization, mostUrgent, format.weekdayInSentence));
+  const lastingDays = shelfDays(need);
+  return lastingDays === null ? buy : `${text.lasts(lastingDays, neededDays(need))} ${buy}`;
 }

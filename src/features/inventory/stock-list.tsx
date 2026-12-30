@@ -1,10 +1,11 @@
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { cn } from "@/components/cn";
 import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { firstToRunOut, stockCoverage, type IngredientNeed } from "@/domain/purchasing";
+import { firstToRunOut, shelfDays, type IngredientNeed } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { panelItems } from "./panel-items";
 
@@ -25,11 +26,16 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
       <ul className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">
         {shownNeeds.map((need) => {
           const { ingredient, packsToBuy, balanceGrams, orderedGrams } = need;
-          const coverage = stockCoverage(need);
+          const days = shelfDays(need);
+          const isShort = packsToBuy > 0;
           return (
             <li key={ingredient.id}>
-              <ItemRow item={ingredient.id} action="change" className="flex min-h-15 items-center gap-3 py-2">
-                <span className="min-w-0 flex-1">
+              <ItemRow
+                item={ingredient.id}
+                action="change"
+                className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-1 py-2"
+              >
+                <span className={cn("min-w-0 flex-1", isShort && "max-sheet:basis-full")}>
                   <span className="font-medium">{ingredient.name}</span>
                   <span className="block text-note text-soft">
                     {orderedGrams > 0
@@ -37,19 +43,18 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
                       : text.kilogramsInStock(inKilograms(balanceGrams))}
                   </span>
                 </span>
-                {packsToBuy > 0 && (
-                  <span className="rounded-field bg-alert-pale px-2 py-1 text-note font-semibold text-alert">
-                    {text.isShortOf(
-                      packsToBuy,
-                      messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)),
-                    )}
+                {isShort && (
+                  <span className="rounded-field bg-alert-pale px-2 py-1 text-note font-semibold text-alert max-sheet:mr-auto">
+                    {text.buyPacks(messages.packs(ingredient.packKind, packsToBuy, format.units(packsToBuy)))}
                   </span>
                 )}
-                {coverage && (
+                {days === null ? (
+                  <span className="text-note text-soft">{text.notUsed}</span>
+                ) : (
                   <span className="whitespace-nowrap">
                     <span className="sr-only">{text.lasts} </span>
-                    <span className="text-result font-semibold">{format.units(coverage.lastingDays)}</span>{" "}
-                    <span className="text-soft">{messages.days(coverage.lastingDays)}</span>
+                    <span className="text-result font-semibold">{format.units(days)}</span>{" "}
+                    <span className="text-soft">{messages.days(days)}</span>
                   </span>
                 )}
               </ItemRow>

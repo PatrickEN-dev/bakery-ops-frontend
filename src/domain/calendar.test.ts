@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { bakeryDateOf, coveredDeliveries, firstProductionDateFrom, isPayday, previousProductionDate } from "./calendar";
+import {
+  addDays,
+  arrivalDate,
+  bakeryDateOf,
+  coveredDeliveries,
+  firstProductionDateFrom,
+  isPayday,
+  lastOrderDate,
+  previousProductionDate,
+} from "./calendar";
 
 describe("bakeryDateOf", () => {
   it("uses the clock of the bakery, wherever the browser is", () => {
@@ -35,6 +44,26 @@ describe("firstProductionDateFrom", () => {
     ["2026-12-25", "2026-12-26"],
   ])("from %s is %s", (date, expected) => {
     expect(firstProductionDateFrom(date)).toBe(expected);
+  });
+});
+
+describe("the days that a supplier takes", () => {
+  it.each([
+    ["on ordinary days", "2026-08-12", 2, "2026-08-14"],
+    ["across a Sunday", "2026-08-14", 2, "2026-08-17"],
+    ["across Christmas, which is before a Saturday", "2026-12-24", 1, "2026-12-26"],
+    ["across the first day of the year", "2026-12-31", 2, "2027-01-04"],
+    ["without waiting", "2026-08-12", 0, "2026-08-12"],
+  ])("are counted %s, in both directions", (_, placedOn, leadDays, arrivesOn) => {
+    expect(arrivalDate(placedOn, leadDays)).toBe(arrivesOn);
+    expect(lastOrderDate(arrivesOn, leadDays)).toBe(placedOn);
+  });
+
+  it("never let a purchase of the last day arrive after the day it is needed", () => {
+    for (let index = 0; index < 366; index++) {
+      const neededOn = firstProductionDateFrom(addDays("2026-06-01", index));
+      for (const leadDays of [1, 2, 3]) expect(arrivalDate(lastOrderDate(neededOn, leadDays), leadDays)).toBe(neededOn);
+    }
   });
 });
 

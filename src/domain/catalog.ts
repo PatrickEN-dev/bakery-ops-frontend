@@ -1,4 +1,4 @@
-export type Supplier = { id: string; name: string };
+export type Supplier = { id: string; name: string; leadDays: number };
 
 export type PackKind = "sack" | "box" | "pail" | "pack";
 
@@ -32,6 +32,10 @@ export type Product = {
   orderStep: number;
   recipe: Recipe;
 };
+
+export function usesIngredient({ recipe }: Product, ingredientId: string): boolean {
+  return recipe.items.some((item) => item.ingredientId === ingredientId);
+}
 
 export type RegularSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
 

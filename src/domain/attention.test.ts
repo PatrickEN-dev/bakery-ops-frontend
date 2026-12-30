@@ -31,6 +31,7 @@ const ingredients = [
     packPriceCents: 8_750,
   },
 ];
+const suppliers = [{ id: "mill", name: "Mill", leadDays: 2 }];
 const customers = [
   { id: "market", name: "Market", shortName: "Market", segment: "supermarket" as const },
   { id: "school", name: "School", shortName: "School", segment: "institution" as const },
@@ -45,7 +46,7 @@ const order = (customerId: string, units: number): Order => ({
 const usualOrders = [order("market", 600), order("school", 400)];
 
 type Situation = {
-  catalog?: Pick<Catalog, "products" | "ingredients">;
+  catalog?: Pick<Catalog, "suppliers" | "products" | "ingredients">;
   sugarGrams?: number;
   productionDate?: string;
   orders?: Order[];
@@ -56,7 +57,7 @@ type Situation = {
 };
 
 function attentionWhen({
-  catalog = { products, ingredients },
+  catalog = { suppliers, products, ingredients },
   sugarGrams = 0,
   productionDate = WEDNESDAY,
   orders = usualOrders,
@@ -90,10 +91,11 @@ function attentionWhen({
   });
 }
 
-const flourOnTheWay = (id: string, packs: number): OpenPurchase => ({
-  id,
+const flourOnTheWay = (packs: number): OpenPurchase => ({
+  id: "purchase-1",
   supplierId: "mill",
   placedAt: "2026-08-11T12:00:00Z",
+  expectedOn: "2026-08-13",
   items: [{ ingredientId: "flour", packs, packPriceCents: 8_750 }],
 });
 
@@ -122,7 +124,7 @@ describe("findAttention", () => {
 
   it("warns about stock that does not last the week, unless the night itself cannot start", () => {
     expect(attentionWhen({ flourGrams: 100_000 })).toMatchObject([
-      { kind: "short-stock", needs: [{ ingredient: { id: "flour" } }] },
+      { kind: "short-stock", purchases: [{ needs: [{ ingredient: { id: "flour" } }] }] },
     ]);
     expect(attentionWhen({ flourGrams: 30_000 })).toEqual([]);
   });
@@ -137,11 +139,12 @@ describe("findAttention", () => {
       ],
     };
     const catalog = {
+      suppliers,
       products: products.map((product) => ({ ...product, recipe })),
       ingredients: ingredients.flatMap((flour) => [flour, { ...flour, id: "sugar", name: "Sugar" }]),
     };
     expect(attentionWhen({ catalog, flourGrams: 30_000, sugarGrams: 3_000 })).toMatchObject([
-      { kind: "short-stock", needs: [{ ingredient: { id: "sugar" } }] },
+      { kind: "short-stock", purchases: [{ needs: [{ ingredient: { id: "sugar" } }] }] },
     ]);
   });
 
@@ -196,15 +199,13 @@ describe("findAttention", () => {
     ]);
   });
 
-  it("reminds of a purchase on the way only when the week depends on it", () => {
-    expect(attentionWhen({ openPurchases: [flourOnTheWay("spare", 2)] })).toEqual([]);
-    expect(attentionWhen({ flourGrams: 270_000, openPurchases: [flourOnTheWay("needed", 2)] })).toMatchObject([
-      { kind: "awaited-purchases", purchases: [[{ packs: 2, needWithout: { packsToBuy: 1 } }]] },
+  it("tells the first deadline of what has to be bought, and says nothing once it is on the way", () => {
+    expect(attentionWhen({ flourGrams: 175_000 })).toMatchObject([
+      { kind: "short-stock", mostUrgent: { orderBy: "2026-08-14", isDueToday: false } },
     ]);
-  });
-
-  it("does not remind of two purchases when either one alone is enough", () => {
-    const openPurchases = [flourOnTheWay("first", 2), flourOnTheWay("second", 2)];
-    expect(attentionWhen({ flourGrams: 270_000, openPurchases })).toEqual([]);
+    expect(attentionWhen({ flourGrams: 70_000 })).toMatchObject([
+      { kind: "short-stock", mostUrgent: { orderBy: WEDNESDAY, isDueToday: true } },
+    ]);
+    expect(attentionWhen({ flourGrams: 175_000, openPurchases: [flourOnTheWay(5)] })).toEqual([]);
   });
 });

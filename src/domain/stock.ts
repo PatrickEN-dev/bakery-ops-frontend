@@ -1,5 +1,8 @@
+import type { IsoDate } from "./calendar";
 import type { Ingredient } from "./catalog";
 import type { IngredientQuantity } from "./production-run";
+import { GRAMS_PER_KILOGRAM } from "./units";
+import { isUnusualChange } from "./unusual-change";
 
 export const MAX_STOCK_GRAMS = 99_999_000;
 
@@ -31,8 +34,11 @@ export type OpenPurchase = {
   id: string;
   supplierId: string;
   placedAt: string;
+  expectedOn: IsoDate;
   items: OrderedItem[];
 };
+
+export type Arrival = { on: IsoDate; grams: number };
 
 export type Stock = {
   balances: IngredientQuantity[];
@@ -40,9 +46,26 @@ export type Stock = {
   movements: StockMovement[];
 };
 
-export function orderedGrams(openPurchases: readonly OpenPurchase[], ingredient: Ingredient): number {
-  return openPurchases
-    .flatMap(({ items }) => items)
-    .filter(({ ingredientId }) => ingredientId === ingredient.id)
-    .reduce((total, { packs }) => total + packs * ingredient.packGrams, 0);
+type CountDoubt = { packsIfCountedInPacks: number | null };
+
+export function arrivalsOf(openPurchases: readonly OpenPurchase[], { id, packGrams }: Ingredient): Arrival[] {
+  return openPurchases.flatMap(({ expectedOn, items }) =>
+    items
+      .filter(({ ingredientId }) => ingredientId === id)
+      .map(({ packs }) => ({ on: expectedOn, grams: packs * packGrams })),
+  );
+}
+
+export function doubtAboutCount(
+  { packGrams }: Pick<Ingredient, "packGrams">,
+  gramsBefore: number,
+  countedGrams: number,
+): CountDoubt | null {
+  const isStrange = Math.abs(countedGrams - gramsBefore) >= packGrams && isUnusualChange(gramsBefore, countedGrams);
+  if (gramsBefore === 0 || !isStrange) return null;
+  const packs = countedGrams / GRAMS_PER_KILOGRAM;
+  const packsInGrams = packs * packGrams;
+  const wereProbablyPacks =
+    Number.isInteger(packs) && packsInGrams <= MAX_STOCK_GRAMS && !isUnusualChange(gramsBefore, packsInGrams);
+  return { packsIfCountedInPacks: wereProbablyPacks ? packs : null };
 }

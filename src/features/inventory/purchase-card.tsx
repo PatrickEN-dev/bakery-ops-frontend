@@ -6,20 +6,21 @@ import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { Supplier } from "@/domain/catalog";
-import { purchaseCostCents, type IngredientNeed } from "@/domain/purchasing";
+import { purchaseCostCents, type SuggestedPurchase } from "@/domain/purchasing";
+import { describeDeadline } from "@/i18n/describe-deadline";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
+import { CopyOrder } from "./copy-order";
+import { describeOrder } from "./describe-order";
 import { panelItems } from "./panel-items";
 
 type PurchaseCardProps = {
-  supplier: Supplier;
-  needs: IngredientNeed[];
+  purchase: SuggestedPurchase;
   isMain: boolean;
   onPlaced: (purchaseId: string) => void;
 };
 
-export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCardProps) {
+export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
@@ -30,6 +31,7 @@ export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCard
     mutationFn: (command: PlacePurchase) => bakeryApi.placePurchase(command),
     onSuccess: (purchaseId) => onPlaced(purchaseId),
   });
+  const { supplier, needs, neededOn, isLate } = purchase;
   const softText = isMain ? "text-on-action" : "text-soft";
   return (
     <section
@@ -39,7 +41,7 @@ export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCard
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 id={titleId} className="text-section font-semibold sheet:text-figure">
-            {text.buy}
+            {text.buyWhen(describeDeadline(localization, purchase))}
           </h3>
           <p id={supplierId} className={cn("text-note sheet:text-body", softText)}>
             {supplier.name}
@@ -57,7 +59,8 @@ export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCard
           <Pencil aria-hidden="true" className="size-4.5 stroke-[1.75]" />
         </Button>
       </div>
-      <ul className="mt-2 mb-4 grid gap-2 sheet:mt-4 sheet:mb-5">
+      {isLate && <p className="mt-2 font-medium">{messages.tooLateFor(format.weekdayInSentence(neededOn))}</p>}
+      <ul className="mt-2 grid gap-2 sheet:mt-4">
         {needs.map((need) => (
           <li key={need.ingredient.id} className="flex items-baseline justify-between gap-4">
             <span>
@@ -69,22 +72,36 @@ export function PurchaseCard({ supplier, needs, isMain, onPlaced }: PurchaseCard
             <b>{format.price(purchaseCostCents([need]))}</b>
           </li>
         ))}
+        {needs.length > 1 && (
+          <li
+            className={cn("flex justify-between gap-4 border-t pt-2", isMain ? "border-white/20" : "border-line-soft")}
+          >
+            {text.total} <b>{format.price(purchaseCostCents(needs))}</b>
+          </li>
+        )}
       </ul>
-      <Button
-        variant={isMain ? "onAction" : "secondary"}
-        focusableWhenDisabled
-        disabled={placePurchase.isPending}
-        aria-label={text.placePurchaseLabel(supplier.name)}
-        onClick={() =>
-          placePurchase.mutate({
-            supplierId: supplier.id,
-            items: needs.map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy })),
-          })
-        }
-        className="w-full"
-      >
-        {text.placePurchase}
-      </Button>
+      <div className="relative mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 sheet:mt-5">
+        <Button
+          variant={isMain ? "onAction" : "secondary"}
+          focusableWhenDisabled
+          disabled={placePurchase.isPending}
+          aria-describedby={supplierId}
+          onClick={() =>
+            placePurchase.mutate({
+              supplierId: supplier.id,
+              items: needs.map(({ ingredient, packsToBuy }) => ({ ingredientId: ingredient.id, packs: packsToBuy })),
+            })
+          }
+          className="flex-1"
+        >
+          {text.placePurchase}
+        </Button>
+        <CopyOrder
+          order={describeOrder(localization, purchase)}
+          descriptionId={supplierId}
+          className={isMain ? "decoration-on-action focus-visible:outline-white" : undefined}
+        />
+      </div>
     </section>
   );
 }

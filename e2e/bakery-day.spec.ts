@@ -1,7 +1,9 @@
 import { expect, test } from "./fixtures";
 import {
+  answerCountQuestion,
   changeOrder,
   confirmStep,
+  countStock,
   openEditor,
   openMenuOnPhone,
   openOrdersByBread,
@@ -24,9 +26,9 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(row(page, "French roll")).toBeFocused();
 
   await page.getByRole("link", { name: "Home", exact: true }).press("Enter");
-  await page.getByRole("link", { name: /^Not enough wheat flour/ }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
-  await page.getByRole("button", { name: "Record purchase from Moinho Espiga de Vidro" }).press("Enter");
+  await page.getByRole("link", { name: /^Buy wheat flour/ }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Buy wheat flour", level: 2 })).toBeVisible();
+  await page.getByRole("button", { name: "I bought it" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeFocused();
   await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).press("Enter");
   await page.getByRole("button", { name: "Confirm arrival" }).press("Enter");
@@ -247,10 +249,9 @@ test("a customer can be removed from a bread and brought back before saving", as
 
 test("a counted stock is corrected and a canceled purchase comes back", async ({ page }) => {
   await page.goto("/en/inventory");
-  const editor = await openEditor(page, "Wheat flour");
-  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "100");
-  await editor.getByRole("button", { name: "Save count" }).click();
-  await expect(page.getByRole("heading", { name: "Not enough wheat flour", level: 2 })).toBeVisible();
+  await countStock(page, "Wheat flour", "100");
+  await answerCountQuestion(page, "Yes, it is 100 kg");
+  await expect(page.getByRole("heading", { name: "Not enough wheat flour for Wednesday night" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
   const undone = page.getByText("Change undone.");
@@ -274,7 +275,7 @@ test("a new purchase takes away the offer to bring back the canceled one", async
   await page.goto("/en/inventory");
   await page.getByRole("button", { name: /^Cancel the purchase of/ }).click();
   await expect(page.getByText("Purchase canceled.")).toBeVisible();
-  await page.getByRole("button", { name: /^Record purchase from/ }).click();
+  await page.getByRole("button", { name: "I bought it" }).click();
   await expect(page.getByRole("button", { name: /^Receive/ })).toHaveCount(1);
   await expect(page.getByText("Purchase canceled.")).toHaveCount(0);
 });
@@ -282,12 +283,9 @@ test("a new purchase takes away the offer to bring back the canceled one", async
 test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await page.goto("/en/inventory");
   const undo = page.getByRole("button", { name: "Undo" });
-  const editor = await openEditor(page, "Wheat flour");
-  await type(editor.getByLabel("Wheat flour in stock, in kilograms"), "800");
-  await expect(editor.getByText("Missing")).toBeVisible();
-  await editor.getByRole("button", { name: "Save count" }).click();
+  await countStock(page, "Wheat flour", "800");
   await expect(undo).toBeVisible();
-  const placeFlour = page.getByRole("button", { name: /^Record purchase from/ });
+  const placeFlour = page.getByRole("button", { name: "I bought it" });
   const receiveFlour = page.getByRole("button", { name: /^Receive .* of wheat flour$/i });
   await placeFlour.click();
   await expect(page.getByText(/^Purchase noted: \d+ sacks of wheat flour\./)).toBeVisible();
@@ -328,7 +326,7 @@ test("a double click records one purchase, not two", async ({ page }) => {
   await changeOrder(page, "French roll", "Arco do Vale", "9000");
   await changeOrder(page, "Cheese bread", "Arco do Vale", "9000");
   await page.getByRole("link", { name: "Inventory" }).click();
-  const place = page.getByRole("button", { name: /^Record purchase from/ });
+  const place = page.getByRole("button", { name: "I bought it" });
   const receive = page.getByRole("button", { name: /^Receive/ });
   await expect(receive).toHaveCount(1);
   const suppliers = await place.count();

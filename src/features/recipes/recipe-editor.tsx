@@ -38,6 +38,11 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
       recipe.items.some(({ ingredientId }) => changedIngredients.some((one) => one.id === ingredientId)),
   );
 
+  const savedPrices = Object.fromEntries([
+    [product.id, product.salePriceCents],
+    ...catalog.ingredients.map(({ id, packPriceCents }) => [id, packPriceCents]),
+  ]);
+
   async function save() {
     const packPriceChanges = changedIngredients.map(({ id, packPriceCents }): DataChange => ({
       target: { kind: "pack-prices", ingredientId: id },
@@ -60,6 +65,7 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
       description={text.batchOf(format.units(product.recipe.yieldUnits), product.bakedGrams)}
       saveLabel={text.save}
       note={otherProducts.length > 0 ? text.alsoChanges(format.list(otherProducts.map(({ name }) => name))) : undefined}
+      savedValues={savedPrices}
       onSave={save}
     >
       <PriceRow
@@ -68,7 +74,7 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
         label={text.salePriceLabel(product.name)}
         cents={salePriceCents}
         savedCents={product.salePriceCents}
-        onChange={(cents) => change(product.id, cents, product.salePriceCents)}
+        onChange={(cents, isRefused) => change(product.id, cents, product.salePriceCents, isRefused)}
       />
       <p role="status" className="border-y border-line-soft py-3">
         <span className={cn("text-result font-semibold", marginCents <= 0 && "text-alert")}>
@@ -91,7 +97,7 @@ export function RecipeEditor({ product, catalog, productionDate, onSaved }: Reci
                 label={text.packPriceLabel(ingredient.name, pack)}
                 cents={ingredient.packPriceCents}
                 savedCents={savedCents}
-                onChange={(cents) => change(ingredient.id, cents, savedCents)}
+                onChange={(cents, isRefused) => change(ingredient.id, cents, savedCents, isRefused)}
               />
             </li>
           );
@@ -112,7 +118,7 @@ type PriceRowProps = {
   label: string;
   cents: number;
   savedCents: number;
-  onChange: (cents: number) => void;
+  onChange: (cents: number, isRefused?: boolean) => void;
 };
 
 function PriceRow({ name, note, hint, label, cents, savedCents, onChange }: PriceRowProps) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { valueSeen, withChange } from "./panel-draft";
+import { valueSeen, withChange, withValuesSeen } from "./panel-draft";
 
 const roll = { item: "roll", key: "arco", savedValue: 100 };
 
@@ -12,6 +12,22 @@ describe("withChange", () => {
     const third = withChange(second, { ...roll, value: 100 });
     expect(third).toEqual({ item: "roll", changes: { lua: null }, seen: { lua: 100 } });
     expect(withChange(third, { ...roll, key: "lua", value: 100 })).toBeNull();
+  });
+
+  it("keeps a field that was refused, although its value is still the saved one", () => {
+    const refused = withChange(null, { ...roll, value: 100, isRefused: true });
+    expect(refused).toMatchObject({ item: "roll", changes: { arco: 100 } });
+    expect(withChange(refused, { ...roll, value: 100 })).toBeNull();
+  });
+});
+
+describe("withValuesSeen", () => {
+  it("compares the next save with what was there when the last one was refused", () => {
+    const typed = withChange(null, { ...roll, value: 150 });
+    const refused = typed && withValuesSeen(typed, { arco: 300, lua: 7 });
+    expect(refused?.changes).toEqual({ arco: 150 });
+    expect(refused?.seen).toEqual({ arco: 300 });
+    expect(valueSeen(refused, "arco", 400)).toBe(300);
   });
 });
 

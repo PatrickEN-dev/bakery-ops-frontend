@@ -1,17 +1,25 @@
 "use client";
 
 import { useMutation, useSuspenseQueries } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { catalogQuery, productionRunQuery, stockQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
+import { focusRefusedField } from "@/components/move-focus";
 import { usePanel } from "@/components/side-panel/use-panel";
+import { markUnsaved } from "@/components/unsaved-work";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
 import type { ProductionRun } from "@/domain/production-run";
 import type { Stock } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
-import { countedInLastStep, withCounts, type CountedNumbers, type CountedRow } from "./counted-numbers";
+import {
+  countedInLastStep,
+  hasCountsToConfirm,
+  withCounts,
+  type CountedNumbers,
+  type CountedRow,
+} from "./counted-numbers";
 import { DispatchEditor } from "./dispatch-editor";
 import { DispatchForm } from "./dispatch-form";
 import { dispatchLines } from "./dispatch-lines";
@@ -41,6 +49,7 @@ function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRu
   const title = useRef<HTMLHeadingElement>(null);
   const { productionDate } = run;
   const counted = useCountedNumbers(productionDate);
+  const hasUnsavedCounts = hasCountsToConfirm(counted, run.stage);
   const [reopenedStage, setReopenedStage] = useState<ReopenedStage>(null);
   const reopen = useMutation({
     mutationFn: (closedRun: ProductionRun) => bakeryApi.reopenLastStep({ productionDate: closedRun.productionDate }),
@@ -50,7 +59,10 @@ function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRu
     },
   });
 
+  useEffect(() => markUnsaved("day-close", hasUnsavedCounts), [hasUnsavedCounts]);
+
   function goToTheStep(reopened: ReopenedStage) {
+    if (panel.item !== null) panel.close();
     setReopenedStage(reopened);
     title.current?.focus();
   }
@@ -58,6 +70,12 @@ function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRu
   function finish(step: keyof CountedNumbers) {
     keepCounts(productionDate, { [step]: {} });
     goToTheStep(null);
+  }
+
+  function correctLastStep() {
+    if (focusRefusedField(title.current?.closest("main") ?? null)) return;
+    if (panel.hasChanges) panel.close();
+    else reopen.mutate(run);
   }
 
   const saveDispatched = (rows: CountedRow[]) =>
@@ -103,12 +121,7 @@ function DaySteps({ catalog, run, stock }: { catalog: Catalog; run: ProductionRu
         ))
       }
     >
-      <FinishedSteps
-        run={run}
-        catalog={catalog}
-        isReopening={reopen.isPending}
-        onReopen={() => (panel.hasChanges ? panel.close() : reopen.mutate(run))}
-      />
+      <FinishedSteps run={run} catalog={catalog} isReopening={reopen.isPending} onReopen={correctLastStep} />
       {run.stage === "open" && (
         <PickingForm
           run={run}

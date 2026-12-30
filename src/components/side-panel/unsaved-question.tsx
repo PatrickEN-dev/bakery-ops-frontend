@@ -13,7 +13,14 @@ export function UnsavedQuestion({ title, onSave, onDiscard, onKeepEditing }: Uns
   const { unsaved } = useLocalization().messages;
   return (
     <QuestionDialog title={unsaved.title} description={unsaved.description(title)} onCancel={onKeepEditing}>
-      <Button onClick={onSave}>{unsaved.save}</Button>
+      <Button
+        onClick={({ currentTarget }) => {
+          currentTarget.closest("dialog")?.close();
+          onSave();
+        }}
+      >
+        {unsaved.save}
+      </Button>
       <Button variant="secondary" onClick={onDiscard}>
         {unsaved.discard}
       </Button>

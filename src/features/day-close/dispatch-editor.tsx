@@ -50,7 +50,7 @@ export function DispatchEditor({ title, lines, nameOf, producedUnits, onSaved }:
                 step={product.orderStep}
                 maximum={MAX_UNITS}
                 isEdited={isEdited}
-                onChange={(typed) => change(line.key, typed, line.units)}
+                onChange={(typed, isRefused) => change(line.key, typed, line.units, isRefused)}
               />
             );
           })}

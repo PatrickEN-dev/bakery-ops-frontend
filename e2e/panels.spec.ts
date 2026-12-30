@@ -54,6 +54,83 @@ test("another row asks about the numbers that were not saved", async ({ page }) 
   await expect(row(page, "French roll")).toContainText("3,900");
 });
 
+test("a refused number also asks before it is left", async ({ page }) => {
+  await page.goto("/en");
+  const editor = await openEditor(page, "French roll");
+  const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
+  await type(order, "3.500");
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
+  await question(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(question(page)).toHaveCount(0);
+  await expect(order).toBeFocused();
+  await expect(order).toHaveAttribute("aria-invalid", "true");
+  await order.press("Escape");
+  await expect(order).toHaveValue("2,050");
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(question(page)).toHaveCount(0);
+});
+
+test("a day is not closed while the panel shows a refused number", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the buttons on phones");
+  await bakeAndCheckWhatShips(page);
+  const editor = await openEditor(page, "Arco do Vale");
+  const dispatched = editor.getByLabel("French roll for Arco do Vale", { exact: true });
+  await type(dispatched, "1.000");
+  await page.getByRole("button", { name: "Confirm and close the day" }).click();
+  await question(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dispatched).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeVisible();
+});
+
+test("a refused count is neither recorded nor dropped in silence", async ({ page }) => {
+  await page.goto("/en");
+  await screenLink(page, "Day close").click();
+  await page.getByRole("button", { name: "Confirm picking" }).click();
+  const baked = page.getByLabel("French roll baked", { exact: true });
+  await baked.focus();
+  await baked.pressSequentially("3.500");
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Next bake", level: 1 })).toBeVisible();
+  await screenLink(page, "Day close").click();
+  await expect(baked).toHaveAttribute("aria-invalid", "true");
+  for (const name of ["Confirm production", "Correct"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(baked).toBeFocused();
+    await expect(baked).toHaveValue("3.500");
+  }
+});
+
+test("a panel that is left open does not come back with the next step", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the buttons on phones");
+  await bakeAndCheckWhatShips(page);
+  await openEditor(page, "Arco do Vale");
+  await page.getByRole("button", { name: "Correct" }).click();
+  await expect(page.getByRole("heading", { name: "Count what was baked" })).toBeFocused();
+  await expect(page).toHaveURL(/day-close$/);
+  await page.getByRole("button", { name: "Confirm production" }).click();
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await openEditor(page, "Arco do Vale");
+  await page.getByRole("button", { name: "Confirm and close the day" }).click();
+  await expect(page.getByRole("heading", { name: "Day closed" })).toBeFocused();
+  await expect(page).toHaveURL(/day-close$/);
+});
+
+test("the back button returns to an open panel that Escape closes", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the menu on phones");
+  await page.goto("/en/inventory");
+  const editor = await openEditor(page, "Wheat flour");
+  await screenLink(page, "Week").click();
+  await expect(page.getByRole("heading", { name: "Week", level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(editor).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+  await expect(row(page, "Wheat flour")).toBeFocused();
+});
+
 test("the focus goes back to the number after the question", async ({ page }) => {
   await page.goto("/en");
   const editor = await openEditor(page, "French roll");
@@ -126,6 +203,16 @@ test("a save never erases what another window saved in the meantime", async ({ p
   await expect(editor.getByText(/^Something changed in the meantime/)).toBeVisible();
   await expect(row(other, "French roll")).toContainText("4,850");
   await expect(order).toHaveValue("2,550");
+
+  const anotherEditor = await openEditor(other, "French roll");
+  await type(anotherEditor.getByLabel("Arco do Vale, French roll", { exact: true }), "4000");
+  await anotherEditor.getByRole("button", { name: "Save orders" }).click();
+  await expect(row(other, "French roll")).toContainText("5,850");
+  await expect(page.getByText("5,850")).toHaveCount(1);
+  await editor.getByRole("button", { name: "Save orders" }).click();
+  await expect(editor.getByText(/^Something changed in the meantime/)).toBeVisible();
+  await expect(row(other, "French roll")).toContainText("5,850");
+
   await editor.getByRole("button", { name: "Save orders" }).click();
   await expect(page.getByText("Orders saved: French roll.")).toBeVisible();
   await expect(row(other, "French roll")).toContainText("4,400");

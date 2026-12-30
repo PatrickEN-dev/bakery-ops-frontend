@@ -55,6 +55,30 @@ test("a click selects the number, so typing replaces it", async ({ page }) => {
   await page.keyboard.type("77");
   await order.press("Enter");
   await expect(order).toHaveValue("77");
+  await order.click();
+  await page.keyboard.type("88");
+  await order.press("Enter");
+  await expect(order).toHaveValue("88");
+});
+
+test("a click after going back to the average replaces the number, and a second click places the cursor", async ({
+  page,
+}) => {
+  await page.goto("/en/week");
+  const editor = await openEditor(page, "Saturday");
+  const planned = editor.getByLabel("White loaf for Sunday", { exact: true });
+  await type(planned, "100");
+  await editor.getByRole("button", { name: /^Go back to the average of White loaf/ }).click();
+  await planned.click();
+  await page.keyboard.type("90");
+  await planned.press("Enter");
+  await expect(planned).toHaveValue("90");
+  await planned.click();
+  await planned.click();
+  const selectedCharacters = await planned.evaluate((input) =>
+    input instanceof HTMLInputElement ? (input.selectionEnd ?? 0) - (input.selectionStart ?? 0) : null,
+  );
+  expect(selectedCharacters).toBe(0);
 });
 
 test("typing after Escape replaces the number that came back", async ({ page }) => {

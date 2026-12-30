@@ -40,6 +40,14 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
     const changed = changes[plannedKey({ deliveryDate, productId: quantity.productId })];
     return changed === undefined ? quantity.units : (changed ?? quantity.suggestedUnits);
   }
+  const savedAdjustments = Object.fromEntries(
+    night.deliveries.flatMap(({ deliveryDate, quantities }) =>
+      quantities.map((quantity) => [
+        plannedKey({ deliveryDate, productId: quantity.productId }),
+        savedAdjustment(quantity),
+      ]),
+    ),
+  );
   const forecastAfter: Forecast = {
     ...forecast,
     plannedDeliveries: forecast.plannedDeliveries.map((planned) => ({
@@ -96,6 +104,7 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
       )}
       saveLabel={text.save}
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
+      savedValues={savedAdjustments}
       onSave={save}
     >
       <UnitsTotal units={nightUnits} previousUnits={night.units} />
@@ -134,8 +143,8 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
           const key = plannedKey({ deliveryDate, productId: product.id });
           const units = unitsOfCell(deliveryDate, quantity);
           const isEdited = units !== suggestedUnits;
-          const plan = (planned: number) =>
-            change(key, planned === suggestedUnits ? null : planned, savedAdjustment(quantity));
+          const plan = (planned: number, isRefused?: boolean) =>
+            change(key, planned === suggestedUnits ? null : planned, savedAdjustment(quantity), isRefused);
           return (
             <QuantityRow
               key={key}

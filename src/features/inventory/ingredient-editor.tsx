@@ -52,7 +52,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   }
 
   return (
-    <EditorPanel title={name} saveLabel={text.saveCount} onSave={save}>
+    <EditorPanel title={name} saveLabel={text.saveCount} savedValues={{ [id]: balanceGrams }} onSave={save}>
       <div className="makes-room-for-problem flex items-center justify-between gap-4 pb-4">
         <p>
           <span className="font-semibold">{text.inStock}</span>
@@ -67,7 +67,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
           maximum={MAX_STOCK_GRAMS}
           isEdited={countedGrams !== balanceGrams}
           descriptionId={hintId}
-          onChange={(typed) => change(id, typed, balanceGrams)}
+          onChange={(typed, isRefused) => change(id, typed, balanceGrams, isRefused)}
           className="w-32 shrink-0"
         />
       </div>

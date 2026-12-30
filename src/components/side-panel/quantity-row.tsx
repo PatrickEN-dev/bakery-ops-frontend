@@ -15,7 +15,7 @@ type QuantityRowProps = {
   isEdited: boolean;
   replacement?: string;
   startsFocused?: boolean;
-  onChange: (value: number) => void;
+  onChange: (value: number, isRefused?: boolean) => void;
   action?: ReactNode;
 };
 

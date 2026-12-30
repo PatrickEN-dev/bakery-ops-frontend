@@ -27,9 +27,10 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
   useEffect(() => {
     const screen = heading.current?.closest("main");
     return () => {
-      if (screen?.querySelector("dialog[open]")) return;
+      const answer = screen?.querySelector("h2");
+      if (screen?.querySelector("dialog[open]") || document.activeElement === answer) return;
       const trigger = item !== null && screen?.querySelector<HTMLElement>(`#${CSS.escape(panelTriggerId(item))}`);
-      (trigger || screen?.querySelector("h2"))?.focus();
+      (trigger || answer)?.focus();
     };
   }, [item]);
 

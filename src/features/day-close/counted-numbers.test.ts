@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProductionRun } from "@/domain/production-run";
-import { countedInLastStep, withCounts } from "./counted-numbers";
+import { countedInLastStep, hasCountsToConfirm, withCounts } from "./counted-numbers";
 
 const flour = {
   id: "flour",
@@ -45,6 +45,21 @@ describe("countedInLastStep", () => {
     [{ ...day, stage: "dispatched", picked, produced, dispatched }, { dispatched: { "arco/loaf": 80 } }],
   ])("keeps only what was typed differently in the last step of a day that is $stage", (run, counted) => {
     expect(countedInLastStep(run, catalog)).toEqual(counted);
+  });
+});
+
+describe("hasCountsToConfirm", () => {
+  const nothing = { picked: {}, produced: {}, dispatched: {} };
+
+  it.each([
+    ["open", { ...nothing, picked: { flour: 1 } }, true],
+    ["picked", { ...nothing, picked: { flour: 1 } }, false],
+    ["picked", { ...nothing, dispatched: { roll: 1 } }, true],
+    ["produced", { ...nothing, produced: { roll: 1 } }, false],
+    ["dispatched", { ...nothing, dispatched: { roll: 1 } }, false],
+    ["open", nothing, false],
+  ] as const)("on a day that is %s, only the steps ahead can lose a number", (stage, counted, isExpected) => {
+    expect(hasCountsToConfirm(counted, stage)).toBe(isExpected);
   });
 });
 

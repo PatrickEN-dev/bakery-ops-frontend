@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SCALE_PRECISION_GRAMS } from "@/domain/production-run";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -33,7 +33,7 @@ type NumberFieldProps = {
   look?: keyof typeof looks;
   label: string;
   value: number;
-  onChange: (value: number) => void;
+  onChange: (value: number, isRefused?: boolean) => void;
   maximum: number;
   isEdited?: boolean;
   descriptionId?: string;
@@ -56,7 +56,7 @@ export function NumberField({
   const { language, messages, format } = useLocalization();
   const problemId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const isPressThatFocuses = useRef(false);
+  const keepsSelection = useRef(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [lastValue, setLastValue] = useState(value);
   const { parse, stepsPerTyped, storedPerStep, minimum, formatter } = kinds[kind];
@@ -70,9 +70,16 @@ export function NumberField({
     if (!isTyping) setDraft(null);
   }
 
-  useLayoutEffect(() => {
-    if (!isTyping && document.activeElement === input.current) input.current?.select();
-  }, [isTyping, shownText]);
+  const settle = useEffectEvent(() => {
+    if (document.activeElement !== input.current) finishTyping();
+    else if (!isTyping) selectAll();
+  });
+  useLayoutEffect(() => settle(), [isTyping, shownText]);
+
+  function selectAll() {
+    input.current?.select();
+    keepsSelection.current = true;
+  }
 
   function read(text: string): number | null {
     const typed = parse(text, language);
@@ -82,20 +89,15 @@ export function NumberField({
   }
 
   function type(text: string) {
-    setDraft({ text, valueBefore: isTyping ? draft.valueBefore : value, isRefused: false });
+    const valueBefore = isTyping ? draft.valueBefore : value;
     const typedValue = read(text);
-    if (typedValue !== null && typedValue !== value) onChange(typedValue);
+    keepsSelection.current = false;
+    setDraft({ text, valueBefore, isRefused: false });
+    onChange(typedValue ?? valueBefore, typedValue === null);
   }
 
   function finishTyping() {
-    if (!isTyping) return;
-    if (read(draft.text) !== null) {
-      setDraft(null);
-      return;
-    }
-    setDraft({ ...draft, isRefused: true });
-    setLastValue(draft.valueBefore);
-    if (draft.valueBefore !== value) onChange(draft.valueBefore);
+    if (isTyping) setDraft(read(draft.text) === null ? { ...draft, isRefused: true } : null);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -105,7 +107,7 @@ export function NumberField({
     }
     if (event.key === "Escape" && draft) {
       event.preventDefault();
-      if (draft.valueBefore !== value) onChange(draft.valueBefore);
+      onChange(draft.valueBefore);
       setDraft(null);
     }
   }
@@ -124,14 +126,11 @@ export function NumberField({
         maxLength={MAX_CHARACTERS}
         value={shownText}
         onChange={(event) => type(event.currentTarget.value)}
-        onMouseDown={(event) => {
-          isPressThatFocuses.current = document.activeElement !== event.currentTarget;
-        }}
         onMouseUp={(event) => {
-          if (isPressThatFocuses.current) event.preventDefault();
-          isPressThatFocuses.current = false;
+          if (keepsSelection.current) event.preventDefault();
+          keepsSelection.current = false;
         }}
-        onFocus={(event) => event.currentTarget.select()}
+        onFocus={selectAll}
         onBlur={finishTyping}
         onKeyDown={handleKeyDown}
         className={cn(

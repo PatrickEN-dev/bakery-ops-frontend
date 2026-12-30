@@ -1,5 +1,5 @@
 import { useSearchParams } from "next/navigation";
-import { valueSeen, withChange } from "./panel-draft";
+import { valueSeen, withChange, withValuesSeen, type PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 
 const ITEM_PARAMETER = "item";
@@ -23,14 +23,14 @@ export function usePanel() {
     }),
     close: hideItem,
 
-    change(key: string, value: number | null, savedValue: number | null) {
-      if (item !== null) setDraft((current) => withChange(current, { item, key, value, savedValue }));
+    change(key: string, value: number | null, savedValue: number | null, isRefused?: boolean) {
+      if (item !== null) setDraft((current) => withChange(current, { item, key, value, savedValue, isRefused }));
     },
 
     valueSeen: (key: string, savedValue: number | null) => valueSeen(draft, key, savedValue),
 
-    seeSavedValues() {
-      setDraft((current) => current && { ...current, seen: {} });
+    seeValues(savedValues: PanelValues) {
+      setDraft((current) => current && withValuesSeen(current, savedValues));
     },
 
     keepEditing() {

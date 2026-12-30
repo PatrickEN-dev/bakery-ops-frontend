@@ -5,6 +5,7 @@ import { errorCodeOf } from "@/api/api-error";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
 import { focusRefusedField } from "../move-focus";
+import type { PanelValues } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 import { PanelBody, SidePanel } from "./side-panel";
 import { UnsavedQuestion } from "./unsaved-question";
@@ -17,6 +18,7 @@ type EditorPanelProps = {
   warning?: string;
   note?: string;
   savesUnchanged?: boolean;
+  savedValues?: PanelValues;
   onSave: () => Promise<void>;
   children: ReactNode;
 };
@@ -28,6 +30,7 @@ export function EditorPanel({
   warning,
   note,
   savesUnchanged = false,
+  savedValues = {},
   onSave,
   children,
 }: EditorPanelProps) {
@@ -40,7 +43,7 @@ export function EditorPanel({
     meta: { showsOwnError: true },
     onSuccess: panel.finish,
     onError: (error) => {
-      if (errorCodeOf(error) === "stale-values") panel.seeSavedValues();
+      if (errorCodeOf(error) === "stale-values") panel.seeValues(savedValues);
       panel.keepEditing();
     },
   });

@@ -79,6 +79,7 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
       description={describeOrders(group, draftOrders, catalog.products, localization)}
       saveLabel={text.save}
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
+      savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
       onSave={save}
     >
       <UnitsTotal units={totalUnits(draftOrders)} previousUnits={group.originalUnits} />
@@ -100,7 +101,7 @@ export function OrderEditor({ group, forecast, onSaved }: OrderEditorProps) {
               note={units === order.originalUnits ? undefined : messages.previously(format.units(order.originalUnits))}
               replacement={isRemoved ? text.removed(name) : undefined}
               startsFocused={addedKeys.includes(key)}
-              onChange={(typed) => change(key, typed, order.units)}
+              onChange={(typed, isRefused) => change(key, typed, order.units, isRefused)}
               action={
                 <Button
                   variant={isRemoved ? "quiet" : "icon"}

@@ -1,7 +1,9 @@
 import type { Catalog } from "@/domain/catalog";
 import { gramsOf, orderKey, pickingList, unitsOf, type ProductionRun } from "@/domain/production-run";
 
-export type CountedNumbers = Record<"picked" | "produced" | "dispatched", Record<string, number>>;
+const COUNTED_STAGES = ["picked", "produced", "dispatched"] as const;
+
+export type CountedNumbers = Record<(typeof COUNTED_STAGES)[number], Record<string, number>>;
 
 export type CountedRow = { key: string; counted: number; expected: number };
 
@@ -11,6 +13,11 @@ export function withCounts(numbers: Record<string, number>, rows: readonly Count
     ...Object.entries(numbers).filter(([key]) => !recounted.has(key)),
     ...rows.filter(({ counted, expected }) => counted !== expected).map(({ key, counted }) => [key, counted]),
   ]);
+}
+
+export function hasCountsToConfirm(counted: CountedNumbers, stage: ProductionRun["stage"]): boolean {
+  const confirmedStages = COUNTED_STAGES.findIndex((counting) => counting === stage) + 1;
+  return COUNTED_STAGES.slice(confirmedStages).some((counting) => Object.keys(counted[counting]).length > 0);
 }
 
 export function countedInLastStep(

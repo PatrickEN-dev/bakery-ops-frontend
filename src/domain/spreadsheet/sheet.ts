@@ -1,10 +1,11 @@
 import type { IsoDate } from "../calendar";
 
-export type Cell =
+export type Cell = { mergedFrom?: number } & (
   | { kind: "text"; text: string }
   | { kind: "number"; number: number }
   | { kind: "date"; date: IsoDate }
-  | { kind: "unreadable" };
+  | { kind: "unreadable" }
+);
 
 export type SheetRow = { number: number; cells: (Cell | undefined)[] };
 
@@ -24,6 +25,11 @@ export type SheetContent = {
 };
 
 export const EXPORTED_VALUES_SHEET = "_exported";
+
+export function columnLetters(index: number): string {
+  const rest = Math.floor(index / 26);
+  return (rest > 0 ? columnLetters(rest - 1) : "") + String.fromCharCode(65 + (index % 26));
+}
 
 export function textOf(cell: Cell | undefined): string {
   return cell?.kind === "text" ? cell.text : "";

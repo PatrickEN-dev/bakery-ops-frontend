@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createNameMatcher, type NameMatch } from "./names";
+import { createNameMatcher, MOST_COMPARED_TEXTS, type NameMatch } from "./names";
 import { testWords } from "./test-vocabulary";
-import { MOST_DISTINCT_TEXTS } from "./words";
 
 const items = [
   { id: "roll", names: ["French roll", "Pão francês"], unitGrams: 50 },
@@ -42,11 +41,12 @@ describe("createNameMatcher", () => {
     expect(createNameMatcher(twins, testWords)("French roll")).toEqual(unknown);
   });
 
-  it("stops comparing after many different texts, and still knows the ones it saw", () => {
+  it("stops looking for similar names after many different texts, and still knows the exact ones", () => {
     const match = createNameMatcher(items, testWords);
-    expect(match("French roll")).toEqual(certain("roll"));
-    for (let index = 1; index < MOST_DISTINCT_TEXTS; index += 1) match(`text ${index}`);
-    expect(match("Chocolate cake")).toEqual(unknown);
+    expect(match("Chocolate cakes")).toEqual(similar("cake"));
+    for (let index = 1; index < MOST_COMPARED_TEXTS; index += 1) match(`text ${index}`);
+    expect(match("Red berry jams")).toEqual(unknown);
+    expect(match("Chocolate cakes")).toEqual(similar("cake"));
     expect(match("French roll")).toEqual(certain("roll"));
   });
 });

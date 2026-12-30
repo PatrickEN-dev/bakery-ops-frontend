@@ -1,7 +1,6 @@
 import type { Catalog } from "../catalog";
-import { createNameMatchers } from "./names";
+import { createNameMatchers, type Vocabulary } from "./names";
 import type { Cell, Sheet } from "./sheet";
-import type { Vocabulary } from "./tables";
 import { createColumnReader, type SpreadsheetWords } from "./words";
 
 const COLUMNS: SpreadsheetWords["columns"] = {
@@ -16,6 +15,7 @@ const COLUMNS: SpreadsheetWords["columns"] = {
   cost: ["cost"],
   balance: ["balance"],
   units: ["quantity"],
+  forecast: ["forecast"],
   orderOrUnits: ["order"],
   bakeDate: ["bake date"],
   deliveryDate: ["delivery"],

@@ -9,7 +9,7 @@ const NAMED_ENTITIES = new Map([
 ]);
 const SPACES = " \t\r\n";
 
-export type XmlTag = { name: string; closing: boolean; empty: boolean; text: string; source: string };
+type XmlTag = { name: string; closing: boolean; empty: boolean; text: string; source: string };
 
 export function* xmlTags(xml: string): Generator<XmlTag> {
   let at = 0;

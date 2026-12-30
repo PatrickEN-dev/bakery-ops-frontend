@@ -208,6 +208,7 @@ function fillMerge(rows: readonly SheetRow[], collector: RowCollector, reference
     const row = rows[at];
     if (!row || row.number > Number(last)) return;
     if (row.cells[index]) continue;
+    cell.mergedFrom = Number(first);
     row.cells[index] = cell;
     collector.countCells(1);
   }

@@ -9,6 +9,7 @@ const text = (value: string): Cell => ({ kind: "text", text: value });
 const number = (value: number): Cell => ({ kind: "number", number: value });
 const date = (value: string): Cell => ({ kind: "date", date: value });
 const unreadable: Cell = { kind: "unreadable" };
+const shared = (cell: Cell): Cell => ({ ...cell, mergedFrom: 2 });
 
 const read = (sheets: readonly SheetPart[], extra?: { strings?: string; styles?: string }) =>
   readXlsx(zipOf(workbookParts(sheets, extra)));
@@ -71,8 +72,18 @@ describe("merged cells", () => {
   const merge = (reference: string) => ({ after: `<mergeCells><mergeCell ref="${reference}"/></mergeCells>` });
   const firstColumn = async (reference: string) => (await cellsOf(rows, merge(reference)))?.map(([cell]) => cell);
 
-  it("repeats a value down its merged cells and not below them", async () => {
-    expect(await firstColumn("A2:A3")).toEqual([text("Cliente"), text("Arco"), text("Arco"), undefined]);
+  it("repeats a value down its merged cells, marked with the first row, and not below them", async () => {
+    expect(await firstColumn("A2:A3")).toEqual([
+      text("Cliente"),
+      shared(text("Arco")),
+      shared(text("Arco")),
+      undefined,
+    ]);
+  });
+
+  it("does not mark a merge that fills no other row", async () => {
+    expect(await firstColumn("A4:A9")).toEqual([text("Cliente"), text("Arco"), undefined, undefined]);
+    expect(await firstColumn("A2:A2")).toEqual([text("Cliente"), text("Arco"), undefined, undefined]);
   });
 
   it("does not repeat a title merged over several columns", async () => {
@@ -140,8 +151,8 @@ describe("files saved by Excel", () => {
     const sheets = await readFixture("excel-formulas-and-merged-cells.xlsx");
     expect(filled(sheets)).toEqual([
       [text("Cliente"), text("Produto"), text("Quantidade"), undefined, text("Conferido")],
-      [text("Arco do Vale"), text("Pão francês"), number(1_800), undefined, unreadable],
-      [text("Arco do Vale"), text("Pão doce"), number(200), undefined, unreadable],
+      [shared(text("Arco do Vale")), text("Pão francês"), number(1_800), undefined, unreadable],
+      [shared(text("Arco do Vale")), text("Pão doce"), number(200), undefined, unreadable],
       [text("Lua de Quintal"), text("Pão francês"), number(900), undefined, unreadable],
     ]);
     expect(sheets.map(({ name, isHidden, hiddenCount }) => [name, isHidden, hiddenCount])).toEqual([

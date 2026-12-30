@@ -421,7 +421,7 @@ export const ptBR: Messages = {
     recognized: (known, total) => `Nomes desta padaria: ${known} de ${total}.`,
     ordersOfBake: (date) => `Pedidos da fornada de ${date}`,
     allGood: "Tudo certo?",
-    canBeUndone: "Nada mudou ainda, e depois dá para desfazer.",
+    canBeUndone: "Nada mudou ainda. Dá para desfazer até recarregar ou fechar esta página.",
     unanswered: (count) =>
       count === 1 ? "1 pergunta sem resposta vai ficar de fora." : `${count} perguntas sem resposta vão ficar de fora.`,
     apply: (count) => `Aplicar ${count} ${count === 1 ? "mudança" : "mudanças"}`,
@@ -446,6 +446,14 @@ export const ptBR: Messages = {
       "few-matches": (sheet) => `Poucos nomes ou números de “${sheet}” fazem sentido aqui. O que há nela?`,
       "other-date": (sheet) => `“${sheet}” tem a data de outro dia. Este é o estoque que você tem agora?`,
       "which-bake": (date) => `O arquivo não diz de qual fornada são estes pedidos. São da fornada de ${date}?`,
+      "other-week": (sheet) => `“${sheet}” tem a data de outra semana. Este é o plano dos próximos dias?`,
+      "stated-bake": (sheet, stated, bake) =>
+        `“${sheet}” traz a data ${stated}. Estes pedidos são da fornada de ${bake}?`,
+      "sheet-bake": (sheet, bake) => `Os pedidos de “${sheet}” são da fornada de ${bake}?`,
+      "untitled-columns": (sheet, columns, count) =>
+        count === 1
+          ? `A coluna ${columns} de “${sheet}” tem números, mas não tem título. Importar sem eles?`
+          : `As colunas ${columns} de “${sheet}” têm números, mas não têm título. Importar sem eles?`,
       "date-order": (sheet) => `Que dia é a primeira data de “${sheet}”?`,
       "same-name": (name, item) => `“${name}” é o mesmo que ${item}?`,
       "decimal-mark": (title, item, example) => `A coluna “${title}” traz ${example} para ${item}. Quanto é isso?`,
@@ -462,7 +470,16 @@ export const ptBR: Messages = {
     valueChange: (item, before, after) => `${item}: de ${before} para ${after}`,
     andMore: (count) => `e mais ${count}`,
     columnOption: (kind, column) => `${kind}, coluna “${column}”`,
-    units: { kilogram: "em kg", pack: "em embalagens" },
+    lettersOption: (kind, letters) => `${kind}, coluna ${letters}`,
+    units: {
+      kilogram: "em kg",
+      gram: "em gramas",
+      dozen: "em dúzias",
+      hundred: "em centos",
+      thousand: "em milheiros",
+      pack: "em embalagens",
+      count: "em unidades",
+    },
     itemOf: (item, detail) => `${item}, ${detail}`,
     inFile: (name) => `no arquivo: “${name}”`,
     changeOf: (before, after) => `De ${before} para ${after}`,
@@ -478,6 +495,7 @@ export const ptBR: Messages = {
       "missing-name": "Linha sem nome. Repita o nome em todas as linhas",
       "refused-name": "Você disse que é outro item",
       "not-a-number": "Não é um número, ou é uma fórmula sem resultado salvo",
+      "merged-number": "Um número só para várias linhas, em células mescladas. Escreva um número em cada linha",
       "not-whole": "Não dá um número inteiro de unidades",
       "out-of-range": "O site não aceita este número aqui",
       "unknown-unit": "Unidade que não serve para este item",
@@ -508,6 +526,7 @@ export const ptBR: Messages = {
       "known-customer": "há pães e quantidades, mas nenhum cliente é desta padaria.",
     },
     columnsNotUsed: (sheet, titles) => `Colunas não usadas em ${sheet}: ${titles}`,
+    untitledColumn: (letters) => `${letters} (sem título)`,
     hiddenParts: (count) =>
       count === 1
         ? "1 linha ou coluna oculta ou filtrada não foi lida."

@@ -1,8 +1,7 @@
 import type { Catalog } from "../catalog";
 import type { CurrentData } from "../data-change";
 import type { PlannedDelivery } from "../planning";
-import { createNameMatchers } from "./names";
-import type { Vocabulary } from "./tables";
+import { createNameMatchers, type Vocabulary } from "./names";
 import { createColumnReader, type SpreadsheetWords } from "./words";
 
 type SiteData = { current: CurrentData; plannedDeliveries: readonly PlannedDelivery[] };

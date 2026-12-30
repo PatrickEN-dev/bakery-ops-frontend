@@ -8,7 +8,7 @@ import { cleanText, sizeInGrams, unitIn, withoutSize, type SpreadsheetWords } fr
 
 export type UnclearAmount = { digits: string; readings: { mark: DecimalMark; amount: Amount }[] };
 
-export type AmountReader = (cells: SheetRow["cells"], column: Column) => Amount | UnclearAmount | Failure;
+type AmountReader = (cells: SheetRow["cells"], column: Column) => Amount | UnclearAmount | Failure;
 
 export function createAmountReader(
   table: Table,
@@ -20,6 +20,7 @@ export function createAmountReader(
     table.rows.flatMap(({ cells }) => amountText(textOf(cells[index]))?.digits ?? []);
   const markOfColumn = new Map(meaning.amounts.map((column) => [column, decimalMarkOf(digitsIn(column))]));
   const markOfTable = decimalMarkOf(table.columns.flatMap(digitsIn));
+  const sharedCells = isPriceKind(meaning.kind) ? new Set() : cellsOfSeveralItems(table, layout, meaning);
 
   function unitInTitle({ title }: Column): string {
     if (layout.across === null) return title;
@@ -38,6 +39,7 @@ export function createAmountReader(
 
   return (cells, column) => {
     const cell = cells[column.index];
+    if (sharedCells.has(mergeOf(cells, column))) return { failure: "merged-number", detail: cellText(cell) };
     if (cell?.kind === "number" && cell.number < 0) return { failure: "out-of-range", detail: cellText(cell) };
     if (cell?.kind === "number") return { amount: cell.number, unit: unitOf("", column, cells) };
 
@@ -62,4 +64,25 @@ export function createAmountReader(
     });
     return { digits: typed.digits, readings };
   };
+}
+
+function cellsOfSeveralItems({ rows }: Table, { names, dates, bakeDates }: Layout, { amounts }: Meaning): Set<string> {
+  const describing = [...Object.values(names), dates, bakeDates].filter((column) => column !== undefined);
+  const merged = rows.flatMap(({ cells }) =>
+    amounts.flatMap((column) => {
+      const merge = mergeOf(cells, column);
+      return merge ? [{ merge, item: describing.map(({ index }) => cellText(cells[index])).join("\n") }] : [];
+    }),
+  );
+  const items = Map.groupBy(merged, ({ merge }) => merge);
+  return new Set(
+    [...items].flatMap(([merge, [first, ...others]]) =>
+      others.some(({ item }) => item !== first?.item) ? [merge] : [],
+    ),
+  );
+}
+
+function mergeOf(cells: SheetRow["cells"], { index }: Column): string | null {
+  const mergedFrom = cells[index]?.mergedFrom;
+  return mergedFrom === undefined ? null : `${index}/${mergedFrom}`;
 }

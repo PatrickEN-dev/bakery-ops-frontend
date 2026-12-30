@@ -4,6 +4,7 @@ import type { ProductionRun } from "@/domain/production-run";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
 import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
+import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
 
@@ -431,7 +432,7 @@ export const en = {
     recognized: (known: number, total: number) => `Names from this bakery: ${known} of ${total}.`,
     ordersOfBake: (date: string) => `Orders for the ${date} bake`,
     allGood: "Everything right?",
-    canBeUndone: "Nothing has changed yet, and you can undo it later.",
+    canBeUndone: "Nothing has changed yet. You can undo it until you reload or close this page.",
     unanswered: (count: number) =>
       count === 1 ? "1 unanswered question will be left out." : `${count} unanswered questions will be left out.`,
     apply: (count: number) => `Apply ${count} ${count === 1 ? "change" : "changes"}`,
@@ -457,6 +458,14 @@ export const en = {
       "other-date": (sheet: string) => `“${sheet}” has the date of another day. Is this the stock you have now?`,
       "which-bake": (date: string) =>
         `The file does not say which bake these orders are for. Are they for the bake of ${date}?`,
+      "other-week": (sheet: string) => `“${sheet}” has the date of another week. Is this the plan for the coming days?`,
+      "stated-bake": (sheet: string, stated: string, bake: string) =>
+        `“${sheet}” is dated ${stated}. Are these orders for the bake of ${bake}?`,
+      "sheet-bake": (sheet: string, bake: string) => `Are the orders of “${sheet}” for the bake of ${bake}?`,
+      "untitled-columns": (sheet: string, columns: string, count: number) =>
+        count === 1
+          ? `Column ${columns} of “${sheet}” has numbers but no title. Import the sheet without them?`
+          : `Columns ${columns} of “${sheet}” have numbers but no title. Import the sheet without them?`,
       "date-order": (sheet: string) => `Which day is the first date in “${sheet}”?`,
       "same-name": (name: string, item: string) => `Is “${name}” the same as ${item}?`,
       "decimal-mark": (title: string, item: string, example: string) =>
@@ -475,7 +484,16 @@ export const en = {
     valueChange: (item: string, before: string, after: string) => `${item}: from ${before} to ${after}`,
     andMore: (count: number) => `and ${count} more`,
     columnOption: (kind: string, column: string) => `${kind}, column “${column}”`,
-    units: { kilogram: "in kg", pack: "in packs" },
+    lettersOption: (kind: string, letters: string) => `${kind}, column ${letters}`,
+    units: {
+      kilogram: "in kg",
+      gram: "in grams",
+      dozen: "in dozens",
+      hundred: "in hundreds",
+      thousand: "in thousands",
+      pack: "in packs",
+      count: "in units",
+    } satisfies Record<UnitName, string>,
     itemOf: (item: string, detail: string) => `${item}, ${detail}`,
     inFile: (name: string) => `in the file: “${name}”`,
     changeOf: (before: string, after: string) => `From ${before} to ${after}`,
@@ -491,6 +509,7 @@ export const en = {
       "missing-name": "Row without a name. Repeat the name in every row",
       "refused-name": "You said it is another item",
       "not-a-number": "Not a number, or a formula without a saved result",
+      "merged-number": "One number for several rows, in merged cells. Write a number in each row",
       "not-whole": "Not a whole number of units",
       "out-of-range": "The site does not accept this number here",
       "unknown-unit": "This unit does not work for this item",
@@ -523,6 +542,7 @@ export const en = {
       "known-customer": "there are breads and quantities, but no customer of this bakery.",
     },
     columnsNotUsed: (sheet: string, titles: string) => `Columns not used in ${sheet}: ${titles}`,
+    untitledColumn: (letters: string) => `${letters} (no title)`,
     hiddenParts: (count: number) =>
       count === 1
         ? "1 hidden or filtered row or column was not read."

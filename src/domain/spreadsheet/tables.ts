@@ -1,16 +1,8 @@
-import type { NameKind, NameMatchers } from "./names";
+import { NAME_KINDS, type NameKind, type NameMatchers, type Vocabulary } from "./names";
+import { sectionsOf, type Section } from "./sections";
 import { textOf, type Cell, type Sheet, type SheetRow } from "./sheet";
-import { amountText, readDate, type DateReading } from "./values";
-import {
-  cleanText,
-  isTotal,
-  normalizeText,
-  type ColumnMeaning,
-  type ColumnReader,
-  type SpreadsheetWords,
-} from "./words";
-
-export type Vocabulary = { words: SpreadsheetWords; meaningOf: ColumnReader; names: NameMatchers };
+import { hasAmount, isBlank, readDate, type DateReading } from "./values";
+import { cleanText, isTotal, normalizeText, type ColumnMeaning, type SpreadsheetWords } from "./words";
 
 export type Column = {
   index: number;
@@ -26,6 +18,7 @@ export type Table = {
   sheetName: string;
   titles: Cell[];
   columns: Column[];
+  sections: Section[];
   rows: SheetRow[];
 };
 
@@ -39,19 +32,19 @@ const LEAST_HEADER_CELLS = 2;
 const LEAST_HEADER_SHARE = 0.5;
 const MOST_TITLE_CELLS = 2;
 
-export function isBlank(cell: Cell | undefined): boolean {
-  return cell === undefined || (cell.kind === "text" && /^[-–—]?$/.test(cleanText(cell.text)));
-}
-
 export function findTables(sheet: Sheet, vocabulary: Vocabulary): Table[] {
   const rows = sheet.rows.filter(({ cells }) => cells.some((cell) => !isBlank(cell)));
-  const headers = rows.flatMap((row, at): Header[] => (isHeader(row, vocabulary) ? [{ row, at }] : []));
+  const headers: Header[] = [];
+  for (const [at, row] of rows.entries()) {
+    const open = headers.at(-1)?.row;
+    if (isHeader(row, vocabulary) && !(open && continues(row, open, vocabulary))) headers.push({ row, at });
+  }
   if (headers.length === 0) return withoutHeader(sheet.name, rows, vocabulary);
   const titleStarts = headers.map(({ at }, index) => firstTitleRow(rows, at, headers[index - 1]?.at));
   return headers.flatMap((header, index) => {
     const body = rows.slice(header.at + 1, titleStarts[index + 1]);
     const titles = rows.slice(titleStarts[index], header.at).flatMap(({ cells }) => filledCells(cells));
-    return columnGroups(header.row, body).map((columns) =>
+    return columnGroups(header.row, body, vocabulary).map((columns) =>
       createTable(sheet.name, header.row, titles, columns, body, vocabulary),
     );
   });
@@ -96,6 +89,14 @@ function isHeader({ cells }: SheetRow, vocabulary: Vocabulary): boolean {
   return meaningful >= LEAST_HEADER_CELLS && meaningful / filled.length >= LEAST_HEADER_SHARE;
 }
 
+function continues({ cells }: SheetRow, header: SheetRow, { words, meaningOf }: Vocabulary): boolean {
+  const meanings = cells.map((cell) => meaningOf(textOf(cell)).meaning);
+  if (NAME_KINDS.some((kind) => meanings.includes(kind))) return false;
+  return cells.some(
+    (cell, index) => readDate(cell, words)?.kind === "date" && meaningOf(textOf(header.cells[index])).meaning !== null,
+  );
+}
+
 function isLabelAndValue(
   [label, value, ...others]: readonly (Cell | undefined)[],
   { words, meaningOf, names }: Vocabulary,
@@ -124,8 +125,9 @@ function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, 
   return named + Math.max(...counts);
 }
 
-function columnGroups(header: SheetRow, body: readonly SheetRow[]): number[][] {
+function columnGroups(header: SheetRow, body: readonly SheetRow[], { meaningOf }: Vocabulary): number[][] {
   const titles = header.cells.map((cell) => normalizeText(textOf(cell)));
+  const namesRows = header.cells.map((cell) => NAME_KINDS.some((kind) => kind === meaningOf(textOf(cell)).meaning));
   const width = Math.max(header.cells.length, ...body.map(({ cells }) => cells.length));
   const groups: number[][] = [[]];
   let isAfterGap = false;
@@ -134,9 +136,15 @@ function columnGroups(header: SheetRow, body: readonly SheetRow[]): number[][] {
       isAfterGap = true;
       continue;
     }
-    if (isAfterGap) {
-      const titlesBefore = new Set(groups.at(-1)?.map((before) => titles[before]));
-      if (titles.some((title, at) => at >= index && title !== "" && titlesBefore.has(title))) groups.push([]);
+    if (isAfterGap || namesRows[index]) {
+      const group = groups.at(-1) ?? [];
+      const titlesBefore = new Set(group.map((before) => titles[before]));
+      const isRepeated = (title: string) => title !== "" && titlesBefore.has(title);
+      const isNextList = isAfterGap
+        ? titles.slice(index).some(isRepeated)
+        : titles.slice(index, index + 2).every(isRepeated) &&
+          body.some(({ cells }) => group.some((before) => hasAmount(cells[before])));
+      if (isNextList) groups.push([]);
     }
     groups.at(-1)?.push(index);
     isAfterGap = false;
@@ -150,10 +158,18 @@ function createTable(
   titles: Cell[],
   indexes: readonly number[],
   body: readonly SheetRow[],
-  { words, meaningOf }: Vocabulary,
+  vocabulary: Vocabulary,
 ): Table {
+  const { words, meaningOf } = vocabulary;
   const used = indexes.filter((index) => meaningOf(textOf(header.cells[index])).meaning !== "ignored");
-  const rows = body.filter(({ cells }) => !used.some((index) => isTotal(textOf(cells[index]), words)));
+  const sections = sectionsOf(
+    sheetName,
+    titles,
+    body.filter(({ cells }) => !used.some((index) => isTotal(textOf(cells[index]), words))),
+    indexes,
+    vocabulary,
+  );
+  const rows = sections.flatMap((section) => section.rows);
   const columns = indexes.map((index): Column => {
     const heading = header.cells[index];
     const title = cleanText(textOf(heading));
@@ -170,12 +186,9 @@ function createTable(
     sheetName,
     titles,
     columns: columns.filter(({ meaning }) => meaning !== "personal"),
+    sections,
     rows,
   };
-}
-
-function hasAmount(cell: Cell | undefined): boolean {
-  return cell?.kind === "number" || amountText(textOf(cell)) !== null;
 }
 
 export function distinctTexts(table: Table, { index }: Column): string[] {

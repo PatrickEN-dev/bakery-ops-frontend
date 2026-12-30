@@ -5,7 +5,7 @@ import type { DecimalMark, MonthAndDay } from "./values";
 
 export type Answers = ReadonlyMap<string, string>;
 
-export type DoubtReason = "unclear-columns" | "few-matches" | "other-date";
+export type DoubtReason = "unclear-columns" | "few-matches" | "other-date" | "other-week";
 
 export type ComparedValue = { target: DataTarget; before: number; after: number };
 
@@ -23,9 +23,10 @@ export type Question = { id: string } & (
       type: "meaning";
       sheetName: string;
       reason: DoubtReason;
-      options: { id: string; kind: DataKind; unit: Meaning["unit"]; title: string }[];
+      options: { id: string; kind: DataKind; unit: Meaning["unit"]; title: string; letters: string }[];
     }
-  | { type: "which-bake" }
+  | { type: "untitled-columns"; sheetName: string; letters: string[] }
+  | { type: "which-bake"; stated: { sheetName: string; dates: string[] } | null }
   | { type: "unusual-value"; value: ComparedValue }
   | { type: "unusual-values"; sheetName: string; values: ComparedValue[] }
   | { type: "older-values"; values: ComparedValue[] }

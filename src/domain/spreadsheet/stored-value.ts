@@ -8,6 +8,7 @@ export type LeftOutReason =
   | "missing-name"
   | "refused-name"
   | "not-a-number"
+  | "merged-number"
   | "not-whole"
   | "out-of-range"
   | "unknown-unit"

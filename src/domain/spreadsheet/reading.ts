@@ -9,7 +9,9 @@ import type { Layout, Meaning } from "./recognition";
 import { textOf, type SheetRow } from "./sheet";
 import { storedValue, type Amount, type Failure, type LeftOutReason } from "./stored-value";
 import { createDayReader } from "./table-dates";
-import { distinctTexts, isBlank, shareOfNames, type Column, type Table } from "./tables";
+import type { Section } from "./sections";
+import { distinctTexts, shareOfNames, type Column, type Table } from "./tables";
+import { isBlank } from "./values";
 import { cleanText, normalizeText } from "./words";
 
 export type LeftOut = { reason: LeftOutReason; sheetName: string; row: number } & (
@@ -29,7 +31,7 @@ export type Score = { points: number; knownNames: number; names: number };
 
 export type TableReading = { entries: Entry[]; leftOut: LeftOut[]; questions: Question[]; score: Score };
 
-type Found = { target: DataTarget; deliveryDate: IsoDate | null };
+type Found = { target: DataTarget; deliveryDate: IsoDate | null; isWaiting?: boolean };
 
 const POINTS_PER_HALF = 50;
 
@@ -71,18 +73,24 @@ export function readTable(
     return answer === "no" ? { failure: "refused-name", detail: text } : null;
   }
 
-  function readTarget(itemId: string, row: SheetRow, column: Column): Found | Failure | null {
+  function readCustomer(row: SheetRow, column: Column, { customer }: Section): string | Failure | null {
+    if (!layout.hasCustomerAbove) return readName("customer", nameText("customer", row, column));
+    if (!customer) return { failure: "missing-name", detail: "" };
+    return customer.id ?? { failure: "unknown-name", detail: customer.text };
+  }
+
+  function readTarget(itemId: string, row: SheetRow, column: Column, section: Section): Found | Failure | null {
     if (kind === "stock" || kind === "pack-prices")
       return { target: { kind, ingredientId: itemId }, deliveryDate: null };
     if (kind === "sale-prices") return { target: { kind, productId: itemId }, deliveryDate: null };
-    const found = readDay(row.cells, column);
+    const found = readDay(row.cells, column, section);
     if (!found || "failure" in found) return found;
     const deliveryDate = layout.across !== "date" && !layout.dates ? null : found.day;
     if (kind === "plan")
       return deliveryDate === null ? null : { target: { kind, deliveryDate, productId: itemId }, deliveryDate };
-    const customerId = layout.onlyCustomer ?? readName("customer", nameText("customer", row, column));
+    const customerId = readCustomer(row, column, section);
     if (typeof customerId !== "string") return customerId;
-    return { target: { kind, customerId, productId: itemId }, deliveryDate };
+    return { target: { kind, customerId, productId: itemId }, deliveryDate, isWaiting: found.isWaiting };
   }
 
   function readValue(
@@ -108,30 +116,45 @@ export function readTable(
     return options.find(({ mark }) => mark === answer)?.result ?? null;
   }
 
-  for (const row of table.rows) {
+  const hasValues = ({ cells }: SheetRow) => meaning.amounts.some(({ index }) => !isBlank(cells[index]));
+  const lastRow = table.rows.findLast(hasValues)?.number ?? 0;
+
+  function unknownHeadingIn(row: SheetRow): string | null {
+    const itemColumn = layout.names[itemKind];
+    if (!layout.hasCustomerAbove || !itemColumn || row.number > lastRow || hasValues(row)) return null;
+    const text = cleanText(textOf(row.cells[itemColumn.index]));
+    return text !== "" && names[itemKind](text).kind === "unknown" ? text : null;
+  }
+
+  function readRow(row: SheetRow, section: Section) {
     const rowText = JSON.stringify(row.cells);
+    const refuse = ({ failure, detail }: Failure) =>
+      leftOut.push({ reason: failure, sheetName: table.sheetName, row: row.number, detail });
+    const heading = unknownHeadingIn(row);
+    if (heading) refuse({ failure: "unknown-name", detail: heading });
     for (const column of meaning.amounts) {
       if (isBlank(row.cells[column.index])) continue;
-      const refuse = ({ failure, detail }: Failure) =>
-        leftOut.push({ reason: failure, sheetName: table.sheetName, row: row.number, detail });
       const itemText = nameText(itemKind, row, column);
       const amount = readAmount(row.cells, column);
       const itemId = readName(itemKind, itemText);
-      const found = typeof itemId === "string" ? readTarget(itemId, row, column) : itemId;
+      const found = typeof itemId === "string" ? readTarget(itemId, row, column, section) : itemId;
       filledCount += 1;
-      if (!isFailure(amount)) readCount += 1;
+      if (!isFailure(amount) || amount.failure === "merged-number") readCount += 1;
       if (isFailure(found)) refuse(found);
       if (isFailure(amount)) refuse(amount);
       if (typeof itemId !== "string" || !found || isFailure(found) || isFailure(amount)) continue;
       const value = readValue(found.target, amount, itemText, column);
       if (isFailure(value)) refuse(value);
-      if (typeof value !== "number") continue;
+      if (typeof value !== "number" || found.isWaiting) continue;
       const items = itemKind === "ingredient" ? current.catalog.ingredients : current.catalog.products;
       const { name } = findById<{ id: string; name: string }>(items, itemId);
       const otherName = normalizeText(itemText) === normalizeText(name) ? null : itemText;
-      entries.push({ ...found, value, row: row.number, rowText, otherName });
+      const { target, deliveryDate } = found;
+      entries.push({ target, deliveryDate, value, row: row.number, rowText, otherName });
     }
   }
+
+  for (const section of table.sections) for (const row of section.rows) readRow(row, section);
 
   const readShare = filledCount > 0 ? readCount / filledCount : 0;
   return {
@@ -144,7 +167,7 @@ export function readTable(
 
 function scoreOf(table: Table, layout: Layout, meaning: Meaning, names: NameMatchers, readShare: number): Score {
   const itemKind = itemKindOf(meaning.kind);
-  const kinds: NameKind[] = meaning.kind === "orders" && !layout.onlyCustomer ? [itemKind, "customer"] : [itemKind];
+  const kinds: NameKind[] = meaning.kind === "orders" && !layout.hasCustomerAbove ? [itemKind, "customer"] : [itemKind];
   const texts = kinds.map((kind) => {
     const column = layout.names[kind];
     return { kind, own: column ? distinctTexts(table, column) : meaning.amounts.map(({ title }) => title) };

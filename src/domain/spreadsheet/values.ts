@@ -1,12 +1,12 @@
 import { weekdayOf, type IsoDate } from "../calendar";
-import type { Cell } from "./sheet";
+import { textOf, type Cell } from "./sheet";
 import { cleanText, normalizeText, type SpreadsheetWords } from "./words";
 
 export const DECIMAL_MARKS = [",", "."] as const;
 
 export type DecimalMark = (typeof DECIMAL_MARKS)[number];
 
-export type AmountText = { digits: string; unitText: string; isMoney: boolean };
+type AmountText = { digits: string; unitText: string; isMoney: boolean };
 
 const AMOUNT = /^(r\$\s*)?(\d[\d.,]*|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?)\s*(\p{L}{0,12}\.?)$/iu;
 const LONGEST_AMOUNT = 40;
@@ -20,7 +20,15 @@ export function amountText(text: string): AmountText | null {
     : { digits: digits.replaceAll(/\s/g, ""), unitText, isMoney: currency !== undefined };
 }
 
-export function decimalMarkIn(digits: string): DecimalMark | "unclear" | null {
+export function isBlank(cell: Cell | undefined): boolean {
+  return cell === undefined || (cell.kind === "text" && /^[-–—]?$/.test(cleanText(cell.text)));
+}
+
+export function hasAmount(cell: Cell | undefined): boolean {
+  return cell?.kind === "number" || amountText(textOf(cell)) !== null;
+}
+
+function decimalMarkIn(digits: string): DecimalMark | "unclear" | null {
   const comma = digits.lastIndexOf(",");
   const point = digits.lastIndexOf(".");
   if (comma === -1 && point === -1) return null;
@@ -52,30 +60,55 @@ export function readAmount(digits: string, fallbackMark: DecimalMark | null): nu
 export type DateReading =
   { kind: "weekday"; weekday: number } | { kind: "date"; dayFirst: PartialDate | null; monthFirst: PartialDate | null };
 
+export type StatedDates = { text: string; dates: DateReading[] };
+
 export type MonthAndDay = string;
 
 type PartialDate = { year: string; monthAndDay: MonthAndDay };
 
-export type DateOrder = "dayFirst" | "monthFirst";
+const DATE_ORDERS = ["dayFirst", "monthFirst"] as const;
+
+export type DateOrder = (typeof DATE_ORDERS)[number];
 
 const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/;
 const SHORT_DATE = /\b(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?\b/;
+const TITLE_DATES =
+  /(?<![\d:])(?:(\d{1,2})\s*(a|à|até|to|-|–)\s*)?(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\4(?:\d{4}|\d{2})|\d{1,2}\/\d{1,2}|\d{2}[.-]\d{2})(?![\d:])/giu;
+const MAYBE_A_PAGE = /^\d\/\d$/;
 
 export function readDate(cell: Cell | undefined, { weekdays }: SpreadsheetWords): DateReading | null {
   if (cell?.kind === "date") return isoReading(cell.date.slice(0, 4), cell.date.slice(5, 7), cell.date.slice(8));
   if (cell?.kind !== "text" || cell.text.length > LONGEST_AMOUNT) return null;
   const text = cleanText(cell.text);
+  const weekday = weekdays.findIndex((names) => names.includes(normalizeText(text)));
+  return weekday === -1 ? dateIn(text) : { kind: "weekday", weekday };
+}
+
+export function datesInTitle(title: string): StatedDates | null {
+  const text = cleanText(title);
+  const found = [...text.matchAll(TITLE_DATES)].flatMap(({ index, 0: whole, 1: firstDay, 3: date = "" }) => {
+    const start = firstDay ? dateIn(date.replace(/^\d{1,2}(?=\D)/, firstDay)) : null;
+    const dates = [start, dateIn(date)].filter((reading) => reading !== null);
+    return dates.length > 0
+      ? [{ from: index, to: index + whole.length, isMaybeAPage: MAYBE_A_PAGE.test(date), dates }]
+      : [];
+  });
+  const certain = found.filter(({ isMaybeAPage }) => !isMaybeAPage);
+  const used = certain.length > 0 || found.length === 1 ? certain : found;
+  const [first] = used;
+  const last = used.at(-1);
+  return first && last ? { text: text.slice(first.from, last.to), dates: used.flatMap(({ dates }) => dates) } : null;
+}
+
+function dateIn(text: string): DateReading | null {
   const [, isoYear, isoMonth, isoDay] = ISO_DATE.exec(text) ?? [];
   if (isoYear && isoMonth && isoDay) return isoReading(isoYear, isoMonth, isoDay);
   const [, first, , second, year = ""] = SHORT_DATE.exec(text) ?? [];
-  if (first && second) {
-    const fullYear = year.length === 2 ? `20${year}` : year;
-    const dayFirst = partialDate(fullYear, second, first);
-    const monthFirst = partialDate(fullYear, first, second);
-    return dayFirst || monthFirst ? { kind: "date", dayFirst, monthFirst } : null;
-  }
-  const weekday = weekdays.findIndex((names) => names.includes(normalizeText(text)));
-  return weekday === -1 ? null : { kind: "weekday", weekday };
+  if (!first || !second) return null;
+  const fullYear = year.length === 2 ? `20${year}` : year;
+  const dayFirst = partialDate(fullYear, second, first);
+  const monthFirst = partialDate(fullYear, first, second);
+  return dayFirst || monthFirst ? { kind: "date", dayFirst, monthFirst } : null;
 }
 
 function isoReading(year: string, month: string, day: string): DateReading | null {
@@ -108,6 +141,25 @@ function fits(partial: PartialDate | null, date: IsoDate): boolean {
 export function isOneOf(reading: DateReading, dates: readonly IsoDate[]): boolean {
   if (reading.kind === "weekday") return false;
   return dates.some((date) => fits(reading.dayFirst, date) || fits(reading.monthFirst, date));
+}
+
+export type DateRange = { from: IsoDate; to: IsoDate };
+
+export function rangeOf([first, last, ...others]: readonly DateReading[], currentYear: string): DateRange | null {
+  if (first?.kind !== "date" || last?.kind !== "date" || others.length > 0) return null;
+  const ranges = DATE_ORDERS.flatMap((order): DateRange[] => {
+    const [from, to] = [first[order], last[order]];
+    if (!from || !to) return [];
+    const year = to.year || currentYear;
+    const range = { from: `${from.year || year}-${from.monthAndDay}`, to: `${year}-${to.monthAndDay}` };
+    return range.from < range.to ? [range] : [];
+  });
+  const [shortest] = ranges.toSorted((a, b) => lengthOf(a) - lengthOf(b));
+  return shortest ?? null;
+}
+
+function lengthOf({ from, to }: DateRange): number {
+  return Date.parse(to) - Date.parse(from);
 }
 
 export function dateAmong(reading: DateReading, dates: readonly IsoDate[], order: DateOrder): IsoDate | null {

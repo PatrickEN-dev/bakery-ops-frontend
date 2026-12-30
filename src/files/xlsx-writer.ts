@@ -1,7 +1,7 @@
 import { serialFromDate } from "./serial-date";
 import { writeArchive } from "./zip-writer";
 
-import type { ColumnFormat, SheetContent, SheetValue } from "@/domain/spreadsheet/sheet";
+import { columnLetters, type ColumnFormat, type SheetContent, type SheetValue } from "@/domain/spreadsheet/sheet";
 
 const HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -64,17 +64,17 @@ function styles(): string {
 }
 
 function worksheet({ columns, rows }: SheetContent): string {
-  const lastColumn = columnName(columns.length);
+  const lastColumn = columnLetters(columns.length - 1);
   const widths = columns.map(
     ({ width, format }, index) =>
       `<col min="${index + 1}" max="${index + 1}" width="${width}" style="${styleOf(format)}" customWidth="1"/>`,
   );
   const line = (number: number, cells: string[]) => `<row r="${number}">${cells.join("")}</row>`;
-  const titles = columns.map(({ title }, index) => textCell(`${columnName(index + 1)}1`, title, HEADER_STYLE));
+  const titles = columns.map(({ title }, index) => textCell(`${columnLetters(index)}1`, title, HEADER_STYLE));
   const lines = rows.map((row, at) =>
     line(
       at + 2,
-      columns.map(({ format }, index) => valueCell(`${columnName(index + 1)}${at + 2}`, row[index] ?? null, format)),
+      columns.map(({ format }, index) => valueCell(`${columnLetters(index)}${at + 2}`, row[index] ?? null, format)),
     ),
   );
   return `${HEADER}<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.join("")}</cols><sheetData>${line(1, titles)}${lines.join("")}</sheetData><autoFilter ref="A1:${lastColumn}${rows.length + 1}"/></worksheet>`;
@@ -93,11 +93,6 @@ function textCell(reference: string, text: string, style: number): string {
 
 function styleOf(format: ColumnFormat): number {
   return FORMATS.indexOf(format) + HEADER_STYLE + 1;
-}
-
-function columnName(column: number): string {
-  const rest = Math.floor((column - 1) / 26);
-  return (rest > 0 ? columnName(rest) : "") + String.fromCharCode(65 + ((column - 1) % 26));
 }
 
 function escapeXml(text: string): string {

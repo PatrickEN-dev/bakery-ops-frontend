@@ -6,15 +6,18 @@ import { mergeEntries, type FoundEntry } from "./merge-entries";
 import type { Answers, DoubtReason, Question } from "./questions";
 import { readTable, type LeftOut, type Score, type TableReading } from "./reading";
 import { recognize, type ExportOnlyKind, type Layout, type Meaning, type MissingColumn } from "./recognition";
-import { EXPORTED_VALUES_SHEET, type Sheet } from "./sheet";
+import { columnLetters, EXPORTED_VALUES_SHEET, type Sheet } from "./sheet";
 import { compareWithSite, type Comparison } from "./site-comparison";
-import { isOfAnotherDay, isUndated, withBakeDay } from "./table-dates";
-import { findTables, type Table } from "./tables";
+import { isPlanOfAnotherWeek, isStockOfAnotherDay, withBakeDay } from "./table-dates";
+import { findTables, type Column, type Table } from "./tables";
+import { isBlank } from "./values";
+
+type UnusedColumn = { title: string; letters: string };
 
 export type PreviewChange = DataChange & { to: number; shownFrom: number; otherName: string | null };
 
 export type TableReport = { sheetName: string } & (
-  | { status: "recognized"; kind: DataKind; score: Score; unusedColumns: string[] }
+  | { status: "recognized"; kind: DataKind; score: Score; unusedColumns: UnusedColumn[] }
   | { status: "export-only"; kind: ExportOnlyKind }
   | { status: "incomplete"; missing: MissingColumn }
   | { status: "unsure" | "unrelated" | "hidden" | "refused" }
@@ -32,7 +35,6 @@ export type ImportPlan = {
 type TableFindings = { report: TableReport; questions: Question[]; leftOut: LeftOut[]; entries: FoundEntry[] };
 
 const LEAST_POINTS = 75;
-const WHICH_BAKE: Question = { id: "which-bake", type: "which-bake" };
 
 export function isNewValue({ shownFrom }: PreviewChange): boolean {
   return shownFrom === 0;
@@ -85,13 +87,13 @@ function examine(table: Table, context: ImportContext, answers: Answers): TableF
   if (reason && !confirmed)
     return { ...withoutEntries({ sheetName, status: answer === "none" ? "refused" : "unsure" }), questions };
 
-  const needsBake = meaning.kind === "orders" && isUndated(table, layout, context);
-  if (needsBake) questions.push(WHICH_BAKE);
-  if (needsBake && answers.get(WHICH_BAKE.id) === "no")
-    return { ...withoutEntries({ sheetName, status: "refused" }), questions };
+  const untitledId = `untitled/${tableId}`;
+  const letters = untitledNumbers(table, meaning).map(({ index }) => columnLetters(index));
+  if (letters.length > 0) questions.push({ id: untitledId, type: "untitled-columns", sheetName, letters });
+  const canGoWithout = letters.length === 0 ? "yes" : answers.get(untitledId);
+  if (canGoWithout === "no") return { ...withoutEntries({ sheetName, status: "refused" }), questions };
 
   const tableHasFractions = reading.leftOut.some(({ reason: failure }) => failure === "not-whole");
-  const isWaiting = needsBake && answers.get(WHICH_BAKE.id) !== "yes";
   return {
     report: {
       sheetName,
@@ -102,7 +104,7 @@ function examine(table: Table, context: ImportContext, answers: Answers): TableF
     },
     questions: [...questions, ...reading.questions],
     leftOut: reading.leftOut,
-    entries: isWaiting ? [] : reading.entries.map((entry) => ({ ...entry, tableId, sheetName, tableHasFractions })),
+    entries: canGoWithout ? reading.entries.map((entry) => ({ ...entry, tableId, sheetName, tableHasFractions })) : [],
   };
 }
 
@@ -131,9 +133,20 @@ function withoutRepeats(questions: readonly Question[]): Question[] {
   return [...new Map(questions.map((question) => [question.id, question])).values()];
 }
 
-function unusedColumns(table: Table, layout: Layout, { amounts }: Meaning): string[] {
+function unusedColumns({ columns, rows }: Table, layout: Layout, { amounts }: Meaning): UnusedColumn[] {
   const used = [...Object.values(layout.names), layout.dates, layout.bakeDates, layout.units, ...amounts];
-  return table.columns.flatMap((column) => (used.includes(column) || !column.title ? [] : column.title));
+  return columns
+    .filter((column) => !used.includes(column))
+    .filter(({ title, index }) => title !== "" || rows.some(({ cells }) => !isBlank(cells[index])))
+    .map(({ title, index }) => ({ title, letters: columnLetters(index) }));
+}
+
+function untitledNumbers({ columns }: Table, { amounts }: Meaning): Column[] {
+  return columns.filter((column, at) => {
+    const titledBefore = columns.slice(0, at).findLast(({ title }) => title !== "");
+    const isExtra = column.title === "" && column.amounts > 0 && !amounts.includes(column);
+    return isExtra && titledBefore !== undefined && amounts.includes(titledBefore);
+  });
 }
 
 function doubtAbout(
@@ -143,7 +156,8 @@ function doubtAbout(
   { score }: TableReading,
   context: ImportContext,
 ): DoubtReason | null {
-  if (kind === "stock" && isOfAnotherDay(table, layout, context)) return "other-date";
+  if (kind === "stock" && isStockOfAnotherDay(table, layout, context)) return "other-date";
+  if (kind === "plan" && isPlanOfAnotherWeek(table, layout, context)) return "other-week";
   return score.points < LEAST_POINTS ? "few-matches" : null;
 }
 
@@ -153,5 +167,13 @@ function optionId({ kind, unit, amounts: [first, ...others] }: Meaning): string 
 
 function describeOption(meaning: Meaning) {
   const { kind, unit, amounts } = meaning;
-  return { id: optionId(meaning), kind, unit, title: amounts.length === 1 ? (amounts[0]?.title ?? "") : "" };
+  const [column, ...others] = amounts;
+  const isOneColumn = column !== undefined && others.length === 0;
+  return {
+    id: optionId(meaning),
+    kind,
+    unit,
+    title: isOneColumn ? column.title : "",
+    letters: isOneColumn ? columnLetters(column.index) : "",
+  };
 }

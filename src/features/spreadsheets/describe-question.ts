@@ -11,6 +11,7 @@ export type QuestionText = { legend: string; values: string[]; options: { answer
 const ANY_YEAR = "2000";
 const LEAVE_OUT = "none";
 const VALUES_SHOWN = 5;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function describeQuestion(
   localization: Localization,
@@ -30,23 +31,39 @@ export function describeQuestion(
   });
 
   switch (question.type) {
-    case "meaning":
+    case "meaning": {
+      const { sheets } = text.workbook;
+      const labelOf = ({ kind, unit, title, letters }: (typeof question.options)[number]) => {
+        const name = kind === "orders" ? text.ordersOfBake(format.dayAndMonth(productionDate)) : sheets[kind];
+        const isRepeated = question.options.some((other) => other.title === title && other.letters !== letters);
+        const column = title ? text.columnOption(name, fileText(title)) : name;
+        const subject = isRepeated ? text.lettersOption(name, letters) : column;
+        return unit ? text.itemOf(subject, text.units[unit]) : subject;
+      };
       return {
         legend: text.question[question.reason](fileText(question.sheetName)),
         values: [],
         options: [
-          ...question.options.map(({ id, kind, unit, title }) => {
-            const { sheets } = text.workbook;
-            const name = kind === "orders" ? text.ordersOfBake(format.dayAndMonth(productionDate)) : sheets[kind];
-            const subject = title ? text.columnOption(name, fileText(title)) : name;
-            const isUnitChoice = unit === "kilogram" || unit === "pack";
-            return { answer: id, label: isUnitChoice ? text.itemOf(subject, text.units[unit]) : subject };
-          }),
+          ...question.options.map((option) => ({ answer: option.id, label: labelOf(option) })),
           { answer: LEAVE_OUT, label: text.leaveOut },
         ],
       };
-    case "which-bake":
-      return yesOrNo(text.question["which-bake"](format.fullDate(productionDate)));
+    }
+    case "untitled-columns": {
+      const { sheetName, letters } = question;
+      return yesOrNo(text.question["untitled-columns"](fileText(sheetName), format.list(letters), letters.length));
+    }
+    case "which-bake": {
+      const bake = format.fullDate(productionDate);
+      if (!question.stated) return yesOrNo(text.question["which-bake"](bake));
+      const { sheetName, dates } = question.stated;
+      if (dates.every((date) => date === sheetName))
+        return yesOrNo(text.question["sheet-bake"](fileText(sheetName), bake));
+      const shown = dates.map((date) =>
+        ISO_DATE.test(date) ? format.dayAndMonth(date) : text.sheetName(fileText(date)),
+      );
+      return yesOrNo(text.question["stated-bake"](fileText(sheetName), format.list(shown), bake));
+    }
     case "date-order":
       return {
         legend: text.question["date-order"](fileText(question.sheetName)),

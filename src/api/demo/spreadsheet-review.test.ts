@@ -53,7 +53,10 @@ describe("the review of a file", () => {
       {
         status: "recognized",
         score: { knownNames: 4, names: 5 },
-        unusedColumns: ["Cód.", "Obs."],
+        unusedColumns: [
+          { title: "Cód.", letters: "A" },
+          { title: "Obs.", letters: "G" },
+        ],
       },
     ]);
   });

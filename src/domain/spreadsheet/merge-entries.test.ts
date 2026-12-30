@@ -50,6 +50,12 @@ describe("mergeEntries", () => {
       [],
       ["conflict 2", "conflict 3"],
     ],
+    [
+      "leaves out one order in two columns of the same row, even with the same number",
+      [entry(order, 5, 2), entry(order, 5, 2)],
+      [],
+      ["conflict 2", "conflict 2"],
+    ],
     ["accepts one price in two different rows", [entry(price, 60, 2), entry(price, 60, 3)], [60], ["repeated 3"]],
     [
       "accepts the same value in two tables",

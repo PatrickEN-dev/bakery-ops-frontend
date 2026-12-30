@@ -19,7 +19,7 @@ const cases: QuestionCase[] = [
     type: "which-bake",
     answers: {
       yes: { changes: { "orders/arco/french-roll": 1_850, "orders/lua/french-roll": 920 } },
-      no: {},
+      no: { leftOut: ["other-bake 2", "other-bake 3"] },
     },
   },
   {

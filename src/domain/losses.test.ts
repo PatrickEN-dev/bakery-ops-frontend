@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { DeliveryRecord } from "./history";
-import { customerLoss, lossesByDay, lossesByProduct, summarizeLosses, worstLossDay } from "./losses";
+import {
+  averageDailyLossCents,
+  customerLoss,
+  haveEvenLosses,
+  lossChange,
+  lossesByDay,
+  lossesByProduct,
+  summarizeLosses,
+  worstLossDay,
+  type DailyLoss,
+} from "./losses";
 
 const records: DeliveryRecord[] = [
   {
@@ -75,14 +85,63 @@ describe("losses", () => {
     ]);
   });
 
-  it("compares the worst day with the average day", () => {
-    const uneven = records.map((record, index) => ({ ...record, unitCostCents: index === 0 ? 30 : 10 }));
-    const days = lossesByDay(uneven);
-    const [first = 0, second = 0] = days.map(({ totalLossCents }) => totalLossCents);
-    expect(worstLossDay(days)).toMatchObject({
-      deliveryDate: "2026-08-12",
-      timesTheAverage: second / ((first + second) / 2),
-    });
+  it("finds the day that cost the most", () => {
+    expect(worstLossDay(lossesByDay(records))?.deliveryDate).toBe("2026-08-12");
     expect(worstLossDay([])).toBeNull();
+    expect(worstLossDay(daysOf(0, 0))).toBeNull();
+  });
+
+  it("averages the losses over the days", () => {
+    expect(averageDailyLossCents(daysOf(100, 200, 600))).toBe(300);
+    expect(averageDailyLossCents([])).toBe(0);
+  });
+
+  it("calls the days even only while the worst costs at most a quarter more than the best", () => {
+    expect(haveEvenLosses(daysOf(100, 110, 125))).toBe(true);
+    expect(haveEvenLosses(daysOf(100, 110, 126))).toBe(false);
+    expect(haveEvenLosses(daysOf(8_000, 9_700, 12_700))).toBe(false);
   });
 });
+
+describe("the change of the losses between two periods", () => {
+  it("names the day without which the losses would not have risen", () => {
+    expect(lossChange(daysOf(100, 100, 100, 300), daysOf(100, 100, 100, 100))).toEqual({
+      trend: { direction: "up", rate: 0.5 },
+      decisiveDay: { deliveryDate: "2026-08-04", trendWithout: { direction: "level", rate: 0 } },
+    });
+  });
+
+  it("names the day of the earlier period that makes the losses look smaller now", () => {
+    const change = lossChange(daysOf(110, 110, 110, 110), daysOf(100, 400, 100, 100));
+    expect(change?.trend.direction).toBe("down");
+    expect(change?.decisiveDay).toMatchObject({ deliveryDate: "2026-08-02", trendWithout: { direction: "up" } });
+    expect(change?.decisiveDay?.trendWithout.rate).toBeCloseTo(0.1);
+  });
+
+  it("names no day when most of the change remains without it", () => {
+    expect(lossChange(daysOf(200, 200, 200, 400), daysOf(100, 100, 100, 100))?.decisiveDay).toBeNull();
+  });
+
+  it("names no day when the worst one costs less than twice an ordinary day", () => {
+    expect(lossChange(daysOf(100, 100, 100, 190), daysOf(100, 100, 100, 100))?.decisiveDay).toBeNull();
+  });
+
+  it("names no day when the losses hardly changed, and compares with nothing when there is no past", () => {
+    expect(lossChange(daysOf(100, 300), daysOf(100, 300))).toEqual({
+      trend: { direction: "level", rate: 0 },
+      decisiveDay: null,
+    });
+    expect(lossChange(daysOf(100), [])).toBeNull();
+  });
+});
+
+function daysOf(...losses: number[]): DailyLoss[] {
+  return losses.map((totalLossCents, index) => ({
+    deliveryDate: `2026-08-0${index + 1}`,
+    productionLossRate: 0,
+    productionLossCents: totalLossCents,
+    salesLossRate: 0,
+    salesLossCents: 0,
+    totalLossCents,
+  }));
+}

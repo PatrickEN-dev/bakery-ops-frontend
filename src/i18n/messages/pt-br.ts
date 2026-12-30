@@ -318,6 +318,7 @@ export const ptBR: Messages = {
     leftWithCustomers: "Sobrou no cliente",
     averageSales: "Venda média",
     average: (value) => `média ${value}`,
+    averageAndBefore: (value, before) => `média ${value}, antes ${before}`,
     dailySales: "Vendas por dia",
     salesTrend: (direction, rate, days) =>
       ({
@@ -350,17 +351,28 @@ export const ptBR: Messages = {
     sellsAndEarnsLittle: "Vende pouco, rende pouco",
     currentRun: (date, value) =>
       `A fornada de ${date} fechou com perda de ${value}. Ela entra nestes gráficos depois da entrega.`,
-    worstDay: (date, times) => `${date} perdeu ${times} vezes a média dos dias`,
-    evenLosses: "A perda foi parecida todos os dias",
+    dailyLosses: "Perdas por dia",
+    lossTrend: (direction, rate, days, decisiveDate) =>
+      ({
+        up: `Perdemos ${rate} a mais que nos ${days} dias anteriores${decisiveDate ? `, muito por causa de ${decisiveDate}` : ""}`,
+        down: `Perdemos ${rate} a menos que nos ${days} dias anteriores${decisiveDate ? `, que tiveram a perda alta de ${decisiveDate}` : ""}`,
+        level: `Perdemos quase o mesmo que nos ${days} dias anteriores`,
+      })[direction],
+    ordinaryDay: (date, direction, rate) => {
+      const change = { up: `subido ${rate}`, down: `caído ${rate}`, level: "mudado pouco" }[direction];
+      return `Se ${date} tivesse sido um dia comum, a perda teria ${change}.`;
+    },
+    worstDay: (date) => `O pior dia foi ${date}.`,
+    evenLosses: "A perda foi parecida todos os dias.",
     dailyLossNote: "O custo do pão que foi assado e não foi vendido.",
     seeBreadsOfTheDay: "Ver os pães desse dia",
     dayLossNote: "Custo do pão que não foi vendido",
     lossPlaces: (bakery, customers) => `${bakery} na padaria, ${customers} no cliente`,
     whereLossesComeFrom: "O que sobra na padaria é registrado no Fechamento.",
-    mostLostProduct: (product) => `${product} é o mais perdido`,
+    mostLostProduct: (product, share) => `${share} do que perdemos é ${product.toLowerCase()}`,
     productLossNote: "Custo do que se perdeu.",
-    mostLeftCustomer: (customer) => `${customer} é quem mais fica com pão`,
-    customerLossNote: "Parte do que foi entregue e não foi vendido.",
+    mostLeftCustomer: (customer, rate) => `${customer} deixa de vender ${rate} do pão que recebe`,
+    customerLossNote: "A parte de cada entrega que não foi vendida.",
   },
   spreadsheets: {
     start: "Traga uma planilha",

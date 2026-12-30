@@ -326,6 +326,7 @@ export const en = {
     leftWithCustomers: "Left with customers",
     averageSales: "Average sales",
     average: (value: string) => `average ${value}`,
+    averageAndBefore: (value: string, before: string) => `average ${value}, before ${before}`,
     dailySales: "Sales by day",
     salesTrend: (direction: Trend["direction"], rate: string, days: number) =>
       ({
@@ -359,17 +360,28 @@ export const en = {
     sellsAndEarnsLittle: "Sells little, earns little",
     currentRun: (date: string, value: string) =>
       `The bake of ${date} closed with a loss of ${value}. It enters these charts after the delivery.`,
-    worstDay: (date: string, times: string) => `${date} lost ${times} times an average day`,
-    evenLosses: "Losses were similar every day",
+    dailyLosses: "Losses by day",
+    lossTrend: (direction: Trend["direction"], rate: string, days: number, decisiveDate: string | null) =>
+      ({
+        up: `Losses are ${rate} above the ${days} days before${decisiveDate ? `, largely because of ${decisiveDate}` : ""}`,
+        down: `Losses are ${rate} below the ${days} days before${decisiveDate ? `, which had the heavy loss of ${decisiveDate}` : ""}`,
+        level: `Losses are almost the same as in the ${days} days before`,
+      })[direction],
+    ordinaryDay: (date: string, direction: Trend["direction"], rate: string) => {
+      const change = { up: `risen ${rate}`, down: `fallen ${rate}`, level: "hardly changed" }[direction];
+      return `Had ${date} been an ordinary day, losses would have ${change}.`;
+    },
+    worstDay: (date: string) => `The worst day was ${date}.`,
+    evenLosses: "Losses were similar every day.",
     dailyLossNote: "The cost of the bread that was baked and not sold.",
     seeBreadsOfTheDay: "See the breads of this day",
     dayLossNote: "Cost of the bread that was not sold",
     lossPlaces: (bakery: string, customers: string) => `${bakery} in the bakery, ${customers} with customers`,
     whereLossesComeFrom: "What is left in the bakery is recorded in Day close.",
-    mostLostProduct: (product: string) => `${product} is lost the most`,
+    mostLostProduct: (product: string, share: string) => `${share} of what we lose is ${product}`,
     productLossNote: "Cost of what was lost.",
-    mostLeftCustomer: (customer: string) => `${customer} is left with the most bread`,
-    customerLossNote: "Share of what was delivered and not sold.",
+    mostLeftCustomer: (customer: string, rate: string) => `${customer} leaves ${rate} of its bread unsold`,
+    customerLossNote: "The part of each delivery that was not sold.",
   },
   spreadsheets: {
     start: "Bring in a spreadsheet",

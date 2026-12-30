@@ -174,7 +174,13 @@ function deliveryDaysOf(nights: readonly NightUse[]): number {
 
 export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[] {
   const daysLeft = (need: IngredientNeed) => shelfDays(need) ?? Number.MAX_VALUE;
-  return needs.toSorted((a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) || daysLeft(a) - daysLeft(b));
+  const shortOn = (need: IngredientNeed) => shortNights(need)[0] ?? AFTER_EVERY_NIGHT;
+  return needs.toSorted(
+    (a, b) =>
+      Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) ||
+      shortOn(a).localeCompare(shortOn(b)) ||
+      daysLeft(a) - daysLeft(b),
+  );
 }
 
 export function suggestPurchases(

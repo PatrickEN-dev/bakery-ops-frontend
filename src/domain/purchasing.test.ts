@@ -372,6 +372,15 @@ describe("firstToRunOut", () => {
     ];
     expect(firstToRunOut(needs).map(({ ingredient }) => ingredient.id)).toEqual(["short", "soon", "long", "unused"]);
   });
+
+  it("puts what a special order lacks on Friday before the flour that is short on Tuesday", () => {
+    const flourForTuesday = flourNeed({ balanceGrams: 210_000 });
+    const chicken = { ...flour, id: "chicken" };
+    const nights = [{ productionDate: "2026-08-14", deliveryDays: 1, grams: 20_000 }];
+    const onlyForTheParty = { ...flourNeed({ balanceGrams: 0 }), ingredient: chicken, nights, minimumGrams: 0 };
+    expect(shelfDays(onlyForTheParty)).toBeNull();
+    expect(firstToRunOut([flourForTuesday, onlyForTheParty])).toEqual([onlyForTheParty, flourForTuesday]);
+  });
 });
 
 describe("missingToPick", () => {

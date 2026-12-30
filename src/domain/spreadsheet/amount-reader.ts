@@ -18,7 +18,8 @@ export function createAmountReader(
 ): AmountReader {
   const digitsIn = ({ index }: Column) =>
     table.rows.flatMap(({ cells }) => amountText(textOf(cells[index]))?.digits ?? []);
-  const tableMark = decimalMarkOf(table.columns.flatMap(digitsIn));
+  const markOfColumn = new Map(meaning.amounts.map((column) => [column, decimalMarkOf(digitsIn(column))]));
+  const markOfTable = decimalMarkOf(table.columns.flatMap(digitsIn));
 
   function unitInTitle({ title }: Column): string {
     if (layout.across === null) return title;
@@ -47,7 +48,7 @@ export function createAmountReader(
       return { failure: isNegative ? "out-of-range" : "not-a-number", detail };
     }
     if (typed.isMoney && !isPriceKind(meaning.kind)) return { failure: "unknown-unit", detail };
-    const amount = readAmount(typed.digits, decimalMarkOf(digitsIn(column)) ?? tableMark);
+    const amount = readAmount(typed.digits, markOfColumn.get(column) ?? markOfTable);
     const isUnitKnown = typed.unitText === "" || unitIn(typed.unitText, words) !== null;
     if (amount === null || !isUnitKnown) return { failure: "not-a-number", detail };
     const unit = unitOf(typed.unitText, column, cells);

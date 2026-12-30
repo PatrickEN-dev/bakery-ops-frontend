@@ -114,10 +114,10 @@ export function createColumnReader({ columns, units, fillers, plainTitleWords }:
   ).toSorted((a, b) => b.size - a.size);
   const found = new Map<string, TitleReading>();
   return (title) => {
-    if (title.length > MAX_NAME_LENGTH || found.size >= MOST_DISTINCT_TEXTS) return UNKNOWN_TITLE;
+    if (title.length > MAX_NAME_LENGTH) return UNKNOWN_TITLE;
     const text = ` ${normalizeText(title)} `;
     const known = found.get(text);
-    if (known) return known;
+    if (known || found.size >= MOST_DISTINCT_TEXTS) return known ?? UNKNOWN_TITLE;
     const meaning =
       phrases.find((phrase) =>
         WHOLE_TITLE_MEANINGS.includes(phrase.meaning) ? text === phrase.text : text.includes(phrase.text),

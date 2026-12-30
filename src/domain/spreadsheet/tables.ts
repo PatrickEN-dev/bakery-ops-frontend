@@ -62,8 +62,9 @@ function firstTitleRow(rows: readonly SheetRow[], headerAt: number, previousHead
     const filled = filledCells(cells);
     return filled.length <= MOST_TITLE_CELLS && (previousHeaderAt === undefined || !filled.some(hasAmount));
   };
-  const lastOtherRow = rows.findLastIndex((row, at) => at < headerAt && !isTitle(row));
-  return Math.max(lastOtherRow, previousHeaderAt ?? -1) + 1;
+  const start = previousHeaderAt === undefined ? 0 : previousHeaderAt + 1;
+  const lastOtherRow = rows.slice(start, headerAt).findLastIndex((row) => !isTitle(row));
+  return start + lastOtherRow + 1;
 }
 
 function filledCells(cells: readonly (Cell | undefined)[]): Cell[] {
@@ -124,7 +125,7 @@ function headingCells(cells: readonly (Cell | undefined)[], { words, meaningOf, 
 }
 
 function columnGroups(header: SheetRow, body: readonly SheetRow[]): number[][] {
-  const titleAt = (index: number) => normalizeText(textOf(header.cells[index]));
+  const titles = header.cells.map((cell) => normalizeText(textOf(cell)));
   const width = Math.max(header.cells.length, ...body.map(({ cells }) => cells.length));
   const groups: number[][] = [[]];
   let isAfterGap = false;
@@ -133,11 +134,10 @@ function columnGroups(header: SheetRow, body: readonly SheetRow[]): number[][] {
       isAfterGap = true;
       continue;
     }
-    const titlesBefore = groups.at(-1)?.map(titleAt) ?? [];
-    const repeats = header.cells.some(
-      (_, at) => at >= index && titleAt(at) !== "" && titlesBefore.includes(titleAt(at)),
-    );
-    if (isAfterGap && repeats) groups.push([]);
+    if (isAfterGap) {
+      const titlesBefore = new Set(groups.at(-1)?.map((before) => titles[before]));
+      if (titles.some((title, at) => at >= index && title !== "" && titlesBefore.has(title))) groups.push([]);
+    }
     groups.at(-1)?.push(index);
     isAfterGap = false;
   }

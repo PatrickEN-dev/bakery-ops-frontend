@@ -109,6 +109,7 @@ export function readTable(
   }
 
   for (const row of table.rows) {
+    const rowText = JSON.stringify(row.cells);
     for (const column of meaning.amounts) {
       if (isBlank(row.cells[column.index])) continue;
       const refuse = ({ failure, detail }: Failure) =>
@@ -128,7 +129,7 @@ export function readTable(
       const items = itemKind === "ingredient" ? current.catalog.ingredients : current.catalog.products;
       const { name } = findById<{ id: string; name: string }>(items, itemId);
       const otherName = normalizeText(itemText) === normalizeText(name) ? null : itemText;
-      entries.push({ ...found, value, row: row.number, rowText: JSON.stringify(row.cells), otherName });
+      entries.push({ ...found, value, row: row.number, rowText, otherName });
     }
   }
 

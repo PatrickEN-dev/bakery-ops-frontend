@@ -3,6 +3,7 @@ import type { Ingredient } from "./catalog";
 import { PLANNED_DELIVERY_DAYS } from "./planning";
 import { quantitiesBeyond, totalGrams, type ProductQuantity } from "./production-run";
 import {
+  gramsAvailableOn,
   ingredientNeeds,
   suggestPurchases,
   usesInOrder,
@@ -56,10 +57,9 @@ export function forecastWith(order: SpecialOrder, forecast: Forecast): Forecast 
   };
 }
 
-function arrivalThatCovers({ balanceGrams, arrivals }: IngredientNeed, grams: number): IsoDate | undefined {
-  const availableOn = (day: IsoDate) => balanceGrams + totalGrams(arrivals.filter(({ on }) => on <= day));
-  return arrivals
+function arrivalThatCovers(need: IngredientNeed, grams: number): IsoDate | undefined {
+  return need.arrivals
     .map(({ on }) => on)
     .toSorted()
-    .find((day) => availableOn(day) >= grams);
+    .find((day) => gramsAvailableOn(need, day) >= grams);
 }

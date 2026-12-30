@@ -48,6 +48,7 @@ export type Forecast = NightPlan & {
 };
 
 const PLANNING_PRECISION_GRAMS = 100;
+const AFTER_EVERY_NIGHT = "9999-12-31";
 
 export function ingredientNeeds(forecast: Forecast): IngredientNeed[] {
   const { catalog, run, specialOrders, stock } = forecast;
@@ -146,22 +147,25 @@ export function neededDays({ nights }: IngredientNeed): number {
   return deliveryDaysOf(nights) + 1;
 }
 
-export function shelfDays({ nights, balanceGrams, pendingGrams, minimumGrams }: IngredientNeed): number | null {
+export function shelfDays(need: IngredientNeed): number | null {
+  const { nights, balanceGrams, pendingGrams, minimumGrams } = need;
   if (minimumGrams === 0) return null;
-  const covered = nightsBeforeShortage(nights, () => balanceGrams);
+  const [shortOn = AFTER_EVERY_NIGHT] = shortNights({ ...need, arrivals: [] });
+  const covered = nights.filter(({ productionDate }) => productionDate < shortOn);
   const daysAfterTheNights = Math.max(0, Math.floor((balanceGrams - pendingGrams) / minimumGrams));
   return deliveryDaysOf(covered) + daysAfterTheNights;
 }
 
-function firstShortNight({ nights, balanceGrams, arrivals }: IngredientNeed): IsoDate | undefined {
-  const gramsOn = (night: IsoDate) => balanceGrams + totalGrams(arrivals.filter(({ on }) => on <= night));
-  return nights[nightsBeforeShortage(nights, gramsOn).length]?.productionDate;
+export function gramsAvailableOn({ balanceGrams, arrivals }: IngredientNeed, day: IsoDate): number {
+  return balanceGrams + totalGrams(arrivals.filter(({ on }) => on <= day));
 }
 
-function nightsBeforeShortage(nights: readonly NightUse[], gramsOn: (night: IsoDate) => number): NightUse[] {
+function shortNights(need: IngredientNeed): IsoDate[] {
+  const { nights } = need;
   const usedUntil = (index: number) => totalGrams(nights.slice(0, index + 1));
-  const shortAt = nights.findIndex(({ productionDate }, index) => usedUntil(index) > gramsOn(productionDate));
-  return nights.slice(0, shortAt === -1 ? nights.length : shortAt);
+  return nights
+    .map(({ productionDate }) => productionDate)
+    .filter((night, index) => usedUntil(index) > gramsAvailableOn(need, night));
 }
 
 function deliveryDaysOf(nights: readonly NightUse[]): number {
@@ -183,7 +187,7 @@ export function suggestPurchases(
       const short = needs.filter(
         ({ ingredient, packsToBuy }) => ingredient.supplierId === supplier.id && packsToBuy > 0,
       );
-      const [neededOn] = short.map((need) => firstShortNight(need) ?? afterTheWindow).toSorted();
+      const [neededOn] = short.map((need) => shortNights(need)[0] ?? afterTheWindow).toSorted();
       return neededOn
         ? [{ supplier, needs: short, neededOn, lastDate: lastOrderDate(neededOn, supplier.leadDays) }]
         : [];

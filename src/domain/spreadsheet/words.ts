@@ -1,3 +1,5 @@
+import { GRAMS_PER_KILOGRAM } from "../units";
+
 const COLUMN_MEANINGS = [
   "personal",
   "ignored",
@@ -73,7 +75,7 @@ export function sizeInGrams(text: string): number | null {
   if (!size) return null;
   const [, count = "1", amount = "", unit = ""] = size;
   const lowerUnit = unit.toLowerCase();
-  if (lowerUnit === "kg") return Number(count) * Number(amount.replace(",", ".")) * 1_000;
+  if (lowerUnit === "kg") return Number(count) * Number(amount.replace(",", ".")) * GRAMS_PER_KILOGRAM;
   const isGrouped = /[.,]\d{3}$/.test(amount);
   const grams = Number(count) * Number(amount.replace(/[.,]/, isGrouped ? "" : "."));
   return lowerUnit.startsWith("g") ? grams : null;

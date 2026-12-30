@@ -58,7 +58,7 @@ The last two sit below a line in the menu, because nobody opens them every day.
 - **Home shows only what is out of the ordinary**: stock that does not last, an order far from the usual, a holiday, a customer that got less, a night that used more than its recipes. When nothing needs attention, it says so in one line.
 - **At most one green block**: the next thing to do.
 - **A row is a button.** It opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
-- **Chart titles say what the chart shows**, such as "French roll leads, with 37% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
+- **Chart titles say what the chart shows**, such as "French roll leads, with 36% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
 - **Movement is short and says what changed.** Cards and rows arrive in less than half a second each time a screen opens, a saved row lights up, and nothing moves for people who asked their system for less motion.
 - Every field and button works with the keyboard, color is never the only signal, and the layout holds from 320 to 1920 px.
 
@@ -91,6 +91,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Sales that fall, or losses that rise, are marked from 10%.
 - Confirming picking locks the orders and keeps the recipes of the night, so a recipe that changes later never rewrites what was already weighed. Confirming production freezes the cost per unit and the ingredients used above or below those recipes, so a later price change never rewrites a past loss.
+- A product can be deleted only while no order, special order, plan or movement uses it, and an ingredient only while no recipe, stock or purchase does. What was already sold keeps its name.
 - The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.
 - In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
@@ -129,7 +130,7 @@ ESLint enforces the main directions, so a wrong import fails lint, and the CI, i
 
 The screens and the queries stay as they are. Three things to know before starting:
 
-- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone, what a night used beyond its recipes, and the balance of a dispatch with its losses.
+- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, and the balance of a dispatch with its losses.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
 - **`onChangeElsewhere`** can return an empty function until the server can push changes.
 

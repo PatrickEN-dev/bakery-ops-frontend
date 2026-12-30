@@ -42,7 +42,8 @@ export function DotChart({ dots, highlightedId }: DotChartProps) {
   const labelBottoms = new Map([...labelsOf(true), ...labelsOf(false)]);
 
   return (
-    <div aria-hidden="true" className="grid grid-cols-[2.75rem_minmax(0,1fr)] pt-2 text-note text-soft">
+    <div aria-hidden="true" className="grid grid-cols-[2.75rem_minmax(0,1fr)] text-note text-soft">
+      <span className="col-span-2 pb-3">{messages.charts.margin}</span>
       <div className="relative">
         {rateLines.map((rate, index) => (
           <span
@@ -93,6 +94,7 @@ export function DotChart({ dots, highlightedId }: DotChartProps) {
           </span>
         ))}
       </div>
+      <span className="col-span-2 pt-1.5 text-right">{messages.charts.sold}</span>
     </div>
   );
 }

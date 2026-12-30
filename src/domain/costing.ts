@@ -31,10 +31,7 @@ export function rawMaterialMargin(salePriceCents: number, unitCostCents: number)
   return { marginCents, marginRate: marginCents / salePriceCents };
 }
 
-export function leastProfitableFirst({
-  products,
-  ingredients,
-}: Pick<Catalog, "products" | "ingredients">): Product[] {
+export function leastProfitableFirst({ products, ingredients }: Pick<Catalog, "products" | "ingredients">): Product[] {
   const rate = (product: Product) =>
     rawMaterialMargin(product.salePriceCents, recipeCost(product, ingredients).unitCostCents)?.marginRate ?? 1;
   return products.toSorted((a, b) => rate(a) - rate(b));

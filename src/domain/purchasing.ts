@@ -78,9 +78,7 @@ export function stockCoverage(need: IngredientNeed): StockCoverage | null {
 export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[] {
   const daysLeft = (need: IngredientNeed) =>
     need.minimumGrams === 0 ? Number.MAX_VALUE : need.availableGrams / need.minimumGrams;
-  return needs.toSorted(
-    (a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) || daysLeft(a) - daysLeft(b),
-  );
+  return needs.toSorted((a, b) => Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) || daysLeft(a) - daysLeft(b));
 }
 
 export function purchasesCausedBy(

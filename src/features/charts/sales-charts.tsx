@@ -64,7 +64,9 @@ function DailySales({ history, period }: SalesChartsProps) {
     <ChartFigure
       className="wide:col-span-2"
       title={
-        trend ? text.salesTrend(trend.direction, format.wholePercent(Math.abs(trend.rate)), period.days) : text.dailySales
+        trend
+          ? text.salesTrend(trend.direction, format.wholePercent(Math.abs(trend.rate)), period.days)
+          : text.dailySales
       }
       note={text.dailySalesNote}
       table={{

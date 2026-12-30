@@ -1,10 +1,4 @@
-import {
-  CalendarDays,
-  ChartColumn,
-  ClipboardCheck,
-  NotebookText,
-  Package,
-} from "lucide-react";
+import { CalendarDays, ChartColumn, ClipboardCheck, NotebookText, Package } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CroissantIcon } from "./croissant-icon";

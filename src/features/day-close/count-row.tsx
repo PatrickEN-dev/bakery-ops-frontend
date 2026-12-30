@@ -26,7 +26,10 @@ export function CountRow({ id, kind, name, label, value, expected, maximum, prob
       <div className="min-w-0 flex-1">
         <span className="font-medium">{name}</span>
         {(problem || isEdited) && (
-          <span id={noteId} className={problem ? "block text-note font-medium text-alert" : "block text-note text-soft"}>
+          <span
+            id={noteId}
+            className={problem ? "block text-note font-medium text-alert" : "block text-note text-soft"}
+          >
             {problem ?? messages.previously(expectedText)}
           </span>
         )}

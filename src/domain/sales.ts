@@ -53,10 +53,7 @@ export function customerSalesCents(records: readonly DeliveryRecord[], customerI
   }, 0);
 }
 
-export function salesBySegment(
-  records: readonly DeliveryRecord[],
-  customers: readonly Customer[],
-): SegmentSales[] {
+export function salesBySegment(records: readonly DeliveryRecord[], customers: readonly Customer[]): SegmentSales[] {
   const totals = new Map<CustomerSegment, number>();
   for (const { id, segment } of customers) {
     totals.set(segment, (totals.get(segment) ?? 0) + customerSalesCents(records, id));
@@ -70,9 +67,7 @@ export function salesBySegment(
 }
 
 export function weekdayAverages(records: readonly DeliveryRecord[], productId: string): WeekdayAverage[] {
-  const usualDays = records.filter(
-    (record) => record.productId === productId && !isHoliday(record.deliveryDate),
-  );
+  const usualDays = records.filter((record) => record.productId === productId && !isHoliday(record.deliveryDate));
   const averages = WEEKDAYS_FROM_MONDAY.map((weekday) => ({
     weekday,
     units: averageUnits(
@@ -98,7 +93,9 @@ export function averageSalesByWeekday(days: readonly DailySales[]): WeekdaySales
 }
 
 export function weekdayContrast(weekdays: readonly WeekdaySales[]): WeekdayContrast | null {
-  const sorted = weekdays.filter(({ averageCents }) => averageCents > 0).toSorted((a, b) => b.averageCents - a.averageCents);
+  const sorted = weekdays
+    .filter(({ averageCents }) => averageCents > 0)
+    .toSorted((a, b) => b.averageCents - a.averageCents);
   const strongest = sorted[0];
   const weakest = sorted.at(-1);
   if (!strongest || !weakest || strongest === weakest) return null;

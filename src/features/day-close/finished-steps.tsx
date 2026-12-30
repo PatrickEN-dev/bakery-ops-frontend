@@ -21,7 +21,9 @@ export function FinishedSteps({ run, catalog, isReopening, onReopen }: FinishedS
   if (run.stage === "produced" || run.stage === "dispatched") {
     const ratio = pickingYield(run.picked, run.produced, catalog);
     const units = unitCount(totalUnits(run.produced));
-    steps.push(ratio === null ? text.productionDone(units) : text.productionDoneWithYield(units, format.percent(ratio)));
+    steps.push(
+      ratio === null ? text.productionDone(units) : text.productionDoneWithYield(units, format.percent(ratio)),
+    );
   }
   if (run.stage === "dispatched") steps.push(text.dispatchDone(unitCount(totalUnits(run.dispatched))));
   if (steps.length === 0) return null;

@@ -40,10 +40,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(page.getByText("Not enough was produced: French roll (100 units).")).toBeVisible();
   const confirmDispatch = page.getByRole("button", { name: "Confirm dispatch" });
   await expect(confirmDispatch).toBeDisabled();
-  await type(
-    page.getByLabel("French roll for Supermercado Arco do Vale", { exact: true }),
-    String(orderedUnits + 390),
-  );
+  await type(page.getByLabel("French roll for Supermercado Arco do Vale", { exact: true }), String(orderedUnits + 390));
   await confirmDispatch.press("Enter");
   await expect(page.getByRole("heading", { name: "Day closed" })).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "10 units" })).toBeVisible();
@@ -108,10 +105,7 @@ test("a refused number inside a closed product is shown again", async ({ page })
   await expect(page.getByText("Type a whole number up to 99,999.")).toBeVisible();
 });
 
-test("data that breaks a screen can be thrown away from the error page", async ({
-  page,
-  consoleProblems,
-}) => {
+test("data that breaks a screen can be thrown away from the error page", async ({ page, consoleProblems }) => {
   await page.goto("/en");
   await expect(page.getByText("Change any order.")).toBeVisible();
   await page.evaluate(() => {

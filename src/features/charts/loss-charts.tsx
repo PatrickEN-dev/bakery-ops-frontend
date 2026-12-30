@@ -39,11 +39,7 @@ export function LossCharts({ catalog, history, period }: LossChartsProps) {
       <LossesByProduct products={namedLosses(records)} />
       <LossesByCustomer catalog={catalog} records={records} />
       {opened && (
-        <DayLosses
-          date={opened.deliveryDate}
-          records={recordsOfOpened}
-          products={namedLosses(recordsOfOpened)}
-        />
+        <DayLosses date={opened.deliveryDate} records={recordsOfOpened} products={namedLosses(recordsOfOpened)} />
       )}
     </div>
   );
@@ -67,11 +63,7 @@ function DailyLosses({ days }: { days: DailyLoss[] }) {
         columns: [text.day, text.lostInTheBakery, text.leftWithCustomers],
         rows: days.map(({ deliveryDate, productionLossCents, salesLossCents }) => ({
           id: deliveryDate,
-          cells: [
-            format.weekdayAndDate(deliveryDate),
-            format.price(productionLossCents),
-            format.price(salesLossCents),
-          ],
+          cells: [format.weekdayAndDate(deliveryDate), format.price(productionLossCents), format.price(salesLossCents)],
         })),
       }}
     >

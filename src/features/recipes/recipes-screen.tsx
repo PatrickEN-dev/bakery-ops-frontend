@@ -36,7 +36,9 @@ export function RecipesScreen() {
       answer={
         <Answer
           period={text.period}
-          note={weakestRate !== null && weakestRate > 0 && text.outOfEachReal(format.price(weakestRate * CENTS_PER_REAL))}
+          note={
+            weakestRate !== null && weakestRate > 0 && text.outOfEachReal(format.price(weakestRate * CENTS_PER_REAL))
+          }
         >
           {weakest
             ? weakestRate !== null && weakestRate <= 0
@@ -45,9 +47,7 @@ export function RecipesScreen() {
             : text.title}
         </Answer>
       }
-      panel={
-        opened && <RecipeEditor key={opened.id} product={opened} catalog={catalog} onSaved={setLastChange} />
-      }
+      panel={opened && <RecipeEditor key={opened.id} product={opened} catalog={catalog} onSaved={setLastChange} />}
     >
       <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
       <ul aria-label={text.products} className="divide-y divide-line-soft overflow-hidden rounded-panel bg-white">

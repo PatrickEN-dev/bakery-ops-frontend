@@ -4,6 +4,7 @@ export type ApiErrorCode =
   | "run-locked"
   | "stage-out-of-order"
   | "stale-run"
+  | "stale-values"
   | "insufficient-stock"
   | "dispatch-exceeds-production"
   | "purchase-not-found"

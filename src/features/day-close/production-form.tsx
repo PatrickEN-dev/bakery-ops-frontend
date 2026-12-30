@@ -2,12 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import type { Catalog } from "@/domain/catalog";
-import {
-  MAX_PRODUCED_UNITS,
-  unitsOf,
-  type ProductionRun,
-  type ProductQuantity,
-} from "@/domain/production-run";
+import { MAX_PRODUCED_UNITS, unitsOf, type ProductionRun, type ProductQuantity } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CountRow } from "./count-row";
 import { StepForm } from "./step-form";

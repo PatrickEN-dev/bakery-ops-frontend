@@ -46,7 +46,12 @@ function EarningsByProduct({ catalog, records }: RecordsProps) {
         columns: [text.product, text.sold, text.ingredients, text.left],
         rows: products.map(({ id, name, salesCents, ingredientsCents, leftCents }) => ({
           id,
-          cells: [name, format.wholePrice(salesCents), format.wholePrice(ingredientsCents), format.wholePrice(leftCents)],
+          cells: [
+            name,
+            format.wholePrice(salesCents),
+            format.wholePrice(ingredientsCents),
+            format.wholePrice(leftCents),
+          ],
         })),
       }}
     >

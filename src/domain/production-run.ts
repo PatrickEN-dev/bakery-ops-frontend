@@ -34,7 +34,7 @@ export type RunLoss = ProductQuantity & { lossCents: number };
 
 export type RunLossSummary = { lostUnits: number; lossCents: number; lossRate: number };
 
-export function orderKey({ customerId, productId }: CustomerQuantity): string {
+export function orderKey({ customerId, productId }: Pick<CustomerQuantity, "customerId" | "productId">): string {
   return `${customerId}/${productId}`;
 }
 
@@ -105,10 +105,7 @@ export function dispatchBalance(
   return unitsOf(produced, productId) - unitsOf(dispatched, productId);
 }
 
-export function runLosses(
-  produced: readonly ProducedQuantity[],
-  dispatched: readonly CustomerQuantity[],
-): RunLoss[] {
+export function runLosses(produced: readonly ProducedQuantity[], dispatched: readonly CustomerQuantity[]): RunLoss[] {
   return produced.map(({ productId, unitCostCents }) => {
     const units = dispatchBalance(produced, dispatched, productId);
     return { productId, units, lossCents: units * unitCostCents };

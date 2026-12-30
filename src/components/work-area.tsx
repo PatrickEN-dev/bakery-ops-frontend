@@ -20,9 +20,7 @@ export function WorkArea({ answer, cards, panel, usesFullWidth = false, children
     >
       {answer}
       <div className="empty:hidden sheet:col-start-2 sheet:row-span-2 sheet:row-start-1">
-        {cards && (
-          <div className={cn("grid gap-3 sheet:sticky sheet:top-9", panel && "sheet:invisible")}>{cards}</div>
-        )}
+        {cards && <div className={cn("grid gap-3 sheet:sticky sheet:top-9", panel && "sheet:invisible")}>{cards}</div>}
         {panel}
       </div>
       <div className="min-w-0 sheet:col-start-1">{children}</div>

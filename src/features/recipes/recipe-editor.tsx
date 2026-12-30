@@ -27,7 +27,8 @@ export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
   const changedIngredients = catalog.ingredients.filter(({ id }) => id in changes);
   const otherProducts = catalog.products.filter(
     ({ id, recipe }) =>
-      id !== product.id && recipe.items.some(({ ingredientId }) => changedIngredients.some((one) => one.id === ingredientId)),
+      id !== product.id &&
+      recipe.items.some(({ ingredientId }) => changedIngredients.some((one) => one.id === ingredientId)),
   );
 
   async function save() {
@@ -64,7 +65,9 @@ export function RecipeEditor({ product, catalog, onSaved }: RecipeEditorProps) {
           text.noPrice
         ) : (
           <>
-            <span className={margin.marginCents <= 0 ? "text-result font-semibold text-alert" : "text-result font-semibold"}>
+            <span
+              className={margin.marginCents <= 0 ? "text-result font-semibold text-alert" : "text-result font-semibold"}
+            >
               {margin.marginCents <= 0
                 ? text.loses(format.price(-margin.marginCents))
                 : text.leaves(format.price(margin.marginCents))}

@@ -9,7 +9,12 @@ const run: ProductionRun = {
   orders: [{ customerId: "a", productId: "roll", units: 70, originalUnits: 70 }],
 };
 
-const delivery = (deliveryDate: string, productionDate: string, units: number, isAdjusted = false): PlannedDelivery => ({
+const delivery = (
+  deliveryDate: string,
+  productionDate: string,
+  units: number,
+  isAdjusted = false,
+): PlannedDelivery => ({
   deliveryDate,
   productionDate,
   quantities: [{ productId: "roll", units, suggestedUnits: units, isAdjusted }],

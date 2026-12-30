@@ -1,0 +1,28 @@
+import type { IsoDate } from "../calendar";
+
+export type Cell =
+  | { kind: "text"; text: string }
+  | { kind: "number"; number: number }
+  | { kind: "date"; date: IsoDate }
+  | { kind: "unreadable" };
+
+export type SheetRow = { number: number; cells: (Cell | undefined)[] };
+
+export type Sheet = { name: string; isHidden: boolean; rows: readonly SheetRow[] };
+
+export type ColumnFormat = "text" | "whole" | "decimal" | "money" | "date";
+
+export type SheetColumn = { title: string; format: ColumnFormat; width: number };
+
+export type SheetValue = string | number | null;
+
+export type SheetContent = {
+  name: string;
+  isHidden?: boolean;
+  columns: readonly SheetColumn[];
+  rows: readonly (readonly SheetValue[])[];
+};
+
+export function textOf(cell: Cell | undefined): string {
+  return cell?.kind === "text" ? cell.text : "";
+}

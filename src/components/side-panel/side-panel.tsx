@@ -47,7 +47,12 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
     >
       <header className="flex items-start gap-2 px-3 pt-3 pb-2 sheet:px-6 sheet:pt-6 wide:px-8">
         <div className="min-w-0 flex-1 max-sheet:order-last max-sheet:pt-2">
-          <h2 ref={heading} id={titleId} tabIndex={-1} className="text-figure font-semibold outline-none first-letter:uppercase">
+          <h2
+            ref={heading}
+            id={titleId}
+            tabIndex={-1}
+            className="text-figure font-semibold outline-none first-letter:uppercase"
+          >
             {title}
           </h2>
           {description && <p className="text-soft">{description}</p>}
@@ -64,6 +69,8 @@ export function SidePanel({ title, description, children }: SidePanelProps) {
 
 export function PanelBody({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-14 sheet:px-6 wide:px-8">{children}</div>
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-14 sheet:px-6 wide:px-8">
+      {children}
+    </div>
   );
 }

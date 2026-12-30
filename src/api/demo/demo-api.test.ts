@@ -5,13 +5,7 @@ import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } fro
 import { recipeCost } from "@/domain/costing";
 import { dispatchedUnits } from "@/domain/history";
 import { lastSalesOnSameWeekday, planDeliveriesAfterRun } from "@/domain/planning";
-import {
-  gramsOf,
-  pickingList,
-  recipeConsumption,
-  unitsOf,
-  type CustomerQuantity,
-} from "@/domain/production-run";
+import { gramsOf, pickingList, recipeConsumption, unitsOf, type CustomerQuantity } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
 import { createDemoApi } from "./demo-api";
 
@@ -103,7 +97,10 @@ describe("demo data", () => {
           expect(lastSalesOnSameWeekday(history, productId, deliveryDate), date).toHaveLength(4);
         }
       }
-      expect(needs.filter(({ packsToBuy }) => packsToBuy > 0), date).toEqual([]);
+      expect(
+        needs.filter(({ packsToBuy }) => packsToBuy > 0),
+        date,
+      ).toEqual([]);
       for (const { ingredientId, grams } of recipeConsumption(run.orders, catalog)) {
         expect(gramsOf(stock.balances, ingredientId), `${date} ${ingredientId}`).toBeGreaterThan(grams);
       }
@@ -111,7 +108,10 @@ describe("demo data", () => {
       await orderMoreFrenchRolls(api, 500);
       const { needs: needsAfterOrder } = await readNeeds(api);
       const toBuy = needsAfterOrder.filter(({ packsToBuy }) => packsToBuy > 0);
-      expect(toBuy.map(({ ingredient }) => ingredient.id), date).toEqual(["wheat-flour"]);
+      expect(
+        toBuy.map(({ ingredient }) => ingredient.id),
+        date,
+      ).toEqual(["wheat-flour"]);
     }
   });
 
@@ -130,9 +130,7 @@ describe("demo data", () => {
     expect(deliveryDates).toEqual(["2026-08-16", "2026-08-17"]);
     const run = await createDemoApi({ openStorage: memoryStorage, now: atNoon(saturday) }).getProductionRun();
     const later = createDemoApi({ openStorage: memoryStorage, now: atNoon("2026-08-20") });
-    const deliveries = (await later.getHistory()).filter(({ deliveryDate }) =>
-      deliveryDates.includes(deliveryDate),
-    );
+    const deliveries = (await later.getHistory()).filter(({ deliveryDate }) => deliveryDates.includes(deliveryDate));
     for (const { id: productId } of (await later.getCatalog("en")).products) {
       const dispatched = deliveries
         .filter((record) => record.productId === productId)
@@ -389,8 +387,7 @@ describe("demo commands", () => {
   const flour = { ingredientId: "wheat-flour", packs: 1 };
   const setOrders = (...quantities: CustomerQuantity[]) =>
     api.setOrderQuantities({ productionDate: WEDNESDAY, quantities });
-  const setPlan = (...changes: PlannedChange[]) =>
-    api.setPlannedQuantities({ productionDate: WEDNESDAY, changes });
+  const setPlan = (...changes: PlannedChange[]) => api.setPlannedQuantities({ productionDate: WEDNESDAY, changes });
   const setPackPrice = (ingredientId: string) =>
     api.setPrices({ packPrices: [{ ingredientId, packPriceCents: 1 }], salePrices: [] });
   const setSalePrice = (productId: string) =>
@@ -473,9 +470,7 @@ describe("demo commands", () => {
     const nextDay = createDemoApi({ openStorage: () => storage, now: atNoon("2026-08-13") });
     expect((await nextDay.getProductionRun()).productionDate).toBe("2026-08-13");
     await orderMoreFrenchRolls(nextDay, 500);
-    await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(
-      failure("stale-run"),
-    );
+    await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
   it.each(["not json", "null", "{}", '{"version":2}', '{"version":1,"state":{}}'])(

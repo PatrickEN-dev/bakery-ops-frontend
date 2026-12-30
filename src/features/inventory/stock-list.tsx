@@ -53,11 +53,7 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
           {showsAll ? text.showFewer : text.showOthers(needs.length - FIRST_INGREDIENTS)}
           <ChevronDown aria-hidden="true" className={showsAll ? "size-4 rotate-180" : "size-4"} />
         </Button>
-        <Button
-          variant="quiet"
-          id={itemRowId(panelItems.movements)}
-          onClick={() => panel.open(panelItems.movements)}
-        >
+        <Button variant="quiet" id={itemRowId(panelItems.movements)} onClick={() => panel.open(panelItems.movements)}>
           {text.movementsTitle}
           <ChevronRight aria-hidden="true" className="size-4" />
         </Button>

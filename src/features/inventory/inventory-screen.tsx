@@ -33,8 +33,7 @@ export function InventoryScreen() {
   const [lastChange, setLastChange] = useState<UndoableChange | null>(null);
   const cancelPurchase = useMutation({
     mutationFn: ({ id }: OpenPurchase) => bakeryApi.cancelPurchase(id),
-    onSuccess: (_, { id }) =>
-      setLastChange({ text: text.cancelled, undo: () => bakeryApi.restorePurchase(id) }),
+    onSuccess: (_, { id }) => setLastChange({ text: text.cancelled, undo: () => bakeryApi.restorePurchase(id) }),
   });
 
   const short = needs.filter(({ packsToBuy }) => packsToBuy > 0);

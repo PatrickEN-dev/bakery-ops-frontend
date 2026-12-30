@@ -59,21 +59,16 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     setOrderQuantities: async (command) => update((state) => commands.setOrderQuantities(state, command)),
     setPlannedQuantities: async (command) => update((state) => commands.setPlannedQuantities(state, command)),
     setPrices: async (command) => update((state) => commands.setPrices(state, command)),
-    placePurchase: async (command) =>
-      update((state) => commands.placePurchase(state, command, timestamp())),
-    receivePurchase: async (command) =>
-      update((state) => commands.receivePurchase(state, command, timestamp())),
+    placePurchase: async (command) => update((state) => commands.placePurchase(state, command, timestamp())),
+    receivePurchase: async (command) => update((state) => commands.receivePurchase(state, command, timestamp())),
     cancelPurchase: async (purchaseId) => update((state) => commands.cancelPurchase(state, purchaseId)),
     restorePurchase: async (purchaseId) => update((state) => commands.restorePurchase(state, purchaseId)),
     countStock: async (command) => update((state) => commands.countStock(state, command, timestamp())),
-    confirmPicking: async (command) =>
-      update((state) => commands.confirmPicking(state, command, timestamp())),
-    confirmProduction: async (command) =>
-      update((state) => commands.confirmProduction(state, command, timestamp())),
-    confirmDispatch: async (command) =>
-      update((state) => commands.confirmDispatch(state, command, timestamp())),
-    reopenLastStep: async (command) =>
-      update((state) => commands.reopenLastStep(state, command, timestamp())),
+    applyChanges: async (command) => update((state) => commands.applyChanges(state, command, timestamp())),
+    confirmPicking: async (command) => update((state) => commands.confirmPicking(state, command, timestamp())),
+    confirmProduction: async (command) => update((state) => commands.confirmProduction(state, command, timestamp())),
+    confirmDispatch: async (command) => update((state) => commands.confirmDispatch(state, command, timestamp())),
+    reopenLastStep: async (command) => update((state) => commands.reopenLastStep(state, command, timestamp())),
   };
 }
 

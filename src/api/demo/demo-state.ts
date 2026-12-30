@@ -1,4 +1,5 @@
 import type {
+  ApplyChanges,
   ConfirmDispatch,
   ConfirmPicking,
   ConfirmProduction,
@@ -14,6 +15,7 @@ import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { ingredientCostCents, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
+import { currentValue, type DataChange } from "@/domain/data-change";
 import { plannedDeliveryDates, plannedKey, type PlanAdjustment } from "@/domain/planning";
 import {
   dispatchBalance,
@@ -49,18 +51,14 @@ export type DemoState = {
 
 type ConfirmedStage = Exclude<ProductionRun["stage"], "open">;
 
-type NewMovement =
-  | Omit<IngredientMovement, "id" | "occurredAt">
-  | Omit<ProductMovement, "id" | "occurredAt">;
+type NewMovement = Omit<IngredientMovement, "id" | "occurredAt"> | Omit<ProductMovement, "id" | "occurredAt">;
 
 export function balancesOf({ openingBalances, movements }: DemoState): IngredientQuantity[] {
   return openingBalances.map(({ ingredientId, grams }) => ({
     ingredientId,
     grams: movements.reduce(
       (balance, movement) =>
-        "ingredientId" in movement && movement.ingredientId === ingredientId
-          ? balance + movement.grams
-          : balance,
+        "ingredientId" in movement && movement.ingredientId === ingredientId ? balance + movement.grams : balance,
       grams,
     ),
   }));
@@ -100,8 +98,14 @@ export function setPlannedQuantities(state: DemoState, command: SetPlannedQuanti
 
 export function setPrices(state: DemoState, { packPrices, salePrices }: SetPrices): DemoState {
   const { ingredients, products } = currentCatalog(state);
-  requireKnown(packPrices.map(({ ingredientId }) => ingredientId), idsOf(ingredients));
-  requireKnown(salePrices.map(({ productId }) => productId), idsOf(products));
+  requireKnown(
+    packPrices.map(({ ingredientId }) => ingredientId),
+    idsOf(ingredients),
+  );
+  requireKnown(
+    salePrices.map(({ productId }) => productId),
+    idsOf(products),
+  );
   for (const { packPriceCents } of packPrices) requirePrice(packPriceCents);
   for (const { salePriceCents } of salePrices) requirePrice(salePriceCents);
   const { packPricesCents, salePricesCents } = state.priceChanges;
@@ -120,15 +124,14 @@ export function setPrices(state: DemoState, { packPrices, salePrices }: SetPrice
   };
 }
 
-export function placePurchase(
-  state: DemoState,
-  { supplierId, items }: PlacePurchase,
-  placedAt: string,
-): DemoState {
+export function placePurchase(state: DemoState, { supplierId, items }: PlacePurchase, placedAt: string): DemoState {
   if (items.length === 0) throw new ApiError("invalid-number");
   const { ingredients } = currentCatalog(state);
   const soldBySupplier = ingredients.filter((ingredient) => ingredient.supplierId === supplierId);
-  requireKnown(items.map(({ ingredientId }) => ingredientId), idsOf(soldBySupplier));
+  requireKnown(
+    items.map(({ ingredientId }) => ingredientId),
+    idsOf(soldBySupplier),
+  );
   for (const { packs } of items) {
     if (packs === 0) throw new ApiError("invalid-number");
     requireUnits(packs);
@@ -199,7 +202,10 @@ export function restorePurchase(state: DemoState, purchaseId: string): DemoState
 
 export function countStock(state: DemoState, { counts }: CountStock, occurredAt: string): DemoState {
   const { ingredients } = currentCatalog(state);
-  requireKnown(counts.map(({ ingredientId }) => ingredientId), idsOf(ingredients));
+  requireKnown(
+    counts.map(({ ingredientId }) => ingredientId),
+    idsOf(ingredients),
+  );
   const balances = balancesOf(state);
   const movements = counts.map(({ ingredientId, grams: countedGrams }): NewMovement => {
     if (!isWholeNumber(countedGrams) || countedGrams > MAX_STOCK_GRAMS) throw new ApiError("invalid-number");
@@ -210,11 +216,36 @@ export function countStock(state: DemoState, { counts }: CountStock, occurredAt:
   return { ...state, movements: appendMovements(state, movements, occurredAt) };
 }
 
+export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt: string): DemoState {
+  const { productionDate, changes } = command;
+  requireCurrentRun(state, productionDate);
+  requireCurrentValues(state, changes);
+  const quantities = changes.flatMap(({ target, to }) =>
+    target.kind === "orders" ? [{ ...target, units: requireValue(to) }] : [],
+  );
+  const planned = changes.flatMap(({ target, to }) => (target.kind === "plan" ? [{ ...target, units: to }] : []));
+  const counts = changes.flatMap(({ target, to }) =>
+    target.kind === "stock" ? [{ ...target, grams: requireValue(to) }] : [],
+  );
+  const packPrices = changes.flatMap(({ target, to }) =>
+    target.kind === "pack-prices" ? [{ ...target, packPriceCents: requireValue(to) }] : [],
+  );
+  const salePrices = changes.flatMap(({ target, to }) =>
+    target.kind === "sale-prices" ? [{ ...target, salePriceCents: requireValue(to) }] : [],
+  );
+  const withOrders = quantities.length > 0 ? setOrderQuantities(state, { productionDate, quantities }) : state;
+  const withPlan = setPlannedQuantities(withOrders, { productionDate, changes: planned });
+  return countStock(setPrices(withPlan, { packPrices, salePrices }), { counts }, occurredAt);
+}
+
 export function confirmPicking(state: DemoState, command: ConfirmPicking, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "open") throw new ApiError("stage-out-of-order");
   const { ingredients } = currentCatalog(state);
-  requireEachOnce(command.picked.map(({ ingredientId }) => ingredientId), idsOf(ingredients));
+  requireEachOnce(
+    command.picked.map(({ ingredientId }) => ingredientId),
+    idsOf(ingredients),
+  );
   const picked = balancesOf(state).map(({ ingredientId, grams: balanceGrams }) => {
     const grams = gramsOf(command.picked, ingredientId);
     if (!isWholeNumber(grams)) throw new ApiError("invalid-number");
@@ -230,15 +261,14 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
   return confirmStep(state, { ...state.run, stage: "picked", picked }, movements, occurredAt);
 }
 
-export function confirmProduction(
-  state: DemoState,
-  command: ConfirmProduction,
-  occurredAt: string,
-): DemoState {
+export function confirmProduction(state: DemoState, command: ConfirmProduction, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "picked") throw new ApiError("stage-out-of-order");
   const { products, ingredients } = currentCatalog(state);
-  requireEachOnce(command.produced.map(({ productId }) => productId), idsOf(products));
+  requireEachOnce(
+    command.produced.map(({ productId }) => productId),
+    idsOf(products),
+  );
   const produced = products.map((product) => {
     const units = unitsOf(command.produced, product.id);
     if (!isWholeNumber(units) || units > MAX_PRODUCED_UNITS) throw new ApiError("invalid-number");
@@ -273,12 +303,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     units: -units,
     valueCents: -lossCents,
   }));
-  return confirmStep(
-    state,
-    { ...state.run, stage: "dispatched", dispatched },
-    [...dispatches, ...losses],
-    occurredAt,
-  );
+  return confirmStep(state, { ...state.run, stage: "dispatched", dispatched }, [...dispatches, ...losses], occurredAt);
 }
 
 export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurredAt: string): DemoState {
@@ -335,11 +360,7 @@ function requirePurchase(purchases: OpenPurchase[], purchaseId: string): OpenPur
   return purchase;
 }
 
-function appendMovements(
-  { movements }: DemoState,
-  newMovements: NewMovement[],
-  occurredAt: string,
-): StockMovement[] {
+function appendMovements({ movements }: DemoState, newMovements: NewMovement[], occurredAt: string): StockMovement[] {
   const recorded = newMovements
     .filter((movement) => ("grams" in movement ? movement.grams : movement.units) !== 0)
     .map((movement, index) => ({
@@ -363,6 +384,21 @@ function requireKnown(ids: string[], knownIds: string[]): void {
 function requireEachOnce(ids: string[], expectedIds: string[]): void {
   requireKnown(ids, expectedIds);
   if (ids.length < expectedIds.length) throw new ApiError("unknown-item");
+}
+
+function requireCurrentValues(state: DemoState, changes: readonly DataChange[]): void {
+  const { run, planAdjustments } = state;
+  const data = { run, planAdjustments, balances: balancesOf(state), catalog: currentCatalog(state) };
+  for (const { target, from } of changes) {
+    const value = currentValue(data, target);
+    if (value === undefined) throw new ApiError("unknown-item");
+    if (value !== from) throw new ApiError("stale-values");
+  }
+}
+
+function requireValue(value: number | null): number {
+  if (value === null) throw new ApiError("invalid-number");
+  return value;
 }
 
 function requireUnits(units: number): void {

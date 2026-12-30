@@ -2,7 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypeScript from "eslint-config-next/typescript";
 
-const features = ["next-bake", "week", "inventory", "recipes", "day-close", "charts"];
+const features = ["next-bake", "week", "inventory", "recipes", "day-close", "charts", "spreadsheets"];
 const rawHtml = ["dangerouslySetInnerHTML", "innerHTML", "outerHTML", "insertAdjacentHTML", "setHTMLUnsafe", "srcDoc"];
 const demoApiConsumers = ["src/api/client.ts", "src/app/[[]lang[]]/error.tsx", "src/components/shell/restore-demo.tsx"];
 
@@ -24,8 +24,13 @@ export default defineConfig([
           zones: [
             {
               target: "./src/domain",
-              from: ["./src/app", "./src/api", "./src/components", "./src/features", "./src/i18n"],
+              from: ["./src/app", "./src/api", "./src/components", "./src/features", "./src/files", "./src/i18n"],
               message: "Business rules depend on nothing else.",
+            },
+            {
+              target: "./src/files",
+              from: ["./src/app", "./src/api", "./src/components", "./src/features", "./src/i18n"],
+              message: "Reading and writing files knows only cells.",
             },
             {
               target: ["./src/api", "./src/components", "./src/i18n"],

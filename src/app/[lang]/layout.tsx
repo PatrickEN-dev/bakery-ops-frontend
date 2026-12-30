@@ -27,10 +27,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   };
 }
 
-export default async function RootLayout({
-  children,
-  params,
-}: LayoutProps<"/[lang]"> & { children: ReactNode }) {
+export default async function RootLayout({ children, params }: LayoutProps<"/[lang]"> & { children: ReactNode }) {
   const { lang } = await params;
   if (!isLanguage(lang)) notFound();
   return (

@@ -14,10 +14,12 @@ export const ptBR: Messages = {
   },
   errors: {
     "invalid-number": "Esse número não foi aceito, então nada mudou.",
-    "unknown-item": "Esta alteração tem um item ou uma data que não existe, está faltando ou se repete, então nada mudou.",
+    "unknown-item":
+      "Esta alteração tem um item ou uma data que não existe, está faltando ou se repete, então nada mudou.",
     "run-locked": "A separação já foi confirmada, então estes pedidos não mudam mais.",
     "stage-out-of-order": "Esta etapa já foi confirmada ou ainda não está aberta.",
     "stale-run": "O dia de produção mudou em outra aba. A tela agora mostra o atual.",
+    "stale-values": "Algo mudou nesse meio-tempo, então nada foi aplicado. Confira a lista de novo.",
     "insufficient-stock": "Falta ingrediente no estoque para esta separação.",
     "dispatch-exceeds-production": "A expedição tem mais unidades do que foi produzido.",
     "purchase-not-found": "Esta compra já foi recebida ou cancelada.",
@@ -80,7 +82,8 @@ export const ptBR: Messages = {
     loading: "Carregando os dados da demonstração",
     about: "Demonstração, dados fictícios",
     aboutTitle: "Demonstração com dados fictícios",
-    notice: "Nomes, clientes, receitas e preços são inventados. O que você muda fica só neste navegador e recomeça no próximo dia de produção.",
+    notice:
+      "Nomes, clientes, receitas e preços são inventados. O que você muda fica só neste navegador e recomeça no próximo dia de produção.",
     sourceCode: "Código-fonte",
     restore: "Restaurar dados iniciais",
     restoreTitle: "Restaurar os dados iniciais?",

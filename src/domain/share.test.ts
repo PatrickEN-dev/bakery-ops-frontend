@@ -3,11 +3,26 @@ import { wholePercentages } from "./share";
 
 describe("wholePercentages", () => {
   it.each([
-    [[1, 1, 1], [34, 33, 33]],
-    [[587, 211, 124, 78], [59, 21, 12, 8]],
-    [[50, 50], [50, 50]],
-    [[0, 7], [0, 100]],
-    [[0, 0], [0, 0]],
+    [
+      [1, 1, 1],
+      [34, 33, 33],
+    ],
+    [
+      [587, 211, 124, 78],
+      [59, 21, 12, 8],
+    ],
+    [
+      [50, 50],
+      [50, 50],
+    ],
+    [
+      [0, 7],
+      [0, 100],
+    ],
+    [
+      [0, 0],
+      [0, 0],
+    ],
     [[], []],
   ])("splits %j into %j", (parts, percentages) => {
     expect(wholePercentages(parts)).toEqual(percentages);

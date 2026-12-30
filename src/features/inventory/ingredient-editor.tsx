@@ -49,9 +49,7 @@ export function IngredientEditor({ need, stock, onSaved }: IngredientEditorProps
         <p>
           <span className="font-semibold">{text.inStock}</span>
           <span id={hintId} className="block text-note text-soft">
-            {countedGrams === balanceGrams
-              ? text.countHint
-              : messages.previously(format.scaleKilograms(balanceGrams))}
+            {countedGrams === balanceGrams ? text.countHint : messages.previously(format.scaleKilograms(balanceGrams))}
           </span>
         </p>
         <NumberField

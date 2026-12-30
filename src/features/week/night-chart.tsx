@@ -21,9 +21,7 @@ export function NightChart({ nights, heaviest }: NightChartProps) {
       className="divide-line-soft overflow-hidden rounded-panel bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:divide-x"
     >
       {nights.map((night) => {
-        const content = (
-          <Night night={night} share={night.units / largest} isHeaviest={night === heaviest} />
-        );
+        const content = <Night night={night} share={night.units / largest} isHeaviest={night === heaviest} />;
         return (
           <li key={night.productionDate} className="min-w-0">
             {night.deliveries.length > 0 ? (

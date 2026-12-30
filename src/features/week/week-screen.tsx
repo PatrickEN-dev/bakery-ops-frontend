@@ -53,7 +53,9 @@ export function WeekScreen() {
     >
       <UndoNotice change={lastChange} onUndone={() => setLastChange(null)} />
       <NightChart nights={nights} heaviest={heaviest} />
-      <p className="mt-3 max-w-190 px-1 text-soft sheet:px-0">{text.rule(format.weekdayInSentence(run.productionDate))}</p>
+      <p className="mt-3 max-w-190 px-1 text-soft sheet:px-0">
+        {text.rule(format.weekdayInSentence(run.productionDate))}
+      </p>
     </WorkArea>
   );
 }

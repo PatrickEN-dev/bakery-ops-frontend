@@ -26,7 +26,12 @@ export function TabBar() {
       className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-white px-1 pt-1 pb-1 sheet:hidden"
     >
       {tabs.map(({ path, title, icon: Icon, isCurrent }) => (
-        <GuardedLink key={path} href={`/${language}${path}`} aria-current={isCurrent ? "page" : undefined} className={tab}>
+        <GuardedLink
+          key={path}
+          href={`/${language}${path}`}
+          aria-current={isCurrent ? "page" : undefined}
+          className={tab}
+        >
           <Icon aria-hidden="true" className="size-5.5 stroke-[1.75] [[aria-current]>&]:stroke-2" />
           {title}
         </GuardedLink>

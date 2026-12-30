@@ -7,6 +7,7 @@ const contentSecurityPolicy = [
   "img-src 'self'",
   "font-src 'self'",
   "connect-src 'self'",
+  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",
@@ -35,8 +36,7 @@ const nextConfig: NextConfig = {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
     },
   },
-  headers: async () =>
-    process.env.NODE_ENV === "production" ? [{ source: "/:path*", headers: securityHeaders }] : [],
+  headers: async () => (process.env.NODE_ENV === "production" ? [{ source: "/:path*", headers: securityHeaders }] : []),
   rewrites: async () => ({
     beforeFiles: [],
     afterFiles: [],

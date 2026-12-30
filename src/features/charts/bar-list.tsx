@@ -14,10 +14,7 @@ export function BarList({ bars, reference, valueHeading }: BarListProps) {
           <span className="relative col-start-2 h-5">
             {reference && (
               <span
-                className={cn(
-                  "absolute whitespace-nowrap",
-                  reference.share > 0.5 ? "-translate-x-full pr-1" : "pl-1",
-                )}
+                className={cn("absolute whitespace-nowrap", reference.share > 0.5 ? "-translate-x-full pr-1" : "pl-1")}
                 style={{ left: `${reference.share * 100}%` }}
               >
                 {reference.label}

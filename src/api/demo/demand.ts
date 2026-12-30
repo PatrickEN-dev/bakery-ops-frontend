@@ -53,11 +53,7 @@ const UNSOLD_RATE: Record<CustomerSegment, readonly [number, number]> = {
   hospitality: [0.01, 0.05],
 };
 
-function orderedUnits(
-  customer: Customer,
-  { id: productId, orderStep }: Product,
-  deliveryDate: IsoDate,
-): number {
+function orderedUnits(customer: Customer, { id: productId, orderStep }: Product, deliveryDate: IsoDate): number {
   const usualUnits = USUAL_ORDERS[customer.id]?.[productId] ?? 0;
   const weekdayFactor = DEMAND_BY_WEEKDAY[customer.segment][weekdayOf(deliveryDate)] ?? 1;
   const daysSinceMonday = (weekdayOf(deliveryDate) + 6) % 7;

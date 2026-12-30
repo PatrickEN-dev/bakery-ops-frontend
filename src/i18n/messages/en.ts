@@ -24,6 +24,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "run-locked": "Picking was already confirmed, so these orders can no longer change.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
   "stale-run": "The production day changed in another tab. The screen now shows the current one.",
+  "stale-values": "Something changed in the meantime, so nothing was applied. Check the list again.",
   "insufficient-stock": "There is not enough of an ingredient in stock for this picking.",
   "dispatch-exceeds-production": "More units are being dispatched than were produced.",
   "purchase-not-found": "This purchase was already received or cancelled.",
@@ -69,8 +70,7 @@ export const en = {
     `${formattedCount} ${packNames[kind][count === 1 ? 0 : 1]}`,
   packsOf: (packs: string, ingredient: string) => `${packs} of ${ingredient}`,
   days: (count: number): string => (count === 1 ? "day" : "days"),
-  packSize: (formattedPacks: string, formattedKilograms: string) =>
-    `${formattedPacks} of ${formattedKilograms} kg`,
+  packSize: (formattedPacks: string, formattedKilograms: string) => `${formattedPacks} of ${formattedKilograms} kg`,
   screens: {
     nextBake: "Next bake",
     week: "Week",
@@ -85,7 +85,8 @@ export const en = {
     loading: "Loading the demonstration data",
     about: "Demo, fictional data",
     aboutTitle: "Demonstration with fictional data",
-    notice: "Names, customers, recipes and prices are made up. What you change stays in this browser and starts over on the next production day.",
+    notice:
+      "Names, customers, recipes and prices are made up. What you change stays in this browser and starts over on the next production day.",
     sourceCode: "Source code",
     restore: "Restore initial data",
     restoreTitle: "Restore the initial data?",
@@ -284,7 +285,8 @@ export const en = {
     confirmPicking: "Confirm picking",
     confirmProduction: "Confirm production",
     confirmDispatch: "Confirm and close the day",
-    reviewTitle: (count: number) => (count === 1 ? "Is this difference right?" : `Are these ${count} differences right?`),
+    reviewTitle: (count: number) =>
+      count === 1 ? "Is this difference right?" : `Are these ${count} differences right?`,
     goBack: "Go back",
     lossValue: "Loss",
     lostUnits: "Units left over",

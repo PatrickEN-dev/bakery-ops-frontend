@@ -90,7 +90,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - An ingredient costs the last price paid for it. An invoice with the ordered price changes nothing, so a price corrected after the order stays.
 - A delivery can be undone until its ingredients are used or counted, or their price changes again.
 - A count at least 3 times away from the balance, and by at least one pack, is asked about before it is saved.
-- Averages skip national holidays with a fixed date. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
+- Averages skip the national holidays, and also Carnival, Good Friday and Corpus Christi, which are worked out from the date of Easter. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
 - Only bread has a plan. What is sold as a special order stays out of the averages, because it does not come back every week.
 - A special order is made on the night before its delivery, and reserves its ingredients on that night from 7 days before the delivery. It never raises the reserve of one day.
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
@@ -222,7 +222,6 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. A title with two months, or with only a short month name such as "May" or "Feb", is not compared either. The period above a list of costs is taken as the period of the purchases, unless the title says that the prices were valid until then. It does not see a unit that exists only in the number format of a cell.
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
 - Recipes, special orders, purchases, history and the causes of the losses can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
-- Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
 - The lots of an ingredient are worked out, not scanned: the bakery is taken to use first what expires first, and a lower count to take first what has expired. A lot leads to the nights, breads and customers, but the delivery note does not name the lots of the ingredients. There is no nutrition label.
 - An expiry date warns up to 14 days ahead, and only when the plan does not use the lot in time.
 - Real hours are not compared with the plan. The API keeps the hour of each temperature, so a server can do it.

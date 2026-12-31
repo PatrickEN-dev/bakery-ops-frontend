@@ -7,7 +7,9 @@ export const SUNDAY = 0;
 const PAYDAY_BUSINESS_DAY = 5;
 const DAYS_WHEN_THE_CITY_CLOSES = ["01-01", "12-25"];
 const FIXED_NATIONAL_HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+const HOLIDAYS_IN_DAYS_FROM_EASTER = { carnivalMonday: -48, carnivalTuesday: -47, goodFriday: -2, corpusChristi: 60 };
 
+const movableHolidaysOfYear = new Map<number, IsoDate[]>();
 const isoDateInTheBakery = new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE });
 
 export function bakeryDateOf(moment: Date): IsoDate {
@@ -30,7 +32,28 @@ export function weekdayOf(date: IsoDate): number {
 }
 
 export function isHoliday(date: IsoDate): boolean {
-  return FIXED_NATIONAL_HOLIDAYS.includes(date.slice(5));
+  return FIXED_NATIONAL_HOLIDAYS.includes(date.slice(5)) || isMovableHoliday(date);
+}
+
+function isMovableHoliday(date: IsoDate): boolean {
+  const year = Number(date.slice(0, 4));
+  const known = movableHolidaysOfYear.get(year);
+  if (known) return known.includes(date);
+  const easter = easterOf(year);
+  const holidays = Object.values(HOLIDAYS_IN_DAYS_FROM_EASTER).map((days) => addDays(easter, days));
+  movableHolidaysOfYear.set(year, holidays);
+  return holidays.includes(date);
+}
+
+function easterOf(year: number): IsoDate {
+  const century = Math.floor(year / 100);
+  const yearOfTheMoonCycle = year % 19;
+  const leapCenturies = Math.floor(century / 4);
+  const moonCorrection = Math.floor((8 * century + 13) / 25);
+  const moonAge = (19 * yearOfTheMoonCycle + century - leapCenturies - moonCorrection + 15) % 30;
+  const isLateMoon = moonAge === 29 || (moonAge === 28 && yearOfTheMoonCycle > 10);
+  const fullMoon = addDays(`${year}-03-21`, isLateMoon ? moonAge - 1 : moonAge);
+  return addDays(fullMoon, DAYS_PER_WEEK - weekdayOf(fullMoon));
 }
 
 export function isCityClosed(date: IsoDate): boolean {

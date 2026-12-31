@@ -5,6 +5,7 @@ import {
   bakeryDateOf,
   coveredDeliveries,
   firstProductionDateFrom,
+  isHoliday,
   isPayday,
   isRealDate,
   lastOrderDate,
@@ -90,5 +91,24 @@ describe("isPayday", () => {
     ["2026-09-07", false],
   ])("counts Saturdays and skips Sundays and holidays: %s is %s", (date, expected) => {
     expect(isPayday(date)).toBe(expected);
+  });
+});
+
+describe("isHoliday", () => {
+  it.each([
+    ["Carnival Monday", "2027-02-08"],
+    ["Carnival Tuesday", "2027-02-09"],
+    ["Good Friday", "2027-03-26"],
+    ["Corpus Christi", "2027-05-27"],
+    ["Good Friday after an early Easter", "2008-03-21"],
+    ["Good Friday after a late Easter", "2038-04-23"],
+    ["Good Friday of a year with the shorter moon", "1981-04-17"],
+    ["Independence Day", "2027-09-07"],
+  ])("knows %s, %s", (_, date) => {
+    expect(isHoliday(date)).toBe(true);
+  });
+
+  it.each(["2027-02-10", "2027-03-28", "2026-03-26", "2026-08-12"])("treats %s as an ordinary day", (date) => {
+    expect(isHoliday(date)).toBe(false);
   });
 });

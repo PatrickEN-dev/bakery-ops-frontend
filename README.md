@@ -47,7 +47,10 @@ The last two sit below a line in the menu, because nobody opens them every day.
 <table>
   <tr>
     <td width="74%"><img src="docs/images/results.png" alt="Results: sales, margin and losses of the last 28 days against the 28 before, with the sales by day, by customer and by product"></td>
-    <td rowspan="2"><img src="docs/images/home-phone.png" alt="Home on a phone: the units to bake, the steps of the night and what needs attention"></td>
+    <td rowspan="3"><img src="docs/images/home-phone.png" alt="Home on a phone: the units to bake, the steps of the night and what needs attention"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/oven.png" alt="Oven: the racks of the night with their hour, and the first one waiting for the temperature that lets it be packed"></td>
   </tr>
   <tr>
     <td><img src="docs/images/spreadsheets.png" alt="Import and export: a supplier price list, with a question about a name, the prices that would change and what stayed out"></td>

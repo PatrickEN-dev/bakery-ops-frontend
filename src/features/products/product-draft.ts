@@ -1,8 +1,6 @@
 import type { PanelEntries, PanelValues } from "@/components/side-panel/panel-draft";
 import { NEW_PRODUCT_ORDER_STEPS, PRODUCT_KINDS, type Product } from "@/domain/catalog";
 
-export const MAX_ITEM_NAME_LENGTH = 40;
-
 const AMOUNT = "amount/";
 
 export const productFields = {

@@ -8,7 +8,8 @@ import { Answer } from "@/components/answer";
 import { Arrival } from "@/components/arrival";
 import { buttonStyles } from "@/components/button";
 import { cn } from "@/components/cn";
-import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
+import { NEW_ITEM, NewItemButton } from "@/components/new-item-button";
+import { SavedCatalogNotice, type SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { SegmentedControl } from "@/components/segmented-control";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanelState } from "@/components/side-panel/panel-provider";
@@ -20,6 +21,7 @@ import { ordersByCustomer, usualSale } from "@/domain/usual-orders";
 import { describeNightPeriod } from "@/i18n/describe-night-period";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
+import { NewCustomer } from "./new-customer";
 import { OrderDetail } from "./order-detail";
 import { OrderEditor } from "./order-editor";
 import { groupOrders, type DescribeUsualSale, type OrderGrouping } from "./order-groups";
@@ -33,12 +35,12 @@ export function OrdersScreen() {
   const text = messages.orders;
   const { item } = usePanel();
   const { draft, setDeparture } = usePanelState();
-  const { history, ...forecast } = useForecast();
-  const { catalog, run, specialOrders } = forecast;
+  const forecast = useForecast();
+  const { catalog, run, specialOrders, history } = forecast;
   const chosenGrouping = useSearchParams().get(GROUPING_PARAMETER);
   const isProductOpen = catalog.products.some(({ id }) => id === item);
   const grouping = chosenGrouping === "product" || (chosenGrouping === null && isProductOpen) ? "product" : "customer";
-  const [lastChange, setLastChange] = useState<SavedChange | null>(null);
+  const [lastChange, setLastChange] = useState<SavedCatalogChange | null>(null);
 
   const opened = [
     ...groupOrders("product", run.orders, catalog, localization),
@@ -72,11 +74,37 @@ export function OrdersScreen() {
     else leave();
   }
 
+  function findPanel() {
+    if (run.stage !== "open") {
+      return (
+        opened && (
+          <OrderDetail group={opened} run={run} products={catalog.products} describeUsualSale={describeUsualSale} />
+        )
+      );
+    }
+    if (item === NEW_ITEM) return <NewCustomer catalog={catalog} run={run} onSaved={setLastChange} />;
+    return (
+      opened && (
+        <OrderEditor
+          key={opened.id}
+          group={opened}
+          forecast={forecast}
+          describeUsualSale={describeUsualSale}
+          onSaved={setLastChange}
+        />
+      )
+    );
+  }
+
   return (
     <WorkArea
       usesFullWidth
       answer={
-        <Answer period={describeNightPeriod(localization, run.productionDate)} note={describeStage()}>
+        <Answer
+          period={describeNightPeriod(localization, run.productionDate)}
+          note={describeStage()}
+          action={run.stage === "open" && <NewItemButton label={messages.customerForm.newCustomer} />}
+        >
           {text.ordered(
             customersWithOrders,
             messages.customers(customersWithOrders),
@@ -84,20 +112,7 @@ export function OrdersScreen() {
           )}
         </Answer>
       }
-      panel={
-        opened &&
-        (run.stage === "open" ? (
-          <OrderEditor
-            key={opened.id}
-            group={opened}
-            forecast={forecast}
-            describeUsualSale={describeUsualSale}
-            onSaved={setLastChange}
-          />
-        ) : (
-          <OrderDetail group={opened} run={run} products={catalog.products} describeUsualSale={describeUsualSale} />
-        ))
-      }
+      panel={findPanel()}
     >
       <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
         <SegmentedControl
@@ -109,7 +124,7 @@ export function OrdersScreen() {
           value={grouping}
           onChange={changeGrouping}
         />
-        <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
+        <SavedCatalogNotice saved={lastChange} use={forecast} onUndone={() => setLastChange(null)} />
       </div>
       <Arrival key={grouping}>
         <OrderList

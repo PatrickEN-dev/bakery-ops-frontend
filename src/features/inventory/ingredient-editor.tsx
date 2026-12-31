@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { cn } from "@/components/cn";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { SavedChange } from "@/components/saved-change-notice";
+import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { addDays } from "@/domain/calendar";
 import { usesIngredient } from "@/domain/catalog";
+import { problemOfSupplier } from "@/domain/catalog-problems";
 import { MAX_PRICE_CENTS } from "@/domain/costing";
-import { targetKey, type DataChange } from "@/domain/data-change";
+import { targetKey } from "@/domain/data-change";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
 import { gramsOf } from "@/domain/production-run";
 import { needWithBalance, type Forecast, type IngredientNeed } from "@/domain/purchasing";
@@ -16,29 +18,34 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { CountQuestion } from "./count-question";
 import { describeCount } from "./describe-count";
 import { LatestMovements } from "./latest-movements";
+import { supplierFields, supplierIn } from "./supplier-draft";
+import { SupplierLine } from "./supplier-line";
 
 type IngredientEditorProps = {
   savedNeed: IngredientNeed;
   forecast: Forecast;
-  onSaved: (change: SavedChange) => void;
+  onSaved: (change: SavedCatalogChange) => void;
 };
 
 export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEditorProps) {
   const localization = useLocalization();
-  const { messages, format } = localization;
+  const { language, messages, format } = localization;
   const text = messages.inventory;
-  const { changes, change, valueSeen } = usePanel();
+  const { changes, texts, seen, change, valueSeen } = usePanel();
+  const [showsProblem, setShowsProblem] = useState(false);
   const { catalog, run, stock } = forecast;
   const { ingredient } = savedNeed;
   const { id, name, packKind, packGrams, packPriceCents } = ingredient;
   const balanceGrams = gramsOf(stock.balances, id);
   const countTarget = { kind: "stock", ingredientId: id } as const;
-  const priceTarget = { kind: "pack-prices", ingredientId: id } as const;
   const countKey = targetKey(countTarget);
-  const priceKey = targetKey(priceTarget);
+  const priceKey = "pack-price";
   const countedGrams = changes[countKey] ?? balanceGrams;
   const priceCents = changes[priceKey] ?? packPriceCents;
   const doubt = doubtAboutCount(ingredient, balanceGrams, countedGrams);
+  const { supplier, saved: savedSupplier } = supplierIn({ changes, texts }, ingredient, catalog.suppliers);
+  const daysKey = supplierFields.days(supplier.id);
+  const savedDays = savedSupplier?.leadDays ?? 0;
 
   const packPriceLabel = text.packPrice(packKind, messages.kilograms(format.recipeKilograms(packGrams)));
   const products = catalog.products.filter((product) => usesIngredient(product, id));
@@ -60,25 +67,34 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   ].filter(({ grams }) => grams > 0);
 
   async function save(gramsInStock: number) {
-    const edited = [
-      { target: countTarget, savedValue: balanceGrams, value: gramsInStock },
-      { target: priceTarget, savedValue: packPriceCents, value: priceCents },
-    ]
-      .filter(({ target }) => targetKey(target) in changes)
-      .map(({ target, savedValue, value }): DataChange => ({
-        target,
-        from: valueSeen(targetKey(target), savedValue),
-        to: value,
-      }));
-    await bakeryApi.applyChanges({ productionDate: run.productionDate, changes: edited });
-    onSaved({ text: text.saved(name), changes: edited });
+    const before = {
+      ...ingredient,
+      packPriceCents: valueSeen(priceKey, packPriceCents) ?? packPriceCents,
+      supplierId: seen.texts[supplierFields.id] ?? ingredient.supplierId,
+    };
+    const after = { ...ingredient, packPriceCents: priceCents, supplierId: supplier.id };
+    const supplierBefore = savedSupplier && { ...supplier, leadDays: valueSeen(daysKey, savedDays) ?? savedDays };
+    const stored = await bakeryApi.changeCatalog({
+      productionDate: run.productionDate,
+      language,
+      ingredients: priceKey in changes || supplierFields.id in texts ? [{ before, after }] : [],
+      suppliers:
+        !supplierBefore || daysKey in changes
+          ? [{ before: supplierBefore, after: { ...supplier, name: supplier.name.trim() } }]
+          : [],
+      numbers:
+        countKey in changes ? [{ target: countTarget, from: valueSeen(countKey, balanceGrams), to: gramsInStock }] : [],
+    });
+    onSaved({ text: text.saved(name), change: stored });
   }
 
   return (
     <EditorPanel
       title={name}
       saveLabel={text.save}
-      savedValues={{ [countKey]: balanceGrams, [priceKey]: packPriceCents }}
+      savedValues={{ [countKey]: balanceGrams, [priceKey]: packPriceCents, [daysKey]: savedDays }}
+      savedTexts={{ [supplierFields.id]: ingredient.supplierId }}
+      onSubmit={() => setShowsProblem(true)}
       question={
         doubt
           ? (answers) => (
@@ -128,6 +144,11 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         savedText={format.priceInput(packPriceCents)}
         maximum={MAX_PRICE_CENTS}
         onChange={(typed, isRefused) => change(priceKey, typed, packPriceCents, isRefused)}
+      />
+      <SupplierLine
+        ingredient={ingredient}
+        catalog={catalog}
+        problem={showsProblem ? problemOfSupplier(supplier, catalog.suppliers) : null}
       />
       <LatestMovements movements={stock.movements} ingredientId={id} />
     </EditorPanel>

@@ -68,6 +68,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     cancelledPurchases: [],
     receipts: [],
     nextPurchaseNumber: FIRST_PURCHASE_NUMBER,
+    nextItemNumber: 1,
     movements: [],
     stepMovementIds: {},
   };

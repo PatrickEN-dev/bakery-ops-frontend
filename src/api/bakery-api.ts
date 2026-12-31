@@ -36,7 +36,7 @@ export interface BakeryApi {
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;
   recordLeftovers(command: RecordLeftovers): Promise<void>;
-  changeCatalog(command: ChangeCatalog): Promise<void>;
+  changeCatalog(command: ChangeCatalog): Promise<CatalogChange>;
   placePurchase(command: PlacePurchase): Promise<string>;
   receivePurchase(command: ReceivePurchase): Promise<void>;
   undoReceipt(purchaseId: string): Promise<void>;

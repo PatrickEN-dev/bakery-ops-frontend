@@ -6,6 +6,7 @@ import { Answer } from "@/components/answer";
 import { cn } from "@/components/cn";
 import { NEW_ITEM, NewItemButton } from "@/components/new-item-button";
 import { RowList } from "@/components/row-list";
+import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
@@ -14,7 +15,7 @@ import { findById } from "@/domain/catalog";
 import { leastProfitableFirst, rawMaterialMargin, recipeCost } from "@/domain/costing";
 import { CENTS_PER_REAL } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
-import { CatalogNotice, type SavedCatalogChange } from "./catalog-notice";
+import { CatalogNotice } from "./catalog-notice";
 import { ProductEditor } from "./product-editor";
 
 export function ProductsScreen() {

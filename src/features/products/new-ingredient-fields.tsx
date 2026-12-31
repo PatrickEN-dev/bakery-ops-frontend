@@ -3,20 +3,24 @@ import { useId } from "react";
 import { Button } from "@/components/button";
 import { ChoiceField } from "@/components/choice-field";
 import { NumberRow } from "@/components/side-panel/number-row";
+import { SupplierFields } from "@/components/side-panel/supplier-fields";
 import { TextField } from "@/components/text-field";
-import { PACK_KINDS, type Ingredient, type Supplier } from "@/domain/catalog";
+import { findById, PACK_KINDS, type Ingredient, type Supplier } from "@/domain/catalog";
+import { MAX_ITEM_NAME_LENGTH } from "@/domain/catalog-problems";
 import { MAX_PRICE_CENTS } from "@/domain/costing";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
-import { newIngredientField } from "./describe-missing-field";
-import { MAX_ITEM_NAME_LENGTH, productFields } from "./product-draft";
+import { newItemField } from "./describe-missing-field";
+import { productFields } from "./product-draft";
 
 type NewIngredientFieldsProps = {
   ingredient: Ingredient;
   suppliers: readonly Supplier[];
+  namesSupplier: boolean;
   grams: number;
   problemOf: (field: string) => string | undefined;
   onChange: (ingredient: Ingredient) => void;
+  onSupplierChange: (supplier: Supplier) => void;
   onGramsChange: (grams: number, isRefused?: boolean) => void;
   onRemove: () => void;
 };
@@ -24,9 +28,11 @@ type NewIngredientFieldsProps = {
 export function NewIngredientFields({
   ingredient,
   suppliers,
+  namesSupplier,
   grams,
   problemOf,
   onChange,
+  onSupplierChange,
   onGramsChange,
   onRemove,
 }: NewIngredientFieldsProps) {
@@ -34,6 +40,9 @@ export function NewIngredientFields({
   const text = messages.products;
   const titleId = useId();
   const { id, name, supplierId, packKind, packGrams, packPriceCents } = ingredient;
+  const newId = `new-supplier/${id}`;
+  const supplier = findById(suppliers, supplierId);
+  const otherSuppliers = suppliers.filter((other) => other.id !== newId);
   return (
     <li className="py-3">
       <fieldset aria-labelledby={titleId} className="grid gap-3 rounded-control bg-tint px-3 pb-1">
@@ -50,14 +59,19 @@ export function NewIngredientFields({
           value={name}
           maxLength={MAX_ITEM_NAME_LENGTH}
           autoFocus
-          problem={problemOf(newIngredientField(id, "name"))}
+          problem={problemOf(newItemField(id, "name"))}
           onChange={(typed) => onChange({ ...ingredient, name: typed })}
         />
-        <ChoiceField
+        <SupplierFields
           label={text.supplier}
-          options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))}
-          value={supplierId}
-          onChange={(chosen) => onChange({ ...ingredient, supplierId: chosen })}
+          suppliers={otherSuppliers.filter((other) => other.name !== "" || other.id === supplierId)}
+          newId={newId}
+          supplier={supplier}
+          isNaming={namesSupplier}
+          problemOf={(field) => problemOf(newItemField(supplierId, field))}
+          onChoose={(chosen) => onChange({ ...ingredient, supplierId: chosen })}
+          onNameChange={(typed) => onSupplierChange({ ...supplier, name: typed })}
+          onDaysChange={(days) => onSupplierChange({ ...supplier, leadDays: days })}
         />
         <ChoiceField
           label={text.pack}
@@ -72,7 +86,7 @@ export function NewIngredientFields({
             label={text.packWeight}
             value={packGrams}
             maximum={MAX_STOCK_GRAMS}
-            problem={problemOf(newIngredientField(id, "weight"))}
+            problem={problemOf(newItemField(id, "weight"))}
             onChange={(typed) => onChange({ ...ingredient, packGrams: typed })}
           />
           <NumberRow
@@ -81,7 +95,7 @@ export function NewIngredientFields({
             label={text.packPrice}
             value={packPriceCents}
             maximum={MAX_PRICE_CENTS}
-            problem={problemOf(newIngredientField(id, "price"))}
+            problem={problemOf(newItemField(id, "price"))}
             onChange={(typed) => onChange({ ...ingredient, packPriceCents: typed })}
           />
           <NumberRow

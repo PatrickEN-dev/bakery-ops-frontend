@@ -9,6 +9,7 @@ import { cn } from "./cn";
 
 const kinds = {
   units: { parse: parseWholeNumber, stepsPerTyped: 1, storedPerStep: 1, minimum: 0, formatter: "units" },
+  days: { parse: parseWholeNumber, stepsPerTyped: 1, storedPerStep: 1, minimum: 1, formatter: "units" },
   grams: {
     parse: parseDecimal,
     stepsPerTyped: GRAMS_PER_KILOGRAM / SCALE_PRECISION_GRAMS,
@@ -133,7 +134,7 @@ export function NumberField({
         aria-label={label}
         aria-invalid={isInvalid}
         aria-describedby={descriptionIds || undefined}
-        inputMode={kind === "units" ? "numeric" : "decimal"}
+        inputMode={parse === parseWholeNumber ? "numeric" : "decimal"}
         autoComplete="off"
         autoFocus={autoFocus}
         maxLength={MAX_CHARACTERS}

@@ -1,7 +1,8 @@
-import { findById, type Catalog, type Ingredient, type Product } from "@/domain/catalog";
+import { findById, type Catalog, type Ingredient, type Product, type Supplier } from "@/domain/catalog";
 import {
   problemOfIngredient,
   problemOfProduct,
+  problemOfSupplier,
   type IngredientProblem,
   type ProductProblem,
 } from "@/domain/catalog-problems";
@@ -26,7 +27,7 @@ const INGREDIENT_FIELDS: Record<IngredientProblem, "name" | "weight" | "price"> 
   "no-price": "price",
 };
 
-export function newIngredientField(id: string, field: "name" | "weight" | "price"): string {
+export function newItemField(id: string, field: "name" | "weight" | "price" | "days"): string {
   return `${id}/${field}`;
 }
 
@@ -34,7 +35,8 @@ export function describeMissingField(
   { messages }: Localization,
   product: Product,
   newIngredients: readonly Ingredient[],
-  { products, ingredients }: Pick<Catalog, "products" | "ingredients">,
+  newSuppliers: readonly Supplier[],
+  { products, ingredients, suppliers }: Pick<Catalog, "products" | "ingredients" | "suppliers">,
 ): MissingField | null {
   const text = messages.products;
   const allIngredients = [...ingredients, ...newIngredients];
@@ -44,10 +46,16 @@ export function describeMissingField(
   }
   for (const ingredient of newIngredients) {
     const missing = problemOfIngredient(ingredient, namesOfOthers(allIngredients, ingredient.id));
+    const newSupplier = newSuppliers.find(({ id }) => id === ingredient.supplierId);
+    const supplierProblem = newSupplier && problemOfSupplier(newSupplier, [...suppliers, ...newSuppliers]);
+    if (supplierProblem && missing !== "no-name" && missing !== "name-taken") {
+      const field = newItemField(newSupplier.id, supplierProblem === "no-days" ? "days" : "name");
+      return { text: messages.supplierForm.problems[supplierProblem], field };
+    }
     if (missing) {
       return {
         text: text.ingredientProblems[missing],
-        field: newIngredientField(ingredient.id, INGREDIENT_FIELDS[missing]),
+        field: newItemField(ingredient.id, INGREDIENT_FIELDS[missing]),
       };
     }
   }

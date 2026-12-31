@@ -1,5 +1,7 @@
 export type Supplier = { id: string; name: string; leadDays: number };
 
+export const MAX_LEAD_DAYS = 10;
+
 export const PACK_KINDS = ["sack", "box", "pail", "pack"] as const;
 
 export type PackKind = (typeof PACK_KINDS)[number];
@@ -41,7 +43,9 @@ export function usesIngredient({ recipe }: Pick<Product, "recipe">, ingredientId
   return recipe.items.some((item) => item.ingredientId === ingredientId);
 }
 
-export type RegularSegment = "supermarket" | "institution" | "restaurant" | "hospitality";
+export const REGULAR_SEGMENTS = ["supermarket", "institution", "restaurant", "hospitality"] as const;
+
+export type RegularSegment = (typeof REGULAR_SEGMENTS)[number];
 
 export type CustomerSegment = RegularSegment | "special-order";
 

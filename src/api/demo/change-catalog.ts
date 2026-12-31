@@ -1,16 +1,25 @@
 import type { ChangeCatalog } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import type { Ingredient, Product } from "@/domain/catalog";
-import { refusalOf, replaceItem } from "@/domain/catalog-change";
-import { problemOfIngredient, problemOfProduct } from "@/domain/catalog-problems";
+import {
+  MAX_LEAD_DAYS,
+  REGULAR_SEGMENTS,
+  type Customer,
+  type Ingredient,
+  type Product,
+  type Supplier,
+} from "@/domain/catalog";
+import { NOTHING_REPLACED, refusalOf, replaceItem, replaceItems, type Replacement } from "@/domain/catalog-change";
+import { problemOfCustomer, problemOfIngredient, problemOfProduct, problemOfSupplier } from "@/domain/catalog-problems";
 import { MAX_PRICE_CENTS } from "@/domain/costing";
 import { gramsOf, MAX_UNITS } from "@/domain/production-run";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import type { Language } from "@/i18n/languages";
+import { applyChanges } from "./apply-changes";
 import { buildCatalog, INITIAL_ITEMS, type LocalizedName } from "./catalog-data";
 import {
   balancesOf,
   currentCatalog,
+  currentRun,
   idsOf,
   requireCurrentRun,
   requireKnown,
@@ -22,8 +31,9 @@ import { reportedHistory } from "./leftovers";
 
 type NamedItem = { id: string; name: LocalizedName };
 
-export function changeCatalog(state: DemoState, command: ChangeCatalog): DemoState {
-  const { productionDate, language, product, ingredients } = command;
+export function changeCatalog(state: DemoState, command: ChangeCatalog, occurredAt: string): DemoState {
+  const { productionDate, language, product = NOTHING_REPLACED, customer = NOTHING_REPLACED } = command;
+  const { ingredients = [], suppliers = [], numbers = [] } = command;
   requireCurrentRun(state, productionDate);
   requireAllowed(state, command);
 
@@ -44,13 +54,18 @@ export function changeCatalog(state: DemoState, command: ChangeCatalog): DemoSta
           ),
         state.catalogItems.ingredients,
       ),
+      suppliers: replaceItems(state.catalogItems.suppliers, suppliers),
+      customers: replaceItem(state.catalogItems.customers, customer.before?.id, customer.after),
     },
+    nextItemNumber: state.nextItemNumber + suppliers.length + 1,
   };
+  for (const { after } of suppliers) if (after) requireCompleteSupplier(changed, after);
   for (const { after } of ingredients) if (after) requireCompleteIngredient(changed, after);
   if (product.after) requireCompleteProduct(changed, product.after);
+  if (customer.after) requireCompleteCustomer(changed, customer.after);
 
   const catalog = currentCatalog(changed);
-  return {
+  const complete: DemoState = {
     ...changed,
     run: withEveryOrder(state.run, catalog),
     openingBalances: idsOf(catalog.ingredients).map((ingredientId) => ({
@@ -58,26 +73,29 @@ export function changeCatalog(state: DemoState, command: ChangeCatalog): DemoSta
       grams: gramsOf(state.openingBalances, ingredientId),
     })),
   };
+  return applyChanges(complete, { productionDate, changes: numbers }, occurredAt);
 }
 
-function requireAllowed(state: DemoState, { language, product, ingredients }: ChangeCatalog): void {
-  const { run, planAdjustments, specialOrders, openPurchases, movements, catalogItems } = state;
-  const refusal = refusalOf(
-    { product, ingredients },
-    {
-      catalog: buildCatalog(language, catalogItems),
-      run,
-      planAdjustments,
-      specialOrders,
-      stock: { balances: balancesOf(state), openPurchases, movements },
-      history: reportedHistory(state),
-    },
-  );
+function requireAllowed(state: DemoState, { language, ...change }: ChangeCatalog): void {
+  const { planAdjustments, specialOrders, openPurchases, receipts, movements, catalogItems } = state;
+  const refusal = refusalOf(change, {
+    catalog: buildCatalog(language, catalogItems),
+    run: currentRun(state),
+    planAdjustments,
+    specialOrders,
+    stock: { balances: balancesOf(state), openPurchases, receipts, movements },
+    history: reportedHistory(state),
+  });
   if (refusal) throw new ApiError(refusal);
-  const keepsIds = [product, ...ingredients].every(({ before, after }) => !before || !after || before.id === after.id);
-  const changedIds = idsOf(ingredients.flatMap(({ before, after }) => before ?? after ?? []));
-  const isRepeated = new Set(changedIds).size < changedIds.length;
-  if (!keepsIds || isRepeated) throw new ApiError("unknown-item");
+  const { product = NOTHING_REPLACED, customer = NOTHING_REPLACED, ingredients = [], suppliers = [] } = change;
+  const keepsIds = [product, customer, ...ingredients, ...suppliers].every(
+    ({ before, after }) => !before || !after || before.id === after.id,
+  );
+  const isRepeated = (replacements: readonly Replacement<{ id: string }>[]) => {
+    const ids = idsOf(replacements.flatMap(({ before, after }) => before ?? after ?? []));
+    return new Set(ids).size < ids.length;
+  };
+  if (!keepsIds || isRepeated(ingredients) || isRepeated(suppliers)) throw new ApiError("unknown-item");
 }
 
 function localizedName(
@@ -106,6 +124,17 @@ function requireCompleteProduct(state: DemoState, product: Product): void {
   for (const grams of [waterGrams, ...items.map((item) => item.grams)]) requireWholeNumber(grams, MAX_STOCK_GRAMS);
   for (const units of [yieldUnits, product.bakedGrams, product.orderStep]) requireWholeNumber(units, MAX_UNITS);
   requireWholeNumber(product.salePriceCents, MAX_PRICE_CENTS);
+}
+
+function requireCompleteSupplier({ catalogItems: { suppliers } }: DemoState, supplier: Supplier): void {
+  requireNoProblem(problemOfSupplier(supplier, suppliers));
+  requireWholeNumber(supplier.leadDays, MAX_LEAD_DAYS);
+}
+
+function requireCompleteCustomer({ catalogItems: { customers } }: DemoState, customer: Customer): void {
+  const { id, shortName, segment } = customer;
+  requireNoProblem(problemOfCustomer(customer, customers) ?? problemOfCustomer({ id, name: shortName }, customers));
+  requireKnown([segment], [...REGULAR_SEGMENTS]);
 }
 
 function requireNoProblem(problem: string | null): void {

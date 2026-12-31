@@ -7,12 +7,13 @@ import { changeCatalog } from "./change-catalog";
 import { balancesOf, currentRun, type DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
 import { recordLeftovers, reportedHistory } from "./leftovers";
+import { withNewIds } from "./new-ids";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 8;
+const STATE_VERSION = 9;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -69,7 +70,11 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
     recordLeftovers: async (command) => update((state) => recordLeftovers(state, command)),
-    changeCatalog: async (command) => update((state) => changeCatalog(state, command)),
+    changeCatalog: async (command) => {
+      const change = withNewIds(read(), command);
+      update((state) => changeCatalog(state, change, timestamp()));
+      return change;
+    },
     placePurchase: async (command) => {
       const purchaseId = purchases.nextPurchaseId(read());
       update((state) => purchases.placePurchase(state, command, timestamp()));

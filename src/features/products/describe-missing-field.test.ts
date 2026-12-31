@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient, Product } from "@/domain/catalog";
 import { localizationFor } from "@/i18n/localization";
-import { describeMissingField, newIngredientField } from "./describe-missing-field";
+import { describeMissingField, newItemField } from "./describe-missing-field";
 import { BLANK_PRODUCT, productFields } from "./product-draft";
 
 const salt: Ingredient = {
@@ -29,16 +29,20 @@ const pie: Product = {
     ],
   },
 };
-const catalog = { products: [{ ...pie, id: "coxinha", name: "Coxinha" }], ingredients: [salt] };
+const catalog = { products: [{ ...pie, id: "coxinha", name: "Coxinha" }], ingredients: [salt], suppliers: [] };
 
 const missingIn = (product: Product, ingredient = beef) =>
-  describeMissingField(localizationFor("en"), product, [ingredient], catalog);
+  describeMissingField(localizationFor("en"), product, [ingredient], [], catalog);
 
 describe("describeMissingField", () => {
   it("finds nothing in a complete product, also when it is compared with itself", () => {
     expect(missingIn(pie)).toBeNull();
     expect(
-      describeMissingField(localizationFor("en"), pie, [], { products: [pie], ingredients: [salt, beef] }),
+      describeMissingField(localizationFor("en"), pie, [], [], {
+        ...catalog,
+        products: [pie],
+        ingredients: [salt, beef],
+      }),
     ).toBeNull();
   });
 
@@ -51,7 +55,7 @@ describe("describeMissingField", () => {
     });
     expect(missingIn({ ...pie, salePriceCents: 0 }, unnamed)).toEqual({
       text: "Give the new ingredient a name.",
-      field: newIngredientField("beef", "name"),
+      field: newItemField("beef", "name"),
     });
     expect(missingIn({ ...pie, salePriceCents: 0 })).toEqual({
       text: "Say the sale price.",

@@ -71,12 +71,17 @@ export function currentValue(data: CurrentData, target: DataTarget): number | nu
   }
 }
 
+export function isLocked({ kind }: DataTarget, { stage }: Pick<ProductionRun, "stage">): boolean {
+  return kind === "orders" && stage !== "open";
+}
+
 export function undoOf(applied: readonly DataChange[], data: CurrentData): UndoPlan {
   const changes = applied
-    .filter(({ target, to }) => {
-      const canChange = target.kind !== "orders" || data.run.stage === "open";
-      return canChange && currentValue(data, target) === to;
-    })
-    .map(({ target, from, to }): DataChange => ({ target, from: to, to: from }));
+    .filter(({ target, to }) => !isLocked(target, data.run) && currentValue(data, target) === to)
+    .map(reversed);
   return { changes, keptCount: applied.length - changes.length };
+}
+
+export function reversed({ target, from, to }: DataChange): DataChange {
+  return { target, from: to, to: from };
 }

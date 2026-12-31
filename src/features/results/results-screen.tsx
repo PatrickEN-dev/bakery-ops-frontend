@@ -9,7 +9,7 @@ import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { isRegular, type Customer } from "@/domain/catalog";
-import { answeredSales, lastClosedPeriod, PAST_SPECIAL_ORDERS, recordsIn } from "@/domain/history";
+import { answeredSales, hasSales, lastClosedPeriod, PAST_SPECIAL_ORDERS, recordsIn } from "@/domain/history";
 import { customersWithoutAnswer } from "@/domain/leftovers";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
@@ -49,7 +49,8 @@ export function ResultsScreen() {
     shortName: messages.segments["special-order"],
     segment: "special-order",
   };
-  const customers = [...catalog.customers.filter(isRegular), specialOrders];
+  const buyers = catalog.customers.filter((customer) => isRegular(customer) && hasSales(history, customer.id));
+  const customers = [...buyers, specialOrders];
   const chartsProps = { catalog: { ...catalog, customers }, history, period };
   const closedRunLoss = run.stage === "dispatched" ? summarizeRunLosses(run.produced, run.dispatched) : null;
   const totals: Record<Topic, { cents: number; detail: string | null; isWorse: boolean }> = {

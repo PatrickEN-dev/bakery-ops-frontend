@@ -10,6 +10,13 @@ export function usePanel() {
   const { draft, setDraft, departure, setDeparture } = usePanelState();
   const item = draft?.item ?? requestedItem;
 
+  function finishAnd(goOn: () => void) {
+    setDraft(null);
+    setDeparture(null);
+    if (departure) departure.leave();
+    else if (item === requestedItem) goOn();
+  }
+
   return {
     item,
     changes: draft?.changes ?? NO_ENTRIES.changes,
@@ -45,12 +52,8 @@ export function usePanel() {
       if (item !== null && item !== requestedItem) showItem(item);
     },
 
-    finish() {
-      setDraft(null);
-      setDeparture(null);
-      if (departure) departure.leave();
-      else if (item === requestedItem) hideItem();
-    },
+    finish: () => finishAnd(hideItem),
+    finishAndOpen: (nextItem: string) => finishAnd(() => showItem(nextItem)),
   };
 }
 

@@ -9,6 +9,7 @@ type ChoiceFieldProps<Value extends string> = {
   value: Value;
   isEdited?: boolean;
   descriptionId?: string;
+  autoFocus?: boolean;
   onChange: (value: Value) => void;
 };
 
@@ -18,6 +19,7 @@ export function ChoiceField<Value extends string>({
   value,
   isEdited = false,
   descriptionId,
+  autoFocus,
   onChange,
 }: ChoiceFieldProps<Value>) {
   const id = useId();
@@ -31,6 +33,7 @@ export function ChoiceField<Value extends string>({
           id={id}
           value={value}
           aria-describedby={descriptionId}
+          autoFocus={autoFocus}
           onChange={(event) => {
             const chosen = options.find((option) => option.value === event.currentTarget.value);
             if (chosen) onChange(chosen.value);

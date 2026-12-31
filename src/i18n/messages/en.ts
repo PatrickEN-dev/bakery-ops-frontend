@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from "@/api/api-error";
-import type { CustomerSegment, PackKind, ProductKind } from "@/domain/catalog";
-import type { IngredientProblem, ProductProblem } from "@/domain/catalog-problems";
+import type { CustomerSegment, PackKind, ProductKind, RegularSegment } from "@/domain/catalog";
+import type { IngredientProblem, NameProblem, ProductProblem, SupplierProblem } from "@/domain/catalog-problems";
 import type { NightStep } from "@/domain/night-steps";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
@@ -61,6 +61,7 @@ export const en = {
   errors,
   numberProblems: {
     units: (maximum: string) => `Type a whole number up to ${maximum}.`,
+    days: (maximum: string) => `Type a whole number from 1 to ${maximum}.`,
     grams: (maximum: string) => `Type the kilograms, up to ${maximum}, such as 12.50.`,
     recipeGrams: (maximum: string) => `Type the kilograms, up to ${maximum}, such as 1.25.`,
     cents: (maximum: string) => `Type a price from 0.01 to ${maximum}.`,
@@ -237,6 +238,30 @@ export const en = {
     removed: (name: string) => `${name} removed`,
     bringBack: (name: string) => `Undo, bring back ${name}`,
   },
+  customerForm: {
+    newCustomer: "New customer",
+    create: "Create customer",
+    created: (name: string) => `Customer created: ${name}.`,
+    save: "Save",
+    saved: (name: string) => `Customer saved: ${name}.`,
+    delete: "Delete customer",
+    deleted: (name: string) => `Customer deleted: ${name}.`,
+    inUse: "This customer has an order tonight. Take the products out before you delete it.",
+    isNew: "new customer",
+    nameAndKind: "Name and kind",
+    name: "Name",
+    kind: "Kind",
+    kinds: {
+      supermarket: "Market",
+      institution: "Hospital, school or company",
+      restaurant: "Restaurant",
+      hospitality: "Hotel or café",
+    } satisfies Record<RegularSegment, string>,
+    problems: {
+      "no-name": "Give it a name.",
+      "name-taken": "There is already a customer with this name.",
+    } satisfies Record<NameProblem, string>,
+  },
   specialOrders: {
     missingFor: (missing: string, day: string) => `${missing} for ${day}`,
     needPurchase: (count: number) =>
@@ -410,6 +435,20 @@ export const en = {
       count: "Stock count",
       correction: "Correction",
     } satisfies Record<StockMovement["kind"], string>,
+  },
+  supplierForm: {
+    boughtFrom: "Bought from",
+    deliversIn: (count: number, days: string) => `Delivers in ${days} working ${count === 1 ? "day" : "days"}`,
+    changeSupplier: (supplier: string) => `Change the supplier, ${supplier}`,
+    newSupplier: "New supplier",
+    name: "Name of the supplier",
+    days: "Delivers in how many working days?",
+    alsoFor: (count: number) => `Counts for the ${count} ingredients of this supplier`,
+    problems: {
+      "no-name": "Write the name of the supplier.",
+      "name-taken": "There is already a supplier with this name. Choose it from the list.",
+      "no-days": "Say in how many days it delivers.",
+    } satisfies Record<SupplierProblem, string>,
   },
   products: {
     period: "Margin of 1 unit, after the ingredients",

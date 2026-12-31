@@ -64,9 +64,12 @@ export function OvenScreen() {
   }
 
   function showCart(entry: CartOnTheFloor) {
-    const { cart, status } = entry;
+    const { cart, status, remainingUnits } = entry;
     const product = findById(products, cart.productId);
-    const heading = { title: text.cart(cart.number), description: text.units(product.name, format.units(cart.units)) };
+    const heading = {
+      title: text.cart(cart.number),
+      description: text.units(product.name, format.units(remainingUnits)),
+    };
     const facts = (
       <CartFacts
         entry={entry}

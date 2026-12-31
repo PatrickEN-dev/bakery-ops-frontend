@@ -23,7 +23,7 @@ export const shopFloorEn = {
     goesTo: "Goes to",
     showDone: (count: number) =>
       count === 1 ? "Show the rack that is ready" : `Show the ${count} racks that are ready`,
-    states: { dough: "to make", baked: "in the cold", packed: "cooling", done: "packed" },
+    states: { dough: "to make", packed: "cooling", done: "packed" },
     doughless: "to bake",
     held: (reading: string) => `Stopped: ${reading}`,
     steps: {

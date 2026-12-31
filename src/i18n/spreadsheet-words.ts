@@ -77,6 +77,8 @@ export const spreadsheetWords: SpreadsheetWords = {
       "purchases",
       "status",
       "situacao",
+      "motivo",
+      "cause",
       "obs",
       "observacao",
       "observacoes",

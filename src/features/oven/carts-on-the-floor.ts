@@ -16,7 +16,7 @@ export type CartOnTheFloor = {
   status: CartStatus;
   readings: Reading[];
   losses: BreadLoss[];
-  lostUnits: number;
+  remainingUnits: number;
   isLost: boolean;
   isBlocked: boolean;
 };
@@ -34,7 +34,7 @@ export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): Cart
       status: isLost ? { ...status, next: null, heldAt: null } : status,
       readings: record?.readings ?? [],
       losses,
-      lostUnits: lostUnitsOfCart(losses, cart.number),
+      remainingUnits: isLost ? cart.units : cart.units - lostUnitsOfCart(losses, cart.number),
       isLost,
       isBlocked: isLost && losses.at(-1)?.destination === "held",
     };

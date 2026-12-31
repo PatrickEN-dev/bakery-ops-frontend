@@ -20,7 +20,7 @@ export function CartList({ carts, products, plant, isWorking }: CartListProps) {
   const headingId = useId();
   const [showsDone, setShowsDone] = useState(false);
   const ready = carts.filter(({ status, isLost }) => status.next === null && !isLost);
-  const canHideDone = ready.length > 0 && carts.some(({ status }) => status.next !== null);
+  const canHideDone = isWorking && ready.length > 0 && carts.some(({ status }) => status.next !== null);
   const shown = canHideDone && !showsDone ? carts.filter((entry) => !ready.includes(entry)) : carts;
   const next = isWorking ? nextCart(carts) : undefined;
 
@@ -66,7 +66,7 @@ function CartRow({ entry, product, isNext, isWorking }: CartRowProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.shopFloor.oven;
-  const { cart, status, lostUnits, isLost, isBlocked } = entry;
+  const { cart, status, remainingUnits, isLost, isBlocked } = entry;
   const canRecord = isWorking && status.next !== null;
   return (
     <li className={cn(isNext && "bg-band")}>
@@ -96,7 +96,7 @@ function CartRow({ entry, product, isNext, isWorking }: CartRowProps) {
           {format.time(MIDNIGHT)}
         </span>
         <span className="col-start-2 row-start-2 text-soft">
-          {text.units(product.name, format.units(isLost ? cart.units : cart.units - lostUnits))}
+          {text.units(product.name, format.units(remainingUnits))}
         </span>
       </ItemRow>
     </li>

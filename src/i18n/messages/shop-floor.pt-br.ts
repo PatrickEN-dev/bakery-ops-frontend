@@ -21,7 +21,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     program: (celsius, minutes) => `${celsius}, ${minutes} min`,
     goesTo: "Vai para",
     showDone: (count) => (count === 1 ? "Mostrar o carro pronto" : `Mostrar os ${count} carros prontos`),
-    states: { dough: "a fazer", baked: "no frio", packed: "esfriando", done: "embalado" },
+    states: { dough: "a fazer", packed: "esfriando", done: "embalado" },
     doughless: "a assar",
     held: (reading) => `Parado: ${reading}`,
     steps: {

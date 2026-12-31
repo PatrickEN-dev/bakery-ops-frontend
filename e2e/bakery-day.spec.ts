@@ -380,7 +380,7 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
 
 test("only the first save of a visit says until when it lasts", async ({ page }) => {
   await openOrdersByProduct(page);
-  const duration = page.getByText("Saved only in this browser, until Thursday at noon.");
+  const duration = page.getByText("Saved only in this browser. Close the night by Thursday at noon to keep it.");
   await changeOrder(page, "Ciabatta", "Farol de Papel", "60");
   await expect(duration).toBeVisible();
   await changeOrder(page, "Ciabatta", "Farol de Papel", "70");

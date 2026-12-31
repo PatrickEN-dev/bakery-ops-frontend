@@ -60,7 +60,7 @@ export const ptBR: Messages = {
   },
   undo: "Desfazer",
   undone: "Mudança desfeita.",
-  savedUntil: (weekday) => `Salvo só neste navegador. Para continuar daqui, feche a noite até ${weekday} ao meio-dia.`,
+  savedUntil: (weekday) => `Salvo só neste navegador. Feche a noite até ${weekday} ao meio-dia para não perder.`,
   rowActions: { change: "Mudar", see: "Ver" },
   decrease: (step, label) => `Diminuir ${step}, ${label}`,
   increase: (step, label) => `Aumentar ${step}, ${label}`,

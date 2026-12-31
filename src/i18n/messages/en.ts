@@ -71,8 +71,7 @@ export const en = {
   },
   undo: "Undo",
   undone: "Change undone.",
-  savedUntil: (weekday: string) =>
-    `Saved only in this browser. To carry on from here, close the night until ${weekday} at noon.`,
+  savedUntil: (weekday: string) => `Saved only in this browser. Close the night by ${weekday} at noon to keep it.`,
   rowActions: { change: "Change", see: "See" },
   decrease: (step: string, label: string) => `Decrease ${step}, ${label}`,
   increase: (step: string, label: string) => `Increase ${step}, ${label}`,

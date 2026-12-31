@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
+import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { ShowAllButton } from "@/components/show-all-button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
@@ -9,7 +10,6 @@ import type { CatalogChange, CatalogUse } from "@/domain/catalog-change";
 import { doughGramsPerUnit, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
 import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { SavedCatalogChange } from "./catalog-notice";
 import { DeleteProduct } from "./delete-product";
 import { describeMissingField } from "./describe-missing-field";
 import { NameAndKind } from "./name-and-kind";

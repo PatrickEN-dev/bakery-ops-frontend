@@ -5,11 +5,12 @@ import { ChoiceField } from "@/components/choice-field";
 import { NumberRow } from "@/components/side-panel/number-row";
 import { TextField } from "@/components/text-field";
 import { PACK_KINDS, type Ingredient, type Supplier } from "@/domain/catalog";
+import { MAX_ITEM_NAME_LENGTH } from "@/domain/catalog-problems";
 import { MAX_PRICE_CENTS } from "@/domain/costing";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 import { newIngredientField } from "./describe-missing-field";
-import { MAX_ITEM_NAME_LENGTH, productFields } from "./product-draft";
+import { productFields } from "./product-draft";
 
 type NewIngredientFieldsProps = {
   ingredient: Ingredient;

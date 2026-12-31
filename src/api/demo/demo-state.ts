@@ -17,6 +17,7 @@ export type DemoState = {
   cancelledPurchases: OpenPurchase[];
   receipts: Receipt[];
   nextPurchaseNumber: number;
+  nextItemNumber: number;
   movements: StockMovement[];
   stepMovementIds: Partial<Record<ConfirmedStage, string[]>>;
 };

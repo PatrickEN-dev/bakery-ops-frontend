@@ -40,7 +40,7 @@ const beef = ingredientOf("beef");
 const order = { customerId: "moon", productId: "pie", units: 0, originalUnits: 0 };
 const open: ProductionRun = { productionDate: "2027-03-10", stage: "open", orders: [order] };
 const use: CatalogUse = {
-  catalog: { products: [roll, pie], ingredients: [flour, beef] },
+  catalog: { products: [roll, pie], ingredients: [flour, beef], customers: [] },
   run: open,
   planAdjustments: [],
   specialOrders: [],

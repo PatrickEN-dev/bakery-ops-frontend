@@ -89,7 +89,7 @@ function setPrices(state: DemoState, changes: readonly DataChange[]): DemoState 
     packPriceCents:
       prices.get(targetKey({ kind: "pack-prices", ingredientId: ingredient.id })) ?? ingredient.packPriceCents,
   }));
-  return { ...state, catalogItems: { products, ingredients } };
+  return { ...state, catalogItems: { ...state.catalogItems, products, ingredients } };
 }
 
 function countStock(state: DemoState, changes: readonly DataChange[], occurredAt: string): DemoState {

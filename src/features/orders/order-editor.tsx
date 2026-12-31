@@ -2,17 +2,22 @@ import { Trash2, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
+import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { ItemPicker } from "@/components/side-panel/item-picker";
 import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { UnitsTotal } from "@/components/side-panel/units-total";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { SavedChange } from "@/components/saved-change-notice";
+import { isRegular, type Catalog } from "@/domain/catalog";
+import type { CatalogUse } from "@/domain/catalog-change";
+import { problemOfCustomer } from "@/domain/catalog-problems";
 import type { DataChange } from "@/domain/data-change";
 import { MAX_UNITS, orderKey, type Order } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
+import { customerFields, isCustomerEdited, withTexts } from "./customer-draft";
+import { CustomerSettings } from "./customer-settings";
 import {
   describeOrders,
   originalQuantities,
@@ -23,18 +28,19 @@ import {
 
 type OrderEditorProps = {
   group: OrderGroup;
-  forecast: Forecast;
+  forecast: Forecast & CatalogUse & { catalog: Catalog };
   describeUsualSale: DescribeUsualSale;
-  onSaved: (change: SavedChange) => void;
+  onSaved: (change: SavedCatalogChange) => void;
 };
 
 export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: OrderEditorProps) {
   const localization = useLocalization();
-  const { messages, format } = localization;
+  const { language, messages, format } = localization;
   const text = messages.orders;
-  const { changes, change, valueSeen } = usePanel();
+  const { changes, texts, seen, change, valueSeen } = usePanel();
   const [addedKeys, setAddedKeys] = useState<string[]>([]);
   const [removedKeys, setRemovedKeys] = useState<string[]>([]);
+  const [showsProblem, setShowsProblem] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
 
   const { run, catalog } = forecast;
@@ -44,6 +50,10 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
   const forecastAfter = { ...forecast, run: { ...run, orders: run.orders.map(withDraft) } };
   const isShown = ({ order }: OrderLine) => order.units > 0 || addedKeys.includes(orderKey(order));
   const linesToAdd = group.lines.filter((line) => !isShown(line));
+  const customers = catalog.customers.filter(isRegular);
+  const customer = group.grouping === "customer" ? customers.find(({ id }) => id === group.id) : undefined;
+  const editedCustomer = customer && withTexts(customer, texts, customers);
+  const isEditingCustomer = isCustomerEdited(texts);
 
   function add({ order, step }: OrderLine) {
     setAddedKeys([...addedKeys, orderKey(order)]);
@@ -68,24 +78,38 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
   }
 
   async function save() {
-    const orderChanges = run.orders
+    const numbers = run.orders
       .filter((order) => orderKey(order) in changes)
       .map((order): DataChange => ({
         target: { kind: "orders", customerId: order.customerId, productId: order.productId },
         from: valueSeen(orderKey(order), order.units),
         to: unitsOfOrder(order),
       }));
-    await bakeryApi.applyChanges({ productionDate: run.productionDate, changes: orderChanges });
-    onSaved({ text: text.saved(group.name), changes: orderChanges });
+    const change = await bakeryApi.changeCatalog({
+      productionDate: run.productionDate,
+      language,
+      numbers,
+      customer:
+        customer && editedCustomer && isEditingCustomer
+          ? { before: withTexts(customer, seen.texts, customers), after: editedCustomer }
+          : undefined,
+    });
+    onSaved({
+      text:
+        numbers.length > 0 ? text.saved(group.name) : messages.customerForm.saved(editedCustomer?.name ?? group.name),
+      change,
+    });
   }
 
   return (
     <EditorPanel
       title={group.name}
       description={describeOrders(group, draftOrders, catalog.products, localization)}
-      saveLabel={text.save}
+      saveLabel={isEditingCustomer ? messages.customerForm.save : text.save}
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
       savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
+      savedTexts={customer && { [customerFields.name]: customer.name, [customerFields.segment]: customer.segment }}
+      onSubmit={() => setShowsProblem(true)}
       onSave={save}
     >
       <UnitsTotal
@@ -142,6 +166,15 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
         keyOf={({ order }) => orderKey(order)}
         onPick={add}
       />
+      {customer && editedCustomer && (
+        <CustomerSettings
+          saved={customer}
+          edited={editedCustomer}
+          problem={showsProblem ? problemOfCustomer(editedCustomer, customers) : null}
+          use={forecast}
+          onDeleted={onSaved}
+        />
+      )}
     </EditorPanel>
   );
 }

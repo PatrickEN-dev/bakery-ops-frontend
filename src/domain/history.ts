@@ -39,6 +39,10 @@ export function recordsOfCustomer(history: readonly DeliveryRecord[], customerId
   }));
 }
 
+export function hasSales(history: readonly DeliveryRecord[], customerId: string): boolean {
+  return history.some(({ sales }) => sales.some((sale) => sale.customerId === customerId));
+}
+
 export function regularSales(history: readonly DeliveryRecord[]): DeliveryRecord[] {
   return history
     .map((record) => ({

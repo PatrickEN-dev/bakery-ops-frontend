@@ -3,8 +3,9 @@ import { ChoiceField } from "@/components/choice-field";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { TextField } from "@/components/text-field";
 import { PRODUCT_KINDS, type Product } from "@/domain/catalog";
+import { MAX_ITEM_NAME_LENGTH } from "@/domain/catalog-problems";
 import { useLocalization } from "@/i18n/localization-provider";
-import { MAX_ITEM_NAME_LENGTH, productFields } from "./product-draft";
+import { productFields } from "./product-draft";
 
 type NameAndKindProps = { saved: Product; edited: Product; isNew: boolean; problem?: string };
 

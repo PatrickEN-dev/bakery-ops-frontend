@@ -5,7 +5,11 @@ export type LocalizedName = Record<Language, string>;
 export type RegularCustomer = Customer & { segment: RegularSegment };
 type Localized<Item extends { name: string }> = Omit<Item, "name"> & { name: LocalizedName };
 
-export type CatalogItems = { products: Localized<Product>[]; ingredients: Localized<Ingredient>[] };
+export type CatalogItems = {
+  products: Localized<Product>[];
+  ingredients: Localized<Ingredient>[];
+  customers: Customer[];
+};
 
 const SUPPLIERS: Supplier[] = [
   { id: "mill", name: "Moinho Espiga de Vidro", leadDays: 2 },
@@ -381,12 +385,16 @@ export const REGULAR_CUSTOMERS: RegularCustomer[] = [
   { id: "relogio", name: "Café Relógio de Açúcar", shortName: "Relógio de Açúcar", segment: "hospitality" },
 ];
 
-export const INITIAL_ITEMS: CatalogItems = { products: PRODUCTS, ingredients: INGREDIENTS };
+export const INITIAL_ITEMS: CatalogItems = {
+  products: PRODUCTS,
+  ingredients: INGREDIENTS,
+  customers: REGULAR_CUSTOMERS,
+};
 
-export function buildCatalog(language: Language, { products, ingredients } = INITIAL_ITEMS): Catalog {
+export function buildCatalog(language: Language, { products, ingredients, customers } = INITIAL_ITEMS): Catalog {
   return {
     suppliers: SUPPLIERS,
-    customers: REGULAR_CUSTOMERS,
+    customers,
     ingredients: ingredients.map((ingredient) => ({ ...ingredient, name: ingredient.name[language] })),
     products: products.map((product) => ({ ...product, name: product.name[language] })),
   };

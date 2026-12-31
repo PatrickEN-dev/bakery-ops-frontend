@@ -13,7 +13,7 @@ import { PanelBody, SidePanel } from "./side-panel";
 import { UnsavedQuestion } from "./unsaved-question";
 import { usePanel } from "./use-panel";
 
-type Save = () => Promise<void>;
+type Save = () => Promise<{ opens: string } | void>;
 
 type EditorPanelProps = {
   title: string;
@@ -54,9 +54,10 @@ export function EditorPanel({
   const save = useMutation({
     mutationFn: (saveValues: Save) => saveValues(),
     meta: { showsOwnError: true },
-    onSuccess: () => {
-      panel.finish();
-      const item = savedItem ?? panel.item;
+    onSuccess: (saved) => {
+      if (saved) panel.finishAndOpen(saved.opens);
+      else panel.finish();
+      const item = saved?.opens ?? savedItem ?? panel.item;
       if (item !== null) void markSavedRow(item);
     },
     onError: (error) => {

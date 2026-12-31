@@ -1,6 +1,6 @@
 import type { ApiErrorCode } from "@/api/api-error";
-import type { CustomerSegment, PackKind, ProductKind } from "@/domain/catalog";
-import type { IngredientProblem, ProductProblem } from "@/domain/catalog-problems";
+import type { CustomerSegment, PackKind, ProductKind, RegularSegment } from "@/domain/catalog";
+import type { IngredientProblem, NameProblem, ProductProblem } from "@/domain/catalog-problems";
 import type { NightStep } from "@/domain/night-steps";
 import type { Trend } from "@/domain/sales";
 import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
@@ -234,6 +234,30 @@ export const en = {
     remove: (name: string) => `Remove ${name}`,
     removed: (name: string) => `${name} removed`,
     bringBack: (name: string) => `Undo, bring back ${name}`,
+  },
+  customerForm: {
+    newCustomer: "New customer",
+    create: "Create customer",
+    created: (name: string) => `Customer created: ${name}.`,
+    save: "Save",
+    saved: (name: string) => `Customer saved: ${name}.`,
+    delete: "Delete customer",
+    deleted: (name: string) => `Customer deleted: ${name}.`,
+    inUse: "This customer has an order tonight. Take the products out before you delete it.",
+    isNew: "new customer",
+    nameAndKind: "Name and kind",
+    name: "Name",
+    kind: "Kind",
+    kinds: {
+      supermarket: "Market",
+      institution: "Hospital, school or company",
+      restaurant: "Restaurant",
+      hospitality: "Hotel or café",
+    } satisfies Record<RegularSegment, string>,
+    problems: {
+      "no-name": "Give it a name.",
+      "name-taken": "There is already a customer with this name.",
+    } satisfies Record<NameProblem, string>,
   },
   specialOrders: {
     missingFor: (missing: string, day: string) => `${missing} for ${day}`,

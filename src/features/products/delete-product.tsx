@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { errorCodeOf } from "@/api/api-error";
 import { bakeryApi } from "@/api/client";
+import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { RemoveButton } from "@/components/side-panel/remove-button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Product } from "@/domain/catalog";
@@ -13,7 +14,6 @@ import {
 } from "@/domain/catalog-change";
 import { isOpenToChanges } from "@/domain/special-order";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { SavedCatalogChange } from "./catalog-notice";
 
 type DeleteProductProps = { product: Product; use: CatalogUse; onDeleted: (change: SavedCatalogChange) => void };
 

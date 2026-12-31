@@ -38,10 +38,10 @@ const pie: Product = {
   },
 };
 
-const creation: CatalogChange = {
+const creation = {
   product: { before: null, after: pie },
   ingredients: [{ before: null, after: beef }],
-};
+} satisfies CatalogChange;
 
 const failure = (code: ApiErrorCode) => expect.objectContaining({ code });
 

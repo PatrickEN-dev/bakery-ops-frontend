@@ -1,16 +1,24 @@
-import { usesIngredient, type Catalog, type Ingredient, type Product } from "./catalog";
-import type { DeliveryRecord } from "./history";
+import { usesIngredient, type Catalog, type Customer, type Ingredient, type Product } from "./catalog";
+import { currentValue, isLocked, reversed, type DataChange } from "./data-change";
+import { hasSales, type DeliveryRecord } from "./history";
 import type { PlanAdjustment } from "./planning";
 import { gramsOf, type ProductionRun } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import type { Stock } from "./stock";
 
-type Replacement<Item> = { before: Item | null; after: Item | null };
+export type Replacement<Item> = { before: Item | null; after: Item | null };
 
-export type CatalogChange = { product: Replacement<Product>; ingredients: Replacement<Ingredient>[] };
+export type CatalogChange = {
+  product?: Replacement<Product>;
+  customer?: Replacement<Customer>;
+  ingredients?: Replacement<Ingredient>[];
+  numbers?: DataChange[];
+};
+
+export const NOTHING_REPLACED = { before: null, after: null };
 
 export type CatalogUse = {
-  catalog: Pick<Catalog, "products" | "ingredients">;
+  catalog: Pick<Catalog, "products" | "ingredients" | "customers">;
   run: ProductionRun;
   planAdjustments: readonly PlanAdjustment[];
   specialOrders: readonly SpecialOrder[];
@@ -18,18 +26,29 @@ export type CatalogUse = {
   history: readonly DeliveryRecord[];
 };
 
-export function undoOfCatalogChange({ product, ingredients }: CatalogChange): CatalogChange {
-  return { product: swapped(product), ingredients: ingredients.map(swapped) };
+export function undoOfCatalogChange({ product, customer, ingredients, numbers }: CatalogChange): CatalogChange {
+  return {
+    product: product && swapped(product),
+    customer: customer && swapped(customer),
+    ingredients: ingredients?.map(swapped),
+    numbers: numbers?.map(reversed),
+  };
 }
 
 export function refusalOf(
-  { product, ingredients }: CatalogChange,
+  { product = NOTHING_REPLACED, customer = NOTHING_REPLACED, ingredients = [], numbers = [] }: CatalogChange,
   use: CatalogUse,
-): "stale-values" | "item-in-use" | null {
-  const { catalog } = use;
+): "run-locked" | "stale-values" | "item-in-use" | null {
+  const { catalog, run, planAdjustments, stock } = use;
+  if (numbers.some(({ target }) => isLocked(target, run))) return "run-locked";
+  const data = { catalog, run, planAdjustments, balances: stock.balances };
   const isCurrent =
-    isStillThere(product, catalog.products) && ingredients.every((one) => isStillThere(one, catalog.ingredients));
+    isStillThere(product, catalog.products) &&
+    isStillThere(customer, catalog.customers) &&
+    ingredients.every((one) => isStillThere(one, catalog.ingredients)) &&
+    numbers.every(({ target, from }) => currentValue(data, target) === from);
   if (!isCurrent) return "stale-values";
+  if (customer.before && !customer.after && isCustomerUsed(use, customer.before.id)) return "item-in-use";
   if (product.before && !product.after && isProductUsed(use, product.before.id)) return "item-in-use";
   const products = replaceItem(catalog.products, product.before?.id, product.after);
   const useAfter = { ...use, catalog: { ...catalog, products } };
@@ -56,6 +75,13 @@ export function isProductUsed(
     stock.movements.some((movement) => "productId" in movement && isIt(movement)) ||
     history.some(isIt)
   );
+}
+
+export function isCustomerUsed({ run, history }: Pick<CatalogUse, "run" | "history">, customerId: string): boolean {
+  const isInTheNight = run.orders.some(
+    (order) => order.customerId === customerId && (order.units > 0 || run.stage !== "open"),
+  );
+  return isInTheNight || hasSales(history, customerId);
 }
 
 export function isIngredientUsed({ catalog, run, stock }: CatalogUse, ingredientId: string): boolean {

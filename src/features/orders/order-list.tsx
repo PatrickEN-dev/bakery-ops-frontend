@@ -70,7 +70,7 @@ function UsualOrder({ customer, isSpecialOrder }: { customer: CustomerOrder; isS
   const { messages, format } = localization;
   const { usualUnits, difference, isUnusual } = customer;
   if (isSpecialOrder) return messages.orders.specialOrder;
-  if (usualUnits === null) return null;
+  if (usualUnits === null) return messages.customerForm.isNew;
   const usual = messages.orders.usual(format.units(usualUnits));
   if (!difference || !isUnusual) return usual;
   return (

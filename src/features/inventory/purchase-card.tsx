@@ -82,12 +82,12 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
               {need.ingredient.name}
               <span className={cn("block text-note", softText)}>{describeNeed(need)}</span>
             </span>
-            <b>{format.price(purchaseCostCents([need]))}</b>
+            <b className="whitespace-nowrap">{format.price(purchaseCostCents([need]))}</b>
           </li>
         ))}
         {needs.length > 1 && (
           <li className="flex justify-between gap-4 bg-transparent px-3.5 pt-1">
-            {text.total} <b>{format.price(purchaseCostCents(needs))}</b>
+            {text.total} <b className="whitespace-nowrap">{format.price(purchaseCostCents(needs))}</b>
           </li>
         )}
       </ul>

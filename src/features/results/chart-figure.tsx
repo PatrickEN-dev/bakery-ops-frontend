@@ -18,7 +18,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
   return (
     <section aria-labelledby={titleId} className={cn("lands row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
       <div className="flex flex-col rounded-t-panel bg-white px-4 pt-4 pb-5 shadow-card outline outline-transparent -outline-offset-1 [clip-path:inset(-2rem_-2rem_0)] sheet:px-6 sheet:pt-5">
-        <h2 id={titleId} className="text-section font-semibold text-balance">
+        <h2 id={titleId} className="text-section font-semibold text-balance wrap-anywhere">
           {title}
         </h2>
         <p className="mt-0.5 text-small text-pretty text-soft">{note}</p>
@@ -54,7 +54,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
               <tr key={id} className="h-10 sheet:h-9">
                 <th
                   scope="row"
-                  className="px-1.5 text-left font-medium first-letter:uppercase max-sheet:w-1/2 max-sheet:hyphens-auto max-[22.5rem]:px-1 sheet:px-3"
+                  className="px-1.5 text-left font-medium wrap-anywhere first-letter:uppercase max-sheet:w-1/2 max-sheet:hyphens-auto max-[22.5rem]:px-1 sheet:px-3"
                 >
                   {name}
                 </th>

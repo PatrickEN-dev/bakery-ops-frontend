@@ -14,7 +14,7 @@ export function PieChart({ parts }: PieChartProps) {
   const startOf = (index: number) => parts.slice(0, index).reduce((total, { share }) => total + share * 100, 0);
   return (
     <div className="@container flex grow flex-col justify-center">
-      <div className="grid items-center gap-5 @min-[19rem]:grid-cols-[8rem_minmax(0,1fr)] @min-[30rem]:grid-cols-[12rem_minmax(0,24rem)] @min-[30rem]:gap-10">
+      <div className="grid items-center gap-5 @min-[19rem]:grid-cols-[6.5rem_minmax(0,1fr)] @min-[30rem]:grid-cols-[12rem_minmax(0,24rem)] @min-[30rem]:gap-10">
         <svg
           aria-hidden="true"
           viewBox="0 0 100 100"

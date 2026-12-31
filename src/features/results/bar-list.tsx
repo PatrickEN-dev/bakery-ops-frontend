@@ -10,8 +10,8 @@ export function BarList({ bars, valueHeading, detailHeading }: BarListProps) {
   return (
     <ul
       className={cn(
-        "grid grid-cols-[fit-content(45%)_minmax(3rem,1fr)_auto] gap-x-3.5 gap-y-1",
-        detailHeading && "sheet:grid-cols-[fit-content(45%)_minmax(3rem,1fr)_auto_auto]",
+        "grid grid-cols-[fit-content(45%)_minmax(2.5rem,1fr)_auto] gap-x-3.5 gap-y-1",
+        detailHeading && "sheet:grid-cols-[fit-content(45%)_minmax(2.5rem,1fr)_auto_auto]",
       )}
     >
       {(valueHeading || detailHeading) && (
@@ -28,7 +28,7 @@ export function BarList({ bars, valueHeading, detailHeading }: BarListProps) {
       )}
       {bars.map(({ id, name, value, detail, parts }) => (
         <li key={id} className="col-span-full item-card grid min-h-9 grid-cols-subgrid items-center px-3 py-1">
-          <span className="first-letter:uppercase">{name}</span>
+          <span className="min-w-24 first-letter:uppercase">{name}</span>
           <span aria-hidden="true" className="draws-along flex h-full items-center gap-0.5">
             {parts.map(({ share, color }) => (
               <span

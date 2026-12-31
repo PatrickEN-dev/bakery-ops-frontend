@@ -167,6 +167,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-panel);
   background-color: var(--color-item);
+  overflow-wrap: anywhere;
 }
 
 @utility item-cards {
@@ -178,6 +179,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-panel);
     background-color: var(--color-item);
+    overflow-wrap: anywhere;
     transition: border-color 150ms;
   }
 

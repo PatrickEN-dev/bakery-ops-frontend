@@ -30,7 +30,7 @@ export function UndoNotice({ text, link, isReplaced = false, onUndo, onUndone }:
     <div ref={status} role="status" tabIndex={-1} className="outline-none">
       {text && (
         <>
-          <p className="flex animate-appear flex-wrap items-center gap-x-4 px-1 font-medium sheet:px-0">
+          <p className="flex animate-appear flex-wrap items-center gap-x-4 px-1 font-medium wrap-anywhere sheet:px-0">
             {text}
             {link}
             <Button variant="quiet" focusableWhenDisabled disabled={undo.isPending} onClick={() => undo.mutate()}>

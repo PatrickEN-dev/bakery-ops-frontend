@@ -65,7 +65,7 @@ export function ArrivedItem({ ingredient, ordered, today }: ArrivedItemProps) {
             maximum={MAX_PRICE_CENTS}
             onChange={(typed, isRefused) => change(priceKey, typed, ordered.packPriceCents, isRefused)}
           />
-          <div className="item-card mt-1.5 grid grid-cols-2 gap-3 px-3.5 pt-2 pb-3.5">
+          <div className="item-card mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3 px-3.5 pt-2 pb-3.5">
             <TextField
               type="date"
               label={messages.ingredientLots.expiryDate}

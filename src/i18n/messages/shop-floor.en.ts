@@ -67,6 +67,7 @@ export const shopFloorEn = {
     keepStopped: "Keep it stopped",
     fixNumber: "Fix the number",
     loseBread: "Bread was lost",
+    lostFromCart: "Lost from this rack",
     readingSaved: (cart: string) => `${cart} saved.`,
     label: "Label",
     lot: (lot: string) => `Lot ${lot}`,

@@ -8,7 +8,7 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
 import { isColdEnough, MAX_CELSIUS } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 
 type ColdRoomPanelProps = { productionDate: IsoDate; readings: number; onSaved: (notice: Notice) => void };
 

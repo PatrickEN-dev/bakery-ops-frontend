@@ -26,7 +26,8 @@ export function CartFacts({ entry, product, run, catalog, plant, onUndone }: Car
   const { messages, format } = localization;
   const { oven: text, loss: lossText } = messages.shopFloor;
   const { triggerFor } = usePanel();
-  const { cart, losses, isLost } = entry;
+  const { cart, losses, remainingUnits, isLost } = entry;
+  const lostUnits = cart.units - remainingUnits;
   const customerIds = [...new Set(cart.lines.map(({ customerId }) => customerId))];
   return (
     <>
@@ -50,6 +51,12 @@ export function CartFacts({ entry, product, run, catalog, plant, onUndone }: Car
             </span>
           </li>
         ))}
+        {lostUnits > 0 && (
+          <li className="flex min-h-10 items-center justify-between gap-4 font-medium text-alert">
+            {text.lostFromCart}
+            <span>{format.units(-lostUnits)}</span>
+          </li>
+        )}
       </ul>
       <CartLabel
         cartNumber={cart.number}

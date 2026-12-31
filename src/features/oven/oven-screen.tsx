@@ -28,7 +28,7 @@ import { CartStepForm } from "./cart-step-form";
 import { ColdRoomPanel } from "./cold-room-panel";
 import { describeOven } from "./describe-oven";
 import { FloorLines } from "./floor-lines";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 import { panelItems } from "./panel-items";
 import { PastStops } from "./past-stops";
 import { PlantCard } from "./plant-card";

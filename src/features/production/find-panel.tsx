@@ -16,7 +16,7 @@ import { DepartureEditor } from "./departure-editor";
 import { DispatchEditor } from "./dispatch-editor";
 import type { DispatchLine } from "./dispatch-lines";
 import { DoughPanel } from "./dough-panel";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 import { panelItems } from "./panel-items";
 import type { DepartureLog } from "./route-departure";
 

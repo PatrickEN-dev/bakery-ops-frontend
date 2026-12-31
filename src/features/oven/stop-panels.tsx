@@ -9,7 +9,7 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
 import { MAX_STOP_MINUTES, STOP_CAUSES, type OvenStop } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 

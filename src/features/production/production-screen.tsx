@@ -41,7 +41,7 @@ import { findPanel } from "./find-panel";
 import { keepCounts, useCountedNumbers } from "./kept-counts";
 import { LostBread } from "./lost-bread";
 import { NightSheet } from "./night-sheet";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
 import type { DepartureChange } from "./route-departure";

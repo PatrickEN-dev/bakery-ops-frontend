@@ -65,6 +65,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     keepStopped: "Deixar parado",
     fixNumber: "Corrigir o número",
     loseBread: "Perdeu pão",
+    lostFromCart: "Perdido deste carro",
     readingSaved: (cart) => `${cart} salvo.`,
     label: "Etiqueta",
     lot: (lot) => `Lote ${lot}`,

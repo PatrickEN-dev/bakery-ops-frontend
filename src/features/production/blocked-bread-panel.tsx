@@ -8,7 +8,7 @@ import { findById, type Product } from "@/domain/catalog";
 import { HELD_OUTCOMES, type HeldOutcome } from "@/domain/night-floor";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 
 type BlockedBreadPanelProps = {
   bread: BlockedBread;

@@ -58,7 +58,7 @@ function night({
       extraUse,
       dispatched,
     },
-    floor: { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures, signatures: [] },
+    floor: { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures, signatures: [], cleaning: [] },
     plant,
     specialOrders: [],
   };

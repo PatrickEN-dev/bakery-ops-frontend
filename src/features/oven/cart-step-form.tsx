@@ -10,7 +10,7 @@ import type { IsoDate } from "@/domain/calendar";
 import type { CartOnTheFloor } from "@/domain/carts-on-the-floor";
 import { isAbovePossible, isAccepted, MAX_CELSIUS, type CartStep } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { Notice } from "./notice";
+import type { Notice } from "@/components/notice";
 
 const NOT_MEASURED = 0;
 

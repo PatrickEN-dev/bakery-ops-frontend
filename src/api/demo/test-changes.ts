@@ -4,13 +4,14 @@ import { currentValue, type DataChange, type DataTarget } from "@/domain/data-ch
 export type WantedValue = readonly [target: DataTarget, value: number | null];
 
 export async function changesTo(api: BakeryApi, wanted: readonly WantedValue[]): Promise<DataChange[]> {
-  const [catalog, run, planAdjustments, { balances }] = await Promise.all([
+  const [catalog, run, planAdjustments, { balances }, history] = await Promise.all([
     api.getCatalog("en"),
     api.getProductionRun(),
     api.getPlanAdjustments(),
     api.getStock(),
+    api.getHistory(),
   ]);
-  const data = { catalog, run, planAdjustments, balances };
+  const data = { catalog, run, planAdjustments, balances, history };
   return wanted.map(([target, to]) => ({ target, from: currentValue(data, target) ?? null, to }));
 }
 

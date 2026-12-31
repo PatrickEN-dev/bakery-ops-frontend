@@ -37,6 +37,15 @@ export function deliveredDates(history: readonly ReportedDelivery[], productionD
     .toReversed();
 }
 
+export function saleOf(
+  history: readonly ReportedDelivery[],
+  { deliveryDate, customerId, productId }: { deliveryDate: IsoDate; customerId: string; productId: string },
+): ReportedSale | undefined {
+  return history
+    .find((record) => record.deliveryDate === deliveryDate && record.productId === productId)
+    ?.sales.find((sale) => sale.customerId === customerId);
+}
+
 export function hasAnswer({ sales }: Pick<ReportedDelivery, "sales">): boolean {
   return sales.some(({ soldUnits }) => soldUnits !== null);
 }

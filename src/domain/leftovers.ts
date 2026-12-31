@@ -38,6 +38,13 @@ export function leftoversByCustomer(history: readonly ReportedDelivery[], delive
   });
 }
 
+export function deliveryTo(
+  history: readonly ReportedDelivery[],
+  { deliveryDate, customerId }: Omit<Leftovers, "items">,
+): CustomerLeftovers | undefined {
+  return leftoversByCustomer(history, deliveryDate).find((delivered) => delivered.customerId === customerId);
+}
+
 export function summarizeLeftovers(customers: readonly CustomerLeftovers[]): LeftoversSummary {
   const answered = customers.filter(({ items }) => items !== null);
   const left = answered.flatMap(({ items }) => items ?? []);

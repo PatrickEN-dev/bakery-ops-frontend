@@ -13,6 +13,17 @@ const ORDERS = [
 
 const PAYROLL = ["Funcionário;Cargo;Salário", "Ana;Padeira;2.500,00", "Rui;Motorista;2.300,00"].join("\n");
 
+const MISSING_SALES = [
+  "Entrega;Cliente;Produto;Entregue;Vendido",
+  "11/08/2026;Relógio de Açúcar;Pão francês;50;45",
+  "11/08/2026;Relógio de Açúcar;Pão de forma;2;2",
+  "11/08/2026;Relógio de Açúcar;Ciabatta;40;40",
+  "11/08/2026;Relógio de Açúcar;Pão doce;30;0",
+  "11/08/2026;Relógio de Açúcar;Pão de queijo;80;80",
+  "11/08/2026;Trilho Manso;Ciabatta;80;81",
+  "11/08/2026;Arco do Vale;Pão francês;1;1",
+].join("\n");
+
 const fileOf = (name: string, content: string | Buffer) => ({
   name,
   mimeType: "text/csv",
@@ -98,6 +109,35 @@ test("everything that is downloaded can come back, and only what was edited chan
   await expect(page.getByRole("region", { name: "Sale prices" }).getByRole("listitem")).toContainText("R$0.95");
   await page.getByRole("button", { name: "Apply 1 change" }).click();
   await expect(answerOf(page)).toHaveText("1 change applied");
+});
+
+test("the sales still missing come from a spreadsheet, and the ones with an answer stay as they are", async ({
+  page,
+}) => {
+  await page.goto("/en/spreadsheets");
+  const file = fileOf("sales.csv", MISSING_SALES);
+  await choose(page, file);
+  await expect(answerOf(page)).toHaveText("5 changes to check");
+  const changes = page.getByRole("region", { name: "Sales by customer" }).getByRole("listitem");
+  await expect(changes).toHaveCount(5);
+  await expect(changes.first()).toContainText(/Relógio de Açúcar, French roll, Tue.*Aug 11/);
+  await expect(page.getByText("More sold than delivered")).toBeVisible();
+  await expect(page.getByText("This sale already has an answer. To change it, use Leftovers")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Apply 5 changes" }).click();
+  await expect(answerOf(page)).toHaveText("5 changes applied");
+  await page.getByRole("button", { name: "Undo the import" }).click();
+  await expect(answerOf(page)).toHaveText("5 values restored");
+
+  await choose(page, file);
+  await page.getByRole("button", { name: "Apply 5 changes" }).click();
+  await expect(answerOf(page)).toHaveText("5 changes applied");
+  await page.goto("/en/orders/leftovers");
+  await expect(page.getByRole("listitem").filter({ hasText: "Relógio de Açúcar" })).toContainText("35");
+  await expect(page.getByRole("listitem").filter({ hasText: "Trilho Manso" })).toContainText("no answer yet");
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: "Relógio de Açúcar" })).toContainText("35");
 });
 
 for (const { name, content, problem } of [

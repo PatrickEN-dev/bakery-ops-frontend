@@ -70,7 +70,8 @@ describe("an export that nobody edited", () => {
       regularOrders(source).length +
       source.plannedDeliveries.flatMap(({ quantities }) => quantities).length +
       2 * source.current.catalog.ingredients.length +
-      source.current.catalog.products.length;
+      source.current.catalog.products.length +
+      exportData.history.flatMap(({ sales }) => sales.filter(({ soldUnits }) => soldUnits !== null)).length;
     for (const reader of LANGUAGES) {
       const plan = planWith(file, (await read(reader)).source);
       expect(summaryOf(plan)).toEqual(expect.objectContaining({ changes: {}, questions: [], leftOut: [] }));
@@ -106,7 +107,7 @@ describe("an export that nobody edited", () => {
       "export-only purchases",
       "export-only recipes",
       "export-only history",
-      "export-only history",
+      "recognized sales",
       "export-only history",
       "export-only history",
     ]);
@@ -239,7 +240,9 @@ describe("an old export", () => {
     expect(plan.questions.map(({ type }) => type)).toEqual(["older-values"]);
     const orders = plan.leftOut.filter(({ sheetName }) => sheetName === workbook.sheets.orders);
     expect(orders).toHaveLength(regularOrders(source).length);
-    expect(new Set(plan.leftOut.map(({ reason }) => reason))).toEqual(new Set(["other-bake", "other-week"]));
+    expect(new Set(plan.leftOut.map(({ reason }) => reason))).toEqual(
+      new Set(["other-bake", "other-week", "not-delivered"]),
+    );
   });
 
   it("reads a file normally when somebody deleted the hidden sheet", async () => {

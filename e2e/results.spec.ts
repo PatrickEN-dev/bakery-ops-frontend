@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { choose, isPhone, openMenuOnPhone } from "./steps";
+import { choose, confirmStep, isPhone, openMenuOnPhone, type } from "./steps";
 
 const NARROWEST_PHONE = 320;
 
@@ -82,7 +82,7 @@ test("the losses are compared with the period before, and the day that explains 
 test("the losses open with the path of the ingredients, and every step of it adds up", async ({ page }) => {
   await page.goto("/en/results?topic=losses");
   const path = page.getByRole("region", { name: /^Of every R\$100 in ingredients, R\$\d\d was sold$/ });
-  const steps = path.getByRole("listitem");
+  const steps = path.getByRole("list", { name: "Path of the period" }).getByRole("listitem");
   for (const days of ["7 days", "28 days"]) {
     await choose(page, days);
     await expect(steps).toHaveText([
@@ -182,6 +182,91 @@ test("the open day stays marked in the chart after a reload and gives the focus 
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole("slider", { name: "Day" })).toHaveAttribute("aria-valuetext", /^Thursday, August 6: /);
   await expect(page.getByRole("button", { name: "See the products of this day" })).toBeFocused();
+});
+
+test("a closed night stays in the results: its yield, its complete orders and the stops of its oven", async ({
+  page,
+}) => {
+  await page.goto("/en/production");
+  const flour = page.getByLabel("Wheat flour picked, in kilograms");
+  await type(flour, (Number(await flour.inputValue()) + 38).toFixed(2));
+  await confirmStep(page, "Confirm picking");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm picking" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
+
+  await page.goto("/en/production/oven");
+  await page.getByRole("button", { name: "The oven stopped" }).click();
+  await page.getByRole("radio", { name: "Power cut" }).check({ force: true });
+  await page.getByRole("button", { name: "Mark as stopped" }).click();
+  await page.getByRole("button", { name: "The oven is back" }).click();
+  await type(page.getByLabel("For how many minutes?"), "550");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Stop saved.")).toBeVisible();
+
+  await page.goto("/en/production");
+  await confirmStep(page, "Confirm production");
+  await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
+  await page.getByRole("button", { name: /^Change Arco do Vale/ }).click();
+  await type(page.getByLabel("French roll for Arco do Vale", { exact: true }), "2000");
+  await page.getByRole("button", { name: "Use these numbers" }).click();
+  await confirmStep(page, "Confirm and close the night");
+  await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).click();
+  await expect(page.getByRole("heading", { name: "38 kg of wheat flour more than the recipe" })).toBeFocused();
+
+  await page.clock.setFixedTime(new Date("2026-08-13T12:00:00-03:00"));
+  await page.goto("/en/results?topic=losses");
+  await expect(page.getByText(/^August 6 – 12, compared/)).toBeVisible();
+  const above = page.getByRole("button", { name: /^See Above the recipes R\$[\d,]+ on \d+ nights?$/ });
+  await above.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Above the recipes" });
+  const night = panel.getByRole("listitem").filter({ hasText: "Wednesday night, August 12" });
+  await expect(night).toHaveText(/38\skg of wheat flour, \d\d\.\d% yieldR\$133\.00$/);
+  await expect(panel.getByRole("listitem").filter({ hasText: /^Wheat flour/ })).toHaveCount(1);
+  await page.reload();
+  await expect(night).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(above).toBeFocused();
+
+  const stops = page.getByRole("region", { name: "What stopped the oven the most: power cut" });
+  await stops.getByText("See as a table").click();
+  await expect(stops.getByRole("row", { name: /^Power cut/ })).toHaveText(/^Power cut\d+\sh/);
+
+  await page.getByRole("tab", { name: /^Sales/ }).click();
+  const orders = page.getByRole("region", { name: /^\d\d% of the orders left complete$/ });
+  await expect(orders.getByRole("listitem").filter({ hasText: /^4:30\sAM route/ })).toBeVisible();
+  await expect(orders.getByRole("listitem").filter({ hasText: /^5:50\sAM route/ })).toHaveText(/route\d\d%$/);
+  await orders.getByText("See as a table").click();
+  await expect(orders.getByRole("row", { name: /^5:50\sAM route/ })).toHaveText(/route\d+\sof\s\d+%$/);
+});
+
+test("the losses say how many units were made and sold, and the margin how many kilos were used", async ({ page }) => {
+  await page.goto("/en/results?topic=losses");
+  const steps = page.getByRole("list", { name: "Path of the period" }).getByRole("listitem");
+  const unitsIn = async (index: number) =>
+    Number(
+      (
+        await steps
+          .nth(index)
+          .getByText(/^[\d,]+ units$/)
+          .textContent()
+      )?.replaceAll(/\D/g, ""),
+    );
+  await expect(steps.nth(1)).toHaveText(/[\d,]+ units\d\.\d% of what was made$/);
+  const [made = 0, stayed = 0, delivered = 0, unsold = 0, sold = 0] = await Promise.all([0, 1, 2, 3, 4].map(unitsIn));
+  expect([made - stayed, delivered - unsold]).toEqual([delivered, sold]);
+  const products = page.getByRole("region", { name: /^\d+% of what we lose is French roll$/ });
+  await products.getByText("See as a table").click();
+  await expect(products.getByRole("columnheader", { name: "Lost, %" })).toBeVisible();
+  await expect(products.getByRole("row", { name: /^French roll/ })).toHaveText(
+    /^French roll\d\d,\d{3}\d\d,\d{3}.*\d\.\d%$/,
+  );
+
+  await page.getByRole("tab", { name: /^Margin/ }).click();
+  const ingredients = page.getByRole("region", { name: /^Wheat flour is/ });
+  await ingredients.getByText("See as a table").click();
+  await expect(ingredients.getByRole("columnheader", { name: "Used, kg" })).toBeVisible();
+  await expect(ingredients.getByRole("row", { name: /^Wheat flour/ })).toHaveText(/^Wheat flour1,\d{3}R\$/);
 });
 
 test("the link to download the data leads to the download, not to the import", async ({ page }) => {

@@ -222,6 +222,7 @@ export function otherSubjects(
     return titles.filter(
       (text) => mentions(text, words.otherPrices) || hasEnded(text, kind, current.run.productionDate, words),
     );
+  if (kind === "sales") return titles.filter((text) => mentions(text, words.planTitles));
   const pastTitles = [
     ...table.pastTitles,
     ...pastIn(

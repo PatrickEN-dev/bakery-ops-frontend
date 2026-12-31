@@ -18,16 +18,20 @@ import {
   type ProductLoss,
 } from "@/domain/losses";
 import { lossesByCause, type PastLoss } from "@/domain/night-floor";
+import { aboveRecipes } from "@/domain/night-results";
+import type { PastNight } from "@/domain/past-night";
 import { shareOf } from "@/domain/share";
 import type { StoreroomLoss } from "@/domain/storeroom-losses";
 import { lossCauseNames } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
+import { ABOVE_RECIPES, AboveRecipesPanel } from "./above-recipes";
 import { BarList } from "./bar-list";
 import { ChartFigure } from "./chart-figure";
 import { DayLosses } from "./day-losses";
 import { LOSS_COLORS } from "./loss-colors";
 import { LossColumns } from "./loss-columns";
 import { LossPath } from "./loss-path";
+import { OvenStops } from "./oven-stops";
 import { StoreroomLossChart } from "./storeroom-loss-chart";
 
 type LossChartsProps = {
@@ -36,11 +40,14 @@ type LossChartsProps = {
   paired: DeliveryRecord[];
   pastLosses: PastLoss[];
   storeroomLosses: StoreroomLoss[];
+  nights: PastNight[];
   period: Period;
 };
 
-export function LossCharts({ catalog, history, paired, pastLosses, storeroomLosses, period }: LossChartsProps) {
+export function LossCharts(props: LossChartsProps) {
+  const { catalog, history, paired, pastLosses, storeroomLosses, nights, period } = props;
   const { item } = usePanel();
+  const above = aboveRecipes(nights);
   const records = recordsIn(history, period);
   const days = lossesByDay(records);
   const dates = datesIn(period);
@@ -50,7 +57,7 @@ export function LossCharts({ catalog, history, paired, pastLosses, storeroomLoss
     lossesByProduct(some).map((loss) => ({ ...loss, name: findById(catalog.products, loss.productId).name }));
   return (
     <div className="grid gap-3 sheet:gap-4 wide:grid-cols-2">
-      <LossPath records={records} />
+      <LossPath records={records} above={above} />
       <DailyLosses
         days={days}
         change={lossChange(
@@ -63,9 +70,11 @@ export function LossCharts({ catalog, history, paired, pastLosses, storeroomLoss
         catalog={catalog}
         losses={storeroomLosses.filter(({ occurredOn }) => occurredOn >= (dates[0] ?? period.lastDate))}
       />
-      <LossesByCustomer catalog={catalog} records={records} />
       <LossesByProduct products={namedLosses(records)} />
+      <LossesByCustomer catalog={catalog} records={records} />
       <LossesByCause losses={pastLosses.filter(({ deliveryDate }) => dates.includes(deliveryDate))} />
+      <OvenStops nights={nights} />
+      {item === ABOVE_RECIPES && <AboveRecipesPanel above={above} ingredients={catalog.ingredients} />}
       {opened && (
         <DayLosses date={opened.deliveryDate} records={recordsOfOpened} products={namedLosses(recordsOfOpened)} />
       )}
@@ -128,14 +137,31 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
   const totalCents = products.reduce((total, { totalLossCents }) => total + totalLossCents, 0);
   return (
     <ChartFigure
-      className="wait-3"
+      className="wait-3 wide:col-span-2"
       title={text.mostLostProduct(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.productLossNote}
       table={{
-        columns: [text.product, text.lostInTheBakery, text.leftWithCustomers, text.lost],
-        rows: products.map(({ productId, name, productionLossCents, salesLossCents, totalLossCents }) => ({
+        columns: [
+          text.product,
+          text.produced,
+          text.sold,
+          text.lostInTheBakery,
+          text.leftWithCustomers,
+          text.lost,
+          messages.closedNights.lostRate,
+        ],
+        wideOnlyColumns: [text.lostInTheBakery, text.leftWithCustomers, text.lost],
+        rows: products.map(({ productId, name, ...loss }) => ({
           id: productId,
-          cells: [name, format.price(productionLossCents), format.price(salesLossCents), format.price(totalLossCents)],
+          cells: [
+            name,
+            format.units(loss.producedUnits),
+            format.units(loss.soldUnits),
+            format.wholePrice(loss.productionLossCents),
+            format.wholePrice(loss.salesLossCents),
+            format.wholePrice(loss.totalLossCents),
+            format.percent(loss.lostRate),
+          ],
         })),
       }}
     >
@@ -171,7 +197,7 @@ function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: Del
   const totalCents = summarizeLosses(records).salesLossCents;
   return (
     <ChartFigure
-      className="wait-2"
+      className="wait-4"
       title={text.mostLeftCustomer(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
       note={text.customerLossNote}
       table={{
@@ -209,7 +235,7 @@ function LossesByCause({ losses }: { losses: PastLoss[] }) {
   const [largest] = causes;
   return (
     <ChartFigure
-      className="wait-4 wide:col-span-2"
+      className="wait-4"
       title={largest ? text.whyChart(names[largest.cause]) : text.whyHeading}
       note={messages.results.productLossNote}
       table={{

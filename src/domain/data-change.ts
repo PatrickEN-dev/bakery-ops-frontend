@@ -1,6 +1,7 @@
 import type { IsoDate } from "./calendar";
 import type { Catalog } from "./catalog";
 import { MAX_PRICE_CENTS } from "./costing";
+import { saleOf, type ReportedDelivery } from "./history";
 import { plannedKey, type PlanAdjustment } from "./planning";
 import { MAX_UNITS, orderKey, type IngredientQuantity, type ProductionRun } from "./production-run";
 import { MAX_STOCK_GRAMS, type StockLossReason } from "./stock";
@@ -10,7 +11,8 @@ export type DataTarget =
   | { kind: "plan"; deliveryDate: IsoDate; productId: string }
   | { kind: "stock"; ingredientId: string }
   | { kind: "pack-prices"; ingredientId: string }
-  | { kind: "sale-prices"; productId: string };
+  | { kind: "sale-prices"; productId: string }
+  | { kind: "sales"; deliveryDate: IsoDate; customerId: string; productId: string };
 
 export type DataKind = DataTarget["kind"];
 
@@ -29,6 +31,7 @@ export type CurrentData = {
   run: ProductionRun;
   planAdjustments: readonly PlanAdjustment[];
   balances: readonly IngredientQuantity[];
+  history: readonly ReportedDelivery[];
   catalog: Pick<Catalog, "products" | "ingredients">;
 };
 
@@ -58,6 +61,8 @@ export function targetKey(target: DataTarget): string {
       return `${target.kind}/${target.ingredientId}`;
     case "sale-prices":
       return `sale-prices/${target.productId}`;
+    case "sales":
+      return `sales/${target.deliveryDate}/${orderKey(target)}`;
   }
 }
 
@@ -73,6 +78,8 @@ export function currentValue(data: CurrentData, target: DataTarget): number | nu
       return data.catalog.ingredients.find(({ id }) => id === target.ingredientId)?.packPriceCents;
     case "sale-prices":
       return data.catalog.products.find(({ id }) => id === target.productId)?.salePriceCents;
+    case "sales":
+      return saleOf(data.history, target)?.soldUnits;
   }
 }
 

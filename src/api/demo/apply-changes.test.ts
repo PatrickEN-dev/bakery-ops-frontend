@@ -18,13 +18,14 @@ beforeEach(() => {
 });
 
 async function read(): Promise<CurrentData> {
-  const [catalog, run, planAdjustments, { balances }] = await Promise.all([
+  const [catalog, run, planAdjustments, { balances }, history] = await Promise.all([
     api.getCatalog("en"),
     api.getProductionRun(),
     api.getPlanAdjustments(),
     api.getStock(),
+    api.getHistory(),
   ]);
-  return { catalog, run, planAdjustments, balances };
+  return { catalog, run, planAdjustments, balances, history };
 }
 
 const targets: WantedValue[] = [

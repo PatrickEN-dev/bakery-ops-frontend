@@ -8,6 +8,7 @@ import {
   lossesByDay,
   lossesByProduct,
   periodPath,
+  periodUnits,
   summarizeLosses,
   worstLossDay,
   type DailyLoss,
@@ -125,6 +126,19 @@ describe("the path of a period", () => {
       leftWithCustomersCents: 500,
       soldCents: 13_800,
     });
+  });
+
+  it("also counts the units, and says which part of what was made stayed or was lost", () => {
+    expect(periodUnits(records)).toEqual({
+      producedUnits: 1_100,
+      leftInTheBakeryUnits: 30,
+      leftInTheBakeryRate: 30 / 1_100,
+      deliveredUnits: 1_070,
+      leftWithCustomersUnits: 40,
+      soldUnits: 1_030,
+      lostRate: 70 / 1_100,
+    });
+    expect(lossesByProduct(records)).toMatchObject([{ productId: "roll", producedUnits: 1_100, soldUnits: 1_030 }]);
   });
 
   it("sells nothing when nothing was produced", () => {

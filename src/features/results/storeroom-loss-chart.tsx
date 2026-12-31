@@ -21,7 +21,7 @@ export function StoreroomLossChart({ losses, catalog }: StoreroomLossChartProps)
       note={text.lossNote}
       table={{
         columns: [messages.results.ingredient, text.reason, messages.results.day, messages.results.lost],
-        wideOnlyColumn: messages.results.day,
+        wideOnlyColumns: [messages.results.day],
         rows: losses
           .toSorted((a, b) => b.occurredOn.localeCompare(a.occurredOn))
           .map(({ ingredientId, reason, occurredOn, grams, lossCents }, index) => ({

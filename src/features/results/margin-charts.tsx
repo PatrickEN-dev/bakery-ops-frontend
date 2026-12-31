@@ -88,7 +88,7 @@ function MarginByProduct({ catalog, records }: RecordsProps) {
       note={text.earningsNote}
       table={{
         columns: [text.product, text.sold, text.ingredients, text.margin, text.marginRate],
-        wideOnlyColumn: text.ingredients,
+        wideOnlyColumns: [text.ingredients],
         rows: products.map(({ id, name, salesCents, ingredientsCents, leftCents, leftRate }) => ({
           id,
           cells: [
@@ -127,9 +127,10 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
   const names = new Map(catalog.ingredients.map(({ id, name }) => [id, name]));
-  const spending = ingredientSpending(records, catalog).map(({ ingredientId, costCents }) => ({
+  const spending = ingredientSpending(records, catalog).map(({ ingredientId, grams, costCents }) => ({
     id: ingredientId,
     name: names.get(ingredientId) ?? "",
+    grams,
     costCents,
   }));
   const totalCents = spending.reduce((total, { costCents }) => total + costCents, 0);
@@ -154,10 +155,15 @@ function SpendingByIngredient({ catalog, records }: RecordsProps) {
       )}
       note={text.spendingNote}
       table={{
-        columns: [text.ingredient, text.cost, text.share],
-        rows: spending.map(({ id, name, costCents }) => ({
+        columns: [text.ingredient, messages.closedNights.kilogramsUsed, text.cost, text.share],
+        rows: spending.map(({ id, name, grams, costCents }) => ({
           id,
-          cells: [name, format.wholePrice(costCents), format.percent(shareOf(costCents, totalCents))],
+          cells: [
+            name,
+            format.roundedKilograms(grams),
+            format.wholePrice(costCents),
+            format.percent(shareOf(costCents, totalCents)),
+          ],
         })),
       }}
     >

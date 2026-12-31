@@ -59,7 +59,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
       source: {
         catalogs: [english, portuguese],
         words: spreadsheetWords,
-        current: { run, planAdjustments, balances: stock.balances, catalog },
+        current: { run, planAdjustments, balances: stock.balances, history, catalog },
         plannedDeliveries,
       },
       exportData: {

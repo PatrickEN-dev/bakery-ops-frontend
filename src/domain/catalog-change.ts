@@ -53,9 +53,9 @@ export function refusalOf(
   }: CatalogChange,
   use: CatalogUse,
 ): "run-locked" | "stale-values" | "item-in-use" | null {
-  const { catalog, run, planAdjustments, stock } = use;
+  const { catalog, run, planAdjustments, stock, history } = use;
   if (numbers.some(({ target }) => isLocked(target, run))) return "run-locked";
-  const data = { catalog, run, planAdjustments, balances: stock.balances };
+  const data = { catalog, run, planAdjustments, balances: stock.balances, history };
   const isCurrent =
     isStillThere(product, catalog.products) &&
     isStillThere(customer, catalog.customers) &&

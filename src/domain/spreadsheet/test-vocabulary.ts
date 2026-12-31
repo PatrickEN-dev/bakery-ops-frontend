@@ -44,6 +44,8 @@ export const testWords: SpreadsheetWords = {
   months: [["march", "mar"]],
   otherPeriods: ["tomorrow", "next week"],
   dayRoles: { delivery: ["delivery"], week: ["week"], lastDay: ["ending"], writtenOn: ["printed"], today: ["today"] },
+  soldTitles: ["sold"],
+  specialOrders: ["special orders"],
   orderTitles: ["order", "orders"],
   planTitles: ["plan"],
   otherTitles: ["draft"],

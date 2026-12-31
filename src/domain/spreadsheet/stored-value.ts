@@ -20,6 +20,10 @@ export type LeftOutReason =
   | "other-week"
   | "other-count"
   | "partial-run"
+  | "not-delivered"
+  | "already-answered"
+  | "more-than-delivered"
+  | "incomplete-answer"
   | "locked"
   | "refused-value"
   | "kept-value"
@@ -43,6 +47,7 @@ export function storedValue(
 ): number | Failure {
   switch (target.kind) {
     case "orders":
+    case "sales":
       return wholeUnits(amount, unit, findById(products, target.productId));
     case "plan":
       return plannedUnits(amount, unit, findById(products, target.productId));

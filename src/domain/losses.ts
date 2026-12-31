@@ -26,7 +26,17 @@ type PeriodPath = {
 
 type CustomerLoss = { customerId: string; salesLossRate: number; salesLossCents: number };
 
-export type ProductLoss = LossSummary & { productId: string };
+type PeriodUnits = {
+  producedUnits: number;
+  leftInTheBakeryUnits: number;
+  leftInTheBakeryRate: number;
+  deliveredUnits: number;
+  leftWithCustomersUnits: number;
+  soldUnits: number;
+  lostRate: number;
+};
+
+export type ProductLoss = LossSummary & PeriodUnits & { productId: string };
 
 export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
 
@@ -72,6 +82,24 @@ export function periodPath(records: readonly DeliveryRecord[]): PeriodPath {
   };
 }
 
+export function periodUnits(records: readonly DeliveryRecord[]): PeriodUnits {
+  const total = (unitsIn: (record: DeliveryRecord) => number) =>
+    records.reduce((units, record) => units + unitsIn(record), 0);
+  const producedUnits = total((record) => record.producedUnits);
+  const deliveredUnits = total(dispatchedUnits);
+  const sold = total(soldUnits);
+  const leftInTheBakeryUnits = producedUnits - deliveredUnits;
+  return {
+    producedUnits,
+    leftInTheBakeryUnits,
+    leftInTheBakeryRate: shareOf(leftInTheBakeryUnits, producedUnits),
+    deliveredUnits,
+    leftWithCustomersUnits: deliveredUnits - sold,
+    soldUnits: sold,
+    lostRate: shareOf(producedUnits - sold, producedUnits),
+  };
+}
+
 export function lossesByCustomer(
   records: readonly DeliveryRecord[],
   customers: readonly Pick<Customer, "id">[],
@@ -95,10 +123,10 @@ export function lossesByDay(records: readonly DeliveryRecord[]): DailyLoss[] {
 export function lossesByProduct(records: readonly DeliveryRecord[]): ProductLoss[] {
   const productIds = [...new Set(records.map(({ productId }) => productId))];
   return productIds
-    .map((productId) => ({
-      productId,
-      ...summarizeLosses(records.filter((record) => record.productId === productId)),
-    }))
+    .map((productId) => {
+      const own = records.filter((record) => record.productId === productId);
+      return { productId, ...summarizeLosses(own), ...periodUnits(own) };
+    })
     .toSorted((a, b) => b.totalLossCents - a.totalLossCents);
 }
 

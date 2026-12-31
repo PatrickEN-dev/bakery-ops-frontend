@@ -1,8 +1,9 @@
 import type { RecordLeftovers } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
 import { previousProductionDate, type IsoDate } from "@/domain/calendar";
+import type { DataChange } from "@/domain/data-change";
 import type { ReportedDelivery } from "@/domain/history";
-import { isSameAnswer, leftoverDates, leftoversByCustomer, type Leftovers } from "@/domain/leftovers";
+import { deliveryTo, isSameAnswer, leftoverDates, type Leftovers } from "@/domain/leftovers";
 import { MAX_UNITS, unitsOf } from "@/domain/production-run";
 import { buildCatalog } from "./catalog-data";
 import { buildHistory } from "./demand";
@@ -40,7 +41,7 @@ export function recordLeftovers(state: DemoState, command: RecordLeftovers): Dem
   const { productionDate, deliveryDate, customerId, before, after } = command;
   requireCurrentRun(state, productionDate);
   const history = reportedHistory(state);
-  const customer = leftoversByCustomer(history, deliveryDate).find((delivered) => delivered.customerId === customerId);
+  const customer = deliveryTo(history, { deliveryDate, customerId });
   if (!customer || !leftoverDates(history, productionDate).includes(deliveryDate)) throw new ApiError("unknown-item");
   if (!isSameAnswer(customer.items, before)) throw new ApiError("stale-values");
   if (after) {
@@ -53,11 +54,43 @@ export function recordLeftovers(state: DemoState, command: RecordLeftovers): Dem
       if (units > unitsOf(customer.received, productId)) throw new ApiError("leftover-exceeds-delivery");
     }
   }
-  const isReplaced = isOf({ deliveryDate, customerId });
-  return {
-    ...state,
-    leftovers: [...state.leftovers.filter((stored) => !isReplaced(stored)), { deliveryDate, customerId, items: after }],
-  };
+  return withAnswer(state, { deliveryDate, customerId, items: after });
+}
+
+export function recordSales(state: DemoState, changes: readonly DataChange[]): DemoState {
+  const sales = changes.flatMap(({ target, to }) => (target.kind === "sales" ? [{ ...target, soldUnits: to }] : []));
+  if (sales.length === 0) return state;
+  const history = reportedHistory(state);
+  const answers = Map.groupBy(sales, ({ deliveryDate, customerId }) => `${deliveryDate}/${customerId}`);
+  return [...answers.values()].reduce((current, lines) => withAnswer(current, answerOf(lines, history)), state);
+}
+
+function answerOf(
+  lines: readonly (Omit<Leftovers, "items"> & { productId: string; soldUnits: number | null })[],
+  history: readonly ReportedDelivery[],
+): Leftovers {
+  const [first] = lines;
+  const delivered = first && deliveryTo(history, first);
+  if (!delivered) throw new ApiError("unknown-item");
+  const { deliveryDate, customerId } = first;
+  requireEachOnce(
+    lines.map(({ productId }) => productId),
+    delivered.received.map(({ productId }) => productId),
+  );
+  if (lines.every(({ soldUnits }) => soldUnits === null)) return { deliveryDate, customerId, items: null };
+  if (delivered.items !== null) throw new ApiError("stale-values");
+  const items = lines.map(({ productId, soldUnits }) => {
+    if (soldUnits === null) throw new ApiError("invalid-number");
+    const units = unitsOf(delivered.received, productId) - soldUnits;
+    if (units < 0) throw new ApiError("leftover-exceeds-delivery");
+    return { productId, units };
+  });
+  return { deliveryDate, customerId, items };
+}
+
+function withAnswer(state: DemoState, answer: Leftovers): DemoState {
+  const isReplaced = isOf(answer);
+  return { ...state, leftovers: [...state.leftovers.filter((stored) => !isReplaced(stored)), answer] };
 }
 
 function isOf({ deliveryDate, customerId }: Omit<Leftovers, "items">): (stored: Leftovers) => boolean {

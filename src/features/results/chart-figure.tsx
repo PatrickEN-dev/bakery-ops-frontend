@@ -6,7 +6,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 type ChartFigureProps = {
   title: string;
   note: string;
-  table: { columns: string[]; wideOnlyColumn?: string; rows: { id: string; cells: string[] }[] };
+  table: { columns: string[]; wideOnlyColumns?: string[]; rows: { id: string; cells: string[] }[] };
   className?: string;
   children: ReactNode;
 };
@@ -14,6 +14,7 @@ type ChartFigureProps = {
 export function ChartFigure({ title, note, table, className, children }: ChartFigureProps) {
   const { messages } = useLocalization();
   const titleId = useId();
+  const isWideOnly = (column = "") => table.wideOnlyColumns?.includes(column);
   return (
     <section aria-labelledby={titleId} className={cn("lands row-span-2 grid grid-rows-subgrid gap-y-0", className)}>
       <div className="flex flex-col rounded-t-panel bg-white px-4 pt-4 pb-5 shadow-card outline outline-transparent -outline-offset-1 [clip-path:inset(-2rem_-2rem_0)] sheet:px-6 sheet:pt-5">
@@ -40,7 +41,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                   scope="col"
                   className={cn(
                     "h-8 p-1.5 text-right font-medium first:text-left max-[22.5rem]:px-1 sheet:px-3",
-                    column === table.wideOnlyColumn && "max-sheet:hidden",
+                    isWideOnly(column) && "max-sheet:hidden",
                   )}
                 >
                   {column}
@@ -64,7 +65,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                       key={column}
                       className={cn(
                         "px-1.5 text-right max-[22.5rem]:px-1 sheet:px-3",
-                        column === table.wideOnlyColumn && "max-sheet:hidden",
+                        isWideOnly(column) && "max-sheet:hidden",
                       )}
                     >
                       {value}

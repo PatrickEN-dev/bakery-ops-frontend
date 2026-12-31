@@ -15,9 +15,10 @@ export function CompleteOrders({ nights }: { nights: PastNight[] }) {
   const hasDepartures = departures > 0;
   const countOf = (count: number, total: number) => text.countOf(format.units(count), format.units(total));
   const rateOf = (count: number, total: number) => format.wholePercent(wholeShareOf(count, total));
+  const allRoutes = routes.map(({ route }) => route);
   const rows = routes.map(({ route, ...own }) => ({
     id: route.id,
-    name: describeRoute(localization, route),
+    name: describeRoute(localization, route, allRoutes),
     complete: countOf(own.complete, own.orders),
     completeRate: rateOf(own.complete, own.orders),
     completeShare: shareOf(own.complete, own.orders),

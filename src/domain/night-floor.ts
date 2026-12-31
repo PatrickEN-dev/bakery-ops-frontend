@@ -41,7 +41,7 @@ export type NightFloor = {
 };
 export type PastLoss = ProductQuantity & { deliveryDate: IsoDate; cause: LossCause | "left-over"; lossCents: number };
 
-export const ACCEPTED_CELSIUS: Record<CartStep, { from: number; to: number }> = {
+const ACCEPTED_CELSIUS: Record<CartStep, { from: number; to: number }> = {
   dough: { from: 22, to: 24 },
   baked: { from: 96, to: 100 },
   packed: { from: 0, to: 35 },

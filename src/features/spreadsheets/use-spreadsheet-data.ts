@@ -9,6 +9,7 @@ import {
   specialOrdersQuery,
   stockQuery,
   workDaysQuery,
+  storeroomLossesQuery,
 } from "@/api/queries";
 import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { CurrentData } from "@/domain/data-change";
@@ -34,6 +35,7 @@ export function useSpreadsheetData(): SpreadsheetData {
     { data: pastLosses },
     { data: pastNights },
     { data: workDays },
+    { data: storeroomLosses },
   ] = useSuspenseQueries({
     queries: [
       catalogQuery("en"),
@@ -46,6 +48,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       pastLossesQuery,
       pastNightsQuery,
       workDaysQuery,
+      storeroomLossesQuery,
     ],
   });
   const catalog = localization.language === "en" ? english.data : portuguese.data;
@@ -70,6 +73,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       history,
       pastLosses,
       pastNights,
+      storeroomLosses,
       describePack: (ingredient: Ingredient) => describePacks(localization, ingredient, 1),
       dateOf: localization.format.bakeryDate,
       timeOf: localization.format.timeOf,

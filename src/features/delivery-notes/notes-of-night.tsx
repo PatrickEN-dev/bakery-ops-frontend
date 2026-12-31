@@ -7,13 +7,15 @@ import { Button, buttonStyles } from "@/components/button";
 import { SegmentedControl } from "@/components/segmented-control";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { findById, type Catalog } from "@/domain/catalog";
-import { deliveryNotes, shipment } from "@/domain/delivery-note";
+import type { WorkDays } from "@/domain/calendar";
+import { deliveryNotes, notesOfDelivery, shipment } from "@/domain/delivery-note";
+import type { ReportedDelivery } from "@/domain/history";
 import type { NightFloor } from "@/domain/night-floor";
 import type { PastNight } from "@/domain/past-night";
 import { PICKUP, routesOfTheNight, type Plant } from "@/domain/plant";
 import { catalogOfNight, quantitiesBeyond, type ProductionRun } from "@/domain/production-run";
 import { describeNightPeriod } from "@/i18n/describe-night-period";
-import { describeRoute } from "@/i18n/describe-route";
+import { describeRoute, describeRouteShortly } from "@/i18n/describe-route";
 import { useLocalization } from "@/i18n/localization-provider";
 import { nameOfReceiver } from "@/i18n/name-of-receiver";
 import { CustomerNote } from "./customer-note";
@@ -22,7 +24,9 @@ type NotesOfNightProps<Path extends string> = {
   run: ProductionRun;
   plant: Plant;
   floor: Pick<NightFloor, "losses" | "departures">;
-  specialOrders?: PastNight["specialOrders"];
+  specialOrders: PastNight["specialOrders"];
+  history: ReportedDelivery[];
+  workDays: WorkDays;
   catalog: Catalog;
   countedToShip?: Record<string, number>;
   backHref: Route<Path>;
@@ -32,7 +36,9 @@ export function NotesOfNight<Path extends string>({
   run,
   plant,
   floor,
-  specialOrders = [],
+  specialOrders,
+  history,
+  workDays,
   catalog: allItems,
   countedToShip = {},
   backHref,
@@ -40,16 +46,21 @@ export function NotesOfNight<Path extends string>({
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.shopFloor.routes;
-  const requestedRoute = useSearchParams().get("route");
+  const parameters = useSearchParams();
+  const requestedRoute = parameters.get("route");
+  const requestedDay = parameters.get("day");
   const catalog = catalogOfNight(run, allItems);
   const routes = routesOfTheNight(plant);
   const route = routes.find(({ id }) => id === requestedRoute) ?? routes[0];
-  if (!route) return null;
+  const { deliveryDates } = run;
+  const deliveryDate = deliveryDates.find((date) => date === requestedDay) ?? deliveryDates[0];
+  if (!route || !deliveryDate) return null;
 
   const isPickup = route.id === PICKUP;
   const departure = floor.departures.find(({ routeId }) => routeId === route.id) ?? null;
   const shipped = shipment(run, countedToShip);
-  const notes = deliveryNotes(run, catalog.products, plant, route, shipped, floor.losses);
+  const ofTheNight = deliveryNotes(run, catalog.products, plant, route, shipped, floor.losses);
+  const notes = notesOfDelivery(ofTheNight, deliveryDate, { deliveryDates, workDays, specialOrders, history });
   const missing = run.stage === "produced" ? quantitiesBeyond(shipped, run.produced) : [];
   const missingNames = missing.map(({ productId }) => findById(catalog.products, productId).name);
   const isBeforeCount = run.stage === "open" || run.stage === "picked";
@@ -63,19 +74,29 @@ export function NotesOfNight<Path extends string>({
           </GuardedLink>
           {notes.length > 0 && <Button onClick={() => window.print()}>{text.print}</Button>}
         </div>
-        <SegmentedControl
-          legend={messages.shopFloor.plant.sections.routes}
-          options={routes.map(({ id, leavesAt }) => ({
-            value: id,
-            label: id === PICKUP ? text.pickupShort : format.time(leavesAt),
-          }))}
-          value={route.id}
-          onChange={(id) => replaceAddress({ route: id })}
-        />
+        <div className="flex flex-wrap gap-2">
+          {deliveryDates.length > 1 && (
+            <SegmentedControl
+              legend={text.deliveryDay}
+              options={deliveryDates.map((date) => ({ value: date, label: format.weekday(date) }))}
+              value={deliveryDate}
+              onChange={(day) => replaceAddress({ day })}
+            />
+          )}
+          <SegmentedControl
+            legend={messages.shopFloor.plant.sections.routes}
+            options={routes.map((one) => ({
+              value: one.id,
+              label: describeRouteShortly(localization, one, plant.routes),
+            }))}
+            value={route.id}
+            onChange={(id) => replaceAddress({ route: id })}
+          />
+        </div>
       </div>
       <p className="hidden px-1 font-semibold print:block">{messages.bakeryName}</p>
       <Answer
-        period={describeNightPeriod(localization, run)}
+        period={describeNightPeriod(localization, { ...run, deliveryDates: [deliveryDate] })}
         note={
           notes.length === 0 ? (
             text.emptyRoute
@@ -94,9 +115,9 @@ export function NotesOfNight<Path extends string>({
           )
         }
       >
-        {describeRoute(localization, route)}
+        {describeRoute(localization, route, plant.routes)}
       </Answer>
-      <Arrival key={route.id}>
+      <Arrival key={`${route.id} ${deliveryDate}`}>
         <ol className="mt-4 grid gap-3">
           {notes.map(({ customerId, lines }, index) => (
             <CustomerNote

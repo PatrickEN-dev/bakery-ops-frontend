@@ -116,6 +116,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     doughs: (count, units) =>
       count === 1 ? `1 massa, para ${units}` : `${count} massas iguais, cada uma para ${units}`,
     inEach: "Em cada massa",
+    toppings: "Por cima, para cada massa",
     water: "Água",
     waterAt: (celsius) => `Água a ${celsius}`,
     withIce: "Use gelo na água.",
@@ -168,6 +169,8 @@ export const shopFloorPtBR: ShopFloorMessages = {
   },
   routes: {
     name: (time) => `rota das ${time}`,
+    nameOfSameHour: (position, time) => `rota ${position}, das ${time}`,
+    deliveryDay: "Dia da entrega",
     pickup: "retirada na padaria",
     pickupAt: (time) => `a partir das ${time}`,
     note: "Nota de entrega",

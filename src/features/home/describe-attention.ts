@@ -48,10 +48,10 @@ export function describeAttention(
       };
     }
     case "route-late": {
-      const { route, minutes, cart, stoppedMinutes } = attention;
+      const { route, routes, minutes, cart, stoppedMinutes } = attention;
       const stopped = stoppedMinutes > 0 ? stopText.total(format.duration(stoppedMinutes)) : ovenText.see;
       return {
-        fact: oven.routeLate(describeRoute(localization, route), format.duration(minutes)),
+        fact: oven.routeLate(describeRoute(localization, route, routes), format.duration(minutes)),
         reason: cart ? `${ovenNight.cartLate(oven.cart(cart.number), format.duration(cart.minutes))}.` : stopped,
         page: "/production/oven",
         isUrgent: true,
@@ -163,7 +163,7 @@ export function describeAttention(
       const [unused] = need?.unused ?? [];
       if (!need || !unused || others.length > 0) {
         return {
-          fact: lots.manyExpiring(needs.length),
+          fact: lots.manyExpiring(needs.length, needs.filter((one) => one.unused[0]?.isExpired).length),
           reason: text.names(format.list(needs.map(({ ingredient }) => ingredient.name))),
           page: "/inventory",
         };

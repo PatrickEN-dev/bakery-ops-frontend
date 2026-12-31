@@ -245,7 +245,7 @@ test("orders dated for another day wait for an answer and say which date the fil
   await bake.getByRole("radio", { name: "Yes" }).press("Space");
   await expect(answerOf(page)).toHaveText("2 changes to check");
   await bake.getByRole("radio", { name: "No" }).press("Space");
-  await page.locator("summary", { hasText: "only taken for the night shown in Orders" }).press("Enter");
+  await expect(page.locator("summary", { hasText: "only taken for the night shown in Orders" })).toBeVisible();
   await expect(page.getByText(/row 3: .*20\/08\/2026/).first()).toBeVisible();
 });
 

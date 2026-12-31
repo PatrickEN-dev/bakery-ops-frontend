@@ -137,6 +137,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
   const { carts } = ovenProgram(run, catalog.products, plant);
   const log = {
     productionDate,
+    routes: plant.routes,
     departures: floor.departures,
     lastChange: lastDeparture,
     onChanged: setLastDeparture,

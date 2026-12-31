@@ -686,7 +686,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":14}', '{"version":11,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":15}', '{"version":11,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

@@ -37,7 +37,14 @@ type FullNight = { productionDate: IsoDate; missingMinutes: number };
 
 type AttentionItem =
   | { kind: "oven-stopped"; stop: OvenStop }
-  | { kind: "route-late"; route: Route; minutes: number; cart: NightDelay["cart"]; stoppedMinutes: number }
+  | {
+      kind: "route-late";
+      route: Route;
+      routes: Route[];
+      minutes: number;
+      cart: NightDelay["cart"];
+      stoppedMinutes: number;
+    }
   | { kind: "cold-room"; reading: ColdRoomReading }
   | { kind: "carts-held"; carts: HeldCart[] }
   | ({ kind: "blocked-bread" } & BlockedBread)
@@ -138,7 +145,9 @@ function lateRoute(input: AttentionInput): AttentionItem[] {
   if (!isNightWorking(run)) return [];
   const minuteNow = minutesAfterMidnightOf(run.productionDate, now);
   const { cart, route } = nightDelay(run, cartsOfTonight(input), plant, floor, minuteNow);
-  return route ? [{ kind: "route-late", ...route, cart, stoppedMinutes: stoppedMinutes(floor) }] : [];
+  return route
+    ? [{ kind: "route-late", ...route, routes: plant.routes, cart, stoppedMinutes: stoppedMinutes(floor) }]
+    : [];
 }
 
 function coldRoomOutOfRange({ run, floor }: AttentionInput): AttentionItem[] {

@@ -33,7 +33,7 @@ export function describeOven(localization: Localization, night: OvenNight): { ti
   const { cart: lateCart, route: lateRoute } = nightDelay(run, carts, plant, floor, now);
   const cartLate = lateCart && ovenNight.cartLate(text.cart(lateCart.number), format.duration(lateCart.minutes));
   if (lateRoute) {
-    const route = describeRoute(localization, lateRoute.route);
+    const route = describeRoute(localization, lateRoute.route, plant.routes);
     return {
       title: text.routeLate(route, format.duration(lateRoute.minutes)),
       note: cartLate ? `${cartLate}.` : total,
@@ -76,7 +76,7 @@ export function groupedByDestination(
     const { isForNextDelivery, routeId } = entry.cart;
     const title = isForNextDelivery
       ? text.forNextDelivery
-      : text.forRoute(describeRoute(localization, findById(routes, routeId)));
+      : text.forRoute(describeRoute(localization, findById(routes, routeId), plant.routes));
     const last = groups.at(-1);
     if (last?.title === title) last.carts.push(entry);
     else groups.push({ title, carts: [entry] });

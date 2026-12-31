@@ -84,7 +84,7 @@ const shortStock = (ingredients: string[], deadline: Partial<SuggestedPurchase> 
   return { kind: "short-stock", purchases: [purchase], mostUrgent: purchase };
 };
 const route = { id: "route-1", leavesAt: 28 * 60 + 30, customerIds: [] };
-const lateRoute = { kind: "route-late", route, minutes: 25 } as const;
+const lateRoute = { kind: "route-late", route, routes: [route], minutes: 25 } as const satisfies Partial<AttentionItem>;
 const dueToday = { orderBy: "2026-08-12", isDueToday: true };
 
 const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [string, string]; link: string }[] = [

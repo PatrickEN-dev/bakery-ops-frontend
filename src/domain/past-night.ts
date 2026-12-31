@@ -8,12 +8,13 @@ import type { ClosedRun } from "./night-path";
 import { lotOf, ovenProgram, type Cart } from "./oven-program";
 import type { Plant } from "./plant";
 import { quantitiesBeyond, type ProductionRun, type ProductQuantity } from "./production-run";
+import type { SpecialOrder } from "./special-order";
 
 export type PastNight = {
   run: ClosedRun;
   floor: NightFloor;
   plant: Plant;
-  specialOrders: { id: string; customerName: string }[];
+  specialOrders: SpecialOrder[];
 };
 
 export type RackOfNight = {

@@ -22,7 +22,7 @@ import { everyStoreroomLoss } from "./storeroom-losses";
 import { saveWorkDays } from "./work-days";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 14;
+const STATE_VERSION = 15;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;

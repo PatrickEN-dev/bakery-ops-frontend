@@ -520,7 +520,12 @@ export const ptBR: Messages = {
     lossTitle: (price) => `No depósito se perderam ${price}`,
     lossNote: "Ingredientes perdidos antes de virar pão, até hoje. Não entram no total acima.",
     ofIngredient: (ingredient, fact) => `${ingredient}: ${fact}`,
-    manyExpiring: (count) => `${count} ingredientes vão vencer sem uso`,
+    manyExpiring: (count, expiredCount) => {
+      if (expiredCount === count) return `${count} ingredientes já venceram`;
+      return expiredCount > 0
+        ? `${count} ingredientes venceram ou vão vencer sem uso`
+        : `${count} ingredientes vão vencer sem uso`;
+    },
     isWorth: (price) => `Valem ${price}.`,
   },
   supplierForm: {
@@ -971,6 +976,7 @@ export const ptBR: Messages = {
         production: "Produção por dia",
         sales: "Vendas por cliente",
         losses: "Perdas por motivo",
+        "storeroom-losses": "Perdas do depósito",
         movements: "Movimentações",
         racks: "Carros da noite",
         "oven-stops": "Paradas do forno",

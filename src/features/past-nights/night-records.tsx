@@ -14,7 +14,7 @@ export function NightRecords({ night: { floor, plant } }: { night: PastNight }) 
     const departure = floor.departures.find(({ routeId }) => routeId === route.id);
     if (!departure) return [];
     const { at, driver } = departure;
-    return [{ label: describeRoute(localization, route), value: text.left(format.timeOf(at), driver) }];
+    return [{ label: describeRoute(localization, route, plant.routes), value: text.left(format.timeOf(at), driver) }];
   });
   if (signed.length + left.length === 0) return null;
   return (

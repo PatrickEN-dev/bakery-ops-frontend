@@ -1,5 +1,6 @@
 import { coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
 import type { PastNight } from "@/domain/past-night";
+import { isOfTheNight } from "@/domain/special-order";
 import { currentRun, type DemoState } from "./demo-state";
 import { fictionalNights } from "./fictional-nights";
 
@@ -10,7 +11,7 @@ export function closedNights(state: DemoState): PastNight[] {
   const { floor, plant, specialOrders } = state;
   const run = currentRun(state);
   if (run.stage !== "dispatched") return state.pastNights;
-  const booked = specialOrders.map(({ id, customerName }) => ({ id, customerName }));
+  const booked = specialOrders.filter((order) => isOfTheNight(order, run));
   const tonight = { run: withProductsOfTheNight(run), floor, plant, specialOrders: booked };
   return [...state.pastNights, tonight].slice(-NIGHTS_KEPT);
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
+import { useAsksAboutLateOrders } from "@/components/late-orders";
 import { NEW_ITEM, NewItemButton } from "@/components/new-item-button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
@@ -29,6 +30,7 @@ export function SpecialOrdersScreen() {
   const { item } = usePanel();
   const forecast = useForecast();
   const { catalog, run, specialOrders } = forecast;
+  const asksAboutLateOrders = useAsksAboutLateOrders(run);
   const [lastChange, setLastChange] = useState<SpecialOrderChange | null>(null);
 
   const orders = specialOrders
@@ -37,6 +39,8 @@ export function SpecialOrdersScreen() {
     .map((order) => ({ order, supply: supplyOf(order, forecast), canChange: isOpenToChanges(order, run) }));
   const [first] = orders;
   const opened = orders.find(({ order }) => order.id === item);
+
+  const editing = { forecast, asksAboutLateOrders, onSaved: setLastChange };
 
   const describeDay = (date: IsoDate) =>
     date <= addDays(run.productionDate, DAYS_NAMED_BY_WEEKDAY)
@@ -83,11 +87,10 @@ export function SpecialOrdersScreen() {
   }
 
   function findPanel() {
-    if (item === NEW_ITEM)
-      return <SpecialOrderEditor key={item} order={null} forecast={forecast} onSaved={setLastChange} />;
+    if (item === NEW_ITEM) return <SpecialOrderEditor key={item} order={null} {...editing} />;
     if (!opened) return null;
     return opened.canChange ? (
-      <SpecialOrderEditor key={item} order={opened.order} forecast={forecast} onSaved={setLastChange} />
+      <SpecialOrderEditor key={item} order={opened.order} {...editing} />
     ) : (
       <SpecialOrderDetail {...opened} products={catalog.products} />
     );

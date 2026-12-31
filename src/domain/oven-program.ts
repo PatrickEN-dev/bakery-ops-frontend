@@ -81,11 +81,7 @@ export function lateRoutes(carts: readonly Cart[], plant: Plant): { route: Route
   });
 }
 
-export function ovenMinutes(
-  quantities: readonly ProductQuantity[],
-  products: readonly Product[],
-  plant: Plant,
-): number {
+function ovenMinutes(quantities: readonly ProductQuantity[], products: readonly Product[], plant: Plant): number {
   const total = products.reduce((minutes, product) => {
     const baking = bakingOf(plant, product);
     const units = quantities.reduce((sum, line) => (line.productId === product.id ? sum + line.units : sum), 0);

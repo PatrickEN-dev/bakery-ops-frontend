@@ -65,9 +65,12 @@ export function withEntries(product: Product, { changes, texts }: PanelEntries):
       yieldUnits: changes[productFields.yieldUnits] ?? recipe.yieldUnits,
       waterGrams: changes[productFields.water] ?? recipe.waterGrams,
       ...(mixingMinutes > 0 && { mixingMinutes }),
-      items: Array.from(amounts).flatMap(([key, grams]) =>
-        grams === null ? [] : { ingredientId: key.slice(AMOUNT.length), grams },
-      ),
+      items: Array.from(amounts).flatMap(([key, grams]) => {
+        if (grams === null) return [];
+        const ingredientId = key.slice(AMOUNT.length);
+        const isTopping = recipe.items.some((item) => item.ingredientId === ingredientId && item.isTopping);
+        return { ingredientId, grams, ...(isTopping && { isTopping }) };
+      }),
     },
   };
 }

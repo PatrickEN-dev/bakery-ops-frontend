@@ -35,19 +35,31 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
 
   async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
     const localization = localizationFor(language);
-    const [english, portuguese, run, planAdjustments, specialOrders, stock, history, pastLosses, pastNights, workDays] =
-      await Promise.all([
-        api.getCatalog("en"),
-        api.getCatalog("pt-BR"),
-        api.getProductionRun(),
-        api.getPlanAdjustments(),
-        api.getSpecialOrders(),
-        api.getStock(),
-        api.getHistory(),
-        api.getPastLosses(),
-        api.getPastNights(),
-        api.getWorkDays(),
-      ]);
+    const [
+      english,
+      portuguese,
+      run,
+      planAdjustments,
+      specialOrders,
+      stock,
+      history,
+      pastLosses,
+      pastNights,
+      storeroomLosses,
+      workDays,
+    ] = await Promise.all([
+      api.getCatalog("en"),
+      api.getCatalog("pt-BR"),
+      api.getProductionRun(),
+      api.getPlanAdjustments(),
+      api.getSpecialOrders(),
+      api.getStock(),
+      api.getHistory(),
+      api.getPastLosses(),
+      api.getPastNights(),
+      api.getStoreroomLosses(),
+      api.getWorkDays(),
+    ]);
     const catalog = language === "en" ? english : portuguese;
     const { products } = catalog;
     const plannedDeliveries = planDeliveriesAfterRun({
@@ -76,6 +88,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         history,
         pastLosses,
         pastNights,
+        storeroomLosses,
         describePack,
         dateOf: localization.format.bakeryDate,
         timeOf: localization.format.timeOf,
@@ -92,11 +105,12 @@ export async function exportedFile(
   sheets: readonly ExportSheet[] = EXPORT_SHEETS,
 ): Promise<Sheet[]> {
   const localization = localizationFor(language);
-  const { spreadsheets, inventory, segments, shopFloor } = localization.messages;
+  const { spreadsheets, inventory, ingredientLots, segments, shopFloor } = localization.messages;
   const titles = {
     ...spreadsheets.workbook,
     movements: inventory.kinds,
     lossCauses: lossCauseNames(localization),
+    lossReasons: ingredientLots.reasons,
     stopCauses: shopFloor.stop.causes,
     pastSpecialOrders: segments["special-order"],
   };

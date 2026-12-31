@@ -91,7 +91,7 @@ function fictionalNight(
     },
     floor: { ...fictionalFloor({ productionDate, deliveryDates, orders }, products, stop), losses },
     plant: PLANT,
-    specialOrders: specialOrders.map(({ id, customerName }) => ({ id, customerName })),
+    specialOrders,
   };
 }
 

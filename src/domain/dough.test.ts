@@ -13,6 +13,19 @@ describe("doughSheet", () => {
     });
   });
 
+  it("leaves what goes on top out of the mixer and of the raw piece", () => {
+    const withCheese = {
+      ...recipe,
+      items: [...recipe.items, { ingredientId: "cheese", grams: 3_000, isTopping: true }],
+    };
+    expect(doughSheet({ recipe: withCheese }, 500, { mixerGrams: 20_000 })).toMatchObject({
+      doughs: 2,
+      items: [{ ingredientId: "flour", grams: 10_000 }],
+      toppings: [{ ingredientId: "cheese", grams: 7_500 }],
+      pieceGrams: { from: 58, to: 62 },
+    });
+  });
+
   it("accepts a raw piece up to 3% lighter or heavier", () => {
     expect(doughSheet({ recipe }, 100, { mixerGrams: 20_000 }).pieceGrams).toEqual({ from: 58, to: 62 });
   });

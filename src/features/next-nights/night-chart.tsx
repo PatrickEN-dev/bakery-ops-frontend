@@ -20,6 +20,7 @@ type NightChartProps = {
   workDays: WorkDays;
 };
 
+const SMALLEST_SHARE_WITH_LABEL = 0.18;
 const nightLayout =
   "grid min-h-19 flex-1 max-sheet:py-3 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:row-span-2 sheet:grid-cols-[minmax(0,1fr)_auto] sheet:grid-rows-subgrid sheet:content-stretch sheet:items-stretch sheet:gap-x-0 sheet:gap-y-3";
 
@@ -142,7 +143,12 @@ function Night({ night, holiday, share, isHeaviest, missingMinutes, note, additi
               )}
               style={{ flexGrow: totalUnits(quantities), flexBasis: 0 }}
             >
-              <span className="leading-tight max-sheet:hidden sheet:@max-xl:sr-only">
+              <span
+                className={cn(
+                  "leading-tight max-sheet:hidden sheet:@max-xl:sr-only",
+                  (share * totalUnits(quantities)) / night.units < SMALLEST_SHARE_WITH_LABEL && "sheet:sr-only",
+                )}
+              >
                 {messages.nextNights.forDay(format.weekdayInSentence(deliveryDate))}{" "}
                 <span className="block">{format.units(totalUnits(quantities))}</span>
               </span>

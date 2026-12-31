@@ -1,7 +1,7 @@
 type Parameters = Record<string, string | null>;
 type EntryMarks = { isPanelOnTopOfScreen: boolean };
 
-export function addressWith(changes: Parameters): string {
+function addressWith(changes: Parameters): string {
   const parameters = new URLSearchParams(location.search);
   for (const [name, value] of Object.entries(changes)) {
     if (value === null) parameters.delete(name);

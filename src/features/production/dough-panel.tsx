@@ -5,6 +5,7 @@ import { findById, type Catalog, type Product } from "@/domain/catalog";
 import { doughSheet, waterCelsius } from "@/domain/dough";
 import { isAccepted } from "@/domain/night-floor";
 import { bakingOf, type Plant } from "@/domain/plant";
+import type { IngredientQuantity } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 
@@ -19,14 +20,15 @@ export function DoughPanel({ product, units, ingredients, plant }: DoughPanelPro
   const text = messages.shopFloor.dough;
   const { recipe: recipeText } = messages.storeroom;
   const { mixingMinutes = 0 } = product.recipe;
-  const { doughs, unitsPerDough, waterGrams, items, pieceGrams } = doughSheet(product, units, plant);
+  const { doughs, unitsPerDough, waterGrams, items, toppings, pieceGrams } = doughSheet(product, units, plant);
   const unitsText = describeQuantities(localization, [{ productId: product.id, units: unitsPerDough }], [product]);
   const water = { id: "water", name: text.water, grams: waterGrams };
-  const weighed = items.map(({ ingredientId, grams }) => ({
-    id: ingredientId,
-    name: findById(ingredients, ingredientId).name,
-    grams,
-  }));
+  const named = (quantities: readonly IngredientQuantity[]) =>
+    quantities.map(({ ingredientId, grams }) => ({
+      id: ingredientId,
+      name: findById(ingredients, ingredientId).name,
+      grams,
+    }));
   return (
     <SidePanel title={text.open(product.name)}>
       <PanelBody isReadOnly>
@@ -35,18 +37,31 @@ export function DoughPanel({ product, units, ingredients, plant }: DoughPanelPro
           <p className="mt-1 text-section">{recipeText.mixFor(mixingMinutes, format.units(mixingMinutes))}</p>
         )}
         <h3 className="mt-4 text-soft">{text.inEach}</h3>
-        <ul className="item-cards mt-2 *:px-3.5">
-          {[...(waterGrams > 0 ? [water] : []), ...weighed].map(({ id, name, grams }) => (
-            <li key={id} className="flex min-h-13 items-center justify-between gap-4">
-              <span className="font-medium">{name}</span>
-              <span className="text-total whitespace-nowrap">{messages.kilograms(format.scaleKilograms(grams))}</span>
-            </li>
-          ))}
-        </ul>
+        <WeighedList items={[...(waterGrams > 0 ? [water] : []), ...named(items)]} />
         <p className="pt-3 text-soft">{recipeText.piece(format.units(pieceGrams.from), format.units(pieceGrams.to))}</p>
+        {toppings.length > 0 && (
+          <>
+            <h3 className="mt-4 text-soft">{text.toppings}</h3>
+            <WeighedList items={named(toppings)} />
+          </>
+        )}
         {bakingOf(plant, product)?.restsInTheCold && <WaterTemperature plant={plant} />}
       </PanelBody>
     </SidePanel>
+  );
+}
+
+function WeighedList({ items }: { items: { id: string; name: string; grams: number }[] }) {
+  const { messages, format } = useLocalization();
+  return (
+    <ul className="item-cards mt-2 *:px-3.5">
+      {items.map(({ id, name, grams }) => (
+        <li key={id} className="flex min-h-13 items-center justify-between gap-4">
+          <span className="font-medium">{name}</span>
+          <span className="text-total whitespace-nowrap">{messages.kilograms(format.scaleKilograms(grams))}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

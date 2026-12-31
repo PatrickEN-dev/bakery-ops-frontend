@@ -63,7 +63,8 @@ function findRecordPanel({ item, localization, run, catalog, plant, floor, block
   const route = routesOfTheNight(plant).find(({ id }) => panelItems.departure(id) === item);
   const departure = floor.departures.find(({ routeId }) => routeId === route?.id);
   if (!route || !departure) return null;
-  return <DepartureEditor key={item} title={describeRoute(localization, route)} departure={departure} log={log} />;
+  const title = describeRoute(localization, route, plant.routes);
+  return <DepartureEditor key={item} title={title} departure={departure} log={log} />;
 }
 
 function findDoughPanel({ item, run, catalog, plant }: OpenedPanel) {

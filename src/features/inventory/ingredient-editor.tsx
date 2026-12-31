@@ -136,7 +136,10 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         savedValue={balanceGrams}
         savedText={format.scaleKilograms(balanceGrams)}
         maximum={MAX_STOCK_GRAMS}
-        onChange={(typed, isRefused) => change(countKey, typed, balanceGrams, isRefused)}
+        onChange={(typed, isRefused) => {
+          change(countKey, typed, balanceGrams, isRefused);
+          if (typed === balanceGrams) changeText(LOSS_REASON_FIELD, "", "");
+        }}
       />
       {missingGrams > 0 && (
         <div className="py-4">

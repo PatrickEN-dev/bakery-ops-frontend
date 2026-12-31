@@ -6,7 +6,8 @@ import type { Localization } from "@/i18n/localization";
 export function describeExpiry({ messages, format }: Localization, { expiresOn }: Lot, today: IsoDate): string {
   const text = messages.ingredientLots;
   if (expiresOn === null) return text.noExpiry;
-  const date = format.dateInSentence(expiresOn);
+  const isOfThisYear = expiresOn.slice(0, 4) === today.slice(0, 4);
+  const date = isOfThisYear ? format.dateInSentence(expiresOn) : format.dateWithYear(expiresOn);
   return expiresOn < today ? text.expired(date) : text.expires(date);
 }
 

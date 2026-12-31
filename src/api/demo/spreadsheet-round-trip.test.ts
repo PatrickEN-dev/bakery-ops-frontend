@@ -114,6 +114,7 @@ describe("an export that nobody edited", () => {
       "export-only history",
       "export-only history",
       "export-only history",
+      "export-only history",
     ]);
   });
 });
@@ -140,10 +141,17 @@ describe("the sheets of the closed nights", () => {
     expect(racks.find(([, lot]) => lot === "1108-05")).toEqual([
       "2026-08-11",
       "1108-05",
-      "Pão de hot dog",
-      "420",
+      "Pão francês",
+      "480",
       ...[hour, degrees, hour, degrees, hour, degrees],
     ]);
+  });
+
+  it("bring what was lost in the storeroom, with its reason", async () => {
+    const [titles, ...losses] = await rowsOf("storeroom-losses");
+    const { columns } = workbook;
+    expect(titles?.slice(0, 4)).toEqual([columns.date, columns.ingredient, columns.lossCause, columns.lost]);
+    expect(losses.map(([, , reason]) => reason)).toContain("Estragou");
   });
 
   it("bring the stops of the oven and the lots that are still in the stock", async () => {

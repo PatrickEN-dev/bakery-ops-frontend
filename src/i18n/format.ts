@@ -99,6 +99,7 @@ export function createFormat(language: Language) {
     celsius: (value: number) => `${units(value)}\u00a0°C`,
     fullDate,
     dateInSentence: (date: IsoDate) => withShortWeekday(fullDate(date)),
+    dateWithYear: calendarDate({ day: "numeric", month: "long", year: "numeric" }),
     dateRange: (first: IsoDate, last: IsoDate) =>
       withFirstAsOrdinal(dateRange.formatRange(atMidnight(first), atMidnight(last))),
     dayAndMonth: calendarDate({ day: "numeric", month: "long" }),

@@ -6,6 +6,7 @@ import { ItemRow } from "@/components/side-panel/item-row";
 import { UndoNotice } from "@/components/undo-notice";
 import { isPlantLocked } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
+import { panelItems } from "./panel-items";
 import { isSamePlant, keepPlantChange, useLastPlantChange } from "./plant-change";
 
 export function PlantCard() {
@@ -31,7 +32,7 @@ export function PlantCard() {
       </div>
       <div className="item-cards lands">
         <div>
-          <ItemRow item="plant" action={isLocked ? "see" : "change"} className="py-3">
+          <ItemRow item={panelItems.plant} action={isLocked ? "see" : "change"} className="py-3">
             <span className="block font-semibold">{text.open} </span>
             <span className="block text-soft">
               {text.summary(plant.ovens, format.time(plant.ovenFrom), format.time(plant.ovenUntil))}

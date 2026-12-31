@@ -6,10 +6,9 @@ import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { isRegular } from "@/domain/catalog";
-import { stoppedMinutes } from "@/domain/night-floor";
 import { nightStart } from "@/domain/night-start";
 import { missingCarts, ovenProgram } from "@/domain/oven-program";
-import { isPlantLocked, MAX_COLD_REST_HOURS, MINUTES_PER_HOUR } from "@/domain/plant";
+import { isPlantLocked, MAX_COLD_REST_HOURS, MINUTES_PER_HOUR, SMALLEST_MIXER_GRAMS } from "@/domain/plant";
 import { catalogOfNight } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { PlantBreads } from "./plant-breads";
@@ -42,7 +41,7 @@ export function PlantEditor() {
   const canBake =
     !closesTooEarly && draft.ovens > 0 && breads.every(({ baking }) => baking.unitsPerCart > 0 && baking.minutes > 0);
   const nightProducts = catalogOfNight(run, catalog).products;
-  const program = canBake ? ovenProgram(run, nightProducts, draft, stoppedMinutes(floor)) : null;
+  const program = canBake ? ovenProgram(run, nightProducts, draft, floor) : null;
   const start = program && draft.mixerGrams > 0 ? nightStart(program, nightProducts, draft) : null;
   const usedCarts = program?.carts.length ?? 0;
 
@@ -100,7 +99,13 @@ export function PlantEditor() {
           />
         </div>
         {minutesRow("changeMinutes", text.changeMinutes)}
-        <NumberRow name={text.carts} label={text.carts} note={describeCarts()} {...numberOf("carts", MAX_CARTS)} />
+        <NumberRow
+          name={text.carts}
+          label={text.carts}
+          note={describeCarts()}
+          {...numberOf("carts", MAX_CARTS)}
+          problem={draft.carts === 0 ? text.atLeastOne : undefined}
+        />
       </PlantSection>
       <PlantSection title={text.sections.times}>
         <NumberRow
@@ -109,7 +114,7 @@ export function PlantEditor() {
           {...numberOf("mixerGrams", MAX_MIXER_GRAMS)}
           kind="recipeGrams"
           savedText={format.recipeKilograms(plant.mixerGrams)}
-          problem={draft.mixerGrams === 0 ? text.atLeastOne : undefined}
+          problem={draft.mixerGrams < SMALLEST_MIXER_GRAMS ? text.atLeastOne : undefined}
         />
         {minutesRow("mixingMinutes", ovenNight.plant.mixing)}
         <NumberRow

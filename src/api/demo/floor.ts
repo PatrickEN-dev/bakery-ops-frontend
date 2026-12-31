@@ -19,7 +19,7 @@ import {
   type NightFloor,
 } from "@/domain/night-floor";
 import { ovenProgram, type Cart } from "@/domain/oven-program";
-import { isPlantLocked, MAX_COLD_REST_HOURS, MAX_OVEN_CELSIUS } from "@/domain/plant";
+import { isPlantLocked, MAX_COLD_REST_HOURS, MAX_OVEN_CELSIUS, SMALLEST_MIXER_GRAMS } from "@/domain/plant";
 import { catalogOfNight, MAX_UNITS, unitsOf } from "@/domain/production-run";
 import { currentCatalog, currentRun, requireCurrentRun, requireWholeNumber, type DemoState } from "./demo-state";
 
@@ -98,7 +98,8 @@ export function savePlant(state: DemoState, { before, after }: SavePlant): DemoS
     requireWholeNumber(value, MAX_IN_THE_PLANT);
   }
   requireWholeNumber(after.coldRestHours, MAX_COLD_REST_HOURS);
-  if (ovens < 1 || after.mixerGrams < 1 || ovenUntil <= ovenFrom) throw new ApiError("incomplete-item");
+  if (ovens < 1 || carts < 1 || after.mixerGrams < SMALLEST_MIXER_GRAMS || ovenUntil <= ovenFrom)
+    throw new ApiError("incomplete-item");
   for (const { unitsPerCart, minutes, celsius, coolingMinutes } of Object.values(after.baking)) {
     requireWholeNumber(unitsPerCart, MAX_UNITS);
     requireWholeNumber(minutes, MAX_IN_THE_PLANT);

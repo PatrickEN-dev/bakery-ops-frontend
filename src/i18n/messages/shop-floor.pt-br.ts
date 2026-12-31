@@ -58,6 +58,10 @@ export const shopFloorPtBR: ShopFloorMessages = {
         advice: "Pão quente mofa dentro da embalagem. Espere e meça de novo.",
       },
     },
+    abovePossible: {
+      title: (reading) => `Pão a ${reading}: confira o termômetro`,
+      advice: "O meio do pão nunca passa de 100 °C. Meça de novo.",
+    },
     keepStopped: "Deixar parado",
     fixNumber: "Corrigir o número",
     loseBread: "Perdeu pão",
@@ -203,6 +207,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     restsOnly: (duration) => `descansa só ${duration} no frio`,
     noRest: "vai ao forno sem descansar no frio",
     intoOven: (oven, time, program) => `entra no forno ${oven} às ${time}: ${program}`,
+    abovePossible: (reading) => `${reading}, impossível num pão`,
     refusedReadings: {
       dough: (reading) => `${reading}, não foi para o frio`,
       baked: (reading) => `${reading}, voltou ao forno`,

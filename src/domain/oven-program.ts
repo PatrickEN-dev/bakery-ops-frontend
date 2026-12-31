@@ -1,5 +1,6 @@
 import { coveredDeliveries, type IsoDate } from "./calendar";
 import type { Product } from "./catalog";
+import { stoppedMinutesAfter, type NightFloor } from "./night-floor";
 import { bakingOf, routesOfTheNight, routeOf, type Baking, type Plant, type Route } from "./plant";
 import type { CustomerQuantity, ProductionRun, ProductQuantity } from "./production-run";
 
@@ -41,7 +42,7 @@ export function ovenProgram(
   { productionDate, orders }: Pick<ProductionRun, "productionDate" | "orders">,
   products: readonly Product[],
   plant: Plant,
-  stoppedMinutes = 0,
+  floor?: Pick<NightFloor, "productionDate" | "stops">,
 ): OvenProgram {
   const deliveries = coveredDeliveries(productionDate).length;
   const loads = products
@@ -53,10 +54,13 @@ export function ovenProgram(
         b.baking.celsius - a.baking.celsius,
     );
   const earliest = schedule(loads, plant, plant.ovenFrom);
-  const spare = Math.min(...earliest.map(({ neededAt, outAt }) => neededAt - outAt));
-  const missingMinutes = loads.length === 0 ? 0 : Math.max(0, stoppedMinutes - spare);
-  const wait = Math.max(0, Math.floor((spare - RESERVE_MINUTES) / START_STEP_MINUTES) * START_STEP_MINUTES);
+  const spareForRoutes = Math.min(...earliest.map(({ neededAt, outAt }) => neededAt - outAt));
+  const spareToClose = Math.min(...earliest.map(({ outAt }) => plant.ovenUntil - outAt));
+  const latestWait = Math.min(spareForRoutes - RESERVE_MINUTES, spareToClose);
+  const wait = Math.max(0, Math.floor(latestWait / START_STEP_MINUTES) * START_STEP_MINUTES);
   const startsAt = plant.ovenFrom + (loads.length === 0 ? 0 : wait);
+  const stopped = floor ? stoppedMinutesAfter(startsAt, floor) : 0;
+  const missingMinutes = loads.length === 0 ? 0 : Math.max(0, stopped - Math.min(spareForRoutes, spareToClose));
   const carts = schedule(loads, plant, startsAt);
   return {
     carts,

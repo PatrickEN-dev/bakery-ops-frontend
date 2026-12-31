@@ -18,6 +18,20 @@ describe("ovenProgram", () => {
   });
 });
 
+describe("the hour the oven closes", () => {
+  it("makes the bread of tonight leave the oven before it", () => {
+    const usual = programOf({ roll: 300 }, oneOven);
+    const closed = programOf({ roll: 300 }, { ...oneOven, ovenUntil: 1_500 });
+    expect(usual.endsAt).toBeGreaterThan(1_500);
+    expect(closed.endsAt).toBeLessThanOrEqual(1_500);
+    expect(closed.missingMinutes).toBe(0);
+  });
+
+  it("says how much is missing when the bread of tonight does not fit", () => {
+    expect(programOf({ roll: 300 }, { ...oneOven, ovenUntil: 1_260 }).missingMinutes).toBe(20);
+  });
+});
+
 describe("missingCarts", () => {
   it("counts the racks that the bakery does not have", () => {
     const program = programOf({ roll: 500 }, oneOven);

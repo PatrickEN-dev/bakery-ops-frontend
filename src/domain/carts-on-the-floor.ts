@@ -4,7 +4,7 @@ import {
   cartStatus,
   isLostWhole,
   lostUnitsOfCart,
-  stoppedMinutes,
+  stoppedMinutesAfter,
   type BreadLoss,
   type CartStatus,
   type CartStep,
@@ -15,6 +15,7 @@ import type { Cart } from "./oven-program";
 
 export type CartOnTheFloor = {
   cart: Cart;
+  delayMinutes: number;
   status: CartStatus;
   readings: Reading[];
   doughAt: number | null;
@@ -26,7 +27,7 @@ export type CartOnTheFloor = {
 };
 
 export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): CartOnTheFloor[] {
-  const delay = stoppedMinutes(floor);
+  const delay = stoppedMinutesAfter(Math.min(...carts.map(({ inAt }) => inAt)), floor);
   return carts.map((cart) => {
     const record = floor.carts.find(({ cartNumber }) => cartNumber === cart.number);
     const status = cartStatus(record, cart.baking);
@@ -39,6 +40,7 @@ export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): Cart
     const isLost = isLostWhole(losses, cart);
     return {
       cart: bakedAt === null ? delayed(cart, delay) : cart,
+      delayMinutes: bakedAt === null ? delay : 0,
       status: isLost ? { ...status, next: null, heldAt: null } : status,
       readings: record?.readings ?? [],
       doughAt: minuteOf("dough"),

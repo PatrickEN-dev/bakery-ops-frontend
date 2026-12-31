@@ -106,7 +106,7 @@ function cartsOfTonight(input: OvenInput) {
 }
 
 function programOfTonight({ run, catalog, plant, floor }: OvenInput) {
-  return ovenProgram(run, catalogOfNight(run, catalog).products, plant, stoppedMinutes(floor));
+  return ovenProgram(run, catalogOfNight(run, catalog).products, plant, floor);
 }
 
 function stoppedOven({ run, floor }: AttentionInput): AttentionItem[] {

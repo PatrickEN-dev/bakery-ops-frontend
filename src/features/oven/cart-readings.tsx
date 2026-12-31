@@ -4,7 +4,7 @@ import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
 import type { CartOnTheFloor } from "@/domain/carts-on-the-floor";
-import { isAccepted, isNightWorking, type Reading } from "@/domain/night-floor";
+import { isAbovePossible, isAccepted, isNightWorking, type Reading } from "@/domain/night-floor";
 import type { ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 
@@ -27,6 +27,7 @@ export function CartReadings({ entry: { cart, status, readings }, run, onUndone 
   function describe(reading: Reading): string {
     const celsius = format.celsius(reading.celsius);
     if (reading === status.heldAt) return text.held(celsius);
+    if (isAbovePossible(reading)) return ovenNight.abovePossible(celsius);
     if (!isAccepted(reading)) return ovenNight.refusedReadings[reading.step](celsius);
     return text.units(reading.step === "packed" ? text.states.done : text.steps[reading.step].title, celsius);
   }

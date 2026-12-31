@@ -223,3 +223,15 @@ test("a rack prints one clean sheet of equal labels", async ({ page }) => {
   await page.emulateMedia({ media: "screen" });
   await expect(labels).toHaveCount(0);
 });
+
+test("a temperature that is not possible sends the person back to the number, not the bread to the oven", async ({
+  page,
+}) => {
+  await startTheNight(page);
+  await measure(page, 1, "23", "Send to the cold room");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await measure(page, 1, "108", "Send to cool");
+  await expect(page.getByRole("heading", { name: "Bread at 108 °C: check the thermometer" })).toBeVisible();
+  await page.getByRole("button", { name: "Fix the number" }).press("Enter");
+  await expect(page.getByRole("dialog").getByRole("textbox")).toBeFocused();
+});

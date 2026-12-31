@@ -1,5 +1,5 @@
 import { waitsForTheOven, type CartOnTheFloor } from "./carts-on-the-floor";
-import { stoppedMinutes, type NightFloor } from "./night-floor";
+import type { NightFloor } from "./night-floor";
 import { lateRoutes } from "./oven-program";
 import type { Plant, Route } from "./plant";
 import type { ProductionRun } from "./production-run";
@@ -20,7 +20,7 @@ export function nightDelay(
   now: number,
 ): NightDelay {
   const clock = stage === "picked" && carts.some(({ bakedAt }) => bakedAt !== null) ? now : null;
-  if (clock === null && stoppedMinutes(floor) === 0) return { cart: null, route: null };
+  if (clock === null && carts.every(({ delayMinutes }) => delayMinutes === 0)) return { cart: null, route: null };
   const hasLeft = ({ id }: Route) => floor.departures.some(({ routeId }) => routeId === id);
   const [latest] = lateRoutes(expectedCarts(carts, clock), plant)
     .filter(({ route }) => !hasLeft(route))

@@ -60,6 +60,10 @@ export const shopFloorEn = {
         advice: "Hot bread gets mold in the bag. Wait and measure again.",
       },
     } satisfies Record<CartStep, { title: (reading: string) => string; advice: string }>,
+    abovePossible: {
+      title: (reading: string) => `Bread at ${reading}: check the thermometer`,
+      advice: "The middle of a bread never goes above 100 °C. Measure again.",
+    },
     keepStopped: "Keep it stopped",
     fixNumber: "Fix the number",
     loseBread: "Bread was lost",
@@ -207,6 +211,7 @@ export const shopFloorEn = {
     restsOnly: (duration: string) => `rests only ${duration} in the cold`,
     noRest: "goes to the oven without resting in the cold",
     intoOven: (oven: number, time: string, program: string) => `into oven ${oven} at ${time}: ${program}`,
+    abovePossible: (reading: string) => `${reading}, not possible in a bread`,
     refusedReadings: {
       dough: (reading: string) => `${reading}, not sent to the cold`,
       baked: (reading: string) => `${reading}, back to the oven`,

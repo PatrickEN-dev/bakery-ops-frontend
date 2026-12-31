@@ -17,7 +17,7 @@ import { WorkArea } from "@/components/work-area";
 import { minutesAfterMidnightOf } from "@/domain/calendar";
 import { cartPassedOver, cartsOnTheFloor, type CartOnTheFloor } from "@/domain/carts-on-the-floor";
 import { findById } from "@/domain/catalog";
-import { isNightWorking, openStop, stoppedMinutes, type BreadLoss } from "@/domain/night-floor";
+import { isNightWorking, openStop, type BreadLoss } from "@/domain/night-floor";
 import { ovenProgram } from "@/domain/oven-program";
 import { catalogOfNight } from "@/domain/production-run";
 import { describeLoss } from "@/i18n/describe-loss";
@@ -50,7 +50,7 @@ export function OvenScreen() {
   const { productionDate } = run;
   const nightCatalog = catalogOfNight(run, catalog);
   const { products } = nightCatalog;
-  const program = ovenProgram(run, products, plant, stoppedMinutes(floor));
+  const program = ovenProgram(run, products, plant, floor);
   const carts = cartsOnTheFloor(program.carts, floor);
   const isWorking = isNightWorking(run);
   const stop = isWorking ? openStop(floor) : null;

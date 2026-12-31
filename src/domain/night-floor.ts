@@ -1,4 +1,4 @@
-import type { IsoDate } from "./calendar";
+import { minutesAfterMidnightOf, type IsoDate } from "./calendar";
 import type { ProductionRun, ProductQuantity } from "./production-run";
 
 export const LOSS_CAUSES = ["overproofed", "burned", "crushed", "dough", "suspect", "other"] as const;
@@ -66,6 +66,10 @@ export function badColdRoom({ coldRoom }: Pick<NightFloor, "coldRoom">): ColdRoo
   return last && !isColdEnough(last.celsius) ? last : null;
 }
 
+export function isAbovePossible({ step, celsius }: Pick<Reading, "step" | "celsius">): boolean {
+  return step === "baked" && celsius > ACCEPTED_CELSIUS.baked.to;
+}
+
 export function cartSteps({ restsInTheCold }: { restsInTheCold: boolean }): CartStep[] {
   return restsInTheCold ? [...CART_STEPS] : ["baked", "packed"];
 }
@@ -103,6 +107,17 @@ export function openStop({ stops }: Pick<NightFloor, "stops">): OvenStop | null 
 
 export function stoppedMinutes({ stops }: Pick<NightFloor, "stops">): number {
   return stops.reduce((total, { minutes }) => total + (minutes ?? 0), 0);
+}
+
+export function stoppedMinutesAfter(
+  startsAt: number,
+  { productionDate, stops }: Pick<NightFloor, "productionDate" | "stops">,
+): number {
+  return stops.reduce((total, { startedAt, minutes }) => {
+    const stoppedAt = minutesAfterMidnightOf(productionDate, new Date(startedAt));
+    const minutesBefore = Math.max(0, startsAt - stoppedAt);
+    return total + Math.max(0, (minutes ?? 0) - minutesBefore);
+  }, 0);
 }
 
 export function hasWorkRecorded({ carts, losses }: NightFloor): boolean {

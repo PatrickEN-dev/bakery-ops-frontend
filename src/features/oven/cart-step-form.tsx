@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import { NumberField } from "@/components/number-field";
@@ -7,7 +8,7 @@ import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
 import type { CartOnTheFloor } from "@/domain/carts-on-the-floor";
-import { isAccepted, MAX_CELSIUS, type CartStep } from "@/domain/night-floor";
+import { isAbovePossible, isAccepted, MAX_CELSIUS, type CartStep } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { Notice } from "./notice";
 
@@ -59,7 +60,7 @@ export function CartStepForm({
   function findQuestion() {
     if (isMissing) return undefined;
     if (!isAccepted({ step, celsius })) {
-      const { title: refusal, advice } = text.refused[step];
+      const { title: refusal, advice } = isAbovePossible({ step, celsius }) ? text.abovePossible : text.refused[step];
       return { title: refusal(reading), description: advice, goAhead: text.keepStopped, goBack: text.fixNumber };
     }
     if (step !== "baked" || !passedOver) return undefined;
@@ -73,6 +74,11 @@ export function CartStepForm({
 
   const question = findQuestion();
 
+  function returnToNumber(goBack: () => void) {
+    flushSync(goBack);
+    measure.current?.querySelector("input")?.select();
+  }
+
   return (
     <EditorPanel
       title={title}
@@ -83,7 +89,7 @@ export function CartStepForm({
         ((answers) => (
           <QuestionDialog title={question.title} description={question.description} onCancel={answers.goBack}>
             <Button onClick={() => answers.save(record)}>{question.goAhead}</Button>
-            <Button variant="secondary" onClick={answers.goBack}>
+            <Button variant="secondary" onClick={() => returnToNumber(answers.goBack)}>
               {question.goBack}
             </Button>
           </QuestionDialog>

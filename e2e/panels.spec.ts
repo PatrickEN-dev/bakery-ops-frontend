@@ -108,6 +108,15 @@ test("a refused number also asks before it is left", async ({ page }) => {
   await expect(question(page)).toHaveCount(0);
 });
 
+test("a refused number of a purchase also asks before it is left", async ({ page }) => {
+  await page.goto("/en/inventory");
+  await page.getByRole("button", { name: /^Change the purchase/ }).press("Enter");
+  const editor = page.getByRole("dialog", { name: /^Buy by/ });
+  await type(editor.getByRole("textbox"), "12a");
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(question(page)).toBeVisible();
+});
+
 test("a day is not closed while the panel shows a refused number", async ({ page }) => {
   test.skip(isPhone(page), "the panel covers the buttons on phones");
   await bakeAndCheckWhatShips(page);

@@ -90,6 +90,11 @@ export const shopFloorPtBR: ShopFloorMessages = {
     minutes: "Por quantos minutos?",
     saveBack: "Salvar",
     total: (duration) => `O forno ficou parado ${duration} nesta noite.`,
+    noCause: "Escolha o motivo.",
+    list: "Paradas do forno",
+    saved: "Parada salva.",
+    remove: "Excluir esta parada",
+    removed: "Parada excluída.",
   },
   dough: {
     open: (product) => `Massa de ${product}`,

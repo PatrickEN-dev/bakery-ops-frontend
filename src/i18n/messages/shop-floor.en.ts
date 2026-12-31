@@ -92,6 +92,11 @@ export const shopFloorEn = {
     minutes: "For how many minutes?",
     saveBack: "Save",
     total: (duration: string) => `The oven was stopped for ${duration} tonight.`,
+    noCause: "Choose the reason.",
+    list: "Oven stops",
+    saved: "Stop saved.",
+    remove: "Remove this stop",
+    removed: "Stop removed.",
   },
   dough: {
     open: (product: string) => `Dough of ${product}`,

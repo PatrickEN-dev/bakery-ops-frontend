@@ -4,15 +4,17 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { catalogQuery, nightFloorQuery, plantQuery, productionRunQuery } from "@/api/queries";
+import { ActionCard } from "@/components/action-card";
 import { Answer } from "@/components/answer";
 import { BreadLossEditor } from "@/components/bread-loss-editor";
+import { Button } from "@/components/button";
 import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import { WorkArea } from "@/components/work-area";
 import { findById } from "@/domain/catalog";
-import { stoppedMinutes, type BreadLoss } from "@/domain/night-floor";
+import { openStop, stoppedMinutes, type BreadLoss } from "@/domain/night-floor";
 import { ovenProgram } from "@/domain/oven-program";
 import { catalogOfNight } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
@@ -24,14 +26,16 @@ import { cartsOnTheFloor, isNightWorking, type CartOnTheFloor } from "./carts-on
 import { describeOven } from "./describe-oven";
 import type { Notice } from "./notice";
 import { panelItems } from "./panel-items";
+import { PastStops } from "./past-stops";
 import { PlantCard } from "./plant-card";
 import { PlantEditor } from "./plant-editor";
+import { NewStop, StopEditor } from "./stop-panels";
 
 export function OvenScreen() {
   const localization = useLocalization();
   const { language, messages, format } = localization;
-  const { oven: text, loss: lossText } = messages.shopFloor;
-  const { item } = usePanel();
+  const { oven: text, stop: stopText, loss: lossText } = messages.shopFloor;
+  const { item, triggerFor } = usePanel();
   const isSheetLayout = useSheetLayout();
   const [{ data: catalog }, { data: run }, { data: plant }, { data: floor }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, plantQuery, nightFloorQuery],
@@ -44,6 +48,8 @@ export function OvenScreen() {
   const program = ovenProgram(run, products, plant, stoppedMinutes(floor));
   const carts = cartsOnTheFloor(program.carts, floor);
   const isWorking = isNightWorking(run);
+  const stop = isWorking ? openStop(floor) : null;
+  const pastStops = isWorking ? floor.stops.filter(({ minutes }) => minutes !== null) : [];
   const answer = describeOven(localization, run, program, floor);
   const endsAt = Math.max(...carts.map(({ cart }) => cart.outAt));
 
@@ -94,6 +100,11 @@ export function OvenScreen() {
     const opened = carts.find(({ cart }) => panelItems.cart(cart.number) === item);
     if (opened) return showCart(opened);
     if (!isWorking) return null;
+    if (item === panelItems.stop && !stop) return <NewStop productionDate={productionDate} />;
+    const openedStop = item === panelItems.stop ? stop : pastStops.find(({ id }) => panelItems.pastStop(id) === item);
+    if (openedStop) {
+      return <StopEditor key={item} stop={openedStop} productionDate={productionDate} onChanged={setNotice} />;
+    }
     const losing = carts.find(({ cart }) => panelItems.lossOfCart(cart.number) === item);
     return (
       losing &&
@@ -101,14 +112,49 @@ export function OvenScreen() {
     );
   }
 
+  const stopCard = stop && (
+    <ActionCard title={stopText.causes[stop.cause]}>
+      <Button variant="onAction" {...triggerFor(panelItems.stop)}>
+        {stopText.back}
+      </Button>
+    </ActionCard>
+  );
+  const otherCards = (
+    <>
+      {pastStops.length > 0 && <PastStops stops={pastStops} />}
+      <PlantCard />
+    </>
+  );
+
   return (
     <WorkArea
       answer={
-        <Answer period={carts.length > 0 && text.period(carts.length, format.time(endsAt))} note={answer.note}>
+        <Answer
+          period={carts.length > 0 && text.period(carts.length, format.time(endsAt))}
+          note={answer.note}
+          action={
+            isWorking &&
+            !stop &&
+            carts.length > 0 && (
+              <Button variant="secondary" {...triggerFor(panelItems.stop)}>
+                {stopText.report}
+              </Button>
+            )
+          }
+        >
           {answer.title}
         </Answer>
       }
-      cards={isSheetLayout && <PlantCard />}
+      cards={
+        isSheetLayout ? (
+          <>
+            {stopCard}
+            {otherCards}
+          </>
+        ) : (
+          stopCard
+        )
+      }
       panel={findPanel()}
     >
       <div className="has-[p]:mb-3">
@@ -116,11 +162,7 @@ export function OvenScreen() {
       </div>
       {carts.length > 0 && <CartList carts={carts} products={products} plant={plant} isWorking={isWorking} />}
       {isWorking && carts.length > 0 && <p className="mt-3 px-1 text-soft sheet:px-0">{text.optional}</p>}
-      {!isSheetLayout && (
-        <div className="mt-6 grid gap-6 empty:hidden">
-          <PlantCard />
-        </div>
-      )}
+      {!isSheetLayout && <div className="mt-6 grid gap-6 empty:hidden">{otherCards}</div>}
     </WorkArea>
   );
 }

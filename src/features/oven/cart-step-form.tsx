@@ -11,15 +11,20 @@ import type { CartOnTheFloor } from "@/domain/carts-on-the-floor";
 import { isAbovePossible, isAccepted, MAX_CELSIUS, type CartStep } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { Notice } from "@/components/notice";
+import { LeftColdButton } from "./left-cold-button";
 
 const NOT_MEASURED = 0;
+
+type MeasuredDough = { celsius: number; note: string };
 
 type CartStepFormProps = {
   title: string;
   description: string;
   entry: CartOnTheFloor;
   step: CartStep;
+  canLeaveTheCold: boolean;
   passedOver?: CartOnTheFloor;
+  measuredDough?: MeasuredDough;
   productionDate: IsoDate;
   onSaved: (notice: Notice) => void;
   children: ReactNode;
@@ -30,7 +35,9 @@ export function CartStepForm({
   description,
   entry: { cart, readings },
   step,
+  canLeaveTheCold,
   passedOver,
+  measuredDough,
   productionDate,
   onSaved,
   children,
@@ -38,15 +45,19 @@ export function CartStepForm({
   const { messages, format } = useLocalization();
   const { oven: text, ovenNight } = messages.shopFloor;
   const { label, range, save, title: stepTitle } = text.steps[step];
-  const { changes, change } = usePanel();
+  const { changes, change, finish } = usePanel();
   const [showsProblem, setShowsProblem] = useState(false);
   const rangeId = useId();
   const measure = useRef<HTMLDivElement>(null);
-  const celsius = changes[step] ?? NOT_MEASURED;
+  const measured = step === "dough" && readings.length === 0 ? measuredDough : undefined;
+  const starting = measured?.celsius ?? NOT_MEASURED;
+  const celsius = changes[step] ?? starting;
   const reading = format.celsius(celsius);
   const isMissing = celsius === NOT_MEASURED;
 
-  useEffect(() => measure.current?.querySelector("input")?.focus(), [step, readings.length]);
+  useEffect(() => {
+    if (!canLeaveTheCold) measure.current?.querySelector("input")?.focus();
+  }, [canLeaveTheCold, step, readings.length]);
 
   async function record() {
     const cartNumber = cart.number;
@@ -84,6 +95,7 @@ export function CartStepForm({
       title={title}
       description={description}
       saveLabel={save}
+      savesUnchanged={measured !== undefined}
       question={
         question &&
         ((answers) => (
@@ -98,6 +110,18 @@ export function CartStepForm({
       onSubmit={() => setShowsProblem(true)}
       onSave={record}
     >
+      {canLeaveTheCold && (
+        <LeftColdButton
+          cartNumber={cart.number}
+          productionDate={productionDate}
+          label={messages.ovenFloor.cold.leftNow}
+          onSaved={(notice) => {
+            onSaved(notice);
+            finish();
+          }}
+          className="mb-5 w-full"
+        />
+      )}
       <h3 className="text-result font-semibold">{stepTitle}</h3>
       <div
         ref={measure}
@@ -106,16 +130,17 @@ export function CartStepForm({
         <p id={rangeId} className="text-balance">
           {label}
           <span className="block font-semibold">{range}</span>
+          {measured && <span className="block text-note text-soft">{measured.note}</span>}
         </p>
         <NumberField
           key={step}
-          kind="units"
+          kind="celsius"
           label={label}
           value={celsius}
           maximum={MAX_CELSIUS}
           problem={showsProblem && isMissing ? text.noReading : undefined}
           descriptionId={rangeId}
-          onChange={(typed, isRefused) => change(step, typed, NOT_MEASURED, isRefused)}
+          onChange={(typed, isRefused) => change(step, typed, starting, isRefused)}
           className="w-28 shrink-0 [&_input]:text-total"
         />
       </div>

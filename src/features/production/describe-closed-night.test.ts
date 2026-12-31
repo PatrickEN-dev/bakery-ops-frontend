@@ -25,6 +25,7 @@ const product = (id: string, kind: ProductKind): Product => ({
 const catalog = {
   ingredients: [ingredient("flour", "Flour"), ingredient("yeast", "Yeast"), ingredient("salt", "Salt")],
   products: [product("roll", "bread"), product("margherita", "pizza")],
+  customers: [{ id: "moon", name: "Moon Market", shortName: "Moon", segment: "supermarket" as const }],
 };
 
 const rightNight: ClosedRun = {
@@ -75,14 +76,14 @@ const cases: { name: string; run: ClosedRun; en: [string, string]; pt: [string, 
   {
     name: "a small difference from the recipes",
     run: { ...rightNight, extraUse: [{ ingredientId: "salt", grams: 40, costCents: 14 }] },
-    en: ["Night closed, without loss", "The difference from the recipes was small, and everything was shipped."],
-    pt: ["Noite fechada, sem perda", "A diferença para as receitas foi pequena, e tudo saiu."],
+    en: ["Night closed, without loss", "The difference from the recipes was small, and nothing was left over."],
+    pt: ["Noite fechada, sem perda", "A diferença para as receitas foi pequena, e nada sobrou."],
   },
   {
     name: "a right night",
     run: rightNight,
-    en: ["Night closed, without loss", "Production gave what the recipes ask for, and everything was shipped."],
-    pt: ["Noite fechada, sem perda", "A produção rendeu o que as receitas pedem, e tudo saiu."],
+    en: ["Night closed, without loss", "Production gave what the recipes ask for, and nothing was left over."],
+    pt: ["Noite fechada, sem perda", "A produção rendeu o que as receitas pedem, e nada sobrou."],
   },
   {
     name: "nothing made",
@@ -93,7 +94,10 @@ const cases: { name: string; run: ClosedRun; en: [string, string]; pt: [string, 
 ];
 
 const describeIn = (language: string, run: ClosedRun) => {
-  const { title, note, parts } = describeClosedNight(localizationFor(language), run, catalog);
+  const { title, note, parts } = describeClosedNight(localizationFor(language), run, catalog, {
+    total: 1,
+    unwritten: 0,
+  });
   const plain = (text: string) => text.replaceAll("\u00a0", " ");
   const path = parts.map((part) =>
     plain(part.kind === "no-loss" ? part.text : [part.label, part.value, ...(part.details ?? [])].join(" | ")),
@@ -117,7 +121,7 @@ describe("the path of a closed night", () => {
       "A produção rendeu o que as receitas pedem.",
       "Produzido | R$ 350 | 1.000 pães",
       "Nada ficou na padaria.",
-      "Saiu para clientes | R$ 350 | 1.000 pães",
+      "Para os clientes | R$ 350 | 1.000 pães",
     ]);
   });
 
@@ -148,7 +152,7 @@ describe("the path of a closed night", () => {
     expect(describeIn("en", run).path.slice(2)).toEqual([
       "Made | R$350 | 991 breads | 9 breads fewer than ordered",
       "Left in the bakery | R$0.15 | 1 bread",
-      "Shipped to customers | R$350 | 990 breads",
+      "For the customers | R$350 | 990 breads",
     ]);
   });
 
@@ -166,7 +170,7 @@ describe("the path of a closed night", () => {
     expect(describeIn("en", run).path.slice(2)).toEqual([
       "Made | R$350 | 1,000 breads and 38 pizzas | 2 pizzas fewer than ordered",
       "Left in the bakery | R$8.00 | 1 pizza",
-      "Shipped to customers | R$342 | 1,000 breads and 37 pizzas",
+      "For the customers | R$342 | 1,000 breads and 37 pizzas",
     ]);
   });
 });

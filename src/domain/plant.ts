@@ -12,8 +12,11 @@ export type Baking = {
   unitsPerCart: number;
   minutes: number;
   celsius: number;
+  steamSeconds: number;
   coolingMinutes: number;
   restsInTheCold: boolean;
+  coldRestHours: number;
+  warmUpMinutes: number;
 };
 
 export type Route = { id: string; leavesAt: number; customerIds: string[] };
@@ -28,9 +31,12 @@ export type Plant = {
   ovenFrom: number;
   ovenUntil: number;
   carts: number;
+  coldRoomCarts: number;
+  coolingRacks: number;
+  doughFrom: number;
   mixingMinutes: number;
-  coldRestHours: number;
-  warmUpMinutes: number;
+  shapedPerHour: number;
+  packedPerHour: number;
   heatingMinutes: number;
   packingMinutes: number;
   loadingMinutes: number;
@@ -45,11 +51,30 @@ export type Plant = {
 
 export const PICKUP = "pickup";
 export const MAX_OVEN_CELSIUS = 400;
-export const MAX_COLD_REST_HOURS = 18;
+export const MAX_COLD_REST_HOURS = 24;
+export const GOOD_REST_HOURS = { from: 8, to: 16 };
 
 const USUAL_BAKING: Record<ProductKind, Baking | null> = {
-  bread: { unitsPerCart: 400, minutes: 20, celsius: 200, coolingMinutes: 60, restsInTheCold: true },
-  pizza: { unitsPerCart: 60, minutes: 10, celsius: 240, coolingMinutes: 20, restsInTheCold: false },
+  bread: {
+    unitsPerCart: 400,
+    minutes: 20,
+    celsius: 200,
+    steamSeconds: 0,
+    coolingMinutes: 60,
+    restsInTheCold: true,
+    coldRestHours: 8,
+    warmUpMinutes: 90,
+  },
+  pizza: {
+    unitsPerCart: 60,
+    minutes: 10,
+    celsius: 240,
+    steamSeconds: 0,
+    coolingMinutes: 20,
+    restsInTheCold: false,
+    coldRestHours: 8,
+    warmUpMinutes: 90,
+  },
   savory: null,
   sweet: null,
 };

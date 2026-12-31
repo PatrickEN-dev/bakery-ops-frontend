@@ -8,7 +8,9 @@ import { useLocalization } from "@/i18n/localization-provider";
 
 export const ABOVE_RECIPES = "above-recipes";
 
-export function AboveRecipesRow({ above: { costCents, nights } }: { above: AboveRecipes }) {
+type AboveRecipesRowProps = { above: AboveRecipes; counting: string | null };
+
+export function AboveRecipesRow({ above: { costCents, nights }, counting }: AboveRecipesRowProps) {
   const { messages, format } = useLocalization();
   const text = messages.closedNights;
   if (nights.length === 0) return null;
@@ -20,7 +22,9 @@ export function AboveRecipesRow({ above: { costCents, nights } }: { above: Above
           action="see"
           className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 py-1.5"
         >
-          <span>{text.aboveRecipes} </span>
+          <span>
+            {text.aboveRecipes} {counting && <span className="block text-note text-soft">{counting} </span>}
+          </span>
           <b>{text.valueOnNights(format.wholePrice(costCents), nights.length)}</b>
         </ItemRow>
       </li>

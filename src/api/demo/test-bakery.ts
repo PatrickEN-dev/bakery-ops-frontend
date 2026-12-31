@@ -114,6 +114,8 @@ export async function exportedFile(
     movements: inventory.kinds,
     lossCauses: lossCauseNames(localization),
     lossReasons: ingredientLots.reasons,
+    lossDestinations: shopFloor.loss.destinations,
+    stopAreas: shopFloor.nightRecords.cleaning.areas,
     stopCauses: shopFloor.stop.causes,
     pastSpecialOrders: segments["special-order"],
   };

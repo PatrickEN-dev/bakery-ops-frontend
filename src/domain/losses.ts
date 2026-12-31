@@ -1,6 +1,17 @@
 import type { IsoDate } from "./calendar";
 import type { Customer } from "./catalog";
-import { dispatchedUnits, recordsOfCustomer, soldUnits, type DeliveryRecord } from "./history";
+import {
+  datesIn,
+  dispatchedUnits,
+  periodBefore,
+  recordsOfCustomer,
+  soldUnits,
+  type DeliveryRecord,
+  type Period,
+} from "./history";
+import { returnedWithDefect } from "./leftovers";
+import { LOSS_DESTINATIONS, lossesByCause, type LossDestination, type PastLoss } from "./night-floor";
+import type { ProductQuantity } from "./production-run";
 import { summarizeEarnings, trendBetween, type Trend } from "./sales";
 import { shareOf } from "./share";
 import { toWholeReais } from "./units";
@@ -39,6 +50,8 @@ type PeriodUnits = {
 export type ProductLoss = LossSummary & PeriodUnits & { productId: string };
 
 export type DailyLoss = LossSummary & { deliveryDate: IsoDate };
+
+type CauseLoss = ReturnType<typeof lossesByCause>[number] & { lossCentsBefore: number; trend: Trend | null };
 
 type LossChange = { trend: Trend; decisiveDate: IsoDate | null };
 
@@ -128,6 +141,41 @@ export function lossesByProduct(records: readonly DeliveryRecord[]): ProductLoss
       return { productId, ...summarizeLosses(own), ...periodUnits(own) };
     })
     .toSorted((a, b) => b.totalLossCents - a.totalLossCents);
+}
+
+export function lossesIn(losses: readonly PastLoss[], period: Period): PastLoss[] {
+  const dates = datesIn(period);
+  return losses.filter(({ deliveryDate }) => dates.includes(deliveryDate));
+}
+
+export function causesCompared(losses: readonly PastLoss[], period: Period): CauseLoss[] {
+  const before = lossesByCause(lossesIn(losses, periodBefore(period)));
+  return lossesByCause(lossesIn(losses, period)).map((loss) => {
+    const lossCentsBefore = before.find(({ cause }) => cause === loss.cause)?.lossCents ?? 0;
+    return { ...loss, lossCentsBefore, trend: trendBetween(lossCentsBefore, loss.lossCents) };
+  });
+}
+
+export function lossesByDestination(
+  losses: readonly PastLoss[],
+): { destination: LossDestination; lossCents: number }[] {
+  return LOSS_DESTINATIONS.map((destination) => {
+    const own = losses.filter((loss) => loss.destination === destination);
+    return { destination, lossCents: Math.round(own.reduce((total, { lossCents }) => total + lossCents, 0)) };
+  })
+    .filter(({ lossCents }) => lossCents > 0)
+    .toSorted((a, b) => b.lossCents - a.lossCents);
+}
+
+export function defectiveReturns(
+  records: readonly DeliveryRecord[],
+  period: Period,
+): { customerIds: string[]; items: ProductQuantity[] } {
+  const returns = datesIn(period).flatMap((date) => returnedWithDefect(records, date));
+  return {
+    customerIds: [...new Set(returns.map(({ customerId }) => customerId))],
+    items: returns.flatMap(({ items }) => items),
+  };
 }
 
 export function worstLossDay(days: readonly DailyLoss[]): DailyLoss | null {

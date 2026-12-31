@@ -5,7 +5,8 @@ import { Panel } from "@/components/panel";
 import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
-import { DAYS_PER_WEEK, type IsoDate, type WorkDays } from "@/domain/calendar";
+import { useNow } from "@/components/use-now";
+import { addDays, bakeryDateOf, DAYS_PER_WEEK, type IsoDate, type WorkDays } from "@/domain/calendar";
 import { comparableSales, lastClosedPeriod, pairedSales, type ReportedDelivery } from "@/domain/history";
 import { summarizeResults } from "@/domain/results";
 import { salesByDay } from "@/domain/sales";
@@ -27,6 +28,7 @@ export function LastDays({ productionDate, history, workDays }: LastDaysProps) {
   const results = summarizeResults(answered, period, pairedSales(history, period));
   const days = salesByDay(answered, period);
   const { salesTrend, lossTrend } = results;
+  const isRecent = period.lastDate >= addDays(bakeryDateOf(useNow()), -1);
 
   const figures = [
     {
@@ -53,7 +55,9 @@ export function LastDays({ productionDate, history, workDays }: LastDaysProps) {
     <section aria-labelledby={headingId}>
       <div className="mb-2 flex flex-wrap items-baseline gap-x-4 px-1 sheet:mb-3 sheet:px-0">
         <h2 id={headingId} className="text-section font-semibold">
-          {text.lastDays(DAYS_PER_WEEK)}
+          {isRecent
+            ? text.lastDays(DAYS_PER_WEEK)
+            : messages.nightWatch.daysUntil(DAYS_PER_WEEK, format.dayAndMonth(period.lastDate))}
         </h2>
         <p className="text-soft max-sheet:text-small">{describeComparedPeriod(localization, period, workDays)}</p>
       </div>

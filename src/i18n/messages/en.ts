@@ -9,6 +9,13 @@ import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockLossReason, StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
+import { nightWatchEn } from "./night-watch.en";
+import { ovenFloorEn } from "./oven-floor.en";
+import { plantCareEn } from "./plant-care.en";
+import { doughRoomEn } from "./dough-room.en";
+import { nightHistoryEn } from "./night-history.en";
+import { nightScoresEn } from "./night-scores.en";
+import { returnsEn } from "./returns.en";
 import { pastNightsEn } from "./past-nights.en";
 import { shopFloorEn } from "./shop-floor.en";
 import { storeroomEn } from "./storeroom.en";
@@ -45,7 +52,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "run-locked": "Picking was already confirmed. To change an order, correct the picking in Production.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
   "night-started":
-    "A temperature, a loss or a departure (step 3) is already written for this night. Undo it to fix the picking.",
+    "A dough, a temperature, a loss or a departure is already written for this night. Undo it to fix the picking.",
   "stale-run": "The production day changed in another tab. The screen now shows the current one.",
   "stale-values": "Something changed in the meantime, so nothing was saved. Check the numbers again.",
   "insufficient-stock": "There is not enough of an ingredient in stock for this picking.",
@@ -68,6 +75,13 @@ export const en = {
   shopFloor: shopFloorEn,
   pastNights: pastNightsEn,
   storeroom: storeroomEn,
+  nightWatch: nightWatchEn,
+  ovenFloor: ovenFloorEn,
+  plantCare: plantCareEn,
+  doughRoom: doughRoomEn,
+  nightHistory: nightHistoryEn,
+  nightScores: nightScoresEn,
+  returns: returnsEn,
   workDays: workDaysEn,
   bakeryName: "Padaria Modelo",
   description:
@@ -79,6 +93,7 @@ export const en = {
     days: (maximum: string) => `Type a whole number from 1 to ${maximum}.`,
     grams: (maximum: string) => `Type the kilograms, up to ${maximum}, such as 12.50.`,
     recipeGrams: (maximum: string) => `Type the kilograms, up to ${maximum}, such as 1.25.`,
+    celsius: (maximum: string) => `Type the degrees, up to ${maximum}, such as 23.5.`,
     cents: (maximum: string) => `Type a price from 0.01 to ${maximum}.`,
   },
   undo: "Undo",
@@ -685,7 +700,7 @@ export const en = {
         ? `${units} stays in the bakery and counts as a loss.`
         : `${units} stay in the bakery and count as a loss.`,
     nothingLeftOver: "Everything made will be shipped.",
-    allShipped: "Everything made was shipped.",
+    allShipped: "Nothing that was made was left over.",
     notEnoughProduced: (products: string) => `Not enough made: ${products}. Choose who gets less.`,
     missingUnits: (_count: number, units: string) => `${units} missing`,
     asOrdered: "as ordered",
@@ -707,8 +722,8 @@ export const en = {
     closedEmpty: "Night closed without production",
     nothingMade: "No unit was counted or shipped.",
     stayed: (_count: number, units: string) => `${units} stayed in the bakery.`,
-    rightNight: "Production gave what the recipes ask for, and everything was shipped.",
-    almostRightNight: "The difference from the recipes was small, and everything was shipped.",
+    rightNight: "Production gave what the recipes ask for, and nothing was left over.",
+    almostRightNight: "The difference from the recipes was small, and nothing was left over.",
     path: "Path of the night",
     leftTheStock: "Taken from stock",
     usedAbove: "Above the recipes",
@@ -717,7 +732,7 @@ export const en = {
     ready: "Made",
     fewerThanOrders: (units: string) => `${units} fewer than ordered`,
     nothingStayed: "Nothing stayed in the bakery.",
-    toCustomers: "Shipped to customers",
+    toCustomers: "For the customers",
     writeLeftovers: "After the delivery, write down what was left",
   },
   results: {
@@ -726,7 +741,7 @@ export const en = {
     withoutAnswer: (count: number, customers: string) =>
       `${customers} ${count === 1 ? "has" : "have"} not said yet what was left. Those sales stay out of the numbers and of the comparison.`,
     recordLeftovers: "Write down what was left",
-    topics: { sales: "Sales", margin: "Margin", losses: "Losses" },
+    topics: { sales: "Sales", margin: "Margin", losses: "Losses", production: "Production" },
     shareOfSales: (share: string) => `${share} of sales`,
     showTable: "See as a table",
     day: "Day",
@@ -778,7 +793,7 @@ export const en = {
     part: "Part",
     value: "Value",
     currentRun: (weekday: string, date: string, value: string) =>
-      `On ${weekday} night, ${date}, the bakery lost ${value} in products. It counts here once you write down what was left with the customers.`,
+      `On ${weekday} night, ${date}, the bakery lost ${value} in products. It is not in these numbers yet.`,
     downloadData: "Download the data as a spreadsheet",
     path: "Path of the period",
     soldOfEachHundred: (hundred: string, sold: string) => `Of every ${hundred} in ingredients, ${sold} was sold`,
@@ -812,17 +827,12 @@ export const en = {
     useAndYield: (use: string, rate: string) => `${use}, ${rate} yield`,
     completeOrders: (share: string) => `${share} of the orders left complete`,
     everyOrderComplete: "Every order left complete",
-    completeOrdersNote: (count: number) =>
-      `Complete means that nothing was missing. It counts the ${count === 1 ? "night" : `${count} nights`} closed in this period.`,
     route: "Route",
     complete: "Complete",
     completeRate: "Complete,\u00a0%",
     onTime: "On time",
     leftOnTime: (count: string) => `${count} departures were on time.`,
     countOf: (count: string, total: string) => `${count}\u00a0of\u00a0${total}`,
-    mostStops: (cause: string) => `What stopped the oven the most: ${cause.toLowerCase()}`,
-    stopsNote: (duration: string, count: number) =>
-      `${duration} in all, on ${count} ${count === 1 ? "night" : "nights"}.`,
     times: "Times",
     duration: "Time",
     kilogramsUsed: "Used,\u00a0kg",
@@ -1021,7 +1031,9 @@ export const en = {
         "storeroom-losses": "Storeroom losses",
         movements: "Movements",
         racks: "Racks of the night",
-        "oven-stops": "Oven stops",
+        stops: "Stops",
+        doughs: "Doughs",
+        rooms: "Cold room and proofing",
         "ingredient-lots": "Stock lots",
       },
       columns: {
@@ -1061,15 +1073,25 @@ export const en = {
         ovenCelsius: "Temperature out of the oven",
         packingTime: "Packing time",
         packingCelsius: "Packing temperature",
+        destination: "Where it went",
+        dough: "Dough",
+        time: "Time",
+        celsius: "Temperature",
+        pieceGrams: "Piece weight, g",
+        writtenBy: "Written by",
+        room: "Room",
+        place: "What stopped",
+        ovenNumber: "Oven",
         stoppedAt: "Time",
         stopCause: "Cause",
         stoppedMinutes: "Minutes stopped",
         expiresOn: "Expiry",
         leftInLot: "Left in the lot, kg",
       },
+      rooms: { "cold-room": "Cold room", proofing: "Proofing room" },
       units: { kilogram: "kg", unit: "units" },
       water: "Water",
-    } satisfies Omit<ExportTitles, "movements" | "lossCauses" | "lossReasons" | "stopCauses" | "pastSpecialOrders">,
+    } satisfies Pick<ExportTitles, "sheets" | "columns" | "rooms" | "units" | "water">,
   },
 };
 

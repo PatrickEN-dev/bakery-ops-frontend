@@ -4,9 +4,10 @@ type BarListProps = {
   bars: { id: string; name: string; value: string; detail?: string; parts: { share: number; color: string }[] }[];
   valueHeading?: string;
   detailHeading?: string;
+  showsDetailOnPhones?: boolean;
 };
 
-export function BarList({ bars, valueHeading, detailHeading }: BarListProps) {
+export function BarList({ bars, valueHeading, detailHeading, showsDetailOnPhones }: BarListProps) {
   return (
     <ul
       className={cn(
@@ -40,7 +41,14 @@ export function BarList({ bars, valueHeading, detailHeading }: BarListProps) {
           </span>
           <b className="text-right whitespace-nowrap">{value}</b>
           {detailHeading && (
-            <span className="text-right text-note whitespace-nowrap text-soft max-sheet:hidden">{detail}</span>
+            <span
+              className={cn(
+                "text-note whitespace-nowrap text-soft sheet:text-right",
+                showsDetailOnPhones ? "empty:hidden max-sheet:col-span-full" : "max-sheet:hidden",
+              )}
+            >
+              {detail}
+            </span>
           )}
         </li>
       ))}

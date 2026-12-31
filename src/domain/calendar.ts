@@ -9,7 +9,7 @@ export const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 
 export const SUNDAY = 0;
 export const USUAL_WORK_DAYS: WorkDays = { restWeekdays: [SUNDAY], otherDates: [] };
-const MILLISECONDS_PER_MINUTE = 60_000;
+export const MILLISECONDS_PER_MINUTE = 60_000;
 const PAYDAY_BUSINESS_DAY = 5;
 const DAYS_WHEN_THE_CITY_CLOSES = ["01-01", "12-25"];
 const FIXED_NATIONAL_HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];

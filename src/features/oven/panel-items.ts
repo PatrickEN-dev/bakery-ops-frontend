@@ -1,3 +1,5 @@
+import type { UpkeepTask } from "@/domain/upkeep";
+
 export const panelItems = {
   plant: "plant",
   routeOf: (customerId: string) => `routes-${customerId}`,
@@ -5,5 +7,7 @@ export const panelItems = {
   lossOfCart: (cartNumber: number) => `lost-cart-${cartNumber}`,
   stop: "stop",
   pastStop: (stopId: string) => `stop-${stopId}`,
-  coldRoom: "cold-room",
+  rooms: "rooms",
+  capacity: "capacity",
+  upkeep: (task: UpkeepTask) => `upkeep-${task}`,
 };

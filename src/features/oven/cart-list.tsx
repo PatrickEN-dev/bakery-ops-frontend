@@ -4,26 +4,34 @@ import { RowList } from "@/components/row-list";
 import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { findById, type Product } from "@/domain/catalog";
+import { isNearlyEmpty, isPackingLate } from "@/domain/cart-times";
 import { nextCart, type CartOnTheFloor } from "@/domain/carts-on-the-floor";
 import type { Plant } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeCartState } from "./describe-cart";
+import { describeCartState, describeFewUnits } from "./describe-cart";
 import { groupedByDestination } from "./describe-oven";
 import { panelItems } from "./panel-items";
 
 const MIDNIGHT = 0;
 
-type CartListProps = { carts: CartOnTheFloor[]; products: Product[]; plant: Plant; isWorking: boolean };
+type CartListProps = {
+  carts: CartOnTheFloor[];
+  products: Product[];
+  plant: Plant;
+  now: number;
+  isWorking: boolean;
+  isBaking: boolean;
+};
 
-export function CartList({ carts, products, plant, isWorking }: CartListProps) {
+export function CartList({ carts, products, plant, now, isWorking, isBaking }: CartListProps) {
   const localization = useLocalization();
   const text = localization.messages.shopFloor.oven;
   const headingId = useId();
   const [showsDone, setShowsDone] = useState(false);
   const ready = carts.filter(({ status, isLost }) => status.next === null && !isLost);
-  const canHideDone = isWorking && ready.length > 0 && carts.some(({ status }) => status.next !== null);
+  const canHideDone = isBaking && ready.length > 0 && carts.some(({ status }) => status.next !== null);
   const shown = canHideDone && !showsDone ? carts.filter((entry) => !ready.includes(entry)) : carts;
-  const next = isWorking ? nextCart(carts) : undefined;
+  const next = isBaking ? nextCart(carts) : undefined;
 
   return (
     <section aria-labelledby={headingId}>
@@ -49,8 +57,11 @@ export function CartList({ carts, products, plant, isWorking }: CartListProps) {
                   key={entry.cart.number}
                   entry={entry}
                   product={findById(products, entry.cart.productId)}
+                  plant={plant}
+                  now={now}
                   isNext={entry === next}
                   isWorking={isWorking}
+                  isBaking={isBaking}
                 />
               ))}
             </RowList>
@@ -61,13 +72,18 @@ export function CartList({ carts, products, plant, isWorking }: CartListProps) {
   );
 }
 
-type CartRowProps = { entry: CartOnTheFloor; product: Product; isNext: boolean; isWorking: boolean };
+type CartRowProps = Pick<CartListProps, "plant" | "now" | "isWorking" | "isBaking"> & {
+  entry: CartOnTheFloor;
+  product: Product;
+  isNext: boolean;
+};
 
-function CartRow({ entry, product, isNext, isWorking }: CartRowProps) {
+function CartRow({ entry, product, plant, now, isNext, isWorking, isBaking }: CartRowProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.shopFloor.oven;
   const { cart, status, remainingUnits, isLost, isBlocked } = entry;
+  const units = isNearlyEmpty(cart) ? describeFewUnits(localization, entry, product) : format.units(remainingUnits);
   const canRecord = isWorking && status.next !== null;
   return (
     <li className={cn(isNext && "bg-band")}>
@@ -80,15 +96,18 @@ function CartRow({ entry, product, isNext, isWorking }: CartRowProps) {
           <span className={cn("font-medium", isNext && "font-semibold text-accent")}>
             {isNext ? text.nextCart(cart.number) : text.cart(cart.number)}{" "}
           </span>
-          {(isWorking || isLost) && (
+          {(isBaking || isLost || status.heldAt) && (
             <span
               className={
                 status.heldAt || isBlocked
                   ? "rounded-field bg-alert-pale px-2 py-0.5 text-note font-semibold text-alert"
-                  : "text-balance whitespace-normal text-soft"
+                  : cn(
+                      "text-balance whitespace-normal",
+                      isPackingLate(entry, plant, now) ? "font-semibold text-alert" : "text-soft",
+                    )
               }
             >
-              {describeCartState(localization, entry)}{" "}
+              {describeCartState(localization, entry, plant, now)}{" "}
             </span>
           )}
         </span>
@@ -96,9 +115,7 @@ function CartRow({ entry, product, isNext, isWorking }: CartRowProps) {
         <span aria-hidden="true" className="invisible col-start-1 row-start-2 h-0 font-semibold whitespace-nowrap">
           {format.time(MIDNIGHT)}
         </span>
-        <span className="col-start-2 row-start-2 text-soft">
-          {text.units(product.name, format.units(remainingUnits))}
-        </span>
+        <span className="col-start-2 row-start-2 text-soft">{text.units(product.name, units)}</span>
       </ItemRow>
     </li>
   );

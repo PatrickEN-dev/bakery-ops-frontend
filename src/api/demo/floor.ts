@@ -1,28 +1,30 @@
 import { ApiError } from "@/api/api-error";
 import type {
-  RecordColdRoom,
+  RecordLeftCold,
   RecordReading,
-  SaveBreadLoss,
-  SaveOvenStop,
+  RecordRooms,
+  SaveDough,
   SavePlant,
-  UndoColdRoom,
+  SaveStop,
   UndoReading,
+  UndoRooms,
 } from "@/api/bakery-api";
+import { MAX_PIECE_GRAMS } from "@/domain/dough";
+import { doughPlan } from "@/domain/dough-plan";
 import {
   cartStatus,
-  destinationsFor,
+  causesOfStop,
   isNightWorking,
-  LOSS_CAUSES,
-  lostUnitsOf,
-  lostUnitsOfCart,
+  isSamePlace,
   MAX_CELSIUS,
   MAX_STOP_MINUTES,
-  openStop,
-  STOP_CAUSES,
-  type BreadLoss,
+  openStops,
+  ROOMS,
+  STOP_AREAS,
   type CartRecord,
+  type DoughRecord,
   type NightFloor,
-  type OvenStop,
+  type NightStop,
 } from "@/domain/night-floor";
 import { ovenProgram, type Cart } from "@/domain/oven-program";
 import {
@@ -34,107 +36,145 @@ import {
   SMALLEST_MIXER_GRAMS,
   type Plant,
 } from "@/domain/plant";
-import { catalogOfNight, MAX_UNITS, unitsOf } from "@/domain/production-run";
+import { catalogOfNight, MAX_UNITS } from "@/domain/production-run";
 import {
   currentCatalog,
   currentRun,
   idsOf,
+  requireCelsius,
   requireCurrentRun,
   requireKnown,
+  requirePersonName,
   requireWholeNumber,
   type DemoState,
 } from "./demo-state";
 
 const MAX_IN_THE_PLANT = 1_000;
+const MAX_PER_HOUR = 100_000;
 
 export function emptyFloor(productionDate: string): NightFloor {
   return {
     productionDate,
+    doughs: [],
     carts: [],
     losses: [],
     stops: [],
-    coldRoom: [],
+    rooms: [],
     departures: [],
     signatures: [],
     cleaning: [],
+    lateOrders: [],
   };
 }
 
 export function recordReading(state: DemoState, command: RecordReading, at: string): DemoState {
   const { cartNumber, step, celsius } = command;
   const cart = requireWorkingCart(state, command);
-  requireWholeNumber(celsius, MAX_CELSIUS);
+  requireCelsius(celsius);
   const record = recordOf(state, cartNumber);
   if (cartStatus(record, cart.baking).next !== step) throw new ApiError("stale-values");
-  return withCart(state, { cartNumber, readings: [...record.readings, { step, celsius, at }] });
+  return withCart(state, { ...record, readings: [...record.readings, { step, celsius, at }] });
 }
 
 export function undoReading(state: DemoState, command: UndoReading): DemoState {
   requireWorkingCart(state, command);
-  const { cartNumber, readings } = recordOf(state, command.cartNumber);
-  if (readings.length !== command.readings) throw new ApiError("stale-values");
-  return withCart(state, { cartNumber, readings: readings.slice(0, -1) });
+  const record = recordOf(state, command.cartNumber);
+  if (record.readings.length !== command.readings) throw new ApiError("stale-values");
+  return withCart(state, { ...record, readings: record.readings.slice(0, -1) });
 }
 
-export function recordColdRoom(state: DemoState, { productionDate, celsius }: RecordColdRoom, at: string): DemoState {
+export function recordLeftCold(state: DemoState, command: RecordLeftCold, at: string): DemoState {
+  const { cartNumber, hasLeft } = command;
+  const cart = requireWorkingCart(state, command);
+  const { readings, leftColdAt } = recordOf(state, cartNumber);
+  if (!cart.baking.restsInTheCold) throw new ApiError("unknown-item");
+  if ((leftColdAt !== undefined) === hasLeft) throw new ApiError("stale-values");
+  return withCart(state, { cartNumber, readings, leftColdAt: hasLeft ? at : undefined });
+}
+
+export function saveDough(state: DemoState, { productionDate, before, after }: SaveDough): DemoState {
   requireWorkingNight(state, productionDate);
-  requireWholeNumber(celsius, MAX_CELSIUS);
-  return withColdRoom(state, [...state.floor.coldRoom, { celsius, at }]);
-}
-
-export function undoColdRoom(state: DemoState, { productionDate, readings }: UndoColdRoom): DemoState {
-  requireWorkingNight(state, productionDate);
-  const { coldRoom } = state.floor;
-  if (readings === 0 || coldRoom.length !== readings) throw new ApiError("stale-values");
-  return withColdRoom(state, coldRoom.slice(0, -1));
-}
-
-export function saveBreadLoss(state: DemoState, { productionDate, before, after }: SaveBreadLoss): DemoState {
-  requireCurrentRun(state, productionDate);
-  if (state.run.stage === "open") throw new ApiError("stage-out-of-order");
-  if (state.run.stage !== "picked") throw new ApiError("run-locked");
-  const id = before?.id ?? after?.id;
-  const stored = state.floor.losses.find((loss) => loss.id === id) ?? null;
+  const written = before ?? after;
+  if (!written) throw new ApiError("unknown-item");
+  const { doughs } = state.floor;
+  const stored = doughs.find((dough) => isSameDough(dough, written)) ?? null;
   if (JSON.stringify(stored) !== JSON.stringify(before)) throw new ApiError("stale-values");
-  const others = state.floor.losses.filter((loss) => loss.id !== id);
-  if (after) requireLossOfTheNight(state, after, others);
-  return { ...state, floor: { ...state.floor, losses: after ? [...others, after] : others } };
+  if (after) {
+    const { products } = catalogOfNight(state.run, currentCatalog(state));
+    const { carts } = ovenProgram(currentRun(state), products, state.plant);
+    const isPlanned = doughPlan(carts, products, state.plant).some((dough) => isSameDough(dough, after));
+    if (!isPlanned || !isSameDough(after, written) || Number.isNaN(Date.parse(after.at))) {
+      throw new ApiError("unknown-item");
+    }
+    requireCelsius(after.celsius);
+    if (after.pieceGrams !== null) requireWholeNumber(after.pieceGrams, MAX_PIECE_GRAMS);
+    requirePersonName(after.by);
+  }
+  const others = doughs.filter((dough) => dough !== stored);
+  return { ...state, floor: { ...state.floor, doughs: after ? [...others, after] : others } };
 }
 
-export function saveOvenStop(state: DemoState, { productionDate, before, after }: SaveOvenStop): DemoState {
+export function recordRooms(state: DemoState, { productionDate, readings }: RecordRooms, at: string): DemoState {
+  requireWorkingNight(state, productionDate);
+  if (readings.length === 0) throw new ApiError("incomplete-item");
+  requireKnown(
+    readings.map(({ room }) => room),
+    [...ROOMS],
+  );
+  for (const { celsius } of readings) requireCelsius(celsius);
+  const rooms = [...state.floor.rooms, ...readings.map(({ room, celsius }) => ({ room, celsius, at }))];
+  return { ...state, floor: { ...state.floor, rooms } };
+}
+
+export function undoRooms(state: DemoState, { productionDate, count, readings }: UndoRooms): DemoState {
+  requireWorkingNight(state, productionDate);
+  const { rooms } = state.floor;
+  if (count < 1 || count > readings || rooms.length !== readings) throw new ApiError("stale-values");
+  return { ...state, floor: { ...state.floor, rooms: rooms.slice(0, -count) } };
+}
+
+export function saveStop(state: DemoState, { productionDate, before, after }: SaveStop): DemoState {
   requireCurrentRun(state, productionDate);
   if (state.run.stage === "open") throw new ApiError("stage-out-of-order");
   const id = before?.id ?? after?.id;
   const stored = state.floor.stops.find((stop) => stop.id === id) ?? null;
   if (JSON.stringify(stored) !== JSON.stringify(before)) throw new ApiError("stale-values");
   const others = state.floor.stops.filter((stop) => stop.id !== id);
-  if (after) requireStopOfTheNight(after, others);
+  if (after) requireStopOfTheNight(after, others, state.plant);
   return { ...state, floor: { ...state.floor, stops: after ? [...others, after] : others } };
 }
 
 export function savePlant(state: DemoState, { before, after }: SavePlant): DemoState {
   if (isPlantLocked(state.run, state.floor)) throw new ApiError("night-started");
   if (JSON.stringify(state.plant) !== JSON.stringify(before)) throw new ApiError("stale-values");
-  const { ovens, carts, ovenFrom, ovenUntil, changeMinutes, mixingMinutes, warmUpMinutes, heatingMinutes } = after;
+  const { ovens, carts, coldRoomCarts, coolingRacks, ovenFrom, ovenUntil, shapedPerHour, packedPerHour } = after;
   for (const value of [
     ovens,
     carts,
-    changeMinutes,
-    mixingMinutes,
-    warmUpMinutes,
-    heatingMinutes,
+    coldRoomCarts,
+    coolingRacks,
+    after.changeMinutes,
+    after.mixingMinutes,
+    after.heatingMinutes,
     after.packingMinutes,
     after.loadingMinutes,
   ]) {
     requireWholeNumber(value, MAX_IN_THE_PLANT);
   }
-  for (const hour of [ovenFrom, ovenUntil, after.pickupAt]) requireWholeNumber(hour, 2 * MINUTES_PER_DAY);
+  for (const value of [shapedPerHour, packedPerHour]) requireWholeNumber(value, MAX_PER_HOUR);
+  for (const hour of [ovenFrom, ovenUntil, after.doughFrom, after.pickupAt])
+    requireWholeNumber(hour, 2 * MINUTES_PER_DAY);
   requireWholeNumber(after.mixerGrams, MAX_MIXER_GRAMS);
   requireWholeNumber(after.mixerFriction, MAX_CELSIUS);
-  requireWholeNumber(after.coldRestHours, MAX_COLD_REST_HOURS);
-  if (ovens < 1 || carts < 1 || after.mixerGrams < SMALLEST_MIXER_GRAMS || ovenUntil <= ovenFrom)
+  const isEmpty = [ovens, carts, coldRoomCarts, coolingRacks, shapedPerHour, packedPerHour].some((value) => value < 1);
+  if (isEmpty || after.mixerGrams < SMALLEST_MIXER_GRAMS || ovenUntil <= ovenFrom) {
     throw new ApiError("incomplete-item");
-  for (const { unitsPerCart, minutes, celsius, coolingMinutes } of Object.values(after.baking)) {
+  }
+  for (const baking of Object.values(after.baking)) {
+    const { unitsPerCart, minutes, celsius, coolingMinutes } = baking;
+    requireWholeNumber(baking.coldRestHours, MAX_COLD_REST_HOURS);
+    requireWholeNumber(baking.warmUpMinutes, MAX_IN_THE_PLANT);
+    requireWholeNumber(baking.steamSeconds, MAX_IN_THE_PLANT);
     requireWholeNumber(unitsPerCart, MAX_UNITS);
     requireWholeNumber(minutes, MAX_IN_THE_PLANT);
     requireWholeNumber(celsius, MAX_OVEN_CELSIUS);
@@ -155,24 +195,18 @@ function requireValidRoutes({ plant, catalogItems }: DemoState, { routes }: Plan
   for (const { leavesAt } of routes) requireWholeNumber(leavesAt, 2 * MINUTES_PER_DAY);
 }
 
-function requireLossOfTheNight(state: DemoState, loss: BreadLoss, others: readonly BreadLoss[]): void {
-  requireWholeNumber(loss.units, MAX_UNITS);
-  if (loss.units === 0) throw new ApiError("incomplete-item");
-  requireKnown([loss.cause], [...LOSS_CAUSES]);
-  if (!destinationsFor(loss.cause).includes(loss.destination)) throw new ApiError("wrong-destination");
-  const ordered = unitsOf(currentRun(state).orders, loss.productId);
-  if (loss.units + lostUnitsOf(others, loss.productId) > ordered) throw new ApiError("invalid-number");
-  if (loss.cartNumber === null) return;
-  const { productId, units } = requireCart(state, loss.cartNumber);
-  if (productId !== loss.productId) throw new ApiError("unknown-item");
-  if (loss.units + lostUnitsOfCart(others, loss.cartNumber) > units) throw new ApiError("invalid-number");
-}
-
-function requireStopOfTheNight({ cause, startedAt, minutes }: OvenStop, others: OvenStop[]): void {
-  requireKnown([cause], [...STOP_CAUSES]);
+function requireStopOfTheNight(stop: NightStop, others: readonly NightStop[], { ovens }: Plant): void {
+  const { area, oven, cause, startedAt, minutes } = stop;
+  requireKnown([area], [...STOP_AREAS]);
+  requireKnown([cause], [...causesOfStop(area)]);
+  if (oven !== null && (area !== "oven" || !Number.isInteger(oven) || oven < 1 || oven > ovens)) {
+    throw new ApiError("unknown-item");
+  }
   if (Number.isNaN(Date.parse(startedAt))) throw new ApiError("unknown-item");
   if (minutes !== null) requireWholeNumber(minutes, MAX_STOP_MINUTES);
-  else if (openStop({ stops: others })) throw new ApiError("stale-values");
+  else if (openStops({ stops: [...others] }).some((other) => isSamePlace(other, stop))) {
+    throw new ApiError("stale-values");
+  }
 }
 
 function requireWorkingNight(state: DemoState, productionDate: string): void {
@@ -185,19 +219,19 @@ function requireWorkingCart(state: DemoState, command: { productionDate: string;
   return requireCart(state, command.cartNumber);
 }
 
-function requireCart(state: DemoState, cartNumber: number): Cart {
+export function requireCart(state: DemoState, cartNumber: number): Cart {
   const { products } = catalogOfNight(state.run, currentCatalog(state));
   const cart = ovenProgram(currentRun(state), products, state.plant).carts.find(({ number }) => number === cartNumber);
   if (!cart) throw new ApiError("unknown-item");
   return cart;
 }
 
-function recordOf({ floor }: DemoState, cartNumber: number): CartRecord {
-  return floor.carts.find((record) => record.cartNumber === cartNumber) ?? { cartNumber, readings: [] };
+function isSameDough(one: Pick<DoughRecord, "productId" | "number">, other: Pick<DoughRecord, "productId" | "number">) {
+  return one.productId === other.productId && one.number === other.number;
 }
 
-function withColdRoom(state: DemoState, coldRoom: NightFloor["coldRoom"]): DemoState {
-  return { ...state, floor: { ...state.floor, coldRoom } };
+function recordOf({ floor }: DemoState, cartNumber: number): CartRecord {
+  return floor.carts.find((record) => record.cartNumber === cartNumber) ?? { cartNumber, readings: [] };
 }
 
 function withCart(state: DemoState, record: CartRecord): DemoState {

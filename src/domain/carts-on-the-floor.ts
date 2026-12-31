@@ -5,21 +5,24 @@ import {
   isBlocked,
   isLostWhole,
   lostUnitsOfCart,
-  stoppedMinutesAfter,
+  ovenStopSpans,
   type BreadLoss,
   type CartStatus,
   type CartStep,
   type NightFloor,
   type Reading,
 } from "./night-floor";
-import type { Cart } from "./oven-program";
+import { cartsAfterStops, type Cart } from "./oven-program";
+import type { Plant } from "./plant";
 
 export type CartOnTheFloor = {
   cart: Cart;
+  plan: Cart;
   delayMinutes: number;
   status: CartStatus;
   readings: Reading[];
   doughAt: number | null;
+  leftColdAt: number | null;
   bakedAt: number | null;
   losses: BreadLoss[];
   remainingUnits: number;
@@ -27,28 +30,41 @@ export type CartOnTheFloor = {
   isBlocked: boolean;
 };
 
-export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): CartOnTheFloor[] {
-  const delay = stoppedMinutesAfter(Math.min(...carts.map(({ inAt }) => inAt)), floor);
-  return carts.map((cart) => {
-    const record = floor.carts.find(({ cartNumber }) => cartNumber === cart.number);
-    const status = cartStatus(record, cart.baking);
-    const minuteOf = (step: CartStep) => {
-      const reading = status.done.find((done) => done.step === step);
-      return reading ? minutesAfterMidnightOf(floor.productionDate, new Date(reading.at)) : null;
-    };
-    const bakedAt = minuteOf("baked");
-    const losses = floor.losses.filter(({ cartNumber }) => cartNumber === cart.number);
-    const isLost = isLostWhole(losses, cart);
+export const CART_STAGES = ["toMake", "inTheCold", "toBake", "cooling", "packed"] as const;
+
+type CartStage = (typeof CART_STAGES)[number];
+
+type BakedCart = Pick<CartOnTheFloor, "plan" | "bakedAt" | "isLost">;
+
+export function cartsOnTheFloor(
+  carts: readonly Cart[],
+  floor: NightFloor,
+  plant: Plant,
+  now?: number,
+): CartOnTheFloor[] {
+  const afterStops = cartsAfterStops(carts, plant, ovenStopSpans(floor, now));
+  return carts.map((plan, index) => {
+    const record = floor.carts.find(({ cartNumber }) => cartNumber === plan.number);
+    const status = cartStatus(record, plan.baking);
+    const minuteOf = (at: string | undefined) =>
+      at === undefined ? null : minutesAfterMidnightOf(floor.productionDate, new Date(at));
+    const minuteOfStep = (step: CartStep) => minuteOf(status.done.find((done) => done.step === step)?.at);
+    const bakedAt = minuteOfStep("baked");
+    const losses = floor.losses.filter(({ cartNumber }) => cartNumber === plan.number);
+    const isLost = isLostWhole(losses, plan);
     const lastLoss = losses.at(-1);
+    const cart = bakedAt === null ? (afterStops[index] ?? plan) : plan;
     return {
-      cart: bakedAt === null ? delayed(cart, delay) : cart,
-      delayMinutes: bakedAt === null ? delay : 0,
+      cart,
+      plan,
+      delayMinutes: cart.outAt - plan.outAt,
       status: isLost ? { ...status, next: null, heldAt: null } : status,
       readings: record?.readings ?? [],
-      doughAt: minuteOf("dough"),
+      doughAt: minuteOfStep("dough"),
+      leftColdAt: minuteOf(record?.leftColdAt),
       bakedAt,
       losses,
-      remainingUnits: isLost ? cart.units : cart.units - lostUnitsOfCart(losses, cart.number),
+      remainingUnits: isLost ? plan.units : plan.units - lostUnitsOfCart(losses, plan.number),
       isLost,
       isBlocked: isLost && lastLoss !== undefined && isBlocked(lastLoss),
     };
@@ -60,8 +76,22 @@ export function nextCart(carts: readonly CartOnTheFloor[]): CartOnTheFloor | und
   return CART_STEPS.flatMap((step) => free.filter(({ status }) => status.next === step)).at(0);
 }
 
-export function waitsForTheOven({ bakedAt, isLost }: CartOnTheFloor): boolean {
+export function waitsForTheOven({ bakedAt, isLost }: Pick<CartOnTheFloor, "bakedAt" | "isLost">): boolean {
   return bakedAt === null && !isLost;
+}
+
+export function isInTheCold({ cart, readings, doughAt, leftColdAt, isLost }: CartOnTheFloor): boolean {
+  const wasInTheOven = readings.some(({ step }) => step === "baked");
+  return cart.baking.restsInTheCold && doughAt !== null && leftColdAt === null && !wasInTheOven && !isLost;
+}
+
+export function stageOf(entry: CartOnTheFloor): CartStage | null {
+  const { cart, status, doughAt, leftColdAt, bakedAt, isLost } = entry;
+  if (isLost) return null;
+  if (status.next === null) return "packed";
+  if (bakedAt !== null) return "cooling";
+  if (isInTheCold(entry)) return "inTheCold";
+  return leftColdAt === null && doughAt === null && cart.baking.restsInTheCold ? "toMake" : "toBake";
 }
 
 export function cartPassedOver(carts: readonly CartOnTheFloor[], passing: CartOnTheFloor): CartOnTheFloor | undefined {
@@ -74,11 +104,10 @@ export function cartPassedOver(carts: readonly CartOnTheFloor[], passing: CartOn
   );
 }
 
-function delayed(cart: Cart, minutes: number): Cart {
-  return {
-    ...cart,
-    outOfTheColdAt: cart.outOfTheColdAt + minutes,
-    inAt: cart.inAt + minutes,
-    outAt: cart.outAt + minutes,
-  };
+export function cartLeftBehind({ plan, bakedAt }: BakedCart, others: readonly BakedCart[]): number | null {
+  if (bakedAt === null) return null;
+  const left = others.find(
+    (other) => !other.isLost && plan.inAt >= other.plan.outAt && other.bakedAt !== null && other.bakedAt > bakedAt,
+  );
+  return left?.plan.number ?? null;
 }

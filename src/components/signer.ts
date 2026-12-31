@@ -1,6 +1,6 @@
 const STORAGE_KEY = "bakery-ops-signer";
 
-export function signerOfThisBrowser(): string {
+export function lastSigner(): string {
   try {
     return localStorage.getItem(STORAGE_KEY) ?? "";
   } catch {
@@ -9,13 +9,18 @@ export function signerOfThisBrowser(): string {
 }
 
 export function rememberSigner(name: string): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, name);
-  } catch {
-    return;
-  }
+  const signer = name.trim();
+  if (signer !== "") keep(signer);
 }
 
 export function forgetSigner(): void {
-  rememberSigner("");
+  keep("");
+}
+
+function keep(signer: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, signer);
+  } catch {
+    return;
+  }
 }

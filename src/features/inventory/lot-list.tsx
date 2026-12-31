@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Button } from "@/components/button";
+import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import type { IsoDate } from "@/domain/calendar";
 import type { UnusedLot } from "@/domain/lots";
@@ -8,7 +10,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { describeExpiry } from "./describe-lot";
 import { panelItems } from "./panel-items";
 
-const FINISHED_LOTS = 3;
+const FINISHED_LOTS_SHOWN = 3;
 
 type LotListProps = { lots: Lot[]; today: IsoDate };
 
@@ -16,17 +18,20 @@ export function LotList({ lots, today }: LotListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.ingredientLots;
+  const history = messages.nightHistory;
+  const [showsAll, setShowsAll] = useState(false);
   const inStock = lots
     .filter(({ grams }) => grams > 0)
     .toSorted(
       (a, b) => Number(!a.expiresOn) - Number(!b.expiresOn) || String(a.expiresOn).localeCompare(String(b.expiresOn)),
     );
-  const finished = lots.filter(({ grams }) => grams === 0).slice(-FINISHED_LOTS);
+  const everyFinished = lots.filter(({ grams }) => grams === 0).toReversed();
+  const finished = showsAll ? everyFinished : everyFinished.slice(0, FINISHED_LOTS_SHOWN);
   if (inStock.length + finished.length === 0) return null;
   return (
-    <>
+    <section className="mb-5">
       <h3 className="mt-5 mb-2 font-semibold">{text.title}</h3>
-      <ul className="item-cards mb-5">
+      <ul className="item-cards">
         {[...inStock, ...finished].map((lot) => (
           <li key={lot.id}>
             <ItemRow
@@ -46,7 +51,14 @@ export function LotList({ lots, today }: LotListProps) {
           </li>
         ))}
       </ul>
-    </>
+      {everyFinished.length > FINISHED_LOTS_SHOWN && (
+        <ShowAllButton
+          isOpen={showsAll}
+          label={showsAll ? history.hideFinished : history.showFinished(everyFinished.length)}
+          onToggle={() => setShowsAll(!showsAll)}
+        />
+      )}
+    </section>
   );
 }
 

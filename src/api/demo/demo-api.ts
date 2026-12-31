@@ -2,6 +2,7 @@ import type { BakeryApi } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
 import { bakeryDateOf, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
 import { applyChanges } from "./apply-changes";
+import { saveBreadLoss } from "./bread-losses";
 import { buildCatalog } from "./catalog-data";
 import { changeCatalog } from "./change-catalog";
 import { balancesOf, currentRun, lotsOf, type DemoState } from "./demo-state";
@@ -19,10 +20,11 @@ import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 import { everyStoreroomLoss } from "./storeroom-losses";
+import { saveUpkeep } from "./upkeep";
 import { saveWorkDays } from "./work-days";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 15;
+const STATE_VERSION = 16;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -89,6 +91,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getOpeningPlan: async () => read().openingPlan,
     getPlanNotes: async () => read().planNotes,
     getWorkDays: async () => read().workDays,
+    getUpkeep: async () => read().upkeep,
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
@@ -113,10 +116,12 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     reopenLastStep: async (command) => update((state) => runSteps.reopenLastStep(state, command, timestamp())),
     recordReading: async (command) => update((state) => floor.recordReading(state, command, timestamp())),
     undoReading: async (command) => update((state) => floor.undoReading(state, command)),
-    recordColdRoom: async (command) => update((state) => floor.recordColdRoom(state, command, timestamp())),
-    undoColdRoom: async (command) => update((state) => floor.undoColdRoom(state, command)),
-    saveBreadLoss: async (command) => update((state) => floor.saveBreadLoss(state, command)),
-    saveOvenStop: async (command) => update((state) => floor.saveOvenStop(state, command)),
+    recordLeftCold: async (command) => update((state) => floor.recordLeftCold(state, command, timestamp())),
+    saveDough: async (command) => update((state) => floor.saveDough(state, command)),
+    recordRooms: async (command) => update((state) => floor.recordRooms(state, command, timestamp())),
+    undoRooms: async (command) => update((state) => floor.undoRooms(state, command)),
+    saveBreadLoss: async (command) => update((state) => saveBreadLoss(state, command, timestamp())),
+    saveStop: async (command) => update((state) => floor.saveStop(state, command)),
     decideHeldBread: async (command) => update((state) => nightRecords.decideHeldBread(state, command, timestamp())),
     saveDeparture: async (command) => update((state) => nightRecords.saveDeparture(state, command, now())),
     recordCleaning: async (command) => update((state) => nightRecords.recordCleaning(state, command, timestamp())),
@@ -124,6 +129,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     saveClosingTime: async (command) => update((state) => saveClosingTime(state, command)),
     acceptLateOrders: async (command) => update((state) => acceptLateOrders(state, command)),
     saveWorkDays: async (command) => update((state) => saveWorkDays(state, command)),
+    saveUpkeep: async (command) => update((state) => saveUpkeep(state, command, now())),
   };
 }
 

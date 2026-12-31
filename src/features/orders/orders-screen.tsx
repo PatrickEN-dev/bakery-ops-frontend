@@ -28,6 +28,7 @@ import {
   ClosingTimeNotice,
   type ClosingTimeChange,
 } from "./closing-time";
+import { LateChanges } from "./late-changes";
 import { NewCustomer } from "./new-customer";
 import { OrderDetail } from "./order-detail";
 import { OrderEditor } from "./order-editor";
@@ -69,7 +70,7 @@ export function OrdersScreen() {
       return (
         <>
           {text.canChange(format.weekdayInSentence(run.productionDate))}{" "}
-          <ClosingTime productionDate={run.productionDate} />{" "}
+          <ClosingTime run={run} products={catalog.products} />{" "}
           <GuardedLink href={`/${language}/production/next-nights`} className={cn(buttonStyles.link, "-my-3")}>
             {text.planOtherNights}
           </GuardedLink>
@@ -136,6 +137,7 @@ export function OrdersScreen() {
       panel={findPanel()}
     >
       {run.stage === "open" && <PlanAgainstOrders run={run} products={catalog.products} />}
+      <LateChanges customers={catalog.customers} specialOrders={specialOrders} />
       <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
         <SegmentedControl
           legend={text.grouping}

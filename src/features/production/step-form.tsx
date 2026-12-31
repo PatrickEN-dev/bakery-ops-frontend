@@ -3,7 +3,7 @@ import { Button } from "@/components/button";
 import { DifferenceQuestion, type Difference } from "@/components/difference-question";
 import { focusRefusedField } from "@/components/move-focus";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { rememberSigner, signerOfThisBrowser } from "@/components/signer";
+import { rememberSigner } from "@/components/signer";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import { SignatureField } from "./signature-field";
 
@@ -33,7 +33,7 @@ export function StepForm({
   const panel = usePanel();
   const isSheetLayout = useSheetLayout();
   const [asking, setAsking] = useState<"question" | "differences" | null>(null);
-  const [signer, setSigner] = useState(signerOfThisBrowser);
+  const [signer, setSigner] = useState("");
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,20 +51,13 @@ export function StepForm({
 
   function confirm() {
     setAsking(null);
+    rememberSigner(signer);
     onConfirm(signer);
   }
 
   const goBack = () => setAsking(null);
 
-  const signature = (
-    <SignatureField
-      value={signer}
-      onChange={(name) => {
-        setSigner(name);
-        rememberSigner(name);
-      }}
-    />
-  );
+  const signature = <SignatureField value={signer} onChange={setSigner} />;
 
   return (
     <>

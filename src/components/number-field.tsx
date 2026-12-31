@@ -24,6 +24,7 @@ const kinds = {
     minimum: 0,
     formatter: "recipeKilograms",
   },
+  celsius: { parse: parseDecimal, stepsPerTyped: 10, storedPerStep: 0.1, minimum: 0, formatter: "degrees" },
   cents: { parse: parseDecimal, stepsPerTyped: CENTS_PER_REAL, storedPerStep: 1, minimum: 1, formatter: "priceInput" },
 } as const;
 
@@ -98,7 +99,8 @@ export function NumberField({
   function read(text: string): number | null {
     const typed = parse(text, language);
     if (typed === null) return null;
-    const stored = Math.round(typed * stepsPerTyped) * storedPerStep;
+    const steps = Math.round(typed * stepsPerTyped);
+    const stored = storedPerStep < 1 ? steps / stepsPerTyped : steps * storedPerStep;
     return stored >= minimum && stored <= maximum ? stored : null;
   }
 

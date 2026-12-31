@@ -1,7 +1,9 @@
 import type { PathPart } from "@/components/path";
-import type { Catalog } from "@/domain/catalog";
+import { findById, type Catalog } from "@/domain/catalog";
 import { LOSS_CAUSES } from "@/domain/night-floor";
 import { nightPath, nightYield, type ClosedRun, type RecipeDifference } from "@/domain/night-path";
+import type { WrittenRacks } from "@/domain/night-steps";
+import { shortDeliveries } from "@/domain/past-night";
 import { quantitiesBeyond, totalUnits, type ProductQuantity } from "@/domain/production-run";
 import { describeLoss } from "@/i18n/describe-loss";
 import { describeQuantities } from "@/i18n/describe-quantities";
@@ -15,13 +17,16 @@ type ClosedNight = { title: string; note: string; parts: PathPart[] };
 export function describeClosedNight(
   localization: Localization,
   run: ClosedRun,
-  { products, ingredients }: Pick<Catalog, "products" | "ingredients">,
+  { products, ingredients, customers }: Pick<Catalog, "products" | "ingredients" | "customers">,
+  racks: WrittenRacks,
 ): ClosedNight {
   const { messages, format } = localization;
   const text = messages.production;
+  const { closed, leftOver: leftOverText } = messages.doughRoom;
   const { above, below, lostUnits, lossCents, ...path } = nightPath(run);
   const describe = (quantities: readonly ProductQuantity[]) => describeQuantities(localization, quantities, products);
-  const { losses = [] } = run;
+  const { losses = [], leftOverDestination, deliveryDates } = run;
+  const laterDays = deliveryDates.slice(1).map(format.weekdayInSentence);
   const made = [...run.produced, ...losses];
   const missing = quantitiesBeyond(run.orders, made);
   const leftOver = quantitiesBeyond(run.produced, run.dispatched);
@@ -32,28 +37,43 @@ export function describeClosedNight(
     .filter(({ quantities }) => quantities.length > 0)
     .map(({ cause, quantities }) => describeLoss(localization, cause, quantities, products));
 
+  const short = shortDeliveries(run);
+  const withRacks = (note: string) =>
+    racks.unwritten > 0 ? `${note} ${closed.unwritten(racks.unwritten, racks.total)}` : note;
+
   const answer = () => {
+    if (totalUnits(made) === 0) return { title: text.closedEmpty, note: text.nothingMade };
+    if (short.length > 0) {
+      const names = short.map(({ customerId }) => findById(customers, customerId).shortName);
+      return {
+        title: text.fewerThanOrders(describe(short.flatMap((delivery) => delivery.missing))),
+        note: withRacks(closed.gotLess(format.list(names))),
+      };
+    }
     if (above?.isLarge) {
       const { fact, worth } = describeAboveRecipe(localization, above, ingredients);
-      return { title: fact, note: `${worth} ${text.gave(format.percent(nightYield(run) ?? 0))}` };
+      return { title: fact, note: withRacks(`${worth} ${text.gave(format.percent(nightYield(run) ?? 0))}`) };
     }
     if (below?.isLarge) {
       return {
         title: text.belowRecipe(describeIngredientUse(localization, below.costliest, ingredients)),
-        note: text.checkScale,
+        note: withRacks(text.checkScale),
       };
     }
     if (lostUnits > 0) {
       return {
         title: text.closedWithLoss(format.price(lossCents)),
-        note:
+        note: withRacks(
           losses.length > 0
             ? messages.shopFloor.loss.lostTonight(lostUnits, describe([...losses, ...leftOver]))
             : text.stayed(lostUnits, describe(leftOver)),
+        ),
       };
     }
-    if (totalUnits(made) === 0) return { title: text.closedEmpty, note: text.nothingMade };
-    return { title: text.closedWithoutLoss, note: above || below ? text.almostRightNight : text.rightNight };
+    return {
+      title: racks.unwritten > 0 ? closed.butUnwritten(racks.unwritten, racks.total) : text.closedWithoutLoss,
+      note: above || below ? text.almostRightNight : text.rightNight,
+    };
   };
 
   const differencePart = (label: string, { costliest, others, costCents }: RecipeDifference): PathPart => ({
@@ -88,9 +108,14 @@ export function describeClosedNight(
             kind: "loss",
             label: losses.length > 0 ? messages.shopFloor.loss.lostInProduction : messages.results.lostInTheBakery,
             value: format.roundedPrice(lossCents),
-            details: losses.length > 0 ? causesTold : [describe(leftOver)],
+            details: [
+              ...(losses.length > 0 ? causesTold : [describe(leftOver)]),
+              ...(leftOver.length > 0 && leftOverDestination
+                ? [leftOverText.went(messages.shopFloor.loss.destinations[leftOverDestination])]
+                : []),
+            ],
           }
-        : { kind: "no-loss", text: text.nothingStayed },
+        : { kind: "no-loss", text: laterDays.length > 0 ? closed.waits(format.list(laterDays)) : text.nothingStayed },
       {
         kind: "stage",
         label: text.toCustomers,

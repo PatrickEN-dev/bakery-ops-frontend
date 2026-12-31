@@ -1,14 +1,16 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { ConfirmDispatch } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import { plantQuery } from "@/api/queries";
 import { buttonStyles } from "@/components/button";
+import { ChoiceRows } from "@/components/choice-rows";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Catalog, type Customer } from "@/domain/catalog";
 import { stopsOfRoute } from "@/domain/delivery-note";
+import { LEFT_OVER_DESTINATIONS, type LossDestination } from "@/domain/night-floor";
 import { routesOfTheNight } from "@/domain/plant";
 import { quantitiesBeyond, totalUnits, type ProducedQuantity } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
@@ -22,14 +24,29 @@ type DispatchFormProps = {
   produced: ProducedQuantity[];
   catalog: Catalog;
   lines: DispatchLine[];
+  lostBread: ReactNode;
+  destination: LossDestination;
+  onDestination: (destination: LossDestination) => void;
   isNewStep: boolean;
   onConfirmed: () => void;
 };
 
-export function DispatchForm({ log, produced, catalog, lines, isNewStep, onConfirmed }: DispatchFormProps) {
+export function DispatchForm({
+  log,
+  produced,
+  catalog,
+  lines,
+  lostBread,
+  destination,
+  onDestination,
+  isNewStep,
+  onConfirmed,
+}: DispatchFormProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
+  const { destinations } = messages.shopFloor.loss;
+  const { question, went } = messages.doughRoom.leftOver;
   const panel = usePanel();
   const confirmDispatch = useMutation({
     mutationFn: (command: ConfirmDispatch) => bakeryApi.confirmDispatch(command),
@@ -50,7 +67,7 @@ export function DispatchForm({ log, produced, catalog, lines, isNewStep, onConfi
       confirmLabel={text.confirmDispatch}
       effect={
         leftOver.length > 0
-          ? text.leftOver(totalUnits(leftOver), describeQuantities(localization, leftOver, catalog.products))
+          ? `${text.leftOver(totalUnits(leftOver), describeQuantities(localization, leftOver, catalog.products))} ${went(destinations[destination])}.`
           : text.nothingLeftOver
       }
       problem={
@@ -67,7 +84,14 @@ export function DispatchForm({ log, produced, catalog, lines, isNewStep, onConfi
           expected: format.units(order.units),
         }))}
       isWaiting={isNewStep || confirmDispatch.isPending}
-      onConfirm={(signedBy) => confirmDispatch.mutate({ productionDate: log.productionDate, dispatched, signedBy })}
+      onConfirm={(signedBy) =>
+        confirmDispatch.mutate({
+          productionDate: log.productionDate,
+          dispatched,
+          signedBy,
+          leftOverDestination: leftOver.length > 0 ? destination : undefined,
+        })
+      }
     >
       <div className="grid gap-4">
         {missing.length > 0 && (
@@ -87,9 +111,21 @@ export function DispatchForm({ log, produced, catalog, lines, isNewStep, onConfi
             ))}
           </ul>
         )}
+        {lostBread}
         <Suspense>
           <CustomersByRoute customers={catalog.customers} lines={lines} log={log} />
         </Suspense>
+        {leftOver.length > 0 && (
+          <div className="item-card px-3.5 py-3">
+            <ChoiceRows
+              isCompact
+              label={question}
+              options={LEFT_OVER_DESTINATIONS.map((value) => ({ value, label: destinations[value] }))}
+              value={destination}
+              onChange={onDestination}
+            />
+          </div>
+        )}
       </div>
     </StepForm>
   );

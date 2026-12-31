@@ -23,12 +23,15 @@ import { markUnsaved } from "@/components/unsaved-work";
 import { useNow } from "@/components/use-now";
 import { WorkArea } from "@/components/work-area";
 import { blockedBread, nightsOnRecord } from "@/domain/blocked-bread";
+import { cartsOnTheFloor } from "@/domain/carts-on-the-floor";
 import type { Catalog } from "@/domain/catalog";
-import { routesWithStops } from "@/domain/delivery-note";
-import { deliveriesUnderWay } from "@/domain/departure";
-import type { NightFloor } from "@/domain/night-floor";
-import { NIGHT_STEPS, signerOf } from "@/domain/night-steps";
-import { ovenProgram } from "@/domain/oven-program";
+import { routesWithStops, shipment } from "@/domain/delivery-note";
+import { deliveriesUnderWay, departureOf, routesNotSeenLeaving } from "@/domain/departure";
+import { doughPlan, type PlannedDough } from "@/domain/dough-plan";
+import { USUAL_LEFT_OVER_DESTINATION, type NightFloor } from "@/domain/night-floor";
+import { nightStart } from "@/domain/night-start";
+import { NIGHT_STEPS, signerOf, writtenRacks } from "@/domain/night-steps";
+import { ovenProgram, type OvenProgram } from "@/domain/oven-program";
 import type { PastNight } from "@/domain/past-night";
 import type { Plant } from "@/domain/plant";
 import { catalogOfNight, type ProductionRun } from "@/domain/production-run";
@@ -39,7 +42,7 @@ import { countedInLastStep, hasCountsToConfirm, withCounts, type CountedNumbers 
 import { describeClosedNight } from "./describe-closed-night";
 import { DispatchForm } from "./dispatch-form";
 import { dispatchLines } from "./dispatch-lines";
-import { findPanel } from "./find-panel";
+import { findPanel, type DoughNotice } from "./find-panel";
 import { keepCounts, useCountedNumbers } from "./kept-counts";
 import { LaterDepartures } from "./later-departures";
 import { LostBread } from "./lost-bread";
@@ -65,9 +68,11 @@ export function ProductionScreen() {
       queries: [catalogQuery(language), productionRunQuery, stockQuery, plantQuery, nightFloorQuery, pastNightsQuery],
     });
   const nightCatalog = catalogOfNight(run, catalog);
+  const program = ovenProgram(run, nightCatalog.products, plant);
+  const doughs = doughPlan(program.carts, nightCatalog.products, plant);
   return (
     <>
-      {isBeingMade(run) && <NightSheet run={run} catalog={nightCatalog} plant={plant} />}
+      {isBeingMade(run) && <NightSheet run={run} catalog={nightCatalog} plant={plant} doughs={doughs} />}
       <div className={isBeingMade(run) ? "print:hidden" : undefined}>
         <NightWork
           key={run.productionDate}
@@ -77,6 +82,8 @@ export function ProductionScreen() {
           plant={plant}
           floor={floor}
           nights={nights}
+          program={program}
+          doughs={doughs}
         />
       </div>
     </>
@@ -90,9 +97,11 @@ type NightWorkProps = {
   plant: Plant;
   floor: NightFloor;
   nights: PastNight[];
+  program: OvenProgram;
+  doughs: PlannedDough[];
 };
 
-function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps) {
+function NightWork({ catalog, run, stock, plant, floor, nights, program, doughs }: NightWorkProps) {
   const localization = useLocalization();
   const { language, messages, format } = localization;
   const text = messages.production;
@@ -103,14 +112,19 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
   const counted = useCountedNumbers(productionDate);
   const hasUnsavedCounts = hasCountsToConfirm(counted, run.stage);
   const [reopenedStage, setReopenedStage] = useState<ReopenedStage>(null);
+  const [leftOverDestination, setLeftOverDestination] = useState(USUAL_LEFT_OVER_DESTINATION);
   const [lastLossChange, setLastLossChange] = useState<BreadLossChange | null>(null);
   const [lastDeparture, setLastDeparture] = useState<DepartureChange | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [doughNotice, setDoughNotice] = useState<DoughNotice | null>(null);
   const isNewStep = useIsNew(run.stage);
   const reopen = useMutation({
     mutationFn: (closedRun: ProductionRun) => bakeryApi.reopenLastStep({ productionDate: closedRun.productionDate }),
     onSuccess: (_, closedRun) => {
       keepCounts(closedRun.productionDate, countedInLastStep(closedRun, catalog));
+      if (closedRun.stage === "dispatched" && closedRun.leftOverDestination) {
+        setLeftOverDestination(closedRun.leftOverDestination);
+      }
       goToTheStep(STAGE_BEFORE[closedRun.stage]);
     },
   });
@@ -123,6 +137,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
     setLastLossChange(null);
     setLastDeparture(null);
     setNotice(null);
+    setDoughNotice(null);
     title.current?.focus();
   }
 
@@ -138,7 +153,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
 
   const date = format.fullDate(productionDate);
   const lines = dispatchLines(run.orders, catalog, counted.dispatched);
-  const { carts } = ovenProgram(run, catalog.products, plant);
+  const { carts } = program;
   const logOf = (night: Pick<PastNight, "floor" | "plant"> & { run: ProductionRun }): DepartureLog => ({
     productionDate: night.run.productionDate,
     deliveryDates: night.run.deliveryDates,
@@ -159,11 +174,14 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
     plant,
     floor,
     carts,
+    doughs,
+    doughNotice,
     lines,
     blocked: blockedBread(nightsOnRecord({ run, floor, plant }, nights), catalog.products),
     logs: logBefore ? [log, logBefore] : [log],
     onDispatched: (rows) => keepCounts(productionDate, { dispatched: withCounts(counted.dispatched, rows) }),
     onLossSaved: setLastLossChange,
+    onDoughChanged: setDoughNotice,
     onDecided: setNotice,
   });
   const decision = (
@@ -173,7 +191,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
   );
 
   if (run.stage === "dispatched") {
-    const night = describeClosedNight(localization, run, catalog);
+    const night = describeClosedNight(localization, run, catalog, writtenRacks(cartsOnTheFloor(carts, floor, plant)));
     const signer = signerOf(floor, "produced");
     return (
       <WorkArea
@@ -204,6 +222,23 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
     );
   }
 
+  const routesOfTonight = routesWithStops(plant, shipment(run, {}));
+  const showsDepartures = log.underWay.some(
+    (day) =>
+      routesNotSeenLeaving(routesOfTonight, floor.departures, day, now).length > 0 ||
+      routesOfTonight.some(({ id }) => departureOf(floor.departures, id, day) !== null),
+  );
+  const start = nightStart(program, catalog.products, plant);
+  const lostBread = (
+    <LostBread
+      losses={floor.losses}
+      products={catalog.products}
+      isCounted={run.stage === "produced"}
+      lastChange={lastLossChange}
+      onUndone={() => setLastLossChange(null)}
+    />
+  );
+
   return (
     <WorkArea
       answer={
@@ -224,7 +259,15 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
             isReopening={reopen.isPending}
             onReopen={correctLastStep}
           />
-          {isBeingMade(run) && <WhatToMake orders={run.orders} products={catalog.products} plant={plant} />}
+          {isBeingMade(run) && (
+            <WhatToMake
+              orders={run.orders}
+              products={catalog.products}
+              plant={plant}
+              doughs={doughs}
+              records={floor.doughs}
+            />
+          )}
         </>
       }
       panel={openedPanel}
@@ -236,6 +279,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
             run={run}
             catalog={catalog}
             balances={stock.balances}
+            start={start && messages.doughRoom.start(format.time(start.firstDoughAt), format.time(program.startsAt))}
             counted={counted.picked}
             isNewStep={isNewStep}
             onCounted={(picked) => keepCounts(productionDate, { picked })}
@@ -244,12 +288,16 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
         )}
         {run.stage === "picked" && (
           <>
-            <LostBread
-              losses={floor.losses}
-              products={catalog.products}
-              lastChange={lastLossChange}
-              onUndone={() => setLastLossChange(null)}
-            />
+            {showsDepartures && (
+              <LaterDepartures
+                title={messages.shopFloor.nightRecords.departure.list}
+                routes={routesOfTonight}
+                log={log}
+                keepsWritten
+                className="mb-5"
+              />
+            )}
+            {lostBread}
             <ProductionForm
               run={run}
               catalog={catalog}
@@ -274,6 +322,9 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
             produced={run.produced}
             catalog={catalog}
             lines={lines}
+            lostBread={lostBread}
+            destination={leftOverDestination}
+            onDestination={setLeftOverDestination}
             isNewStep={isNewStep}
             onConfirmed={() => finish("dispatched")}
           />
@@ -281,8 +332,10 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
       </Arrival>
       {isBeingMade(run) && nightBefore && logBefore && (
         <LaterDepartures
+          title={messages.doughRoom.departuresOf(format.weekdayInSentence(logBefore.productionDate))}
           routes={routesWithStops(nightBefore.plant, nightBefore.run.dispatched)}
           log={{ ...logBefore, underWay: logBefore.underWay.slice(1) }}
+          className="mt-6"
         />
       )}
     </WorkArea>

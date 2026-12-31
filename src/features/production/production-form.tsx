@@ -3,7 +3,7 @@ import type { ConfirmProduction } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { Catalog } from "@/domain/catalog";
-import { heldCarts, openStop, type NightFloor } from "@/domain/night-floor";
+import { heldCarts, openStops, type NightFloor } from "@/domain/night-floor";
 import type { Cart } from "@/domain/oven-program";
 import { MAX_PRODUCED_UNITS, type ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -38,7 +38,7 @@ export function ProductionForm({
   const text = messages.production;
   const panel = usePanel();
   const held = heldCarts(carts, floor);
-  const stop = openStop(floor);
+  const stops = openStops(floor);
   const confirmProduction = useMutation({
     mutationFn: (command: ConfirmProduction) => bakeryApi.confirmProduction(command),
     onSuccess: onConfirmed,
@@ -55,12 +55,12 @@ export function ProductionForm({
       confirmLabel={text.confirmProduction}
       effect={text.productionEffect}
       question={
-        held.length === 0 && !stop
+        held.length === 0 && stops.length === 0
           ? undefined
           : ({ goOn, goBack }) => (
               <StoppedQuestion
                 carts={held}
-                stop={stop}
+                stops={stops}
                 onLost={(cartNumber) => {
                   goBack();
                   panel.open(panelItems.lossOfCart(cartNumber));

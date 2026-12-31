@@ -3,7 +3,8 @@ import type { Customer, Product } from "@/domain/catalog";
 import { PICKUP, routeOf, type Plant } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeBaking } from "./describe-baking";
-import { bakedProducts } from "./plant-draft";
+import { Facts } from "./facts";
+import { bakedProducts, NUMBERS_OF_SECTION, type NumbersSection } from "./plant-draft";
 import { PlantSection } from "./plant-section";
 
 type PlantDetailProps = { plant: Plant; products: Product[]; customers: Customer[]; opensRoutes: boolean };
@@ -11,7 +12,13 @@ type PlantDetailProps = { plant: Plant; products: Product[]; customers: Customer
 export function PlantDetail({ plant, products, customers, opensRoutes }: PlantDetailProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
-  const { plant: text, ovenNight } = messages.shopFloor;
+  const { plant: text } = messages.shopFloor;
+  const { numbers, doughTeam } = messages.plantCare;
+  const factsOf = (section: NumbersSection) =>
+    NUMBERS_OF_SECTION[section].map((number): [name: string, value: string] => [
+      numbers[number].name,
+      number === "mixerGrams" ? format.recipeKilograms(plant[number]) : format.units(plant[number]),
+    ]);
   const describeRoute = (customerId: string) => {
     const { id, leavesAt } = routeOf(plant, customerId);
     return id === PICKUP
@@ -24,26 +31,20 @@ export function PlantDetail({ plant, products, customers, opensRoutes }: PlantDe
         <PlantSection title={text.sections.oven} startsOpen={!opensRoutes}>
           <Facts
             facts={[
-              [text.ovens, format.units(plant.ovens)],
               [text.from, format.time(plant.ovenFrom)],
               [text.until, format.time(plant.ovenUntil)],
-              [text.changeMinutes, format.units(plant.changeMinutes)],
-              [text.carts, format.units(plant.carts)],
+              ...factsOf("oven"),
             ]}
           />
         </PlantSection>
-        <PlantSection title={text.sections.times}>
-          <Facts
-            facts={[
-              [text.mixer, format.recipeKilograms(plant.mixerGrams)],
-              [ovenNight.plant.mixing, format.units(plant.mixingMinutes)],
-              [ovenNight.plant.coldRest, format.units(plant.coldRestHours)],
-              [text.warmUp, format.units(plant.warmUpMinutes)],
-              [ovenNight.plant.heating, format.units(plant.heatingMinutes)],
-              [text.packing, format.units(plant.packingMinutes)],
-              [text.loading, format.units(plant.loadingMinutes)],
-            ]}
-          />
+        <PlantSection title={text.sections.dough}>
+          <Facts facts={[[doughTeam.label, format.time(plant.doughFrom)], ...factsOf("dough")]} />
+        </PlantSection>
+        <PlantSection title={text.sections.racks}>
+          <Facts facts={factsOf("racks")} />
+        </PlantSection>
+        <PlantSection title={text.sections.packing}>
+          <Facts facts={factsOf("packing")} />
         </PlantSection>
         <PlantSection title={text.sections.breads}>
           <ul className="item-cards *:px-3.5">
@@ -60,18 +61,5 @@ export function PlantDetail({ plant, products, customers, opensRoutes }: PlantDe
         </PlantSection>
       </PanelBody>
     </SidePanel>
-  );
-}
-
-function Facts({ facts }: { facts: [name: string, value: string][] }) {
-  return (
-    <dl className="item-cards *:px-3.5">
-      {facts.map(([name, value]) => (
-        <div key={name} className="flex min-h-11 items-center justify-between gap-4 py-2">
-          <dt>{name}</dt>
-          <dd className="shrink-0 text-right font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }

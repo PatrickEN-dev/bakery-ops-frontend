@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
+import { MILLISECONDS_PER_MINUTE } from "@/domain/calendar";
 
-const MILLISECONDS_PER_MINUTE = 60_000;
 const CHECK_EVERY_MILLISECONDS = 5_000;
 
 const currentMinute = () => Math.floor(Date.now() / MILLISECONDS_PER_MINUTE);

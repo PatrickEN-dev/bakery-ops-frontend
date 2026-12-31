@@ -9,10 +9,13 @@ import type {
   CartStep,
   CleaningArea,
   Departure,
+  DoughRecord,
   HeldOutcome,
+  LossDestination,
   NightFloor,
-  OvenStop,
+  NightStop,
   PastLoss,
+  Room,
 } from "@/domain/night-floor";
 import type { OrderDeadline } from "@/domain/order-deadline";
 import type { PastNight } from "@/domain/past-night";
@@ -22,6 +25,7 @@ import type { CustomerQuantity, IngredientQuantity, ProductionRun, ProductQuanti
 import type { SpecialOrder } from "@/domain/special-order";
 import type { ArrivedItem, PurchaseItem, Stock } from "@/domain/stock";
 import type { StoreroomLoss } from "@/domain/storeroom-losses";
+import type { Upkeep } from "@/domain/upkeep";
 import type { Language } from "@/i18n/languages";
 
 type RunCommand = { productionDate: IsoDate };
@@ -35,14 +39,19 @@ export type PlacePurchase = { supplierId: string; items: PurchaseItem[]; isHere?
 export type ReceivePurchase = { purchaseId: string; items: ArrivedItem[] };
 export type ConfirmPicking = StepCommand & { picked: IngredientQuantity[] };
 export type ConfirmProduction = StepCommand & { produced: ProductQuantity[] };
-export type ConfirmDispatch = StepCommand & { dispatched: CustomerQuantity[] };
+export type ConfirmDispatch = StepCommand & {
+  dispatched: CustomerQuantity[];
+  leftOverDestination?: LossDestination;
+};
 export type ReopenLastStep = RunCommand;
 export type RecordReading = RunCommand & { cartNumber: number; step: CartStep; celsius: number };
 export type UndoReading = RunCommand & { cartNumber: number; readings: number };
-export type RecordColdRoom = RunCommand & { celsius: number };
-export type UndoColdRoom = RunCommand & { readings: number };
+export type RecordLeftCold = RunCommand & { cartNumber: number; hasLeft: boolean };
+export type SaveDough = RunCommand & { before: DoughRecord | null; after: DoughRecord | null };
+export type RecordRooms = RunCommand & { readings: { room: Room; celsius: number }[] };
+export type UndoRooms = RunCommand & { count: number; readings: number };
 export type SaveBreadLoss = RunCommand & { before: BreadLoss | null; after: BreadLoss | null };
-export type SaveOvenStop = RunCommand & { before: OvenStop | null; after: OvenStop | null };
+export type SaveStop = RunCommand & { before: NightStop | null; after: NightStop | null };
 export type DecideHeldBread = RunCommand & {
   lossId: string;
   before: HeldOutcome | null;
@@ -53,6 +62,7 @@ export type RecordCleaning = RunCommand & { area: CleaningArea; isDone: boolean 
 export type SavePlant = { before: Plant; after: Plant };
 export type SaveClosingTime = { before: number; after: number };
 export type AcceptLateOrders = RunCommand;
+export type SaveUpkeep = { before: Upkeep; after: Upkeep };
 export type SaveWorkDays = { before: WorkDays; after: WorkDays };
 
 export interface BakeryApi {
@@ -73,6 +83,7 @@ export interface BakeryApi {
   getOpeningPlan(): Promise<OpeningPlan>;
   getPlanNotes(): Promise<PlanNote[]>;
   getWorkDays(): Promise<WorkDays>;
+  getUpkeep(): Promise<Upkeep[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;
@@ -89,10 +100,12 @@ export interface BakeryApi {
   reopenLastStep(command: ReopenLastStep): Promise<void>;
   recordReading(command: RecordReading): Promise<void>;
   undoReading(command: UndoReading): Promise<void>;
-  recordColdRoom(command: RecordColdRoom): Promise<void>;
-  undoColdRoom(command: UndoColdRoom): Promise<void>;
+  recordLeftCold(command: RecordLeftCold): Promise<void>;
+  saveDough(command: SaveDough): Promise<void>;
+  recordRooms(command: RecordRooms): Promise<void>;
+  undoRooms(command: UndoRooms): Promise<void>;
   saveBreadLoss(command: SaveBreadLoss): Promise<void>;
-  saveOvenStop(command: SaveOvenStop): Promise<void>;
+  saveStop(command: SaveStop): Promise<void>;
   decideHeldBread(command: DecideHeldBread): Promise<void>;
   saveDeparture(command: SaveDeparture): Promise<void>;
   recordCleaning(command: RecordCleaning): Promise<void>;
@@ -100,4 +113,5 @@ export interface BakeryApi {
   saveClosingTime(command: SaveClosingTime): Promise<void>;
   acceptLateOrders(command: AcceptLateOrders): Promise<void>;
   saveWorkDays(command: SaveWorkDays): Promise<void>;
+  saveUpkeep(command: SaveUpkeep): Promise<void>;
 }

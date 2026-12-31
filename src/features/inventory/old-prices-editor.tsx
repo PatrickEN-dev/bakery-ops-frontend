@@ -1,4 +1,5 @@
 import { bakeryApi } from "@/api/client";
+import { DifferenceQuestion } from "@/components/difference-question";
 import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
@@ -9,6 +10,7 @@ import { MAX_PRICE_CENTS } from "@/domain/costing";
 import { targetKey } from "@/domain/data-change";
 import { describePacks } from "@/i18n/describe-packs";
 import { useLocalization } from "@/i18n/localization-provider";
+import { describePriceDoubt } from "./describe-price-doubt";
 
 type OldPricesEditorProps = {
   ingredients: readonly Ingredient[];
@@ -23,17 +25,23 @@ export function OldPricesEditor({ ingredients, productionDate, onSaved }: OldPri
   const { language, messages, format } = localization;
   const text = messages.storeroom.prices;
   const { changes, change, valueSeen } = usePanel();
+  const withTypedPrice = (ingredient: Ingredient): Ingredient => ({
+    ...ingredient,
+    packPriceCents: changes[priceKey(ingredient)] ?? ingredient.packPriceCents,
+  });
+  const doubts = ingredients.flatMap(
+    (ingredient) => describePriceDoubt(localization, ingredient, withTypedPrice(ingredient)) ?? [],
+  );
 
   async function save() {
     const stored = await bakeryApi.changeCatalog({
       productionDate,
       language,
       ingredients: ingredients.map((ingredient) => {
-        const key = priceKey(ingredient);
         const { packPriceCents } = ingredient;
         return {
-          before: { ...ingredient, packPriceCents: valueSeen(key, packPriceCents) ?? packPriceCents },
-          after: { ...ingredient, packPriceCents: changes[key] ?? packPriceCents, pricedOn: undefined },
+          before: { ...ingredient, packPriceCents: valueSeen(priceKey(ingredient), packPriceCents) ?? packPriceCents },
+          after: { ...withTypedPrice(ingredient), pricedOn: undefined },
         };
       }),
     });
@@ -49,6 +57,19 @@ export function OldPricesEditor({ ingredients, productionDate, onSaved }: OldPri
       savedValues={Object.fromEntries(
         ingredients.map((ingredient) => [priceKey(ingredient), ingredient.packPriceCents]),
       )}
+      question={
+        doubts.length > 0
+          ? (answers) => (
+              <DifferenceQuestion
+                description={text.title}
+                differences={doubts}
+                confirmLabel={messages.returns.itIsRight}
+                onConfirm={() => answers.save(save)}
+                onGoBack={answers.goBack}
+              />
+            )
+          : undefined
+      }
       onSave={save}
     >
       <ul className="grid gap-1.5">
@@ -66,7 +87,7 @@ export function OldPricesEditor({ ingredients, productionDate, onSaved }: OldPri
                   text.packPricedOn(describePacks(localization, ingredient, 1), format.dayAndMonth(pricedOn))
                 }
                 label={messages.inventory.priceLabel(label, name)}
-                value={changes[key] ?? packPriceCents}
+                value={withTypedPrice(ingredient).packPriceCents}
                 savedValue={packPriceCents}
                 savedText={format.priceInput(packPriceCents)}
                 maximum={MAX_PRICE_CENTS}

@@ -1,8 +1,8 @@
 import type { IsoDate } from "./calendar";
 import type { Product } from "./catalog";
-import { stoppedMinutesAfter, type NightFloor } from "./night-floor";
+import { ovenStopSpans, type NightFloor, type StopSpan } from "./night-floor";
 import { bakingOf, routesOfTheNight, routeOf, type Baking, type Plant, type Route } from "./plant";
-import type { CustomerQuantity, ProductionRun, ProductQuantity } from "./production-run";
+import { unitsOf, type CustomerQuantity, type ProductionRun, type ProductQuantity } from "./production-run";
 
 const RESERVE_MINUTES = 30;
 const START_STEP_MINUTES = 10;
@@ -31,6 +31,8 @@ export type OvenProgram = {
 
 type Load = Omit<Cart, "number" | "oven" | "outOfTheColdAt" | "inAt" | "outAt">;
 
+type Program = OvenProgram & { spareMinutes: number };
+
 type Need = CustomerQuantity & { route: Route; isForNextDelivery: boolean };
 
 export function lotOf(productionDate: IsoDate, cartNumber?: number): string {
@@ -43,30 +45,83 @@ export function ovenProgram(
   products: readonly Product[],
   plant: Plant,
   floor?: Pick<NightFloor, "productionDate" | "stops">,
+  now?: number,
 ): OvenProgram {
-  const loads = products
-    .flatMap((product) => loadsOf(product, needsOf(orders, product.id, deliveryDates.length, plant), plant))
-    .toSorted(
-      (a, b) =>
-        a.neededAt - b.neededAt ||
-        Number(a.isForNextDelivery) - Number(b.isForNextDelivery) ||
-        b.baking.celsius - a.baking.celsius,
-    );
+  const loads = products.flatMap((product) =>
+    loadsOf(product, needsOf(orders, product.id, deliveryDates.length, plant), plant),
+  );
+  const hottestFirst = (a: Load, b: Load) => b.baking.celsius - a.baking.celsius;
+  const byDeadline = programFrom(
+    loads.toSorted((a, b) => a.neededAt - b.neededAt || forNow(a) - forNow(b) || hottestFirst(a, b)),
+    plant,
+  );
+  const byTemperature = programFrom(
+    loads.toSorted(
+      (a, b) => forNow(a) - forNow(b) || leavesAtOf(a) - leavesAtOf(b) || hottestFirst(a, b) || a.neededAt - b.neededAt,
+    ),
+    plant,
+  );
+  const { spareMinutes, ...program } = byTemperature.startsAt === byDeadline.startsAt ? byTemperature : byDeadline;
+  const stopped = floor ? cartsAfterStops(program.carts, plant, ovenStopSpans(floor, now)) : program.carts;
+  const missing = stopped.map(({ outAt, neededAt }) => outAt - Math.min(neededAt, plant.ovenUntil));
+  return { ...program, missingMinutes: Math.max(0, -spareMinutes, ...missing) };
+}
+
+export function cartsAfterStops(carts: readonly Cart[], plant: Plant, stops: readonly StopSpan[]): Cart[] {
+  if (stops.length === 0) return [...carts];
+  const startsAt = Math.min(...carts.map(({ inAt }) => inAt));
+  const freeAt = Array.from({ length: plant.ovens }, () => startsAt);
+  return carts.map((cart) => {
+    const choices = freeAt.map((free, index) => {
+      const own = stops.filter(({ oven }) => oven === null || oven === index + 1).toSorted((a, b) => a.from - b.from);
+      const inAt = own.reduce((at, { from, to }) => (from <= at && at < to ? to : at), free);
+      const outAt = own.reduce(
+        (at, { from, to }) => (from > inAt && from < at ? at + to - from : at),
+        inAt + cart.baking.minutes,
+      );
+      return { oven: index + 1, inAt, outAt };
+    });
+    const [best] = choices.toSorted((a, b) => a.inAt - b.inAt || a.oven - b.oven);
+    if (!best) return cart;
+    freeAt[best.oven - 1] = best.outAt + plant.changeMinutes;
+    return { ...cart, ...best, outOfTheColdAt: best.inAt - cart.baking.warmUpMinutes };
+  });
+}
+
+function forNow({ isForNextDelivery }: Load): number {
+  return Number(isForNextDelivery);
+}
+
+function leavesAtOf({ neededAt, baking, isForNextDelivery }: Load): number {
+  return isForNextDelivery ? 0 : neededAt + baking.coolingMinutes;
+}
+
+function programFrom(loads: readonly Load[], plant: Plant): Program {
   const earliest = schedule(loads, plant, plant.ovenFrom);
   const spareForRoutes = Math.min(...earliest.map(({ neededAt, outAt }) => neededAt - outAt));
   const spareToClose = Math.min(...earliest.map(({ outAt }) => plant.ovenUntil - outAt));
   const latestWait = Math.min(spareForRoutes - RESERVE_MINUTES, spareToClose);
   const wait = Math.max(0, Math.floor(latestWait / START_STEP_MINUTES) * START_STEP_MINUTES);
   const startsAt = plant.ovenFrom + (loads.length === 0 ? 0 : wait);
-  const stopped = floor ? stoppedMinutesAfter(startsAt, floor) : 0;
-  const missingMinutes = loads.length === 0 ? 0 : Math.max(0, stopped - Math.min(spareForRoutes, spareToClose));
   const carts = schedule(loads, plant, startsAt);
   return {
     carts,
     startsAt,
     endsAt: Math.max(startsAt, ...carts.map(({ outAt }) => outAt)),
-    missingMinutes,
+    missingMinutes: 0,
+    spareMinutes: Math.min(spareForRoutes, spareToClose),
   };
+}
+
+export function cartsNeeded(
+  quantities: readonly ProductQuantity[],
+  products: readonly Product[],
+  plant: Plant,
+): number {
+  return products.reduce((carts, product) => {
+    const baking = bakingOf(plant, product);
+    return baking ? carts + Math.ceil(unitsOf(quantities, product.id) / baking.unitsPerCart) : carts;
+  }, 0);
 }
 
 export function missingCarts({ carts }: Pick<OvenProgram, "carts">, plant: Pick<Plant, "carts">): number {
@@ -84,7 +139,7 @@ export function lateRoutes(carts: readonly Cart[], plant: Plant): { route: Route
 function ovenMinutes(quantities: readonly ProductQuantity[], products: readonly Product[], plant: Plant): number {
   const total = products.reduce((minutes, product) => {
     const baking = bakingOf(plant, product);
-    const units = quantities.reduce((sum, line) => (line.productId === product.id ? sum + line.units : sum), 0);
+    const units = unitsOf(quantities, product.id);
     return baking ? minutes + Math.ceil(units / baking.unitsPerCart) * (baking.minutes + plant.changeMinutes) : minutes;
   }, 0);
   return Math.ceil(total / plant.ovens);
@@ -145,6 +200,13 @@ function schedule(loads: readonly Load[], plant: Plant, startsAt: number): Cart[
     const oven = freeAt.indexOf(inAt);
     const outAt = inAt + load.baking.minutes;
     freeAt[oven] = outAt + plant.changeMinutes;
-    return { ...load, number: index + 1, oven: oven + 1, inAt, outAt, outOfTheColdAt: inAt - plant.warmUpMinutes };
+    return {
+      ...load,
+      number: index + 1,
+      oven: oven + 1,
+      inAt,
+      outAt,
+      outOfTheColdAt: inAt - load.baking.warmUpMinutes,
+    };
   });
 }

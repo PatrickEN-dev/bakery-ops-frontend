@@ -41,7 +41,9 @@ export function BreadLossEditor({ loss, cart, losesWholeCart = false, onSaved }:
   const [showsProblems, setShowsProblems] = useState(false);
 
   const { products } = catalogOfNight(run, catalog);
-  const breads = products.filter(({ id }) => unitsOf(run.orders, id) > 0);
+  const isCounted = run.stage === "produced";
+  const inTheNight = isCounted ? [...run.produced, ...(run.losses ?? [])] : run.orders;
+  const breads = products.filter(({ id }) => unitsOf(inTheNight, id) > 0);
   const ownCart =
     cart ?? ovenProgram(run, products, plant).carts.find(({ number }) => number === (loss?.cartNumber ?? null));
   const savedProductId = loss?.productId ?? ownCart?.productId ?? breads[0]?.id ?? "";
@@ -71,7 +73,7 @@ export function BreadLossEditor({ loss, cart, losesWholeCart = false, onSaved }:
 
   if (!product) return null;
 
-  const leftInTheNight = unitsOf(run.orders, product.id) - lostUnitsOf(others, product.id);
+  const leftInTheNight = unitsOf(inTheNight, product.id) - lostUnitsOf(others, product.id);
   const describeUnits = (count: number) =>
     describeQuantities(localization, [{ productId: product.id, units: count }], products);
 
@@ -93,6 +95,7 @@ export function BreadLossEditor({ loss, cart, losesWholeCart = false, onSaved }:
       title={ownCart ? text.ofCart(messages.shopFloor.oven.cart(ownCart.number)) : text.title}
       description={ownCart && product.name}
       saveLabel={text.save}
+      note={isCounted ? messages.doughRoom.lossAfterCount : undefined}
       savedItem={id}
       onSubmit={() => setShowsProblems(true)}
       onSave={save}

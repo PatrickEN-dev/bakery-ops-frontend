@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { inTheColdBy, nightStart } from "./night-start";
+import { inTheColdBy } from "./dough-plan";
+import { nightStart } from "./night-start";
 import { breadOf, oneOven, programOf, rollBaking } from "./test-plant";
 
 const startOf = (units: Record<string, number>, plant = oneOven) =>
@@ -9,7 +10,7 @@ describe("nightStart", () => {
   it("counts back the rest in the cold and the mixer from the first rack, and the heating from the oven", () => {
     const program = programOf({ roll: 500 }, oneOven);
     expect(program.startsAt).toBe(1_430);
-    expect(program.carts.map((cart) => inTheColdBy(cart, oneOven))).toEqual([620, 650, 680, 710, 740]);
+    expect(program.carts.map(inTheColdBy)).toEqual([620, 650, 680, 710, 740]);
     expect(startOf({ roll: 500 })).toEqual({ firstDoughAt: 605, ovenOnAt: 1_390 });
   });
 

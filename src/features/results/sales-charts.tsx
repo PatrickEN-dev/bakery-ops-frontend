@@ -1,7 +1,6 @@
 import { LineChart } from "@/components/charts/line-chart";
 import { findById, type Catalog } from "@/domain/catalog";
 import { periodBefore, recordsIn, recordsOfCustomer, type DeliveryRecord, type Period } from "@/domain/history";
-import type { PastNight } from "@/domain/past-night";
 import { summarizeResults } from "@/domain/results";
 import { salesByCustomer, salesByDay, salesByProduct, salesBySegment } from "@/domain/sales";
 import { shareOf } from "@/domain/share";
@@ -9,17 +8,15 @@ import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 import { BarList } from "./bar-list";
 import { ChartFigure } from "./chart-figure";
-import { CompleteOrders } from "./complete-orders";
 
 type SalesChartsProps = { catalog: Catalog; history: DeliveryRecord[]; paired: DeliveryRecord[]; period: Period };
 
-export function SalesCharts({ nights, ...props }: SalesChartsProps & { nights: PastNight[] }) {
+export function SalesCharts(props: SalesChartsProps) {
   return (
     <div className="grid gap-3 sheet:gap-4 wide:grid-cols-2">
       <DailySales {...props} />
       <SalesByCustomer {...props} />
       <SalesByProduct {...props} />
-      <CompleteOrders nights={nights} />
     </div>
   );
 }

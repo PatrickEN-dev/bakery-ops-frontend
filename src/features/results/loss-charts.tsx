@@ -1,6 +1,5 @@
-import { Button, buttonStyles } from "@/components/button";
+import { Button } from "@/components/button";
 import { ChartKey } from "@/components/charts/chart-key";
-import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
 import { findById, type Catalog } from "@/domain/catalog";
@@ -9,30 +8,32 @@ import {
   averageDailyLossCents,
   haveEvenLosses,
   lossChange,
-  lossesByCustomer,
   lossesByDay,
   lossesByProduct,
-  summarizeLosses,
   worstLossDay,
   type DailyLoss,
   type ProductLoss,
 } from "@/domain/losses";
 import { lossesByCause, type PastLoss } from "@/domain/night-floor";
-import { aboveRecipes } from "@/domain/night-results";
+import { aboveRecipes, nightsIn, nightThatDelivered } from "@/domain/night-results";
 import type { PastNight } from "@/domain/past-night";
 import { shareOf } from "@/domain/share";
 import type { StoreroomLoss } from "@/domain/storeroom-losses";
-import { lossCauseNames } from "@/i18n/describe-loss";
+import { describeLossCauses } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ABOVE_RECIPES, AboveRecipesPanel } from "./above-recipes";
 import { BarList } from "./bar-list";
 import { ChartFigure } from "./chart-figure";
-import { DayLosses } from "./day-losses";
+import { DayLosses, type DayFacts } from "./day-losses";
 import { LOSS_COLORS } from "./loss-colors";
 import { LossColumns } from "./loss-columns";
 import { LossPath } from "./loss-path";
-import { OvenStops } from "./oven-stops";
+import { LossesByCause } from "./losses-by-cause";
+import { LossesByCustomer } from "./losses-by-customer";
+import { NightLink } from "./night-link";
 import { StoreroomLossChart } from "./storeroom-loss-chart";
+
+const CAUSES_IN_THE_NOTE = 2;
 
 type LossChartsProps = {
   catalog: Catalog;
@@ -40,14 +41,15 @@ type LossChartsProps = {
   paired: DeliveryRecord[];
   pastLosses: PastLoss[];
   storeroomLosses: StoreroomLoss[];
-  nights: PastNight[];
+  pastNights: PastNight[];
   period: Period;
+  counting: string | null;
 };
 
 export function LossCharts(props: LossChartsProps) {
-  const { catalog, history, paired, pastLosses, storeroomLosses, nights, period } = props;
+  const { catalog, history, paired, pastLosses, storeroomLosses, pastNights, period, counting } = props;
   const { item } = usePanel();
-  const above = aboveRecipes(nights);
+  const above = aboveRecipes(nightsIn(pastNights, period));
   const records = recordsIn(history, period);
   const days = lossesByDay(records);
   const dates = datesIn(period);
@@ -55,9 +57,13 @@ export function LossCharts(props: LossChartsProps) {
   const recordsOfOpened = records.filter(({ deliveryDate }) => deliveryDate === opened?.deliveryDate);
   const namedLosses = (some: DeliveryRecord[]) =>
     lossesByProduct(some).map((loss) => ({ ...loss, name: findById(catalog.products, loss.productId).name }));
+  const factsOfDay = (date: IsoDate): DayFacts => ({
+    causes: lossesByCause(pastLosses.filter(({ deliveryDate }) => deliveryDate === date)),
+    madeOn: nightThatDelivered(pastNights, date)?.run.productionDate ?? null,
+  });
   return (
     <div className="grid gap-3 sheet:gap-4 wide:grid-cols-2">
-      <LossPath records={records} above={above} />
+      <LossPath records={records} above={above} counting={counting} />
       <DailyLosses
         days={days}
         change={lossChange(
@@ -65,30 +71,44 @@ export function LossCharts(props: LossChartsProps) {
           lossesByDay(recordsIn(paired, periodBefore(period))),
         )}
         periodDays={period.days}
+        factsOfDay={factsOfDay}
       />
       <StoreroomLossChart
         catalog={catalog}
         losses={storeroomLosses.filter(({ occurredOn }) => occurredOn >= (dates[0] ?? period.lastDate))}
       />
       <LossesByProduct products={namedLosses(records)} />
-      <LossesByCustomer catalog={catalog} records={records} />
-      <LossesByCause losses={pastLosses.filter(({ deliveryDate }) => dates.includes(deliveryDate))} />
-      <OvenStops nights={nights} />
+      <LossesByCustomer catalog={catalog} records={records} period={period} />
+      <LossesByCause losses={pastLosses} period={period} />
       {item === ABOVE_RECIPES && <AboveRecipesPanel above={above} ingredients={catalog.ingredients} />}
       {opened && (
-        <DayLosses date={opened.deliveryDate} records={recordsOfOpened} products={namedLosses(recordsOfOpened)} />
+        <DayLosses
+          date={opened.deliveryDate}
+          records={recordsOfOpened}
+          products={namedLosses(recordsOfOpened)}
+          facts={factsOfDay(opened.deliveryDate)}
+        />
       )}
     </div>
   );
 }
 
-type DailyLossesProps = { days: DailyLoss[]; change: ReturnType<typeof lossChange>; periodDays: number };
+type DailyLossesProps = {
+  days: DailyLoss[];
+  change: ReturnType<typeof lossChange>;
+  periodDays: number;
+  factsOfDay: (date: IsoDate) => DayFacts;
+};
 
-function DailyLosses({ days, change, periodDays }: DailyLossesProps) {
-  const { messages, format } = useLocalization();
+function DailyLosses({ days, change, periodDays, factsOfDay }: DailyLossesProps) {
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.results;
   const panel = usePanel();
   const worst = worstLossDay(days);
+  const outstanding = haveEvenLosses(days) ? null : worst;
+  const { causes, madeOn } = outstanding ? factsOfDay(outstanding.deliveryDate) : { causes: [], madeOn: null };
+  const mainCauses = causes.slice(0, CAUSES_IN_THE_NOTE);
   const indexOf = (date: IsoDate | null | undefined) => days.findIndex(({ deliveryDate }) => deliveryDate === date);
   const openedIndex = indexOf(panel.item);
   const averageCents = averageDailyLossCents(days);
@@ -105,7 +125,16 @@ function DailyLosses({ days, change, periodDays }: DailyLossesProps) {
             )
           : text.dailyLosses
       }
-      note={!worst || haveEvenLosses(days) ? text.evenLosses : text.worstDay(format.dayAndMonth(worst.deliveryDate))}
+      note={
+        outstanding
+          ? [
+              text.worstDay(format.dayAndMonth(outstanding.deliveryDate)),
+              ...(mainCauses.length > 0
+                ? [messages.nightScores.worstDayCauses(describeLossCauses(localization, mainCauses))]
+                : []),
+            ].join(" ")
+          : text.evenLosses
+      }
       table={{
         columns: [text.day, text.lostInTheBakery, text.leftWithCustomers],
         rows: days.map(({ deliveryDate, productionLossCents, salesLossCents }) => ({
@@ -125,6 +154,7 @@ function DailyLosses({ days, change, periodDays }: DailyLossesProps) {
           </Button>
         )}
       />
+      {madeOn && <NightLink productionDate={madeOn} className="mt-1 -mb-3" />}
     </ChartFigure>
   );
 }
@@ -180,78 +210,6 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
             { share: shareOf(productionLossCents, largestCents), color: LOSS_COLORS.bakery },
             { share: shareOf(salesLossCents, largestCents), color: LOSS_COLORS.customers },
           ],
-        }))}
-      />
-    </ChartFigure>
-  );
-}
-
-function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: DeliveryRecord[] }) {
-  const { language, messages, format } = useLocalization();
-  const text = messages.results;
-  const customers = lossesByCustomer(records, catalog.customers)
-    .filter(({ salesLossCents }) => salesLossCents > 0)
-    .map((loss) => ({ ...loss, name: findById(catalog.customers, loss.customerId).shortName }));
-  const [largest] = customers;
-  const largestCents = largest?.salesLossCents ?? 0;
-  const totalCents = summarizeLosses(records).salesLossCents;
-  return (
-    <ChartFigure
-      className="wait-4"
-      title={text.mostLeftCustomer(largest?.name ?? "", format.wholePercent(shareOf(largestCents, totalCents)))}
-      note={text.customerLossNote}
-      table={{
-        columns: [text.customer, text.lost, text.unsold],
-        rows: customers.map(({ customerId, name, salesLossRate, salesLossCents }) => ({
-          id: customerId,
-          cells: [name, format.price(salesLossCents), format.percent(salesLossRate)],
-        })),
-      }}
-    >
-      <BarList
-        bars={customers.map(({ customerId, name, salesLossCents }) => ({
-          id: customerId,
-          name,
-          value: format.wholePrice(salesLossCents),
-          parts: [{ share: shareOf(salesLossCents, largestCents), color: LOSS_COLORS.customers }],
-        }))}
-      />
-      <GuardedLink
-        href={`/${language}/orders/leftovers`}
-        className={`${buttonStyles.link} -mb-3 mt-1 self-start text-small text-soft`}
-      >
-        {text.recordLeftovers}
-      </GuardedLink>
-    </ChartFigure>
-  );
-}
-
-function LossesByCause({ losses }: { losses: PastLoss[] }) {
-  const localization = useLocalization();
-  const { messages, format } = localization;
-  const text = messages.shopFloor.loss;
-  const names = lossCauseNames(localization);
-  const causes = lossesByCause(losses);
-  const [largest] = causes;
-  return (
-    <ChartFigure
-      className="wait-4"
-      title={largest ? text.whyChart(names[largest.cause]) : text.whyHeading}
-      note={messages.results.productLossNote}
-      table={{
-        columns: [text.reason, messages.results.units, messages.results.lost],
-        rows: causes.map(({ cause, units, lossCents }) => ({
-          id: cause,
-          cells: [names[cause], format.units(units), format.price(lossCents)],
-        })),
-      }}
-    >
-      <BarList
-        bars={causes.map(({ cause, lossCents }) => ({
-          id: cause,
-          name: names[cause],
-          value: format.wholePrice(lossCents),
-          parts: [{ share: shareOf(lossCents, largest?.lossCents ?? 0), color: LOSS_COLORS.bakery }],
         }))}
       />
     </ChartFigure>

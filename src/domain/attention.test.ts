@@ -56,8 +56,11 @@ const plant: Plant = {
   ovenUntil: 1_680,
   carts: 40,
   mixingMinutes: 15,
-  coldRestHours: 12,
-  warmUpMinutes: 90,
+  coldRoomCarts: 40,
+  coolingRacks: 20,
+  doughFrom: 480,
+  shapedPerHour: 2_000,
+  packedPerHour: 2_400,
   heatingMinutes: 40,
   packingMinutes: 30,
   loadingMinutes: 20,
@@ -115,13 +118,16 @@ function attentionWhen({
       carts: [],
       losses: [],
       stops: [],
-      coldRoom: [],
+      rooms: [],
       departures: [],
       signatures: [],
       cleaning: [],
+      lateOrders: [],
+      doughs: [],
       ...floor,
     },
     nights: [],
+    upkeep: [],
     run: night({ ...nightOn(productionDate), orders }),
     workDays: USUAL_WORK_DAYS,
     plannedDeliveries: planDeliveriesAfterRun({
@@ -197,12 +203,10 @@ describe("findAttention", () => {
   });
 
   it("asks for the cold room until a good temperature is written", () => {
-    const warm = { celsius: 8, at: "2026-08-12T11:00:00-03:00" };
-    const good = { celsius: 4, at: "2026-08-12T11:30:00-03:00" };
-    expect(attentionWhen({ night: working, floor: { coldRoom: [warm] } })).toEqual([
-      { kind: "cold-room", reading: warm },
-    ]);
-    expect(attentionWhen({ night: working, floor: { coldRoom: [warm, good] } })).toEqual([]);
+    const warm = { room: "cold-room" as const, celsius: 8, at: "2026-08-12T11:00:00-03:00" };
+    const good = { room: "cold-room" as const, celsius: 4, at: "2026-08-12T11:30:00-03:00" };
+    expect(attentionWhen({ night: working, floor: { rooms: [warm] } })).toEqual([{ kind: "cold-room", reading: warm }]);
+    expect(attentionWhen({ night: working, floor: { rooms: [warm, good] } })).toEqual([]);
   });
 
   it("names the route that will be late, with the rack that holds it", () => {

@@ -30,10 +30,12 @@ const night = (productionDate: string, losses: BreadLoss[]): PastNight => {
     carts: [],
     losses,
     stops: [],
-    coldRoom: [],
+    rooms: [],
     departures: [],
     signatures: [],
     cleaning: [],
+    lateOrders: [],
+    doughs: [],
   };
   const orders = [{ customerId: "market", productId: "roll", units: 1_200, originalUnits: 1_200 }];
   return {

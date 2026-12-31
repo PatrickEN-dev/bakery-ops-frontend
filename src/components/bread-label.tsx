@@ -1,14 +1,13 @@
-import { createPortal } from "react-dom";
-import { Button } from "@/components/button";
+import { describeLabel, type LabelledBread } from "@/i18n/describe-label";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeLabel, type LabelledCart } from "./describe-label";
+import { PaperButton } from "./paper-button";
 
 const LABELS_PER_SHEET = 21;
 
-export function CartLabel({ canPrint, ...cart }: LabelledCart & { canPrint: boolean }) {
+export function BreadLabel({ canPrint, ...bread }: LabelledBread & { canPrint: boolean }) {
   const localization = useLocalization();
   const { oven, ovenNight } = localization.messages.shopFloor;
-  const { lot, lines } = describeLabel(localization, cart);
+  const { lot, lines } = describeLabel(localization, bread);
   return (
     <>
       <h3 className="mt-4 font-semibold">{oven.label}</h3>
@@ -19,20 +18,17 @@ export function CartLabel({ canPrint, ...cart }: LabelledCart & { canPrint: bool
         ))}
       </ul>
       {canPrint && (
-        <>
-          <Button variant="quiet" onClick={() => window.print()} className="mt-1">
-            {ovenNight.printLabels}
-          </Button>
-          {createPortal(<LabelSheet {...cart} />, document.body)}
-        </>
+        <PaperButton label={ovenNight.printLabels} className="mt-1">
+          <LabelSheet {...bread} />
+        </PaperButton>
       )}
     </>
   );
 }
 
-function LabelSheet(cart: LabelledCart) {
+function LabelSheet(bread: LabelledBread) {
   const localization = useLocalization();
-  const { lot, lines } = describeLabel(localization, cart);
+  const { lot, lines } = describeLabel(localization, bread);
   return (
     <ul
       aria-label={localization.messages.shopFloor.oven.label}
@@ -40,7 +36,7 @@ function LabelSheet(cart: LabelledCart) {
     >
       {Array.from({ length: LABELS_PER_SHEET }, (_, index) => (
         <li key={index} className="min-h-32 break-inside-avoid rounded-field border border-line-soft p-2.5">
-          <p className="font-semibold">{cart.product.name}</p>
+          <p className="font-semibold">{bread.product.name}</p>
           <p className="font-semibold">{lot}</p>
           {lines.map((line) => (
             <p key={line}>{line}</p>

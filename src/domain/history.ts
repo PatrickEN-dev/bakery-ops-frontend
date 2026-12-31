@@ -2,9 +2,14 @@ import { addDays, bakeryDateOf, previousProductionDate, type IsoDate } from "./c
 
 export const PAST_SPECIAL_ORDERS = "special-orders";
 
-export type CustomerSale = { customerId: string; dispatchedUnits: number; soldUnits: number };
+export type CustomerSale = {
+  customerId: string;
+  dispatchedUnits: number;
+  soldUnits: number;
+  defectiveUnits?: number;
+};
 
-type ReportedSale = Omit<CustomerSale, "soldUnits"> & { soldUnits: number | null };
+type ReportedSale = Omit<CustomerSale, "soldUnits"> & { soldUnits: number | null; defectiveUnits?: number };
 
 type RecordOf<Sale> = {
   deliveryDate: IsoDate;

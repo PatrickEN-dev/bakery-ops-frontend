@@ -1,5 +1,12 @@
 import type { ProductKind } from "@/domain/catalog";
 import type { Messages } from "./en";
+import { nightWatchPtBR } from "./night-watch.pt-br";
+import { ovenFloorPtBR } from "./oven-floor.pt-br";
+import { plantCarePtBR } from "./plant-care.pt-br";
+import { doughRoomPtBR } from "./dough-room.pt-br";
+import { nightHistoryPtBR } from "./night-history.pt-br";
+import { nightScoresPtBR } from "./night-scores.pt-br";
+import { returnsPtBR } from "./returns.pt-br";
 import { pastNightsPtBR } from "./past-nights.pt-br";
 import { shopFloorPtBR } from "./shop-floor.pt-br";
 import { storeroomPtBR } from "./storeroom.pt-br";
@@ -24,6 +31,13 @@ export const ptBR: Messages = {
   shopFloor: shopFloorPtBR,
   pastNights: pastNightsPtBR,
   storeroom: storeroomPtBR,
+  nightWatch: nightWatchPtBR,
+  ovenFloor: ovenFloorPtBR,
+  plantCare: plantCarePtBR,
+  doughRoom: doughRoomPtBR,
+  nightHistory: nightHistoryPtBR,
+  nightScores: nightScoresPtBR,
+  returns: returnsPtBR,
   workDays: workDaysPtBR,
   bakeryName: "Padaria Modelo",
   description:
@@ -45,7 +59,7 @@ export const ptBR: Messages = {
     "run-locked": "A separação já foi confirmada. Para mudar um pedido, corrija a separação em Produção.",
     "stage-out-of-order": "Esta etapa já foi confirmada ou ainda não está aberta.",
     "night-started":
-      "Já há temperatura, perda ou saída de rota (etapa 3) anotada nesta noite. Desfaça para corrigir a separação.",
+      "Já há massa, temperatura, perda ou saída de rota anotada nesta noite. Desfaça para corrigir a separação.",
     "stale-run": "O dia de produção mudou em outra aba. A tela agora mostra o atual.",
     "stale-values": "Algo mudou nesse meio-tempo, então nada foi salvo. Confira os números de novo.",
     "insufficient-stock": "Falta ingrediente no estoque para esta separação.",
@@ -68,6 +82,7 @@ export const ptBR: Messages = {
     days: (maximum) => `Digite um número inteiro de 1 a ${maximum}.`,
     grams: (maximum) => `Digite os quilos, até ${maximum}, por exemplo 12,50.`,
     recipeGrams: (maximum) => `Digite os quilos, até ${maximum}, por exemplo 1,25.`,
+    celsius: (maximum) => `Digite os graus, até ${maximum}, por exemplo 23,5.`,
     cents: (maximum) => `Digite um preço de 0,01 a ${maximum}.`,
   },
   undo: "Desfazer",
@@ -661,7 +676,7 @@ export const ptBR: Messages = {
         ? `Fica na padaria ${units}, que conta como perda.`
         : `Ficam na padaria ${units}, que contam como perda.`,
     nothingLeftOver: "Tudo que foi feito sai.",
-    allShipped: "Tudo que foi feito saiu.",
+    allShipped: "Nada do que foi feito sobrou.",
     notEnoughProduced: (products) => `Faltou na produção: ${products}. Escolha quem recebe menos.`,
     missingUnits: (count, units) => `${count === 1 ? "falta" : "faltam"} ${units}`,
     asOrdered: "como pedido",
@@ -683,17 +698,17 @@ export const ptBR: Messages = {
     closedEmpty: "Noite fechada sem produção",
     nothingMade: "Nenhuma unidade foi contada nem saiu.",
     stayed: (count, units) => `${units} ${count === 1 ? "ficou" : "ficaram"} na padaria.`,
-    rightNight: "A produção rendeu o que as receitas pedem, e tudo saiu.",
-    almostRightNight: "A diferença para as receitas foi pequena, e tudo saiu.",
+    rightNight: "A produção rendeu o que as receitas pedem, e nada sobrou.",
+    almostRightNight: "A diferença para as receitas foi pequena, e nada sobrou.",
     path: "Caminho da noite",
     leftTheStock: "Saiu do estoque",
     usedAbove: "A mais na produção",
     usedBelow: "A menos na produção",
     usedAsAsked: "A produção rendeu o que as receitas pedem.",
     ready: "Produzido",
-    fewerThanOrders: (units) => `${units} a menos que os pedidos`,
+    fewerThanOrders: (units) => `${units} a menos que o pedido`,
     nothingStayed: "Nada ficou na padaria.",
-    toCustomers: "Saiu para clientes",
+    toCustomers: "Para os clientes",
     writeLeftovers: "Depois da entrega, anote o que sobrou",
   },
   results: {
@@ -702,7 +717,7 @@ export const ptBR: Messages = {
     withoutAnswer: (count, customers) =>
       `${customers} ainda ${count === 1 ? "não disse" : "não disseram"} o que sobrou. Essas vendas ficam fora dos números e da comparação.`,
     recordLeftovers: "Anotar o que sobrou",
-    topics: { sales: "Vendas", margin: "Margem", losses: "Perdas" },
+    topics: { sales: "Vendas", margin: "Margem", losses: "Perdas", production: "Produção" },
     shareOfSales: (share) => `${share} das vendas`,
     showTable: "Ver em tabela",
     day: "Dia",
@@ -752,7 +767,7 @@ export const ptBR: Messages = {
     part: "Parte da venda",
     value: "Valor",
     currentRun: (weekday, date, value) =>
-      `Na noite de ${weekday}, ${date}, a padaria perdeu ${value} em produtos. Isso entra aqui quando você anotar o que sobrou nos clientes.`,
+      `Na noite de ${weekday}, ${date}, a padaria perdeu ${value} em produtos. Isso ainda não está nestes números.`,
     downloadData: "Baixar os dados em planilha",
     path: "Caminho do período",
     soldOfEachHundred: (hundred, sold) => `De cada ${hundred} em ingredientes, ${sold} foram vendidos`,
@@ -786,16 +801,12 @@ export const ptBR: Messages = {
     useAndYield: (use, rate) => `${use}, rendimento de ${rate}`,
     completeOrders: (share) => `${share} dos pedidos saíram completos`,
     everyOrderComplete: "Todos os pedidos saíram completos",
-    completeOrdersNote: (count) =>
-      `Completo é quando não faltou nada. Conta ${count === 1 ? "a noite fechada" : `as ${count} noites fechadas`} neste período.`,
     route: "Rota",
     complete: "Completos",
     completeRate: "Completos,\u00a0%",
     onTime: "No horário",
     leftOnTime: (count) => `${count} saídas foram no horário.`,
     countOf: (count, total) => `${count}\u00a0de\u00a0${total}`,
-    mostStops: (cause) => `O que mais parou o forno: ${cause.toLowerCase()}`,
-    stopsNote: (duration, count) => `${duration} ao todo, em ${count} ${count === 1 ? "noite" : "noites"}.`,
     times: "Vezes",
     duration: "Tempo",
     kilogramsUsed: "Usado,\u00a0kg",
@@ -985,7 +996,9 @@ export const ptBR: Messages = {
         "storeroom-losses": "Perdas do depósito",
         movements: "Movimentações",
         racks: "Carros da noite",
-        "oven-stops": "Paradas do forno",
+        stops: "Paradas",
+        doughs: "Massas",
+        rooms: "Câmara fria e estufa",
         "ingredient-lots": "Lotes do estoque",
       },
       columns: {
@@ -1025,12 +1038,22 @@ export const ptBR: Messages = {
         ovenCelsius: "Temperatura ao sair do forno",
         packingTime: "Hora da embalagem",
         packingCelsius: "Temperatura da embalagem",
+        destination: "Para onde foi",
+        dough: "Massa",
+        time: "Hora",
+        celsius: "Temperatura",
+        pieceGrams: "Peso da peça, g",
+        writtenBy: "Anotado por",
+        room: "Lugar",
+        place: "O que parou",
+        ovenNumber: "Forno",
         stoppedAt: "Hora",
         stopCause: "Motivo",
         stoppedMinutes: "Minutos parados",
         expiresOn: "Validade",
         leftInLot: "Resta no lote, kg",
       },
+      rooms: { "cold-room": "Câmara fria", proofing: "Estufa" },
       units: { kilogram: "kg", unit: "unidades" },
       water: "Água",
     },

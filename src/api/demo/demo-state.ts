@@ -3,11 +3,12 @@ import type { IsoDate, WorkDays } from "@/domain/calendar";
 import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
-import { MAX_PERSON_NAME_LENGTH, type NightFloor, type PastLoss } from "@/domain/night-floor";
+import { MAX_CELSIUS, MAX_PERSON_NAME_LENGTH, type NightFloor, type PastLoss } from "@/domain/night-floor";
 import type { PastNight } from "@/domain/past-night";
 import type { OrderDeadline } from "@/domain/order-deadline";
 import type { OpeningPlan, PlanAdjustment, PlanNote } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
+import type { Upkeep } from "@/domain/upkeep";
 import { replayLots } from "@/domain/lots";
 import {
   catalogOfNight,
@@ -45,6 +46,7 @@ export type DemoState = {
   openingPlan: OpeningPlan;
   planNotes: PlanNote[];
   workDays: WorkDays;
+  upkeep: Upkeep[];
 };
 
 export type ConfirmedStage = Exclude<ProductionRun["stage"], "open">;
@@ -144,6 +146,12 @@ export function requireEachOnce(ids: string[], expectedIds: string[]): void {
 
 export function requireWholeNumber(value: number, maximum: number): void {
   if (!Number.isInteger(value) || value < 0 || value > maximum) throw new ApiError("invalid-number");
+}
+
+export function requireCelsius(value: number): void {
+  if (!(value >= 0 && value <= MAX_CELSIUS) || Math.round(value * 10) / 10 !== value) {
+    throw new ApiError("invalid-number");
+  }
 }
 
 export function requirePersonName(name: string): void {

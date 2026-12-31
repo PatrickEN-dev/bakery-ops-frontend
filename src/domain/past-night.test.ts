@@ -19,10 +19,12 @@ function nightWithRacksOutAt(...minutes: number[]): PastNight {
       })),
       losses: [],
       stops: [],
-      coldRoom: [],
+      rooms: [],
       departures: [],
       signatures: [],
       cleaning: [],
+      lateOrders: [],
+      doughs: [],
     },
   };
 }

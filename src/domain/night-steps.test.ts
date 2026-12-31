@@ -7,10 +7,12 @@ const floor: NightFloor = {
   carts: [],
   losses: [],
   stops: [],
-  coldRoom: [],
+  rooms: [],
   departures: [],
   signatures: [],
   cleaning: [],
+  lateOrders: [],
+  doughs: [],
 };
 
 it.each([

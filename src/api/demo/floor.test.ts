@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BakeryApi } from "@/api/bakery-api";
-import type { BreadLoss, OvenStop } from "@/domain/night-floor";
+import type { BreadLoss, NightStop } from "@/domain/night-floor";
 import type { Plant } from "@/domain/plant";
 import { pickingList } from "@/domain/production-run";
 import { openBakery, WEDNESDAY_BAKE } from "./test-bakery";
@@ -17,24 +17,28 @@ async function pickTheIngredients() {
   await api.confirmPicking({ ...night, picked: pickingList(run.orders, catalog) });
 }
 
-describe("the cold room", () => {
-  const celsiusOfTheNight = async () => (await api.getNightFloor()).coldRoom.map(({ celsius }) => celsius);
+describe("the rooms", () => {
+  const celsiusOfTheNight = async () => (await api.getNightFloor()).rooms.map(({ celsius }) => celsius);
+  const coldRoomAt = (celsius: number) => ({ ...night, readings: [{ room: "cold-room" as const, celsius }] });
 
   it("keeps each temperature with its hour, and undoes only the last one", async () => {
     await pickTheIngredients();
-    await api.recordColdRoom({ ...night, celsius: 8 });
-    await api.recordColdRoom({ ...night, celsius: 4 });
-    expect((await api.getNightFloor()).coldRoom.at(-1)).toEqual({ celsius: 4, at: `${WEDNESDAY_BAKE}T15:00:00.000Z` });
-    await expect(api.undoColdRoom({ ...night, readings: 1 })).rejects.toMatchObject({ code: "stale-values" });
-    await api.undoColdRoom({ ...night, readings: 2 });
+    await api.recordRooms(coldRoomAt(8));
+    await api.recordRooms(coldRoomAt(4.5));
+    const last = { room: "cold-room", celsius: 4.5, at: `${WEDNESDAY_BAKE}T15:00:00.000Z` };
+    expect((await api.getNightFloor()).rooms.at(-1)).toEqual(last);
+    const stale = api.undoRooms({ ...night, count: 1, readings: 1 });
+    await expect(stale).rejects.toMatchObject({ code: "stale-values" });
+    await api.undoRooms({ ...night, count: 1, readings: 2 });
     expect(await celsiusOfTheNight()).toEqual([8]);
   });
 
   it("refuses what is not a temperature, and a night that did not start", async () => {
-    await expect(api.recordColdRoom({ ...night, celsius: 4 })).rejects.toMatchObject({ code: "stage-out-of-order" });
+    await expect(api.recordRooms(coldRoomAt(4))).rejects.toMatchObject({ code: "stage-out-of-order" });
     await pickTheIngredients();
-    await expect(api.recordColdRoom({ ...night, celsius: 4.5 })).rejects.toMatchObject({ code: "invalid-number" });
-    await expect(api.undoColdRoom({ ...night, readings: 0 })).rejects.toMatchObject({ code: "stale-values" });
+    await expect(api.recordRooms(coldRoomAt(4.55))).rejects.toMatchObject({ code: "invalid-number" });
+    const nothing = api.undoRooms({ ...night, count: 1, readings: 0 });
+    await expect(nothing).rejects.toMatchObject({ code: "stale-values" });
     expect(await celsiusOfTheNight()).toEqual([]);
   });
 });
@@ -47,16 +51,17 @@ describe("the ovens", () => {
 
   it("keeps the program of each bread and the hours before the oven", async () => {
     const before = await api.getPlant();
-    const after = { ...before, coldRestHours: 14, baking: loafWith(before, { celsius: 200, coolingMinutes: 150 }) };
+    const change = { celsius: 200, coolingMinutes: 150, coldRestHours: 14 };
+    const after = { ...before, coolingRacks: 18, baking: loafWith(before, change) };
     await api.savePlant({ before, after });
     expect(await api.getPlant()).toEqual(after);
   });
 
-  it("refuses an oven without heat and a rest of more than 18 hours", async () => {
+  it("refuses an oven without heat and a rest of more than 24 hours", async () => {
     const before = await api.getPlant();
     const cold = { ...before, baking: loafWith(before, { celsius: 0 }) };
     await expect(api.savePlant({ before, after: cold })).rejects.toMatchObject({ code: "incomplete-item" });
-    const long = { ...before, coldRestHours: 19 };
+    const long = { ...before, baking: loafWith(before, { coldRestHours: 25 }) };
     await expect(api.savePlant({ before, after: long })).rejects.toMatchObject({ code: "invalid-number" });
   });
 });
@@ -70,7 +75,14 @@ describe("what does not exist", () => {
     destination: "loose",
     cartNumber: 1,
   };
-  const stop: OvenStop = { id: "stop-1", cause: "power", startedAt: `${WEDNESDAY_BAKE}T15:00:00.000Z`, minutes: null };
+  const stop: NightStop = {
+    id: "stop-1",
+    area: "oven",
+    oven: null,
+    cause: "power",
+    startedAt: `${WEDNESDAY_BAKE}T15:00:00.000Z`,
+    minutes: null,
+  };
 
   it.each<[string, object, string]>([
     ["a rack", { cartNumber: 999 }, "unknown-item"],
@@ -86,24 +98,35 @@ describe("what does not exist", () => {
 
   it.each<[string, object]>([
     ["a cause", { cause: "moon" }],
+    ["a cause of another place", { cause: "no-bread" }],
+    ["an oven", { oven: 9 }],
     ["an hour", { startedAt: "soon" }],
   ])("is refused in a stop: %s", async (_, change) => {
     await pickTheIngredients();
     const after = Object.assign({ ...stop }, change);
-    await expect(api.saveOvenStop({ ...night, before: null, after })).rejects.toMatchObject({ code: "unknown-item" });
+    await expect(api.saveStop({ ...night, before: null, after })).rejects.toMatchObject({ code: "unknown-item" });
     expect((await api.getNightFloor()).stops).toEqual([]);
   });
 
   it("is refused while the oven is already stopped", async () => {
     await pickTheIngredients();
-    await api.saveOvenStop({ ...night, before: null, after: stop });
-    const another = api.saveOvenStop({ ...night, before: null, after: { ...stop, id: "stop-2" } });
+    await api.saveStop({ ...night, before: null, after: stop });
+    const another = api.saveStop({ ...night, before: null, after: { ...stop, id: "stop-2" } });
     await expect(another).rejects.toMatchObject({ code: "stale-values" });
-    await api.saveOvenStop({ ...night, before: stop, after: { ...stop, minutes: 20 } });
+    await api.saveStop({ ...night, before: stop, after: { ...stop, minutes: 20 } });
     expect((await api.getNightFloor()).stops).toEqual([{ ...stop, minutes: 20 }]);
   });
 
-  const program = { unitsPerCart: 100, minutes: 15, celsius: 180, coolingMinutes: 60, restsInTheCold: true };
+  const program = {
+    unitsPerCart: 100,
+    minutes: 15,
+    celsius: 180,
+    steamSeconds: 0,
+    coolingMinutes: 60,
+    restsInTheCold: true,
+    coldRestHours: 8,
+    warmUpMinutes: 90,
+  };
 
   it.each<[string, Partial<Plant>, string]>([
     ["an hour before the night", { pickupAt: -5 }, "invalid-number"],

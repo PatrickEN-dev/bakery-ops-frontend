@@ -1,26 +1,16 @@
-import type { findAttention } from "@/domain/attention";
+import { DAYS_PER_WEEK } from "@/domain/calendar";
 import { findById, type Catalog } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
-import { totalUnits, type ProductQuantity } from "@/domain/production-run";
+import { totalUnits } from "@/domain/production-run";
 import { isOnlyForSpecialOrders, neededDays, shelfDays } from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
 import { describePacks } from "@/i18n/describe-packs";
 import { describeShortNight, describeSuggestedPurchases } from "@/i18n/describe-purchase";
-import { describeQuantities } from "@/i18n/describe-quantities";
-import { describeAboveRecipe } from "@/i18n/describe-recipe-difference";
-import { describeRoute } from "@/i18n/describe-route";
 import { describeUnusedLot } from "@/i18n/describe-unused-lot";
 import type { Localization } from "@/i18n/localization";
-
-type AttentionItem = ReturnType<typeof findAttention>[number];
-
-type AttentionRow = {
-  fact: string;
-  reason: string;
-  page: "/orders" | "/production" | "/production/oven" | "/inventory" | "/production/next-nights";
-  item?: string;
-  isUrgent?: boolean;
-};
+import { wordsOfCatalog, type AttentionItem, type AttentionRow } from "./attention-row";
+import { describeDelivered } from "./describe-delivered";
+import { describeFloor } from "./describe-floor";
 
 export function describeAttention(
   localization: Localization,
@@ -30,43 +20,27 @@ export function describeAttention(
 ): AttentionRow {
   const { messages, format } = localization;
   const text = messages.home;
-  const { oven, stop: stopText, attention: ovenText, ovenNight, loss: lossText, nightRecords } = messages.shopFloor;
-  const describe = (quantities: readonly ProductQuantity[]) =>
-    describeQuantities(localization, quantities, catalog.products);
-  const customerName = (id: string) => findById(catalog.customers, id).name;
-  const shortNames = (customers: readonly { customerId: string }[]) =>
-    text.names(format.list(customers.map(({ customerId }) => findById(catalog.customers, customerId).shortName)));
+  const { oven, attention: ovenText, ovenNight, loss: lossText, nightRecords } = messages.shopFloor;
+  const { purchase: purchaseText, upkeep: upkeepText, margin: marginText } = messages.nightWatch;
+  const { nameOfCustomer, shortNamesOf, nameOfProduct, sentenceOf, describe } = wordsOfCatalog(localization, catalog);
 
   switch (attention.kind) {
-    case "oven-stopped": {
-      const { startedAt, cause } = attention.stop;
-      return {
-        fact: ovenText.ovenStopped(format.timeOf(startedAt), stopText.causes[cause]),
-        reason: ovenText.see,
-        page: "/production/oven",
-        isUrgent: true,
-      };
-    }
-    case "route-late": {
-      const { route, routes, minutes, cart, stoppedMinutes } = attention;
-      const stopped = stoppedMinutes > 0 ? stopText.total(format.duration(stoppedMinutes)) : ovenText.see;
-      return {
-        fact: oven.routeLate(describeRoute(localization, route, routes), format.duration(minutes)),
-        reason: cart ? `${ovenNight.cartLate(oven.cart(cart.number), format.duration(cart.minutes))}.` : stopped,
-        page: "/production/oven",
-        isUrgent: true,
-      };
-    }
-    case "cold-room": {
-      const { celsius, at } = attention.reading;
-      return {
-        fact: ovenNight.coldRoom.last(format.celsius(celsius), format.timeOf(at)),
-        reason: ovenNight.coldRoom.advice,
-        page: "/production/oven",
-        item: "cold-room",
-        isUrgent: true,
-      };
-    }
+    case "stopped":
+    case "route-late":
+    case "nothing-written":
+    case "dough-late":
+    case "not-seen-leaving":
+    case "carts-held":
+    case "rooms":
+    case "packing":
+    case "cold-room-unread":
+      return describeFloor(localization, attention);
+    case "short-delivery":
+    case "above-recipe":
+    case "returned-with-defect":
+    case "high-leftovers":
+    case "no-answer":
+      return describeDelivered(localization, attention, catalog);
     case "missing-carts":
       return {
         fact: ovenNight.missingCarts(attention.missing),
@@ -74,28 +48,11 @@ export function describeAttention(
         page: "/production/oven",
         isUrgent: true,
       };
-    case "carts-held": {
-      const { carts } = attention;
-      const [first, ...others] = carts;
-      const link = { page: "/production/oven", isUrgent: true } as const;
-      if (!first || others.length > 0) {
-        const names = carts.map(({ cartNumber }) => oven.cart(cartNumber));
-        return { fact: ovenText.cartsHeld(carts.length), reason: text.names(format.list(names)), ...link };
-      }
-      const { cartNumber, reading } = first;
-      return {
-        fact: ovenText.cartHeld(oven.cart(cartNumber), format.celsius(reading.celsius)),
-        reason: oven.refused[reading.step].advice,
-        item: `cart-${cartNumber}`,
-        ...link,
-      };
-    }
     case "blocked-bread": {
       const { loss, lot } = attention;
-      const { name } = findById(catalog.products, loss.productId);
       return {
         fact: nightRecords.blocked.fact(lot, describe([loss])),
-        reason: nightRecords.blocked.reason(name, lossText.causes[loss.cause]),
+        reason: nightRecords.blocked.reason(nameOfProduct(loss.productId), lossText.causes[loss.cause]),
         page: "/production",
         item: `blocked-${loss.id}`,
         isUrgent: true,
@@ -108,7 +65,7 @@ export function describeAttention(
       if (!first || others.length > 0) {
         return {
           fact: ovenText.nightsDoNotFit(nights.length),
-          reason: text.names(format.list(weekdays)),
+          reason: sentenceOf(weekdays),
           page: "/production/next-nights",
           isUrgent: isTonight,
         };
@@ -122,23 +79,26 @@ export function describeAttention(
         isUrgent: isTonight,
       };
     }
-    case "short-delivery": {
-      const { deliveries } = attention;
-      const [first, ...others] = deliveries;
+    case "overdue-purchase": {
+      const { purchases } = attention;
+      const [first, ...others] = purchases;
+      const ingredientIds = purchases.flatMap(({ items }) => items.map(({ ingredientId }) => ingredientId));
+      const names = [...new Set(ingredientIds)].map((id) => findById(catalog.ingredients, id).name.toLowerCase());
       if (!first || others.length > 0) {
-        return { fact: text.manyGotLess(deliveries.length), reason: shortNames(deliveries), page: "/orders" };
+        return {
+          fact: purchaseText.severalLate(purchases.length),
+          reason: sentenceOf(names),
+          page: "/inventory",
+          isUrgent: true,
+        };
       }
-      const names = first.missing.map(({ productId }) => findById(catalog.products, productId).name);
       return {
-        fact: text.gotLess(customerName(first.customerId), describe(first.missing)),
-        reason: text.missingProducts(names.length, format.list(names)),
-        page: "/orders",
-        item: first.customerId,
+        fact: purchaseText.late(format.list(names)),
+        reason: `${messages.inventory.wasDue(messages.onDay(format.fullDate(first.expectedOn)))}.`,
+        page: "/inventory",
+        item: `receive-${first.id}`,
+        isUrgent: true,
       };
-    }
-    case "above-recipe": {
-      const { fact, worth } = describeAboveRecipe(localization, attention.difference, catalog.ingredients);
-      return { fact, reason: worth, page: "/production" };
     }
     case "late-arrival":
       return {
@@ -164,7 +124,7 @@ export function describeAttention(
       if (!need || !unused || others.length > 0) {
         return {
           fact: lots.manyExpiring(needs.length, needs.filter((one) => one.unused[0]?.isExpired).length),
-          reason: text.names(format.list(needs.map(({ ingredient }) => ingredient.name))),
+          reason: sentenceOf(needs.map(({ ingredient }) => ingredient.name)),
           page: "/inventory",
         };
       }
@@ -182,12 +142,14 @@ export function describeAttention(
       if (!first || others.length > 0) {
         return {
           fact: text.manyUnusual(orders.length),
-          reason: holiday ? text.becauseOfHoliday(format.weekday(holiday)) : shortNames(orders),
+          reason: holiday
+            ? text.becauseOfHoliday(format.weekday(holiday))
+            : shortNamesOf(orders.map(({ customerId }) => customerId)),
           page: "/orders",
         };
       }
       const { customerId, quantities, usualUnits, difference } = first;
-      const name = customerName(customerId);
+      const name = nameOfCustomer(customerId);
       const link = { page: "/orders", item: customerId } as const;
       if (totalUnits(quantities) === 0) {
         return {
@@ -214,6 +176,54 @@ export function describeAttention(
         reason: occasion === "holiday" ? text.holidayPlan(describe(quantities)) : text.paydayPlan(describe(quantities)),
         page: "/production/next-nights",
         item: productionDate,
+      };
+    }
+    case "overdue-upkeep": {
+      const { overdue } = attention;
+      const [first, ...others] = overdue;
+      if (!first || others.length > 0) {
+        const tasks = overdue.map(({ upkeep }) => upkeepText.task(upkeep.task));
+        return { fact: upkeepText.severalLate(overdue.length), reason: sentenceOf(tasks), page: "/production/oven" };
+      }
+      const { upkeep, dueOn } = first;
+      return {
+        fact: upkeepText.late(upkeep.task),
+        reason: dueOn ? upkeepText.wasDue(format.dateInSentence(dueOn)) : upkeepText.neverDone,
+        page: "/production/oven",
+        item: `upkeep-${upkeep.task}`,
+      };
+    }
+    case "sold-at-a-loss": {
+      const [first, ...others] = attention.products;
+      if (!first || others.length > 0) {
+        return {
+          fact: marginText.severalLoseMoney(attention.products.length),
+          reason: sentenceOf(attention.products.map(({ product }) => product.name)),
+          page: "/products",
+        };
+      }
+      const { product, unitCostCents } = first;
+      return {
+        fact: messages.products.losesMoney(product.name),
+        reason: marginText.costAndPrice(format.price(unitCostCents), format.price(product.salePriceCents)),
+        page: "/products",
+        item: product.id,
+      };
+    }
+    case "smaller-margin": {
+      const [first, ...others] = attention.products;
+      const page = "/results?topic=margin&days=7";
+      if (!first || others.length > 0) {
+        return {
+          fact: marginText.severalFell(attention.products.length),
+          reason: sentenceOf(attention.products.map(({ product }) => product.name)),
+          page,
+        };
+      }
+      return {
+        fact: marginText.fell(first.product.name, format.wholePercent(first.rate)),
+        reason: marginText.was(format.wholePercent(first.rateBefore), DAYS_PER_WEEK),
+        page,
       };
     }
   }

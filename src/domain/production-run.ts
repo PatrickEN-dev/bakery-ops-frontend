@@ -31,7 +31,7 @@ export type ProductionRun = { productionDate: IsoDate; deliveryDates: IsoDate[];
   | { stage: "open" }
   | ({ stage: "picked" } & Picking)
   | ({ stage: "produced" } & Production)
-  | ({ stage: "dispatched"; dispatched: CustomerQuantity[] } & Production)
+  | ({ stage: "dispatched"; dispatched: CustomerQuantity[]; leftOverDestination?: LossDestination } & Production)
 );
 
 export type NightDates = Pick<ProductionRun, "productionDate" | "deliveryDates">;

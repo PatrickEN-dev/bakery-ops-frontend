@@ -4,7 +4,7 @@ import type { IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { closeNight } from "@/domain/closed-night";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
-import { hasWorkRecorded } from "@/domain/night-floor";
+import { hasWorkRecorded, LEFT_OVER_DESTINATIONS, USUAL_LEFT_OVER_DESTINATION } from "@/domain/night-floor";
 import { compareWithRecipes, type ClosedRun } from "@/domain/night-path";
 import { withoutSignature, withSignature, type NightStep } from "@/domain/night-steps";
 import {
@@ -19,6 +19,7 @@ import {
   type ProductionRun,
 } from "@/domain/production-run";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
+import { recordedLosses } from "./bread-losses";
 import {
   appendMovements,
   balancesOf,
@@ -28,6 +29,7 @@ import {
   idsOf,
   requireCurrentRun,
   requireEachOnce,
+  requireKnown,
   requirePersonName,
   requireWholeNumber,
   withEveryOrder,
@@ -78,10 +80,7 @@ export function confirmProduction(state: DemoState, command: ConfirmProduction, 
     requireWholeNumber(units, MAX_PRODUCED_UNITS);
     return { productId: product.id, units, unitCostCents: recipeCost(product, ingredients).unitCostCents };
   });
-  const losses = state.floor.losses.map(({ productId, units, cause, destination }) => {
-    const { unitCostCents } = recipeCost(findById(products, productId), ingredients);
-    return { productId, units, unitCostCents, cause, destination };
-  });
+  const losses = recordedLosses(state.floor.losses, catalog);
   const baked = produced.map(({ productId, units, unitCostCents }): NewMovement => {
     const bakedUnits = units + unitsOf(losses, productId);
     return { kind: "production", productId, units: bakedUnits, valueCents: bakedUnits * unitCostCents };
@@ -105,7 +104,8 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
   requireCurrentRun(state, command.productionDate);
   if (state.run.stage !== "produced") throw new ApiError("stage-out-of-order");
   const { produced } = state.run;
-  const { dispatched } = command;
+  const { dispatched, leftOverDestination = USUAL_LEFT_OVER_DESTINATION } = command;
+  requireKnown([leftOverDestination], [...LEFT_OVER_DESTINATIONS]);
   requireEachOnce(dispatched.map(orderKey), currentRun(state).orders.map(orderKey));
   for (const { units } of dispatched) requireWholeNumber(units, MAX_UNITS);
   const dispatches = produced.map(({ productId, unitCostCents }): NewMovement => {
@@ -121,7 +121,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     units: -units,
     valueCents: -lossCents,
   }));
-  const run = { ...state.run, stage: "dispatched" as const, dispatched };
+  const run = { ...state.run, stage: "dispatched" as const, dispatched, leftOverDestination };
   const { deliveries, losses: closedLosses } = closeNight({
     run,
     workDays: state.workDays,

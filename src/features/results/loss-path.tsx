@@ -10,9 +10,9 @@ import { AboveRecipesRow } from "./above-recipes";
 
 const HUNDRED_REAIS_IN_CENTS = 100 * CENTS_PER_REAL;
 
-type LossPathProps = { records: DeliveryRecord[]; above: AboveRecipes };
+type LossPathProps = { records: DeliveryRecord[]; above: AboveRecipes; counting: string | null };
 
-export function LossPath({ records, above }: LossPathProps) {
+export function LossPath({ records, above, counting }: LossPathProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
   const titleId = useId();
@@ -63,7 +63,7 @@ export function LossPath({ records, above }: LossPathProps) {
           },
         ]}
       />
-      <AboveRecipesRow above={above} />
+      <AboveRecipesRow above={above} counting={counting} />
     </Panel>
   );
 }

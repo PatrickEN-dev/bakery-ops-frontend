@@ -2,7 +2,7 @@ import type { IsoDate } from "../calendar";
 import { findById, isBread, isRegular, type Catalog, type Ingredient, type Product } from "../catalog";
 import { targetKey, type DataKind, type DataTarget } from "../data-change";
 import { PAST_SPECIAL_ORDERS, type ReportedDelivery } from "../history";
-import type { CartStep, PastLoss, StopCause } from "../night-floor";
+import type { CartStep, LossDestination, PastLoss, Room, StopArea, StopCause } from "../night-floor";
 import { racksOfNight, type PastNight } from "../past-night";
 import type { PlannedDelivery } from "../planning";
 import { catalogOfNight, type ProductionRun } from "../production-run";
@@ -30,8 +30,10 @@ export const EXPORT_SHEETS = [
   "losses",
   "storeroom-losses",
   "movements",
+  "doughs",
   "racks",
-  "oven-stops",
+  "rooms",
+  "stops",
   "ingredient-lots",
 ] as const;
 
@@ -74,6 +76,15 @@ type ColumnTitle =
   | "ovenCelsius"
   | "packingTime"
   | "packingCelsius"
+  | "destination"
+  | "dough"
+  | "time"
+  | "celsius"
+  | "pieceGrams"
+  | "writtenBy"
+  | "room"
+  | "place"
+  | "ovenNumber"
   | "stoppedAt"
   | "stopCause"
   | "stoppedMinutes"
@@ -85,8 +96,11 @@ export type ExportTitles = {
   columns: Record<ColumnTitle, string>;
   movements: Record<StockMovement["kind"], string>;
   lossCauses: Record<PastLoss["cause"], string>;
+  lossDestinations: Record<LossDestination, string>;
   lossReasons: Record<StockLossReason, string>;
+  stopAreas: Record<StopArea, string>;
   stopCauses: Record<StopCause, string>;
+  rooms: Record<Room, string>;
   pastSpecialOrders: string;
   units: { kilogram: string; unit: string };
   water: string;
@@ -126,8 +140,10 @@ const TABLES: Record<ExportSheet, (data: ExportData, titles: ExportTitles) => Ex
   losses: lossesTable,
   "storeroom-losses": storeroomLossesTable,
   movements: movementsTable,
+  doughs: doughsTable,
   racks: racksTable,
-  "oven-stops": ovenStopsTable,
+  rooms: roomsTable,
+  stops: stopsTable,
   "ingredient-lots": ingredientLotsTable,
 };
 
@@ -316,19 +332,22 @@ function salesTable({ catalog, history }: ExportData, { columns, pastSpecialOrde
   };
 }
 
-function lossesTable({ catalog, pastLosses }: ExportData, { columns, lossCauses }: ExportTitles): ExportTable {
+function lossesTable({ catalog, pastLosses }: ExportData, titles: ExportTitles): ExportTable {
+  const { columns, lossCauses, lossDestinations } = titles;
   return {
     columns: [
       column(columns.deliveryDate, "date"),
       column(columns.product, "text"),
       column(columns.lossCause, "text"),
+      column(columns.destination, "text"),
       column(columns.lost, "whole"),
       column(columns.value, "money"),
     ],
-    rows: pastLosses.map(({ deliveryDate, productId, cause, units, lossCents }) => [
+    rows: pastLosses.map(({ deliveryDate, productId, cause, destination, units, lossCents }) => [
       deliveryDate,
       nameIn(catalog.products, productId),
       lossCauses[cause],
+      lossDestinations[destination],
       units,
       lossCents / CENTS_PER_REAL,
     ]),
@@ -385,6 +404,46 @@ function movementsTable({ catalog, stock, dateOf }: ExportData, titles: ExportTi
   };
 }
 
+function doughsTable({ catalog, pastNights, timeOf }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.bakeDate, "date"),
+      column(columns.product, "text"),
+      column(columns.dough, "whole"),
+      column(columns.time, "text"),
+      column(columns.celsius, "decimal"),
+      column(columns.pieceGrams, "whole"),
+      column(columns.writtenBy, "text"),
+    ],
+    rows: pastNights.flatMap(({ run, floor }) => {
+      const { products } = catalogOfNight(run, catalog);
+      return floor.doughs.map(({ productId, number, at, celsius, pieceGrams, by }) => [
+        run.productionDate,
+        nameIn(products, productId),
+        number,
+        timeOf(at),
+        celsius,
+        pieceGrams,
+        by,
+      ]);
+    }),
+  };
+}
+
+function roomsTable({ pastNights, timeOf }: ExportData, { columns, rooms }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.bakeDate, "date"),
+      column(columns.room, "text"),
+      column(columns.time, "text"),
+      column(columns.celsius, "decimal"),
+    ],
+    rows: pastNights.flatMap(({ run, floor }) =>
+      floor.rooms.map(({ room, at, celsius }) => [run.productionDate, rooms[room], timeOf(at), celsius]),
+    ),
+  };
+}
+
 function racksTable({ catalog, pastNights, timeOf }: ExportData, { columns }: ExportTitles): ExportTable {
   return {
     columns: [
@@ -401,38 +460,35 @@ function racksTable({ catalog, pastNights, timeOf }: ExportData, { columns }: Ex
     ],
     rows: pastNights.flatMap((night) => {
       const { products } = catalogOfNight(night.run, catalog);
-      return racksOfNight(night, products).map(({ cart, lot, readings }) => {
+      return racksOfNight(night, products).map(({ cart, lot, units, readings }) => {
         const written = (wanted: CartStep) => {
           const reading = readings.find(({ step }) => step === wanted);
           return reading ? [timeOf(reading.at), reading.celsius] : [null, null];
         };
         const product = nameIn(products, cart.productId);
         const { productionDate } = night.run;
-        return [
-          productionDate,
-          lot,
-          product,
-          cart.units,
-          ...written("dough"),
-          ...written("baked"),
-          ...written("packed"),
-        ];
+        return [productionDate, lot, product, units, ...written("dough"), ...written("baked"), ...written("packed")];
       });
     }),
   };
 }
 
-function ovenStopsTable({ pastNights, timeOf }: ExportData, { columns, stopCauses }: ExportTitles): ExportTable {
+function stopsTable({ pastNights, timeOf }: ExportData, titles: ExportTitles): ExportTable {
+  const { columns, stopAreas, stopCauses } = titles;
   return {
     columns: [
       column(columns.bakeDate, "date"),
+      column(columns.place, "text"),
+      column(columns.ovenNumber, "whole"),
       column(columns.stoppedAt, "text"),
       column(columns.stopCause, "text"),
       column(columns.stoppedMinutes, "whole"),
     ],
     rows: pastNights.flatMap(({ run, floor }) =>
-      floor.stops.map(({ startedAt, cause, minutes }) => [
+      floor.stops.map(({ area, oven, startedAt, cause, minutes }) => [
         run.productionDate,
+        stopAreas[area],
+        oven,
         timeOf(startedAt),
         stopCauses[cause],
         minutes,

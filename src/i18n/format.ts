@@ -61,10 +61,11 @@ export function createFormat(language: Language) {
   const withShortWeekday = (text: string) => text.replace("-feira", "");
   const weekdayInSentence = (date: IsoDate) => withShortWeekday(longWeekday(date));
   const units = decimal(0);
+  const degrees = decimal(0, 1);
   return {
     units,
     plainNumber: upToThreeDecimals,
-    batches: decimal(0, 1),
+    batches: degrees,
     kilograms: (grams: number) => oneDecimal(grams / GRAMS_PER_KILOGRAM),
     scaleKilograms: (grams: number) => twoDecimals(grams / GRAMS_PER_KILOGRAM),
     recipeKilograms: (grams: number) => upToThreeDecimals(grams / GRAMS_PER_KILOGRAM),
@@ -96,7 +97,8 @@ export function createFormat(language: Language) {
       if (language === "pt-BR") return rest === 0 ? `${hours}h` : `${hours}h${String(rest).padStart(2, "0")}`;
       return rest === 0 ? `${hours}\u00a0h` : `${hours}\u00a0h ${rest}\u00a0min`;
     },
-    celsius: (value: number) => `${units(value)}\u00a0°C`,
+    degrees,
+    celsius: (value: number) => `${degrees(value)}\u00a0°C`,
     fullDate,
     dateInSentence: (date: IsoDate) => withShortWeekday(fullDate(date)),
     dateWithYear: calendarDate({ day: "numeric", month: "long", year: "numeric" }),

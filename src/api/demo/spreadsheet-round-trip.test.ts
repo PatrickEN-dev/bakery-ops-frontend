@@ -155,7 +155,7 @@ describe("the sheets of the closed nights", () => {
   });
 
   it("bring the stops of the oven and the lots that are still in the stock", async () => {
-    const [, ...stops] = await rowsOf("oven-stops");
+    const [, ...stops] = await rowsOf("stops");
     expect(stops.map(([night, , cause, minutes]) => [night, cause, minutes])).toEqual([
       ["2026-07-31", "Defeito no forno", "40"],
       ["2026-08-06", "Falta estante vazia", "15"],

@@ -4,7 +4,7 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
+import { catalogQuery, historyQuery, pastNightsQuery, productionRunQuery, workDaysQuery } from "@/api/queries";
 import { replaceAddress } from "@/components/address";
 import { Answer } from "@/components/answer";
 import { Arrival } from "@/components/arrival";
@@ -19,10 +19,14 @@ import {
   isSameAnswer,
   leftoverDates,
   leftoversByCustomer,
+  returnedWithDefect,
   summarizeLeftovers,
   type LeftoversChange,
 } from "@/domain/leftovers";
+import { totalUnits } from "@/domain/production-run";
+import { lotsReceived } from "@/domain/received-lots";
 import { shareOf } from "@/domain/share";
+import { usualLeftUnits } from "@/domain/usual-leftovers";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 import { LeftoversEditor } from "./leftovers-editor";
@@ -37,9 +41,10 @@ export function LeftoversScreen() {
   const { item } = usePanel();
   const { draft, setDeparture } = usePanelState();
   const chosenDate = useSearchParams().get(DAY_PARAMETER);
-  const [{ data: catalog }, { data: run }, { data: history }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, historyQuery],
-  });
+  const [{ data: catalog }, { data: run }, { data: history }, { data: nights }, { data: workDays }] =
+    useSuspenseQueries({
+      queries: [catalogQuery(language), productionRunQuery, historyQuery, pastNightsQuery, workDaysQuery],
+    });
   const [lastChange, setLastChange] = useState<LeftoversChange | null>(null);
 
   const { productionDate } = run;
@@ -48,10 +53,12 @@ export function LeftoversScreen() {
   const deliveryDate = dates.find((date) => date === chosenDate) ?? lastDate;
   const onDay = messages.onDay(format.weekdayInSentence(deliveryDate));
   const reported = leftoversByCustomer(history, deliveryDate);
+  const defective = returnedWithDefect(history, deliveryDate);
   const customers = catalog.customers
     .flatMap(({ id, name }) => {
       const customer = reported.find(({ customerId }) => customerId === id);
-      return customer ? { ...customer, name } : [];
+      const { items = [] } = defective.find(({ customerId }) => customerId === id) ?? {};
+      return customer ? { ...customer, name, defectiveUnits: totalUnits(items) } : [];
     })
     .toSorted((a, b) => Number(a.items !== null) - Number(b.items !== null));
   const opened = customers.find(({ customerId }) => customerId === item);
@@ -102,6 +109,8 @@ export function LeftoversScreen() {
             deliveryDate={deliveryDate}
             productionDate={productionDate}
             products={catalog.products}
+            usualUnits={usualLeftUnits(history, { deliveryDate, customerId: opened.customerId }, workDays)}
+            lots={lotsReceived({ deliveryDate, customerId: opened.customerId }, { nights, catalog, history, workDays })}
             onSaved={setLastChange}
           />
         )

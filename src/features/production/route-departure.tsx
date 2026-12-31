@@ -81,7 +81,8 @@ type TripProps = {
 
 function Trip({ route, deliveryDate, log, name, nameIds, children }: TripProps) {
   const localization = useLocalization();
-  const text = localization.messages.shopFloor.nightRecords.departure;
+  const { shopFloor, production } = localization.messages;
+  const text = shopFloor.nightRecords.departure;
   const { triggerFor } = usePanel();
   const { productionDate, departures, lastChange, onChanged } = log;
   const trip = { routeId: route.id, deliveryDate };
@@ -97,6 +98,11 @@ function Trip({ route, deliveryDate, log, name, nameIds, children }: TripProps) 
     if (JSON.stringify(departure) !== JSON.stringify(lastChange.after)) return null;
     return lastChange.after ? text.saved : text.removed;
   }
+
+  const nextAction = () => {
+    if (!departure) return text.left;
+    return departure.driver === "" ? text.driver : production.reopen;
+  };
 
   async function undo() {
     if (!lastChange) return;
@@ -120,7 +126,7 @@ function Trip({ route, deliveryDate, log, name, nameIds, children }: TripProps) 
               ? triggerFor(panelItems.departure(trip))
               : { onClick: () => leave.mutate({ ...trip, driver: "", at: new Date().toISOString() }) })}
           >
-            {departure ? text.driver : text.left}
+            {nextAction()}
           </Button>
           {children}
         </div>

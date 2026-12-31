@@ -3,36 +3,29 @@ import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { catalogQuery, nightFloorQuery, plantQuery, productionRunQuery } from "@/api/queries";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
-import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { isRegular } from "@/domain/catalog";
+import { doughPlan } from "@/domain/dough-plan";
+import { nightCapacity, type Resource } from "@/domain/night-capacity";
 import { nightStart } from "@/domain/night-start";
-import { missingCarts, ovenProgram } from "@/domain/oven-program";
-import {
-  isPlantLocked,
-  MAX_COLD_REST_HOURS,
-  MAX_MIXER_GRAMS,
-  MINUTES_PER_HOUR,
-  SMALLEST_MIXER_GRAMS,
-} from "@/domain/plant";
+import { ovenProgram } from "@/domain/oven-program";
+import { isPlantLocked, SMALLEST_MIXER_GRAMS } from "@/domain/plant";
 import { catalogOfNight } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { PlantBreads } from "./plant-breads";
 import { keepPlantChange } from "./plant-change";
 import { PlantDetail } from "./plant-detail";
-import { bakedProducts, plantFields, withEntries, type PlantNumber } from "./plant-draft";
+import { bakedProducts, plantFields, withEntries, type NumbersSection } from "./plant-draft";
+import { PlantNumbers } from "./plant-numbers";
 import { PlantRoutes } from "./plant-routes";
 import { PlantSection } from "./plant-section";
 import { PlantTime } from "./plant-time";
 
-const MAX_OVENS = 20;
-const MAX_CARTS = 999;
-const MAX_MINUTES = 12 * MINUTES_PER_HOUR;
-
 export function PlantEditor({ customerToPlace }: { customerToPlace: string | null }) {
   const { language, messages, format } = useLocalization();
-  const { oven, plant: text, ovenNight } = messages.shopFloor;
-  const { changes, texts, change } = usePanel();
+  const { oven, plant: text } = messages.shopFloor;
+  const { plantCare } = messages;
+  const { changes, texts } = usePanel();
   const [{ data: catalog }, { data: run }, { data: plant }, { data: floor }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, plantQuery, nightFloorQuery],
   });
@@ -47,8 +40,9 @@ export function PlantEditor({ customerToPlace }: { customerToPlace: string | nul
     !closesTooEarly && draft.ovens > 0 && breads.every(({ baking }) => baking.unitsPerCart > 0 && baking.minutes > 0);
   const nightProducts = catalogOfNight(run, catalog).products;
   const program = canBake ? ovenProgram(run, nightProducts, draft, floor) : null;
-  const start = program && draft.mixerGrams > 0 ? nightStart(program, nightProducts, draft) : null;
-  const usedCarts = program?.carts.length ?? 0;
+  const canMix = program !== null && draft.mixerGrams >= SMALLEST_MIXER_GRAMS;
+  const start = canMix ? nightStart(program, nightProducts, draft) : null;
+  const uses = canMix ? nightCapacity(program.carts, doughPlan(program.carts, nightProducts, draft), draft) : [];
 
   if (isPlantLocked(run, floor)) {
     return (
@@ -66,21 +60,28 @@ export function PlantEditor({ customerToPlace }: { customerToPlace: string | nul
     keepPlantChange({ before: plantAsOpened, after: draft });
   }
 
-  const describeCarts = () => {
-    if (!program || usedCarts === 0) return undefined;
-    const missing = missingCarts(program, draft);
-    return missing > 0 ? text.notEnoughCarts(missing) : text.usesCarts(usedCarts);
+  function describeRacks(resource: Resource): string | undefined {
+    const use = uses.find((one) => one.resource === resource);
+    if (!use) return undefined;
+    const missing = use.needed - use.available;
+    return missing > 0 ? text.notEnoughCarts(missing) : text.usesCarts(use.needed);
+  }
+
+  function describeFirstDough(): string {
+    const { note, firstDough, beforeTheTeam } = plantCare.doughTeam;
+    if (!start) return note;
+    const describe = start.firstDoughAt < draft.doughFrom ? beforeTheTeam : firstDough;
+    return `${note} ${describe(format.time(start.firstDoughAt))}`;
+  }
+
+  const tonight = {
+    carts: describeRacks("carts"),
+    coldRoomCarts: describeRacks("cold-room"),
+    coolingRacks: describeRacks("racks"),
+    heatingMinutes: start ? plantCare.turnOnAt(format.time(start.ovenOnAt)) : undefined,
   };
-  const numberOf = (key: PlantNumber, maximum: number) => ({
-    kind: "units" as const,
-    value: draft[key],
-    maximum,
-    savedValue: plant[key],
-    savedText: format.units(plant[key]),
-    onChange: (typed: number, isRefused?: boolean) => change(key, typed, plant[key], isRefused),
-  });
-  const minutesRow = (key: PlantNumber, label: string, note?: string) => (
-    <NumberRow name={label} label={label} note={note} {...numberOf(key, MAX_MINUTES)} />
+  const numbersOf = (section: NumbersSection) => (
+    <PlantNumbers section={section} saved={plant} draft={draft} tonight={tonight} />
   );
 
   return (
@@ -88,17 +89,11 @@ export function PlantEditor({ customerToPlace }: { customerToPlace: string | nul
       title={text.title}
       saveLabel={text.save}
       warning={program?.missingMinutes ? oven.doesNotFit(format.duration(program.missingMinutes)) : undefined}
-      note={program && usedCarts > 0 ? oven.startsAt(format.time(program.startsAt)) : undefined}
+      note={program && program.carts.length > 0 ? oven.startsAt(format.time(program.startsAt)) : undefined}
       onSave={save}
     >
       <PlantSection title={text.sections.oven} startsOpen={customerToPlace === null}>
-        <NumberRow
-          name={text.ovens}
-          label={text.ovens}
-          {...numberOf("ovens", MAX_OVENS)}
-          problem={draft.ovens === 0 ? text.atLeastOne : undefined}
-        />
-        <div className="grid grid-cols-2 items-start gap-3 py-3">
+        <div className="grid grid-cols-2 items-start gap-3">
           <PlantTime field={plantFields.ovenFrom} label={text.from} saved={plant.ovenFrom} />
           <PlantTime
             field={plantFields.ovenUntil}
@@ -107,42 +102,24 @@ export function PlantEditor({ customerToPlace }: { customerToPlace: string | nul
             problem={closesTooEarly ? text.untilBeforeFrom : undefined}
           />
         </div>
-        {minutesRow("changeMinutes", text.changeMinutes)}
-        <NumberRow
-          name={text.carts}
-          label={text.carts}
-          note={describeCarts()}
-          {...numberOf("carts", MAX_CARTS)}
-          problem={draft.carts === 0 ? text.atLeastOne : undefined}
-        />
+        <p className="pb-2 text-note text-soft">{plantCare.ovenHours}</p>
+        {numbersOf("oven")}
       </PlantSection>
-      <PlantSection title={text.sections.times}>
-        <NumberRow
-          name={text.mixer}
-          label={text.mixer}
-          {...numberOf("mixerGrams", MAX_MIXER_GRAMS)}
-          kind="recipeGrams"
-          savedText={format.recipeKilograms(plant.mixerGrams)}
-          problem={draft.mixerGrams < SMALLEST_MIXER_GRAMS ? text.atLeastOne : undefined}
-        />
-        {minutesRow("mixingMinutes", ovenNight.plant.mixing)}
-        <NumberRow
-          name={ovenNight.plant.coldRest}
-          label={ovenNight.plant.coldRest}
-          note={start ? ovenNight.plant.firstDough(format.time(start.firstDoughAt)) : undefined}
-          {...numberOf("coldRestHours", MAX_COLD_REST_HOURS)}
-        />
-        {minutesRow("warmUpMinutes", text.warmUp)}
-        {minutesRow(
-          "heatingMinutes",
-          ovenNight.plant.heating,
-          start ? ovenNight.plant.ovenOn(format.time(start.ovenOnAt)) : undefined,
-        )}
-        {minutesRow("packingMinutes", text.packing)}
-        {minutesRow("loadingMinutes", text.loading)}
+      <PlantSection title={text.sections.dough}>
+        <div className="pb-2">
+          <PlantTime
+            field={plantFields.doughFrom}
+            label={plantCare.doughTeam.label}
+            saved={plant.doughFrom}
+            hint={describeFirstDough()}
+          />
+        </div>
+        {numbersOf("dough")}
       </PlantSection>
+      <PlantSection title={text.sections.racks}>{numbersOf("racks")}</PlantSection>
+      <PlantSection title={text.sections.packing}>{numbersOf("packing")}</PlantSection>
       <PlantSection title={text.sections.breads}>
-        <PlantBreads saved={bakedProducts(plant, products)} draft={breads} />
+        <PlantBreads saved={bakedProducts(plant, products)} draft={breads} catalog={catalog} />
       </PlantSection>
       <PlantSection title={text.sections.routes} startsOpen={customerToPlace !== null}>
         <PlantRoutes saved={plant} draft={draft} customers={customers} customerToPlace={customerToPlace} />

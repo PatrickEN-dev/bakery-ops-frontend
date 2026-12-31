@@ -1,5 +1,5 @@
 import type { Product } from "@/domain/catalog";
-import type { BreadLoss, PastLoss } from "@/domain/night-floor";
+import type { BreadLoss, LossDestination, PastLoss } from "@/domain/night-floor";
 import type { ProductQuantity } from "@/domain/production-run";
 import { describeQuantities } from "./describe-quantities";
 import type { Localization } from "./localization";
@@ -29,4 +29,35 @@ export function describeDestination(
 ): string {
   const { loss, nightRecords } = messages.shopFloor;
   return decision ? nightRecords.blocked.outcomes[decision.outcome] : loss.destinations[destination];
+}
+
+export function describeLossCauses(
+  localization: Localization,
+  losses: readonly { cause: Cause; lossCents: number }[],
+): string {
+  const names = lossCauseNames(localization);
+  return listWithValues(
+    localization,
+    losses.map(({ cause, lossCents }) => ({ name: names[cause], lossCents })),
+  );
+}
+
+export function describeLossDestinations(
+  localization: Localization,
+  losses: readonly { destination: LossDestination; lossCents: number }[],
+): string {
+  const { destinations } = localization.messages.shopFloor.loss;
+  return listWithValues(
+    localization,
+    losses.map(({ destination, lossCents }) => ({ name: destinations[destination], lossCents })),
+  );
+}
+
+function listWithValues(
+  { messages, format }: Localization,
+  losses: readonly { name: string; lossCents: number }[],
+): string {
+  return format.list(
+    losses.map(({ name, lossCents }) => messages.nightScores.withValue(name, format.wholePrice(lossCents))),
+  );
 }

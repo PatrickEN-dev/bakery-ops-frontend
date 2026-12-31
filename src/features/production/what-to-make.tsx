@@ -1,8 +1,11 @@
 import { useId } from "react";
+import { cn } from "@/components/cn";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import type { Product } from "@/domain/catalog";
-import { doughSheet } from "@/domain/dough";
+import { doughRecordOf, doughSheet, inOrderOf, isDoughRight } from "@/domain/dough";
+import type { PlannedDough } from "@/domain/dough-plan";
+import type { DoughRecord } from "@/domain/night-floor";
 import type { Plant } from "@/domain/plant";
 import { unitsOf, type Order } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
@@ -11,37 +14,64 @@ import { ClosedSection } from "./closed-section";
 import { panelItems } from "./panel-items";
 import { PrintButton } from "./print-button";
 
-type WhatToMakeProps = { orders: Order[]; products: Product[]; plant: Plant };
+type WhatToMakeProps = {
+  orders: Order[];
+  products: Product[];
+  plant: Plant;
+  doughs: PlannedDough[];
+  records: DoughRecord[];
+};
 
-export function WhatToMake({ orders, products, plant }: WhatToMakeProps) {
+export function WhatToMake({ orders, products, plant, doughs, records }: WhatToMakeProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
+  const { doughs: doughText } = messages.doughRoom;
   const titleId = useId();
   const isSheetLayout = useSheetLayout();
   const total = describeQuantities(localization, orders, products);
-  const ordered = products
+  const ordered = inOrderOf(doughs, products)
     .map((product) => ({ product, units: unitsOf(orders, product.id) }))
     .filter(({ units }) => units > 0);
 
+  const describeDoughs = (product: Product, units: number): { told: string; isRight: boolean } => {
+    const planned = doughs.filter(({ productId }) => productId === product.id);
+    const [first] = planned;
+    if (!first)
+      return { told: messages.shopFloor.dough.count(doughSheet(product, units, plant).doughs), isRight: true };
+    const made = planned.map((dough) => doughRecordOf(records, dough)).filter((record) => record !== null);
+    const wrong = made.filter((record) => !isDoughRight(product, record)).length;
+    if (wrong > 0) return { told: doughText.madeWrong(made.length, first.count, wrong), isRight: false };
+    return {
+      told:
+        made.length > 0
+          ? doughText.made(made.length, first.count)
+          : doughText.first(first.count, format.time(first.startsAt)),
+      isRight: true,
+    };
+  };
+
   const list = (
     <ul className="item-cards">
-      {ordered.map(({ product, units }) => (
-        <li key={product.id}>
-          <ItemRow
-            item={panelItems.dough(product)}
-            action="see"
-            layout="compact"
-            className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-x-3"
-          >
-            <span>{product.name} </span>
-            <span className="text-note text-soft">
-              {messages.shopFloor.dough.count(doughSheet(product, units, plant).doughs)}{" "}
-            </span>
-            <b className="text-right">{format.units(units)}</b>
-          </ItemRow>
-        </li>
-      ))}
+      {ordered.map(({ product, units }) => {
+        const { told, isRight } = describeDoughs(product, units);
+        return (
+          <li key={product.id}>
+            <ItemRow
+              item={panelItems.dough(product)}
+              action="see"
+              layout="compact"
+              className="grid min-h-13 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5"
+            >
+              <span>
+                {product.name}{" "}
+                <span className={cn("block text-note", isRight ? "text-soft" : "font-medium text-alert")}>{told} </span>
+              </span>
+              <b className="text-right">{format.units(units)}</b>
+            </ItemRow>
+          </li>
+        );
+      })}
     </ul>
   );
 

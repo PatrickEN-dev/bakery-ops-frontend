@@ -2,9 +2,9 @@ import { coveredDeliveries, previousProductionDate, type IsoDate } from "@/domai
 import { findById, type Catalog } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "@/domain/history";
-import { USUAL_DESTINATION, type BreadLoss, type OvenStop } from "@/domain/night-floor";
+import { USUAL_DESTINATION, type BreadLoss, type LateOrder, type NightStop } from "@/domain/night-floor";
 import { compareWithRecipes } from "@/domain/night-path";
-import type { PastNight } from "@/domain/past-night";
+import { momentOfNight, type PastNight } from "@/domain/past-night";
 import {
   dispatchBalance,
   gramsOf,
@@ -27,7 +27,7 @@ import { specialOrdersOfPastNight } from "./past-special-orders";
 import { PLANT } from "./plant-data";
 import { pseudoRandomBetween } from "./pseudo-random";
 
-type Trouble = { shortCustomers: number; stop: Pick<OvenStop, "cause" | "minutes"> | null };
+type Trouble = { shortCustomers: number; stop: Pick<NightStop, "cause" | "minutes"> | null };
 
 type NightFacts = {
   baked: ProductQuantity[];
@@ -38,9 +38,10 @@ type NightFacts = {
 };
 
 const NO_TROUBLE: Trouble = { shortCustomers: 0, stop: null };
-const OVEN_FAILURE: Trouble = { shortCustomers: 2, stop: { cause: "oven", minutes: 40 } };
+const OVEN_FAILURE: Trouble = { shortCustomers: 2, stop: { cause: "equipment", minutes: 55 } };
 const NO_EMPTY_RACK: Trouble = { shortCustomers: 0, stop: { cause: "no-rack", minutes: 15 } };
 const NOT_ENOUGH_BREAD: Trouble = { shortCustomers: 1, stop: null };
+const CHANGED_AFTER_CLOSING_AT = 15 * 60 + 20;
 const NIGHTS_SINCE_THE_RACKS_RAN_OUT = 5;
 const NIGHTS_THAT_MAY_BE_SHORT = [3, 7, 4, 8, 2, 6, 9, 12, 13, 14];
 const SHORT_NIGHTS = 2;
@@ -89,10 +90,27 @@ function fictionalNight(
       ...compareWithRecipes(picked, baked, catalog),
       dispatched,
     },
-    floor: { ...fictionalFloor({ productionDate, deliveryDates, orders }, products, stop), losses },
+    floor: {
+      ...fictionalFloor({ productionDate, deliveryDates, orders }, products, stop),
+      losses,
+      lateOrders: stop ? [] : lateOrdersOf(orders, dispatched, productionDate),
+    },
     plant: PLANT,
     specialOrders,
   };
+}
+
+function lateOrdersOf(
+  orders: readonly Order[],
+  dispatched: readonly CustomerQuantity[],
+  productionDate: IsoDate,
+): LateOrder[] {
+  return orders.flatMap((order) => {
+    const { customerId, productId, units: after } = order;
+    const before = dispatched.find((line) => orderKey(line) === orderKey(order))?.units ?? after;
+    const at = momentOfNight(productionDate, CHANGED_AFTER_CLOSING_AT);
+    return before < after ? [{ customerId, productId, before, after, at }] : [];
+  });
 }
 
 function troublesBefore(startedOn: IsoDate, catalog: Catalog): Map<IsoDate, Trouble> {

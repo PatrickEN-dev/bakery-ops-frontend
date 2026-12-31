@@ -84,30 +84,55 @@ const shortStock = (ingredients: string[], deadline: Partial<SuggestedPurchase> 
   return { kind: "short-stock", purchases: [purchase], mostUrgent: purchase };
 };
 const route = { id: "route-1", leavesAt: 28 * 60 + 30, customerIds: [] };
-const lateRoute = { kind: "route-late", route, routes: [route], minutes: 25 } as const satisfies Partial<AttentionItem>;
+const lateRoute = {
+  kind: "route-late",
+  route,
+  routes: [route],
+  minutes: 25,
+  others: 0,
+} as const satisfies Partial<AttentionItem>;
 const dueToday = { orderBy: "2026-08-12", isDueToday: true };
 
 const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [string, string]; link: string }[] = [
   {
     name: "a route that a late rack holds",
-    item: { ...lateRoute, cart: { number: 2, minutes: 40 }, stoppedMinutes: 0 },
+    item: { ...lateRoute, cart: { number: 2, minutes: 40 }, stoppedMinutes: 0, isOvenStopped: false },
     en: ["The 4:30 AM route leaves 25 min late", "Rack 2 is 40 min late."],
     pt: ["A rota das 04:30 atrasa 25 min", "O carro 2 está 40 min atrasado."],
     link: "/production/oven",
   },
   {
     name: "a route that a stop of the oven holds",
-    item: { ...lateRoute, cart: null, stoppedMinutes: 90 },
+    item: { ...lateRoute, cart: null, stoppedMinutes: 90, isOvenStopped: false },
     en: ["The 4:30 AM route leaves 25 min late", "The oven was stopped for 1 h 30 min tonight."],
     pt: ["A rota das 04:30 atrasa 25 min", "O forno ficou parado 1h30 nesta noite."],
     link: "/production/oven",
   },
   {
+    name: "a route that waits for the oven to come back",
+    item: { ...lateRoute, cart: null, stoppedMinutes: 0, isOvenStopped: true },
+    en: ["The 4:30 AM route leaves 25 min late", "It gets later until the oven is back."],
+    pt: ["A rota das 04:30 atrasa 25 min", "O atraso cresce até o forno voltar."],
+    link: "/production/oven",
+  },
+  {
+    name: "customers that did not say what was left",
+    item: {
+      kind: "no-answer",
+      deliveryDate: "2026-08-11",
+      customers: [{ customerId: "moon" }, { customerId: "sun" }],
+      isNobody: false,
+    },
+    en: ["2 customers have not said what was left on Tuesday", "Moon and Sun."],
+    pt: ["2 clientes não disseram o que sobrou na terça", "Moon e Sun."],
+    link: "/orders/leftovers?day=2026-08-11",
+  },
+  {
     name: "a cold room that is not cold",
-    item: { kind: "cold-room", reading: { celsius: 8, at: "2026-08-12T23:00:00-03:00" } },
-    en: ["Cold room at 8 °C, at 11:00 PM", "Close the door, check the thermostat and measure again."],
-    pt: ["Câmara a 8 °C, às 23:00", "Feche a porta, confira o termostato e meça de novo."],
-    link: "/production/oven?item=cold-room",
+    item: { kind: "rooms", readings: [{ room: "cold-room", celsius: 8, at: "2026-08-12T23:00:00-03:00" }] },
+    en: ["cold room at 8 °C, at 11:00 PM", "Close the door, check the thermostat and measure again."],
+    pt: ["câmara fria a 8 °C, às 23:00", "Feche a porta, confira o termostato e meça de novo."],
+    link: "/production/oven?item=rooms",
   },
   {
     name: "a night that needs more racks than there are",

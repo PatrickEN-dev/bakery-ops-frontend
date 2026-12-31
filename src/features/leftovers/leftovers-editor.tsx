@@ -9,32 +9,63 @@ import type { IsoDate } from "@/domain/calendar";
 import { findById, type Product } from "@/domain/catalog";
 import type { Leftovers, LeftoversChange } from "@/domain/leftovers";
 import { MAX_UNITS, totalUnits, unitsOf } from "@/domain/production-run";
+import type { ReceivedLots } from "@/domain/received-lots";
+import { isFarFromUsual } from "@/domain/usual-leftovers";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
+import { DefectiveBreads, type LeftLine } from "./defective-breads";
 import type { NamedLeftovers } from "./leftovers-list";
+import { LeftoversQuestion } from "./leftovers-question";
+
+const defectKey = (productId: string) => `defect/${productId}`;
 
 type LeftoversEditorProps = {
   customer: NamedLeftovers;
   deliveryDate: IsoDate;
   productionDate: IsoDate;
   products: Product[];
+  usualUnits: number;
+  lots: ReceivedLots[];
   onSaved: (change: LeftoversChange) => void;
 };
 
-export function LeftoversEditor({ customer, deliveryDate, productionDate, products, onSaved }: LeftoversEditorProps) {
+export function LeftoversEditor({
+  customer,
+  deliveryDate,
+  productionDate,
+  products,
+  usualUnits,
+  lots,
+  onSaved,
+}: LeftoversEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.leftovers;
   const { changes, change, valueSeen, hasChanges, finish } = usePanel();
   const { customerId, name, received, items } = customer;
-  const savedItems = received.map(({ productId }) => ({ productId, units: unitsOf(items ?? [], productId) }));
-  const draftItems = savedItems.map(({ productId, units }) => ({ productId, units: changes[productId] ?? units }));
+  const savedItems = received.map(({ productId }): LeftLine => {
+    const saved = items?.find((item) => item.productId === productId);
+    return { productId, units: saved?.units ?? 0, defectiveUnits: saved?.defectiveUnits ?? 0 };
+  });
+  const draftItems = savedItems.map(({ productId, units, defectiveUnits }): LeftLine => ({
+    productId,
+    units: changes[productId] ?? units,
+    defectiveUnits: changes[defectKey(productId)] ?? defectiveUnits,
+  }));
   const nothingLeft = received.map(({ productId }) => ({ productId, units: 0 }));
   const isUntouched = items === null && !hasChanges;
+  const leftUnits = totalUnits(draftItems);
+  const left = text.left(leftUnits, describeQuantities(localization, draftItems, products));
+  const isDoubtful = leftUnits !== totalUnits(savedItems) && isFarFromUsual(usualUnits, leftUnits);
 
   async function store(after: Leftovers["items"]) {
     const before =
-      items && savedItems.map(({ productId, units }) => ({ productId, units: valueSeen(productId, units) ?? units }));
+      items &&
+      savedItems.map(({ productId, units, defectiveUnits }) => ({
+        productId,
+        units: valueSeen(productId, units) ?? units,
+        defectiveUnits: valueSeen(defectKey(productId), defectiveUnits) ?? defectiveUnits,
+      }));
     await bakeryApi.recordLeftovers({ productionDate, deliveryDate, customerId, before, after });
     onSaved({ deliveryDate, customerId, before, after });
   }
@@ -56,14 +87,29 @@ export function LeftoversEditor({ customer, deliveryDate, productionDate, produc
       )}
       saveLabel={text.save}
       savesUnchanged={items === null}
-      savedValues={Object.fromEntries(savedItems.map(({ productId, units }) => [productId, units]))}
+      savedValues={Object.fromEntries(
+        savedItems.flatMap(({ productId, units, defectiveUnits }) => [
+          [productId, units],
+          [defectKey(productId), defectiveUnits],
+        ]),
+      )}
+      question={
+        isDoubtful
+          ? (answers) => (
+              <LeftoversQuestion
+                left={left}
+                usualUnits={usualUnits}
+                onConfirm={() => answers.save(() => store(draftItems))}
+                onGoBack={answers.goBack}
+              />
+            )
+          : undefined
+      }
       onSave={() => store(draftItems)}
     >
       <div className="grid gap-3 pb-1">
         <p role="status" className="text-total">
-          {isUntouched
-            ? text.whatWasLeft
-            : text.left(totalUnits(draftItems), describeQuantities(localization, draftItems, products))}
+          {isUntouched ? text.whatWasLeft : left}
         </p>
         {items === null && (
           <Button
@@ -101,6 +147,15 @@ export function LeftoversEditor({ customer, deliveryDate, productionDate, produc
           );
         })}
       </div>
+      <DefectiveBreads
+        lines={draftItems}
+        savedLines={savedItems}
+        lots={lots}
+        products={products}
+        onChange={(productId, units, savedUnits, isRefused) =>
+          change(defectKey(productId), units, savedUnits, isRefused)
+        }
+      />
     </EditorPanel>
   );
 }

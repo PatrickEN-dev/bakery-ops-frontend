@@ -11,6 +11,27 @@ const WARNING_DAYS = 14;
 const LEAST_GRAMS_TO_WARN = 500;
 const MILLISECONDS_PER_DAY = 86_400_000;
 const NEVER = "9999-12-31";
+const LOT_WORD = /^\s*lote?\b/i;
+const LEAST_TYPED_TO_SEARCH = 4;
+
+export function withoutLotWord(text: string): string {
+  return text.replace(LOT_WORD, "").trim();
+}
+
+export function findIngredientLots(text: string, lots: readonly Lot[]): Lot[] {
+  const typed = signsOf(text);
+  if (typed === "") return [];
+  const isFound = (code: string) => code === typed || (typed.length >= LEAST_TYPED_TO_SEARCH && code.includes(typed));
+  return lots
+    .filter(({ code }) => code !== null && isFound(signsOf(code)))
+    .toSorted((a, b) => (b.receivedOn ?? "").localeCompare(a.receivedOn ?? ""));
+}
+
+function signsOf(code: string): string {
+  return withoutLotWord(code)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
 
 export function replayLots(openingLots: readonly Lot[], movements: readonly StockMovement[]): Lot[] {
   const lots = openingLots.map((lot) => ({ ...lot }));

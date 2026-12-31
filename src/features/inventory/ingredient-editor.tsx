@@ -17,6 +17,7 @@ import { doubtAboutCount, MAX_STOCK_GRAMS, STOCK_LOSS_REASONS } from "@/domain/s
 import { GRAMS_PER_KILOGRAM } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeCount } from "./describe-count";
+import { describePriceDoubt } from "./describe-price-doubt";
 import { ingredientChangeOf } from "./ingredient-change";
 import { allergensIn, ingredientFields, ingredientIn, textOfAllergens } from "./ingredient-draft";
 import { IngredientQuestion } from "./ingredient-question";
@@ -52,6 +53,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   const countedGrams = changes[countKey] ?? balanceGrams;
   const doubt = doubtAboutCount(edited, balanceGrams, countedGrams);
   const asksPrice = edited.packGrams !== ingredient.packGrams && !(ingredientFields.packPrice in changes);
+  const priceDoubt = asksPrice ? null : describePriceDoubt(localization, ingredient, edited);
   const supplierDraft = supplierIn({ changes, texts }, ingredient, catalog.suppliers);
   const { supplier, saved: savedSupplier } = supplierDraft;
   const savedAllergens = plant.allergens[id] ?? null;
@@ -103,12 +105,13 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
       }}
       onSubmit={() => setShowsProblem(true)}
       question={
-        asksPrice || doubt
+        asksPrice || priceDoubt || doubt
           ? (answers) => (
               <IngredientQuestion
                 before={ingredient}
                 after={edited}
                 asksPrice={asksPrice}
+                priceDoubt={priceDoubt}
                 gramsBefore={balanceGrams}
                 countedGrams={countedGrams}
                 doubt={doubt}

@@ -32,7 +32,8 @@ export function reportedHistory({
       const reported = leftovers.find(isOf({ deliveryDate: record.deliveryDate, customerId: sale.customerId }));
       if (!reported) return sale;
       const { items } = reported;
-      return { ...sale, soldUnits: items && sale.dispatchedUnits - unitsOf(items, record.productId) };
+      const defectiveUnits = items?.find(({ productId }) => productId === record.productId)?.defectiveUnits;
+      return { ...sale, soldUnits: items && sale.dispatchedUnits - unitsOf(items, record.productId), defectiveUnits };
     }),
   }));
 }
@@ -50,8 +51,9 @@ export function recordLeftovers(state: DemoState, command: RecordLeftovers, now:
       after.map(({ productId }) => productId),
       customer.received.map(({ productId }) => productId),
     );
-    for (const { productId, units } of after) {
+    for (const { productId, units, defectiveUnits = 0 } of after) {
       requireWholeNumber(units, MAX_UNITS);
+      requireWholeNumber(defectiveUnits, units);
       if (units > unitsOf(customer.received, productId)) throw new ApiError("leftover-exceeds-delivery");
     }
   }

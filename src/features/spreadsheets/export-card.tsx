@@ -34,6 +34,8 @@ export function ExportCard({ data, titleRef }: ExportCardProps) {
         movements: messages.inventory.kinds,
         lossCauses: lossCauseNames(localization),
         lossReasons: messages.ingredientLots.reasons,
+        lossDestinations: messages.shopFloor.loss.destinations,
+        stopAreas: messages.shopFloor.nightRecords.cleaning.areas,
         stopCauses: messages.shopFloor.stop.causes,
         pastSpecialOrders: messages.segments["special-order"],
       };

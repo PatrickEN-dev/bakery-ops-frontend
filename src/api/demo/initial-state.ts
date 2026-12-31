@@ -25,6 +25,7 @@ import { datePrices } from "./price-dates";
 import { placePurchase, receivePurchase } from "./purchases";
 import { confirmDispatch, confirmPicking, confirmProduction } from "./run-steps";
 import { buildSpecialOrders } from "./special-orders";
+import { initialUpkeep } from "./upkeep";
 
 const FIRST_PURCHASE_NUMBER = 1_041;
 const FLOUR_SLACK_GRAMS = 10_000;
@@ -107,6 +108,7 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
     }),
     planNotes: [],
     workDays: USUAL_WORK_DAYS,
+    upkeep: initialUpkeep(productionDate),
   };
   const { least, most } = DAYS_SINCE_A_PRICE;
   const placed = placePurchase(

@@ -2,7 +2,9 @@ import { DAYS_PER_WEEK, type IsoDate } from "./calendar";
 import { deliveredDates, lastDeliveryDay, regularSales, type ReportedDelivery } from "./history";
 import { totalUnits, type ProductQuantity } from "./production-run";
 
-export type Leftovers = { deliveryDate: IsoDate; customerId: string; items: ProductQuantity[] | null };
+export type LeftItem = ProductQuantity & { defectiveUnits?: number };
+
+export type Leftovers = { deliveryDate: IsoDate; customerId: string; items: LeftItem[] | null };
 
 export type LeftoversChange = Omit<Leftovers, "items"> & { before: Leftovers["items"]; after: Leftovers["items"] };
 
@@ -27,8 +29,8 @@ export function leftoversByCustomer(history: readonly ReportedDelivery[], delive
   const customerIds = [...new Set(lines.map(({ customerId }) => customerId))];
   return customerIds.map((customerId) => {
     const ownLines = lines.filter((line) => line.customerId === customerId);
-    const items = ownLines.flatMap(({ productId, dispatchedUnits, soldUnits }) =>
-      soldUnits === null ? [] : { productId, units: dispatchedUnits - soldUnits },
+    const items = ownLines.flatMap(({ productId, dispatchedUnits, soldUnits, defectiveUnits }): LeftItem[] =>
+      soldUnits === null ? [] : [{ productId, units: dispatchedUnits - soldUnits, defectiveUnits }],
     );
     return {
       customerId,
@@ -57,6 +59,18 @@ export function summarizeLeftovers(customers: readonly CustomerLeftovers[]): Lef
   };
 }
 
+export function returnedWithDefect(
+  history: readonly ReportedDelivery[],
+  deliveryDate: IsoDate,
+): { customerId: string; items: ProductQuantity[] }[] {
+  return leftoversByCustomer(history, deliveryDate).flatMap(({ customerId, items }) => {
+    const defective = (items ?? []).flatMap(({ productId, defectiveUnits = 0 }) =>
+      defectiveUnits > 0 ? [{ productId, units: defectiveUnits }] : [],
+    );
+    return defective.length > 0 ? [{ customerId, items: defective }] : [];
+  });
+}
+
 export function customersWithoutAnswer(history: readonly ReportedDelivery[]): string[] {
   const missing = history.flatMap(({ sales }) => sales.filter(({ soldUnits }) => soldUnits === null));
   return [...new Set(missing.map(({ customerId }) => customerId))];
@@ -66,6 +80,10 @@ export function isSameAnswer(one: Leftovers["items"], other: Leftovers["items"])
   if (one === null || other === null) return one === other;
   return (
     one.length === other.length &&
-    one.every(({ productId, units }) => other.some((item) => item.productId === productId && item.units === units))
+    one.every(({ productId, units, defectiveUnits = 0 }) =>
+      other.some(
+        (item) => item.productId === productId && item.units === units && (item.defectiveUnits ?? 0) === defectiveUnits,
+      ),
+    )
   );
 }

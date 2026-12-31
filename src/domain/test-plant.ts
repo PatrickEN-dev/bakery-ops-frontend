@@ -9,8 +9,11 @@ export const rollBaking: Baking = {
   unitsPerCart: 100,
   minutes: 20,
   celsius: 200,
+  steamSeconds: 0,
   coolingMinutes: 60,
   restsInTheCold: true,
+  coldRestHours: 12,
+  warmUpMinutes: 90,
 };
 
 export const oneOven: Plant = {
@@ -20,8 +23,11 @@ export const oneOven: Plant = {
   ovenUntil: 1_680,
   carts: 40,
   mixingMinutes: 15,
-  coldRestHours: 12,
-  warmUpMinutes: 90,
+  coldRoomCarts: 40,
+  coolingRacks: 20,
+  doughFrom: 480,
+  shapedPerHour: 2_000,
+  packedPerHour: 2_400,
   heatingMinutes: 40,
   packingMinutes: 30,
   loadingMinutes: 20,
@@ -74,9 +80,11 @@ export function floorWith(bakedAt: Hours, packedAt: Hours = {}): NightFloor {
     }),
     losses: [],
     stops: [],
-    coldRoom: [],
+    rooms: [],
     departures: [],
     signatures: [],
     cleaning: [],
+    lateOrders: [],
+    doughs: [],
   };
 }

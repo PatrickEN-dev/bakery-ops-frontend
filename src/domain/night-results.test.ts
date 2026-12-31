@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Departure, OvenStop, StopCause } from "./night-floor";
+import type { Departure, NightStop, StopCause } from "./night-floor";
 import { aboveRecipes, completeOrders, nightsIn, stopsByCause } from "./night-results";
 import type { PastNight } from "./past-night";
 import { PICKUP, type Plant } from "./plant";
 import type { CustomerQuantity, IngredientUse } from "./production-run";
 import { wholeShareOf } from "./share";
-import { oneOven } from "./test-plant";
+import { floorWith, oneOven } from "./test-plant";
 import { nightOn } from "./test-night";
 
 const TUESDAY = "2026-08-11";
+const WEDNESDAY = "2026-08-12";
 const HALF_PAST_FOUR = (24 + 4) * 60 + 30;
 
 const plant: Plant = {
@@ -59,7 +60,7 @@ function night({
       extraUse,
       dispatched,
     },
-    floor: { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures, signatures: [], cleaning: [] },
+    floor: { ...floorWith({}), productionDate, departures },
     plant,
     specialOrders: [],
   };
@@ -100,8 +101,17 @@ describe("what was used above the recipes", () => {
 
 describe("the stops of the oven", () => {
   it("adds the minutes of each reason, the longest first, and leaves out a stop that nobody closed", () => {
-    const stop = (cause: StopCause, minutes: number | null): OvenStop => ({ id: cause, cause, startedAt: "", minutes });
-    expect(stopsByCause([stop("power", 20), stop("no-dough", 15), stop("no-dough", 30), stop("oven", null)])).toEqual([
+    const stop = (cause: StopCause, minutes: number | null): NightStop => ({
+      id: cause,
+      area: "oven",
+      oven: null,
+      cause,
+      startedAt: "",
+      minutes,
+    });
+    expect(
+      stopsByCause([stop("power", 20), stop("no-dough", 15), stop("no-dough", 30), stop("equipment", null)]),
+    ).toEqual([
       { cause: "no-dough", times: 2, minutes: 45 },
       { cause: "power", times: 1, minutes: 20 },
     ]);
@@ -111,13 +121,16 @@ describe("the stops of the oven", () => {
 
 describe("complete orders", () => {
   it("counts one order for each customer of a night, complete only when no product was missing", () => {
-    const { orders, complete, routes } = completeOrders([
-      night({
-        ordered: [line("market", 100), line("market", 20, "bun"), line("school", 50), line("moon", 0)],
-        dispatched: [line("market", 100), line("market", 19, "bun"), line("school", 60)],
-      }),
-      night({ ordered: [line("market", 100), line("party", 30)] }),
-    ]);
+    const { orders, complete, routes } = completeOrders(
+      [
+        night({
+          ordered: [line("market", 100), line("market", 20, "bun"), line("school", 50), line("moon", 0)],
+          dispatched: [line("market", 100), line("market", 19, "bun"), line("school", 60)],
+        }),
+        night({ ordered: [line("market", 100), line("party", 30)] }),
+      ],
+      WEDNESDAY,
+    );
     expect([orders, complete]).toEqual([4, 3]);
     expect(routes.map(({ route, ...own }) => [route.id, own.orders, own.complete])).toEqual([
       ["near", 3, 2],
@@ -128,17 +141,29 @@ describe("complete orders", () => {
   it("compares the hour that was written with the hour of the route, and only when it was written", () => {
     const leaving = (at: string) => night({ ordered: [line("school", 50)], departures: [{ ...truck, at }] });
     const truck = { routeId: "near", deliveryDate: "2026-08-12", driver: "Ana" };
-    const { departures, onTime } = completeOrders([
-      leaving("2026-08-12T07:30:40Z"),
-      leaving("2026-08-12T07:31:00Z"),
-      leaving("2026-08-12T02:50:00Z"),
-      night({ ordered: [line("school", 50)] }),
-    ]);
-    expect([departures, onTime]).toEqual([3, 2]);
+    const { departures, onTime, notRecorded } = completeOrders(
+      [
+        leaving("2026-08-12T07:45:40Z"),
+        leaving("2026-08-12T07:46:00Z"),
+        leaving("2026-08-12T02:50:00Z"),
+        night({ ordered: [line("school", 50)] }),
+      ],
+      WEDNESDAY,
+    );
+    expect([departures, onTime, notRecorded]).toEqual([3, 2, 1]);
   });
 
   it("answers with nothing when no night was closed", () => {
-    expect(completeOrders([])).toEqual({ orders: 0, complete: 0, departures: 0, onTime: 0, routes: [] });
+    expect(completeOrders([], WEDNESDAY)).toEqual({
+      orders: 0,
+      complete: 0,
+      departures: 0,
+      onTime: 0,
+      notRecorded: 0,
+      followed: 0,
+      completeOnTime: 0,
+      routes: [],
+    });
   });
 
   it("never rounds a missing order up to all of them", () => {

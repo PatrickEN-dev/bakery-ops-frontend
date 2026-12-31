@@ -4,7 +4,7 @@ import type { CustomerLeftovers } from "@/domain/leftovers";
 import { totalUnits } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 
-export type NamedLeftovers = CustomerLeftovers & { name: string };
+export type NamedLeftovers = CustomerLeftovers & { name: string; defectiveUnits: number };
 
 export function LeftoversList({ customers }: { customers: NamedLeftovers[] }) {
   const { messages, format } = useLocalization();
@@ -15,7 +15,7 @@ export function LeftoversList({ customers }: { customers: NamedLeftovers[] }) {
         {text.unitsLeft}
       </p>
       <RowList aria-label={text.listLabel}>
-        {customers.map(({ customerId, name, received, items }) => (
+        {customers.map(({ customerId, name, received, items, defectiveUnits }) => (
           <li key={customerId}>
             <ItemRow
               item={customerId}
@@ -28,10 +28,17 @@ export function LeftoversList({ customers }: { customers: NamedLeftovers[] }) {
               </span>
               <span className="text-right max-sheet:col-start-2 max-sheet:row-span-2 max-sheet:row-start-1">
                 {items ? (
-                  <span className="text-result font-semibold">
-                    <span className="sr-only">{text.unitsLeft} </span>
-                    {format.units(totalUnits(items))}
-                  </span>
+                  <>
+                    <span className="text-result font-semibold">
+                      <span className="sr-only">{text.unitsLeft} </span>
+                      {format.units(totalUnits(items))}{" "}
+                    </span>
+                    {defectiveUnits > 0 && (
+                      <span className="block text-note text-soft">
+                        {messages.returns.defect.withDefect(format.units(defectiveUnits))}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <span className="rounded-field bg-page px-1.5 py-0.5 text-note whitespace-nowrap">
                     {text.noAnswer}

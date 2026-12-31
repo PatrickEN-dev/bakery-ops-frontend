@@ -11,13 +11,15 @@ import { useLocalization } from "@/i18n/localization-provider";
 type LostBreadProps = {
   losses: BreadLoss[];
   products: Product[];
+  isCounted: boolean;
   lastChange: BreadLossChange | null;
   onUndone: () => void;
 };
 
-export function LostBread({ losses, products, lastChange, onUndone }: LostBreadProps) {
+export function LostBread({ losses, products, isCounted, lastChange, onUndone }: LostBreadProps) {
   const localization = useLocalization();
-  const { loss: text, oven } = localization.messages.shopFloor;
+  const { shopFloor, doughRoom } = localization.messages;
+  const { loss: text, oven } = shopFloor;
   const titleId = useId();
   const report = useRef<HTMLDivElement>(null);
   const lossesSeen = useRef(losses.length);
@@ -58,7 +60,9 @@ export function LostBread({ losses, products, lastChange, onUndone }: LostBreadP
               </li>
             ))}
           </RowList>
-          <p className="mt-1.5 px-1 text-soft sheet:px-0">{text.countStartsLower}</p>
+          <p className="mt-1.5 px-1 text-soft sheet:px-0">
+            {isCounted ? doughRoom.lossesAreOut : text.countStartsLower}
+          </p>
         </section>
       )}
       <div ref={report}>

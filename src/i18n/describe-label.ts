@@ -2,10 +2,10 @@ import type { IsoDate } from "@/domain/calendar";
 import { findById, type Catalog, type Product } from "@/domain/catalog";
 import { lotOf } from "@/domain/oven-program";
 import { allergensOf, bestBefore, type Plant } from "@/domain/plant";
-import type { Localization } from "@/i18n/localization";
+import type { Localization } from "./localization";
 
-export type LabelledCart = {
-  cartNumber: number;
+export type LabelledBread = {
+  cartNumber?: number;
   product: Product;
   productionDate: IsoDate;
   ingredients: Catalog["ingredients"];
@@ -14,7 +14,7 @@ export type LabelledCart = {
 
 export function describeLabel(
   { messages, format }: Localization,
-  { cartNumber, product, productionDate, ingredients, plant }: LabelledCart,
+  { cartNumber, product, productionDate, ingredients, plant }: LabelledBread,
 ): { lot: string; lines: string[] } {
   const text = messages.shopFloor.oven;
   const { contains, unknownIngredientIds } = allergensOf(plant, product);

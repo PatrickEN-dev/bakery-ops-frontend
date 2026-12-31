@@ -6,6 +6,8 @@ import { replaceItem } from "@/domain/catalog-change";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
 import { lastDeliveryDay } from "@/domain/history";
+import type { LateOrder } from "@/domain/night-floor";
+import { haveOrdersClosed } from "@/domain/order-deadline";
 import { MAX_PLAN_NOTE_LENGTH, noteOf, plannedDeliveryDates, type PlanNoteChange } from "@/domain/planning";
 import type { ProductQuantity } from "@/domain/production-run";
 import { isSpecial, linesOfSpecialOrder, type SpecialOrder } from "@/domain/special-order";
@@ -34,7 +36,8 @@ export function applyChanges(
   const noted = planNote ? setPlanNote(state, planNote) : state;
   const withSales = recordSales(noted, changes);
   const withPlan = setPlan(setOrders(withSales, changes), changes);
-  return countStock(setPrices(withPlan, changes, occurredAt), changes, occurredAt, pricedBefore);
+  const withLate = noteLateOrders(withPlan, changes, occurredAt);
+  return countStock(setPrices(withLate, changes, occurredAt), changes, occurredAt, pricedBefore);
 }
 
 function setPlanNote(state: DemoState, { night, before, after }: PlanNoteChange): DemoState {
@@ -85,6 +88,20 @@ function setOrders(state: DemoState, changes: readonly DataChange[]): DemoState 
       return lines.length > 0 ? withUnits(specialOrder, lines) : specialOrder;
     }),
   };
+}
+
+function noteLateOrders(state: DemoState, changes: readonly DataChange[], at: string): DemoState {
+  const { run, orderDeadline, floor } = state;
+  if (!haveOrdersClosed(run.productionDate, orderDeadline, new Date(at))) return state;
+  const lateOrders = changes.reduce((noted, { target, from, to }) => {
+    if (target.kind !== "orders" || from === null || to === null) return noted;
+    const { customerId, productId } = target;
+    const isOfTheLine = (one: LateOrder) => one.customerId === customerId && one.productId === productId;
+    const before = noted.find(isOfTheLine)?.before ?? from;
+    const others = noted.filter((one) => !isOfTheLine(one));
+    return before === to ? others : [...others, { customerId, productId, before, after: to, at }];
+  }, floor.lateOrders);
+  return { ...state, floor: { ...floor, lateOrders } };
 }
 
 function withUnits(order: SpecialOrder, lines: readonly ProductQuantity[]): SpecialOrder {

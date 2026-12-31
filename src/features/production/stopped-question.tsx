@@ -2,25 +2,30 @@ import type { ReactNode } from "react";
 import { Button, buttonStyles } from "@/components/button";
 import { QuestionDialog } from "@/components/question-dialog";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
-import type { HeldCart, OvenStop } from "@/domain/night-floor";
+import type { HeldCart, NightStop } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type StoppedQuestionProps = {
   carts: HeldCart[];
-  stop: OvenStop | null;
+  stops: NightStop[];
   onLost: (cartNumber: number) => void;
   onConfirm: () => void;
   onGoBack: () => void;
 };
 
-export function StoppedQuestion({ carts, stop, onLost, onConfirm, onGoBack }: StoppedQuestionProps) {
+export function StoppedQuestion({ carts, stops, onLost, onConfirm, onGoBack }: StoppedQuestionProps) {
   const { messages, format } = useLocalization();
-  const { nightRecords, oven, stop: stopText } = messages.shopFloor;
+  const { nightRecords, oven } = messages.shopFloor;
+  const { stops: stopText } = messages.doughRoom;
   const text = nightRecords.stopped;
   const [cart] = carts;
-  const stoppedSince = stop && stopText.stoppedSince(format.timeOf(stop.startedAt));
+  const [stop] = stops;
+  const describeStop = ({ area, oven: number, startedAt }: NightStop) => {
+    const time = format.timeOf(startedAt);
+    return number === null ? stopText.since[area](time) : stopText.ofOven(number, time);
+  };
 
-  if (cart && carts.length === 1 && !stoppedSince) {
+  if (cart && carts.length === 1 && !stop) {
     const { cartNumber, reading } = cart;
     return (
       <QuestionDialog
@@ -41,11 +46,11 @@ export function StoppedQuestion({ carts, stop, onLost, onConfirm, onGoBack }: St
     );
   }
 
-  if (!cart && stoppedSince) {
+  if (stop && stops.length === 1 && !cart) {
     return (
-      <QuestionDialog title={text.oven(stoppedSince)} description={text.ovenAdvice} onCancel={onGoBack}>
-        <OvenLink item="stop" className={buttonStyles.primary}>
-          {stopText.back}
+      <QuestionDialog title={stopText.question(describeStop(stop))} description={stopText.advice} onCancel={onGoBack}>
+        <OvenLink item={`stop-${stop.id}`} className={buttonStyles.primary}>
+          {stopText.markBack}
         </OvenLink>
         <Button variant="secondary" onClick={onConfirm}>
           {text.confirmAnyway}
@@ -57,17 +62,18 @@ export function StoppedQuestion({ carts, stop, onLost, onConfirm, onGoBack }: St
   return (
     <QuestionDialog
       title={text.several}
-      description={text.advice}
+      description={cart ? text.advice : stopText.advice}
       details={
         <ul className="item-cards mt-3 *:flex *:min-h-14 *:items-center *:justify-between *:gap-4 *:py-1 *:pr-3 *:pl-3.5">
-          {stoppedSince && (
-            <li>
-              {stoppedSince}
-              <OvenLink item="stop" className={buttonStyles.quiet}>
+          {stops.map((one) => (
+            <li key={one.id}>
+              <span className="max-w-2/3 wrap-break-word">{describeStop(one)}</span>
+              <OvenLink item={`stop-${one.id}`} className={buttonStyles.quiet}>
                 {messages.rowActions.see}
+                <span className="sr-only">{describeStop(one)}</span>
               </OvenLink>
             </li>
-          )}
+          ))}
           {carts.map(({ cartNumber, reading }) => (
             <li key={cartNumber}>
               <span>

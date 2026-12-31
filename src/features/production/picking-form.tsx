@@ -14,13 +14,23 @@ type PickingFormProps = {
   run: ProductionRun;
   catalog: Catalog;
   balances: IngredientQuantity[];
+  start: string | null;
   counted: Record<string, number>;
   onCounted: (counted: Record<string, number>) => void;
   isNewStep: boolean;
   onConfirmed: () => void;
 };
 
-export function PickingForm({ run, catalog, balances, counted, isNewStep, onCounted, onConfirmed }: PickingFormProps) {
+export function PickingForm({
+  run,
+  catalog,
+  balances,
+  start,
+  counted,
+  isNewStep,
+  onCounted,
+  onConfirmed,
+}: PickingFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.production;
   const expected = pickingList(run.orders, catalog);
@@ -66,6 +76,7 @@ export function PickingForm({ run, catalog, balances, counted, isNewStep, onCoun
         })
       }
     >
+      {start && <p className="px-1 pb-2 text-soft sheet:px-0">{start}</p>}
       <p className="px-3 pb-1 text-right text-note text-soft">{text.inKilograms}</p>
       <CountList
         rows={rows.map(({ id, name, expectedGrams, grams, balanceGrams, isShort }) => ({

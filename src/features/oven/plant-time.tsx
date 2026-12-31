@@ -3,9 +3,9 @@ import { TextField } from "@/components/text-field";
 import { clockOf } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type PlantTimeProps = { field: string; label: string; saved: number; problem?: string };
+type PlantTimeProps = { field: string; label: string; saved: number; hint?: string; problem?: string };
 
-export function PlantTime({ field, label, saved, problem }: PlantTimeProps) {
+export function PlantTime({ field, label, saved, hint, problem }: PlantTimeProps) {
   const { messages } = useLocalization();
   const { texts, changeText } = usePanel();
   const savedClock = clockOf(saved);
@@ -14,6 +14,7 @@ export function PlantTime({ field, label, saved, problem }: PlantTimeProps) {
     <TextField
       type="time"
       label={label}
+      hint={hint}
       value={typed}
       isEdited={typed !== savedClock}
       problem={typed === "" ? messages.shopFloor.plant.noTime : problem}

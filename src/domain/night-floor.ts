@@ -1,22 +1,43 @@
-import { minutesAfterMidnightOf, type IsoDate } from "./calendar";
+import { MILLISECONDS_PER_MINUTE, minutesAfterMidnightOf, type IsoDate } from "./calendar";
 import type { ProductionRun, ProductQuantity } from "./production-run";
 
 export const LOSS_CAUSES = ["overproofed", "burned", "crushed", "dough", "suspect", "other"] as const;
 export const LOSS_DESTINATIONS = ["discard", "crumbs", "loose", "donation", "held"] as const;
-export const STOP_CAUSES = ["no-dough", "no-rack", "oven", "power", "other"] as const;
+export const STOP_AREAS = ["oven", "dough", "packing"] as const;
+export const STOP_CAUSES = [
+  "no-dough",
+  "no-rack",
+  "no-ingredient",
+  "no-bread",
+  "no-material",
+  "equipment",
+  "power",
+  "other",
+] as const;
 export const CART_STEPS = ["dough", "baked", "packed"] as const;
 export const HELD_OUTCOMES = ["released", "discarded"] as const;
-export const CLEANING_AREAS = ["dough", "oven", "packing", "cold-room"] as const;
+export const CLEANING_AREAS = ["dough", "oven", "packing"] as const;
+export const ROOMS = ["cold-room", "proofing"] as const;
 
 export type LossCause = (typeof LOSS_CAUSES)[number];
 export type LossDestination = (typeof LOSS_DESTINATIONS)[number];
+export type StopArea = (typeof STOP_AREAS)[number];
 export type StopCause = (typeof STOP_CAUSES)[number];
 export type CartStep = (typeof CART_STEPS)[number];
 export type HeldOutcome = (typeof HELD_OUTCOMES)[number];
 export type CleaningArea = (typeof CLEANING_AREAS)[number];
+export type Room = (typeof ROOMS)[number];
 
 export type Reading = { step: CartStep; celsius: number; at: string };
-export type CartRecord = { cartNumber: number; readings: Reading[] };
+export type CartRecord = { cartNumber: number; readings: Reading[]; leftColdAt?: string };
+export type DoughRecord = {
+  productId: string;
+  number: number;
+  celsius: number;
+  pieceGrams: number | null;
+  by: string;
+  at: string;
+};
 export type BreadLoss = ProductQuantity & {
   id: string;
   cause: LossCause;
@@ -24,29 +45,47 @@ export type BreadLoss = ProductQuantity & {
   cartNumber: number | null;
   decision?: { outcome: HeldOutcome; at: string };
 };
-export type ColdRoomReading = { celsius: number; at: string };
+export type RoomReading = { room: Room; celsius: number; at: string };
 export type Departure = { routeId: string; deliveryDate: IsoDate; driver: string; at: string };
 export type Signature = { step: "picking" | "production" | "dispatch"; by: string };
 export type Cleaning = { area: CleaningArea; at: string };
-export type OvenStop = { id: string; cause: StopCause; startedAt: string; minutes: number | null };
+export type NightStop = {
+  id: string;
+  area: StopArea;
+  oven: number | null;
+  cause: StopCause;
+  startedAt: string;
+  minutes: number | null;
+};
+export type LateOrder = { customerId: string; productId: string; before: number; after: number; at: string };
 export type NightFloor = {
   productionDate: IsoDate;
+  doughs: DoughRecord[];
   carts: CartRecord[];
   losses: BreadLoss[];
-  stops: OvenStop[];
-  coldRoom: ColdRoomReading[];
+  stops: NightStop[];
+  rooms: RoomReading[];
   departures: Departure[];
   signatures: Signature[];
   cleaning: Cleaning[];
+  lateOrders: LateOrder[];
 };
-export type PastLoss = ProductQuantity & { deliveryDate: IsoDate; cause: LossCause | "left-over"; lossCents: number };
+export type PastLoss = ProductQuantity & {
+  deliveryDate: IsoDate;
+  cause: LossCause | "left-over";
+  destination: LossDestination;
+  lossCents: number;
+};
 
 const ACCEPTED_CELSIUS: Record<CartStep, { from: number; to: number }> = {
   dough: { from: 22, to: 24 },
   baked: { from: 96, to: 100 },
   packed: { from: 0, to: 35 },
 };
-const COLD_ROOM_CELSIUS = { from: 3, to: 5 };
+const ROOM_CELSIUS: Record<Room, { from: number; to: number }> = {
+  "cold-room": { from: 3, to: 5 },
+  proofing: { from: 26, to: 28 },
+};
 export const MAX_CELSIUS = 120;
 export const MAX_STOP_MINUTES = 600;
 export const MAX_PERSON_NAME_LENGTH = 40;
@@ -58,12 +97,25 @@ export const USUAL_DESTINATION: Record<LossCause, LossDestination> = {
   suspect: "held",
   other: "discard",
 };
+export const LEFT_OVER_DESTINATIONS = [
+  "crumbs",
+  "donation",
+  "loose",
+  "discard",
+] as const satisfies readonly LossDestination[];
+export const USUAL_LEFT_OVER_DESTINATION: LossDestination = "crumbs";
+const CAUSES_OF_AREA: Record<StopArea, readonly StopCause[]> = {
+  oven: ["no-dough", "no-rack", "equipment", "power", "other"],
+  dough: ["no-ingredient", "equipment", "power", "other"],
+  packing: ["no-bread", "no-material", "equipment", "power", "other"],
+};
 const LIMITED_DESTINATIONS: Partial<Record<LossCause, readonly LossDestination[]>> = {
   suspect: ["discard", "held"],
   dough: ["discard", "crumbs", "held"],
   overproofed: ["discard", "crumbs", "held"],
 };
 
+export type StopSpan = { oven: number | null; from: number; to: number };
 export type CartStatus = { next: CartStep | null; heldAt: Reading | null; done: Reading[] };
 export type HeldCart = { cartNumber: number; reading: Reading };
 
@@ -79,13 +131,23 @@ export function isAccepted({ step, celsius }: Pick<Reading, "step" | "celsius">)
   return isWithin(ACCEPTED_CELSIUS[step], celsius);
 }
 
-export function isColdEnough(celsius: number): boolean {
-  return isWithin(COLD_ROOM_CELSIUS, celsius);
+export function isRoomRight({ room, celsius }: Pick<RoomReading, "room" | "celsius">): boolean {
+  return isWithin(ROOM_CELSIUS[room], celsius);
 }
 
-export function badColdRoom({ coldRoom }: Pick<NightFloor, "coldRoom">): ColdRoomReading | null {
-  const last = coldRoom.at(-1);
-  return last && !isColdEnough(last.celsius) ? last : null;
+export function lastReadingOf({ rooms }: Pick<NightFloor, "rooms">, room: Room): RoomReading | null {
+  return rooms.findLast((reading) => reading.room === room) ?? null;
+}
+
+export function badRooms(floor: Pick<NightFloor, "rooms">): RoomReading[] {
+  return ROOMS.flatMap((room) => {
+    const last = lastReadingOf(floor, room);
+    return last && !isRoomRight(last) ? [last] : [];
+  });
+}
+
+export function causesOfStop(area: StopArea): readonly StopCause[] {
+  return CAUSES_OF_AREA[area];
 }
 
 export function isAbovePossible({ step, celsius }: Pick<Reading, "step" | "celsius">): boolean {
@@ -134,27 +196,48 @@ export function isNightWorking({ stage }: Pick<ProductionRun, "stage">): boolean
   return stage === "picked" || stage === "produced";
 }
 
-export function openStop({ stops }: Pick<NightFloor, "stops">): OvenStop | null {
-  return stops.find(({ minutes }) => minutes === null) ?? null;
+export function openStops({ stops }: Pick<NightFloor, "stops">): NightStop[] {
+  return stops.filter(({ minutes }) => minutes === null);
 }
 
-export function stoppedMinutes({ stops }: Pick<NightFloor, "stops">): number {
-  return stops.reduce((total, { minutes }) => total + (minutes ?? 0), 0);
+export function isSamePlace(one: Pick<NightStop, "area" | "oven">, other: Pick<NightStop, "area" | "oven">): boolean {
+  if (one.area !== other.area) return false;
+  return one.oven === null || other.oven === null || one.oven === other.oven;
 }
 
-export function stoppedMinutesAfter(
-  startsAt: number,
+export function ovenStoppedMinutes({ stops }: Pick<NightFloor, "stops">): number {
+  const spans = stops
+    .filter(({ area }) => area === "oven")
+    .map(({ startedAt, minutes }) => {
+      const from = Date.parse(startedAt) / MILLISECONDS_PER_MINUTE;
+      return { from, to: from + (minutes ?? 0) };
+    })
+    .toSorted((a, b) => a.from - b.from);
+  const { stopped } = spans.reduce(
+    (known, { from, to }) => ({
+      stopped: known.stopped + Math.max(0, to - Math.max(from, known.until)),
+      until: Math.max(known.until, to),
+    }),
+    { stopped: 0, until: 0 },
+  );
+  return Math.round(stopped);
+}
+
+export function ovenStopSpans(
   { productionDate, stops }: Pick<NightFloor, "productionDate" | "stops">,
-): number {
-  return stops.reduce((total, { startedAt, minutes }) => {
-    const stoppedAt = minutesAfterMidnightOf(productionDate, new Date(startedAt));
-    const minutesBefore = Math.max(0, startsAt - stoppedAt);
-    return total + Math.max(0, (minutes ?? 0) - minutesBefore);
-  }, 0);
+  now = 0,
+): StopSpan[] {
+  return stops
+    .filter(({ area }) => area === "oven")
+    .map(({ oven, startedAt, minutes }) => {
+      const from = minutesAfterMidnightOf(productionDate, new Date(startedAt));
+      return { oven, from, to: minutes === null ? Math.max(from, now) : from + minutes };
+    });
 }
 
-export function hasWorkRecorded({ carts, losses, departures }: NightFloor): boolean {
-  return losses.length > 0 || departures.length > 0 || carts.some(({ readings }) => readings.length > 0);
+export function hasWorkRecorded({ doughs, carts, losses, departures }: NightFloor): boolean {
+  const isWritten = ({ readings, leftColdAt }: CartRecord) => readings.length > 0 || leftColdAt !== undefined;
+  return doughs.length > 0 || losses.length > 0 || departures.length > 0 || carts.some(isWritten);
 }
 
 export function lossesByCause(

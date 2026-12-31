@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
+import { DifferenceQuestion } from "@/components/difference-question";
 import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { ShowAllButton } from "@/components/show-all-button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
@@ -15,6 +16,7 @@ import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { DeleteProduct } from "./delete-product";
 import { describeMissingField } from "./describe-missing-field";
+import { describeUnusualChanges } from "./describe-unusual-changes";
 import { NameAndKind } from "./name-and-kind";
 import { newSuppliersOf } from "./new-suppliers";
 import { BLANK_PRODUCT, changesRecipe, entriesOf, productFields, withEntries } from "./product-draft";
@@ -58,6 +60,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
     newIngredients.every(({ packGrams, packPriceCents }) => packGrams > 0 && packPriceCents > 0);
   const cost = isPriced ? recipeCost(edited, [...catalog.ingredients, ...newIngredients]) : null;
   const doughGrams = doughGramsPerUnit(recipe);
+  const unusualChanges = product ? describeUnusualChanges(localization, product, edited) : [];
   const wasPickedBefore =
     product !== null &&
     changesRecipe(changes) &&
@@ -107,6 +110,19 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
       savedTexts={savedEntries.texts}
       savedItem={product?.id ?? newId}
       onSubmit={() => setRefusedField(missing?.field ?? null)}
+      question={
+        unusualChanges.length > 0
+          ? (answers) => (
+              <DifferenceQuestion
+                description={edited.name}
+                differences={unusualChanges}
+                confirmLabel={messages.returns.itIsRight}
+                onConfirm={() => answers.save(save)}
+                onGoBack={answers.goBack}
+              />
+            )
+          : undefined
+      }
       onSave={save}
     >
       {isNew && nameAndKind}

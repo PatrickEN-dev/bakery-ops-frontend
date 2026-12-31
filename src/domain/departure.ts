@@ -1,7 +1,8 @@
 import { addDays, bakeryClockOf, minutesAfterMidnightOf, type IsoDate } from "./calendar";
+import { LATE_FROM_MINUTES } from "./night-clock";
 import type { Departure } from "./night-floor";
 import { momentOfNight } from "./past-night";
-import { MINUTES_PER_DAY, nightMinutes } from "./plant";
+import { MINUTES_PER_DAY, nightMinutes, type Route } from "./plant";
 
 export function clockOfDeparture({ at }: Pick<Departure, "at">): string {
   return bakeryClockOf(new Date(at));
@@ -25,4 +26,16 @@ export function deliveriesUnderWay(deliveryDates: readonly IsoDate[], now: Date)
   const isUnderWay = (deliveryDate: IsoDate) =>
     minutesAfterMidnightOf(addDays(deliveryDate, -1), now) >= MINUTES_PER_DAY / 2;
   return deliveryDates.filter((deliveryDate, index) => index === 0 || isUnderWay(deliveryDate));
+}
+
+export function routesNotSeenLeaving(
+  routes: readonly Route[],
+  departures: readonly Departure[],
+  deliveryDate: IsoDate,
+  now: Date,
+): Route[] {
+  const minuteNow = minutesAfterMidnightOf(addDays(deliveryDate, -1), now);
+  return routes.filter(
+    ({ id, leavesAt }) => minuteNow > leavesAt + LATE_FROM_MINUTES && !departureOf(departures, id, deliveryDate),
+  );
 }

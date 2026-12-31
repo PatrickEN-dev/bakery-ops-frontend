@@ -1,7 +1,7 @@
 import type { IsoDate, WorkDays } from "./calendar";
 import { findById, type Catalog } from "./catalog";
 import { dispatchedUnits, PAST_SPECIAL_ORDERS, recordsOfCustomer, type ReportedDelivery } from "./history";
-import type { PastLoss } from "./night-floor";
+import { USUAL_LEFT_OVER_DESTINATION, type LossDestination, type PastLoss } from "./night-floor";
 import {
   totalUnits,
   unitsOf,
@@ -18,6 +18,7 @@ type ClosedNight = {
     produced: readonly ProducedQuantity[];
     losses?: readonly RecordedLoss[];
     dispatched: readonly CustomerQuantity[];
+    leftOverDestination?: LossDestination;
   };
   workDays: WorkDays;
   specialOrders: readonly SpecialOrder[];
@@ -35,7 +36,7 @@ export type DeliveriesOfNight = {
 type ClosedFacts = { deliveries: ReportedDelivery[]; losses: PastLoss[] };
 
 export function closeNight({ run, workDays, specialOrders, history, catalog }: ClosedNight): ClosedFacts {
-  const { deliveryDates } = run;
+  const { deliveryDates, leftOverDestination = USUAL_LEFT_OVER_DESTINATION } = run;
   const night = { deliveryDates, workDays, specialOrders, history };
   const ofEachProduct = run.produced.map(({ productId, units, unitCostCents }): ClosedFacts => {
     const lines = run.dispatched.filter((line) => line.productId === productId);
@@ -58,15 +59,15 @@ export function closeNight({ run, workDays, specialOrders, history, catalog }: C
       ].filter((sale) => sale.dispatchedUnits > 0);
     });
     const shippedByDate = salesByDate.map((sales) => dispatchedUnits({ sales }));
-    const lost: Pick<PastLoss, "cause" | "units">[] = [
+    const lost: Pick<PastLoss, "cause" | "destination" | "units">[] = [
       ...(run.losses ?? []).filter((loss) => loss.productId === productId),
-      { cause: "left-over", units: units - totalUnits(lines) },
+      { cause: "left-over", destination: leftOverDestination, units: units - totalUnits(lines) },
     ];
-    const losses = lost.flatMap(({ cause, units: lostUnits }) =>
+    const losses = lost.flatMap(({ cause, destination, units: lostUnits }) =>
       splitUnits(lostUnits, shippedByDate).flatMap((share, index): PastLoss[] => {
         const deliveryDate = deliveryDates[index];
         if (!deliveryDate || share === 0) return [];
-        return [{ deliveryDate, productId, cause, units: share, lossCents: share * unitCostCents }];
+        return [{ deliveryDate, productId, cause, destination, units: share, lossCents: share * unitCostCents }];
       }),
     );
     const deliveries = deliveryDates

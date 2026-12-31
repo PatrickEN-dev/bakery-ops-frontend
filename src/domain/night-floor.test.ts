@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  badColdRoom,
+  badRooms,
   destinationsFor,
   heldCarts,
   isAbovePossible,
   isBlocked,
-  isColdEnough,
+  isRoomRight,
   LOSS_CAUSES,
   LOSS_DESTINATIONS,
-  stoppedMinutesAfter,
+  ovenStopSpans,
   USUAL_DESTINATION,
   type BreadLoss,
   type CartStep,
@@ -76,31 +76,37 @@ describe("blocked bread", () => {
 
 describe("the cold room", () => {
   it("is right from 3 to 5 °C", () => {
-    expect([2, 3, 5, 6].map(isColdEnough)).toEqual([false, true, true, false]);
+    const isRight = (celsius: number) => isRoomRight({ room: "cold-room", celsius });
+    expect([2, 3, 5, 6].map(isRight)).toEqual([false, true, true, false]);
   });
 
   it("is judged by its last reading only", () => {
-    const warm = { celsius: 8, at: "2026-08-12T20:00:00-03:00" };
-    const good = { celsius: 4, at: "2026-08-12T21:00:00-03:00" };
-    expect(badColdRoom({ coldRoom: [] })).toBeNull();
-    expect(badColdRoom({ coldRoom: [good, warm] })).toBe(warm);
-    expect(badColdRoom({ coldRoom: [warm, good] })).toBeNull();
+    const warm = { room: "cold-room" as const, celsius: 8, at: "2026-08-12T20:00:00-03:00" };
+    const good = { room: "cold-room" as const, celsius: 4, at: "2026-08-12T21:00:00-03:00" };
+    expect(badRooms({ rooms: [] })).toEqual([]);
+    expect(badRooms({ rooms: [good, warm] })).toEqual([warm]);
+    expect(badRooms({ rooms: [warm, good] })).toEqual([]);
   });
 });
 
 describe("a stop of the oven", () => {
-  const TEN_AT_NIGHT = 22 * 60;
-  const minutesOf = (clock: string, minutes: number | null) =>
-    stoppedMinutesAfter(TEN_AT_NIGHT, {
-      productionDate: "2026-08-12",
-      stops: [{ id: "stop", cause: "power", startedAt: `2026-08-${clock}:00-03:00`, minutes }],
-    });
+  const spansOf = (area: "oven" | "dough", minutes: number | null, now: number) =>
+    ovenStopSpans(
+      {
+        productionDate: "2026-08-12",
+        stops: [{ id: "stop", area, oven: null, cause: "power", startedAt: "2026-08-12T22:00:00-03:00", minutes }],
+      },
+      now,
+    );
 
-  it("only delays the night by the minutes after the oven starts", () => {
-    expect(minutesOf("12T12:00", 60)).toBe(0);
-    expect(minutesOf("12T21:30", 45)).toBe(15);
-    expect(minutesOf("13T00:30", 45)).toBe(45);
-    expect(minutesOf("13T00:30", null)).toBe(0);
+  it("lasts the minutes that were written, or until now while nobody closed it", () => {
+    expect(spansOf("oven", 45, 1_400)).toEqual([{ oven: null, from: 1_320, to: 1_365 }]);
+    expect(spansOf("oven", null, 1_400)).toEqual([{ oven: null, from: 1_320, to: 1_400 }]);
+    expect(spansOf("oven", null, 1_300)).toEqual([{ oven: null, from: 1_320, to: 1_320 }]);
+  });
+
+  it("is not a stop of the oven when only the dough stopped", () => {
+    expect(spansOf("dough", 45, 1_400)).toEqual([]);
   });
 });
 

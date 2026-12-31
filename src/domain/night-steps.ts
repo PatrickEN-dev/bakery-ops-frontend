@@ -1,3 +1,4 @@
+import type { CartOnTheFloor } from "./carts-on-the-floor";
 import type { NightFloor, Signature } from "./night-floor";
 import type { ProductionRun } from "./production-run";
 
@@ -6,6 +7,8 @@ export const NIGHT_STEPS = ["open", "picked", "produced"] as const;
 export type NightStep = (typeof NIGHT_STEPS)[number];
 
 type StepState = "done" | "current" | "later";
+
+export type WrittenRacks = { total: number; unwritten: number };
 
 const SIGNED_STEPS: Record<NightStep, Signature["step"]> = {
   open: "picking",
@@ -35,4 +38,13 @@ export function withSignature(floor: NightFloor, step: NightStep, by: string): N
   const name = by.trim();
   if (name === "") return unsigned;
   return { ...unsigned, signatures: [...unsigned.signatures, { step: SIGNED_STEPS[step], by: name }] };
+}
+
+export function writtenRacks(
+  racks: readonly Pick<CartOnTheFloor, "readings" | "leftColdAt" | "losses">[],
+): WrittenRacks {
+  const unwritten = racks.filter(
+    ({ readings, leftColdAt, losses }) => readings.length === 0 && leftColdAt === null && losses.length === 0,
+  );
+  return { total: racks.length, unwritten: unwritten.length };
 }

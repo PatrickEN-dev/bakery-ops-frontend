@@ -1,4 +1,5 @@
-import { periodBefore, recordsIn, type DeliveryRecord, type Period } from "./history";
+import { isCityClosed } from "./calendar";
+import { datesIn, periodBefore, recordsIn, regularSales, type DeliveryRecord, type Period } from "./history";
 import { summarizeLosses } from "./losses";
 import { CLEAR_CHANGE_RATE, summarizeEarnings, trendBetween, type Trend } from "./sales";
 
@@ -39,5 +40,14 @@ export function summarizeResults(
     lossCents,
     lossTrend,
     hasLossRise: lossTrend !== null && lossTrend.rate >= CLEAR_CHANGE_RATE,
+  };
+}
+
+export function countDays(history: readonly DeliveryRecord[], period: Period): { counted: number; total: number } {
+  const known = new Set(regularSales(history).map(({ deliveryDate }) => deliveryDate));
+  const dates = datesIn(period);
+  return {
+    counted: dates.filter((date) => known.has(date)).length,
+    total: dates.filter((date) => known.has(date) || !isCityClosed(date)).length,
   };
 }

@@ -1,26 +1,15 @@
-import { bakeNights, needsCheck, type NightPlan } from "./bake-nights";
+import { bakeNights, needsCheck } from "./bake-nights";
 import { blockedBread, nightsOnRecord, type BlockedBread } from "./blocked-bread";
-import { isHoliday, minutesAfterMidnightOf, type IsoDate } from "./calendar";
-import { cartsOnTheFloor } from "./carts-on-the-floor";
-import type { Catalog, Customer } from "./catalog";
-import type { ReportedDelivery } from "./history";
-import {
-  badColdRoom,
-  heldCarts,
-  isNightWorking,
-  openStop,
-  stoppedMinutes,
-  type ColdRoomReading,
-  type HeldCart,
-  type NightFloor,
-  type OvenStop,
-} from "./night-floor";
-import { nightDelay, type NightDelay } from "./night-clock";
-import { nightPath, type RecipeDifference } from "./night-path";
-import { missingCarts, missingOvenMinutes, ovenProgram } from "./oven-program";
-import { shortDeliveries, type PastNight, type ShortDelivery } from "./past-night";
-import type { Plant, Route } from "./plant";
-import { catalogOfNight, type ProductQuantity } from "./production-run";
+import { bakeryDateOf, DAYS_PER_WEEK, isHoliday, type IsoDate } from "./calendar";
+import type { Customer } from "./catalog";
+import { lastDeliveryAttention, lastNightAttention, type DeliveryAttention } from "./delivery-attention";
+import { floorAttention, programOfTonight, type FloorAttention, type OvenInput } from "./floor-attention";
+import { lastClosedPeriod, pairedSales, type ReportedDelivery } from "./history";
+import { hasOvenStarted } from "./night-clock";
+import { missingCarts, missingOvenMinutes } from "./oven-program";
+import type { PastNight } from "./past-night";
+import { productsAtALoss, productsWithSmallerMargin, type ProductAtALoss, type SmallerMargin } from "./product-margins";
+import type { ProductQuantity } from "./production-run";
 import {
   ingredientNeeds,
   lateArrivals,
@@ -31,27 +20,19 @@ import {
   type LateArrival,
   type SuggestedPurchase,
 } from "./purchasing";
+import type { OpenPurchase } from "./stock";
+import { overdueUpkeep, type Upkeep } from "./upkeep";
 import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
 
 type FullNight = { productionDate: IsoDate; missingMinutes: number };
 
 type AttentionItem =
-  | { kind: "oven-stopped"; stop: OvenStop }
-  | {
-      kind: "route-late";
-      route: Route;
-      routes: Route[];
-      minutes: number;
-      cart: NightDelay["cart"];
-      stoppedMinutes: number;
-    }
-  | { kind: "cold-room"; reading: ColdRoomReading }
-  | { kind: "carts-held"; carts: HeldCart[] }
+  | FloorAttention
+  | DeliveryAttention
   | ({ kind: "blocked-bread" } & BlockedBread)
   | { kind: "full-oven"; nights: FullNight[]; isTonight: boolean }
   | { kind: "missing-carts"; missing: number; used: number }
-  | { kind: "short-delivery"; deliveries: ShortDelivery[] }
-  | { kind: "above-recipe"; difference: RecipeDifference }
+  | { kind: "overdue-purchase"; purchases: OpenPurchase[] }
   | ({ kind: "late-arrival" } & LateArrival)
   | { kind: "short-stock"; purchases: SuggestedPurchase[]; mostUrgent: SuggestedPurchase }
   | { kind: "unused-stock"; needs: IngredientNeed[] }
@@ -62,34 +43,37 @@ type AttentionItem =
       deliveryDate: IsoDate;
       productionDate: IsoDate;
       quantities: readonly ProductQuantity[];
-    };
-
-type OvenInput = NightPlan & { catalog: Pick<Catalog, "products" | "ingredients">; plant: Plant; floor: NightFloor };
+    }
+  | { kind: "overdue-upkeep"; overdue: ReturnType<typeof overdueUpkeep> }
+  | { kind: "sold-at-a-loss"; products: ProductAtALoss[] }
+  | { kind: "smaller-margin"; products: SmallerMargin[] };
 
 type AttentionInput = Forecast &
   OvenInput & {
     customers: readonly Customer[];
     history: readonly ReportedDelivery[];
     nights: readonly PastNight[];
+    upkeep: readonly Upkeep[];
     now: Date;
   };
 
 export function findAttention(input: AttentionInput): AttentionItem[] {
-  const late = lateRoute(input);
+  const onTheFloor = floorAttention(input);
+  const isTonightLate = onTheFloor.some(({ kind }) => kind === "route-late");
   return [
-    ...stoppedOven(input),
-    ...late,
-    ...stoppedCarts(input),
+    ...onTheFloor,
     ...breadToDecide(input),
-    ...coldRoomOutOfRange(input),
-    ...fullOven(input, late.length > 0),
+    ...fullOven(input, isTonightLate),
     ...tooFewCarts(input),
-    ...customersWithLess(input),
-    ...ingredientsAboveRecipe(input),
+    ...purchasesNotHere(input),
     ...shortStock(input),
-    ...unusedStock(input),
     ...unusualOrders(input),
+    ...lastNightAttention(input),
+    ...lastDeliveryAttention(input),
     ...specialDay(input),
+    ...unusedStock(input),
+    ...upkeepToDo(input),
+    ...weakProducts(input),
   ];
 }
 
@@ -110,27 +94,8 @@ function missingMinutesTonight(input: OvenInput): number {
   return canChangeTonight(input) ? programOfTonight(input).missingMinutes : 0;
 }
 
-function canChangeTonight({ run: { stage } }: OvenInput): boolean {
-  return stage === "open" || stage === "picked";
-}
-
-function cartsOfTonight(input: OvenInput) {
-  return cartsOnTheFloor(programOfTonight(input).carts, input.floor);
-}
-
-function programOfTonight({ run, catalog, plant, floor }: OvenInput) {
-  return ovenProgram(run, catalogOfNight(run, catalog).products, plant, floor);
-}
-
-function stoppedOven({ run, floor }: AttentionInput): AttentionItem[] {
-  const stop = isNightWorking(run) ? openStop(floor) : null;
-  return stop ? [{ kind: "oven-stopped", stop }] : [];
-}
-
-function stoppedCarts(input: AttentionInput): AttentionItem[] {
-  if (!isNightWorking(input.run)) return [];
-  const carts = heldCarts(programOfTonight(input).carts, input.floor);
-  return carts.length > 0 ? [{ kind: "carts-held", carts }] : [];
+function canChangeTonight({ run: { stage }, floor }: OvenInput): boolean {
+  return stage === "open" || (stage === "picked" && !hasOvenStarted(floor));
 }
 
 function breadToDecide({ run, floor, plant, nights, catalog }: AttentionInput): AttentionItem[] {
@@ -138,21 +103,6 @@ function breadToDecide({ run, floor, plant, nights, catalog }: AttentionInput): 
     kind: "blocked-bread",
     ...bread,
   }));
-}
-
-function lateRoute(input: AttentionInput): AttentionItem[] {
-  const { run, plant, floor, now } = input;
-  if (!isNightWorking(run)) return [];
-  const minuteNow = minutesAfterMidnightOf(run.productionDate, now);
-  const { cart, route } = nightDelay(run, cartsOfTonight(input), plant, floor, minuteNow);
-  return route
-    ? [{ kind: "route-late", ...route, routes: plant.routes, cart, stoppedMinutes: stoppedMinutes(floor) }]
-    : [];
-}
-
-function coldRoomOutOfRange({ run, floor }: AttentionInput): AttentionItem[] {
-  const reading = isNightWorking(run) ? badColdRoom(floor) : null;
-  return reading ? [{ kind: "cold-room", reading }] : [];
 }
 
 function tooFewCarts(input: AttentionInput): AttentionItem[] {
@@ -171,16 +121,11 @@ function fullOven(input: AttentionInput, isTonightLate: boolean): AttentionItem[
   return [{ kind: "full-oven", nights, isTonight: first.productionDate === input.run.productionDate }];
 }
 
-function customersWithLess({ run }: AttentionInput): AttentionItem[] {
-  if (run.stage !== "dispatched") return [];
-  const deliveries = shortDeliveries(run);
-  return deliveries.length > 0 ? [{ kind: "short-delivery", deliveries }] : [];
-}
-
-function ingredientsAboveRecipe({ run }: AttentionInput): AttentionItem[] {
-  if (run.stage !== "dispatched") return [];
-  const { above } = nightPath(run);
-  return above?.isLarge ? [{ kind: "above-recipe", difference: above }] : [];
+function purchasesNotHere({ run, stock }: AttentionInput): AttentionItem[] {
+  const purchases = stock.openPurchases
+    .filter(({ expectedOn }) => expectedOn < run.productionDate)
+    .toSorted((a, b) => a.expectedOn.localeCompare(b.expectedOn));
+  return purchases.length > 0 ? [{ kind: "overdue-purchase", purchases }] : [];
 }
 
 function shortStock(input: AttentionInput): AttentionItem[] {
@@ -222,4 +167,20 @@ function specialDay({ plannedDeliveries, workDays }: AttentionInput): AttentionI
   const { deliveryDate, productionDate, quantities } = special;
   const occasion = holiday ? "holiday" : "payday";
   return [{ kind: "special-day", occasion, deliveryDate, productionDate, quantities }];
+}
+
+function upkeepToDo({ upkeep, now }: AttentionInput): AttentionItem[] {
+  const overdue = overdueUpkeep(upkeep, bakeryDateOf(now));
+  return overdue.length > 0 ? [{ kind: "overdue-upkeep", overdue }] : [];
+}
+
+function weakProducts({ run, catalog, history }: AttentionInput): AttentionItem[] {
+  const atALoss = productsAtALoss(catalog);
+  const others = catalog.products.filter((product) => !atALoss.some((losing) => losing.product.id === product.id));
+  const period = lastClosedPeriod(history, run.productionDate, DAYS_PER_WEEK);
+  const smaller = productsWithSmallerMargin(pairedSales(history, period), others, period);
+  return [
+    ...(atALoss.length > 0 ? [{ kind: "sold-at-a-loss" as const, products: atALoss }] : []),
+    ...(smaller.length > 0 ? [{ kind: "smaller-margin" as const, products: smaller }] : []),
+  ];
 }

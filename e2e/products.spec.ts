@@ -119,6 +119,15 @@ test("a new product says what is still missing, one thing at a time", async ({ p
   await expect(page.getByRole("dialog", { name: "Save the changes?" })).toBeVisible();
 });
 
+test("the button that opens the ingredients stays in sight on a short phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const editor = await openNewProduct(page);
+  const add = editor.getByRole("button", { name: "Add an ingredient" });
+  await add.press("Enter");
+  await expect(editor.getByRole("list", { name: "Add an ingredient" })).toBeInViewport();
+  await expect(add).toBeInViewport({ ratio: 1 });
+});
+
 test("a product nobody ordered can be deleted and brought back, and one in an order cannot", async ({ page }) => {
   await createMeatPie(page);
   await openEditor(page, "Meat pie");

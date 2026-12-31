@@ -1,4 +1,4 @@
-import { bakeryClockOf } from "./calendar";
+import { bakeryClockOf, type IsoDate } from "./calendar";
 import type { Departure } from "./night-floor";
 import { nightMinutes } from "./plant";
 
@@ -6,6 +6,14 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 
 export function clockOfDeparture({ at }: Pick<Departure, "at">): string {
   return bakeryClockOf(new Date(at));
+}
+
+export function departureOf(
+  departures: readonly Departure[],
+  routeId: string,
+  deliveryDate: IsoDate,
+): Departure | null {
+  return departures.find((one) => one.routeId === routeId && one.deliveryDate === deliveryDate) ?? null;
 }
 
 export function leavingAt(departure: Departure, clock: string): Departure {

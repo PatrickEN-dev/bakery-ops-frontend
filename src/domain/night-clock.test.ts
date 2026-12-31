@@ -5,12 +5,19 @@ import { coolingCarts, nightDelay } from "./night-clock";
 import type { NightFloor } from "./night-floor";
 import { floorWith, NIGHT, oneOven, programOf } from "./test-plant";
 
-const afterMidnight = (clock: string) => `2026-08-13T${clock}:00-03:00`;
+const NEXT_DAY = "2026-08-13";
+const afterMidnight = (clock: string) => `${NEXT_DAY}T${clock}:00-03:00`;
 const minuteOf = (clock: string) => minutesAfterMidnightOf(NIGHT, new Date(afterMidnight(clock)));
 const { carts: planned } = programOf({ roll: 500 }, oneOven);
 
 function delayAt(clock: string, floor: NightFloor, stage: "picked" | "produced" = "picked") {
-  return nightDelay({ stage }, cartsOnTheFloor(planned, floor), oneOven, floor, minuteOf(clock));
+  return nightDelay(
+    { stage, deliveryDates: [NEXT_DAY] },
+    cartsOnTheFloor(planned, floor),
+    oneOven,
+    floor,
+    minuteOf(clock),
+  );
 }
 
 const firstOnTime = floorWith({ 1: afterMidnight("00:10") });
@@ -51,7 +58,7 @@ describe("nightDelay", () => {
     const stop = { id: "stop", cause: "power", startedAt: afterMidnight("00:00"), minutes: 60 } as const;
     const stopped = { ...floorWith({}), stops: [stop] };
     expect(delayAt("00:00", stopped)).toMatchObject({ cart: null, route: { minutes: 30 } });
-    const departures = [{ routeId: "early", driver: "", at: afterMidnight("00:00") }];
+    const departures = [{ routeId: "early", deliveryDate: NEXT_DAY, driver: "", at: afterMidnight("00:00") }];
     expect(delayAt("00:00", { ...stopped, departures }).route).toBeNull();
   });
 });

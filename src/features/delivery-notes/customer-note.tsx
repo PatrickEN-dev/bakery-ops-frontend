@@ -71,7 +71,7 @@ export function CustomerNote({
                 </th>
                 <td className={cn(cell, "text-right font-semibold")}>{format.units(units)}</td>
                 <td className={cn(cell, "text-soft max-sheet:rounded-e-control print:rounded-none")}>
-                  {lots.map((lot, index) => (
+                  {lots.map(({ lot }, index) => (
                     <Fragment key={lot}>
                       {index > 0 && ", "}
                       <span className="whitespace-nowrap">{lot}</span>

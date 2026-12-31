@@ -127,7 +127,7 @@ describe("complete orders", () => {
 
   it("compares the hour that was written with the hour of the route, and only when it was written", () => {
     const leaving = (at: string) => night({ ordered: [line("school", 50)], departures: [{ ...truck, at }] });
-    const truck = { routeId: "near", driver: "Ana" };
+    const truck = { routeId: "near", deliveryDate: "2026-08-12", driver: "Ana" };
     const { departures, onTime } = completeOrders([
       leaving("2026-08-12T07:30:40Z"),
       leaving("2026-08-12T07:31:00Z"),

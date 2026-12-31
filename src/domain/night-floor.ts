@@ -25,7 +25,7 @@ export type BreadLoss = ProductQuantity & {
   decision?: { outcome: HeldOutcome; at: string };
 };
 export type ColdRoomReading = { celsius: number; at: string };
-export type Departure = { routeId: string; driver: string; at: string };
+export type Departure = { routeId: string; deliveryDate: IsoDate; driver: string; at: string };
 export type Signature = { step: "picking" | "production" | "dispatch"; by: string };
 export type Cleaning = { area: CleaningArea; at: string };
 export type OvenStop = { id: string; cause: StopCause; startedAt: string; minutes: number | null };

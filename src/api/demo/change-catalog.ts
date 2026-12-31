@@ -105,7 +105,8 @@ export function changeCatalog(state: DemoState, command: ChangeCatalog, occurred
     ...changed,
     run: withEveryOrder(state.run, catalog),
   };
-  return applyChanges(complete, { productionDate, changes: numbers }, occurredAt);
+  const pricedBefore = currentCatalog(state).ingredients;
+  return applyChanges(complete, { productionDate, changes: numbers }, occurredAt, pricedBefore);
 }
 
 function requireAllowed(state: DemoState, { language, ...change }: ChangeCatalog): void {

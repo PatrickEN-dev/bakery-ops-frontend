@@ -17,6 +17,14 @@ describe("nightStart", () => {
     expect(startOf({ roll: 500 }, { ...oneOven, mixingMinutes: 40 })?.firstDoughAt).toBe(740 - 5 * 40);
   });
 
+  it("gives a dough the minutes of its recipe when they are more than those of the mixer", () => {
+    const slow = { ...breadOf("roll"), recipe: { ...breadOf("roll").recipe, mixingMinutes: 40 } };
+    const doughOf = (product: typeof slow) =>
+      nightStart(programOf({ roll: 500 }, oneOven), [product], oneOven)?.firstDoughAt;
+    expect(doughOf(slow)).toBe(740 - 5 * 40);
+    expect(doughOf({ ...slow, recipe: { ...slow.recipe, mixingMinutes: 5 } })).toBe(605);
+  });
+
   it("mixes just before the oven what does not rest in the cold", () => {
     const plant = { ...oneOven, baking: { cheese: { ...rollBaking, restsInTheCold: false } } };
     const { startsAt } = programOf({ cheese: 100 }, plant);

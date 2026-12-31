@@ -10,7 +10,7 @@ export const PLANT: Plant = {
   ovenUntil: nextDay(4),
   carts: 40,
   mixingMinutes: 15,
-  coldRestHours: 12,
+  coldRestHours: 8,
   warmUpMinutes: 90,
   heatingMinutes: 40,
   packingMinutes: 30,

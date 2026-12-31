@@ -49,7 +49,7 @@ async function expectAccessibleAndNarrow(page: Page) {
 test("the screen says when to start the doughs and the oven, and the hours follow the settings", async ({ page }) => {
   await page.goto("/en/production/oven");
   await expect(answer(page, "The oven starts at 11:00 PM")).toBeVisible();
-  await expect(page.getByText("Start the doughs at 9:00 AM and turn on the oven at 10:20 PM.")).toBeVisible();
+  await expect(page.getByText("Start the doughs at 1:00 PM and turn on the oven at 10:20 PM.")).toBeVisible();
   await expectAccessibleAndNarrow(page);
 
   const panel = await openSettings(page, "Before and after the oven");
@@ -107,7 +107,7 @@ test("racks that are not enough show in the oven and on Home until it is undone"
 test("a rack says until when its dough goes to the cold, and keeps every reading with its hour", async ({ page }) => {
   await startTheNight(page);
   const panel = await openRack(page, 1);
-  await expect(panel.getByText("into the cold by 9:30 AM")).toBeVisible();
+  await expect(panel.getByText("into the cold by 1:30 PM")).toBeVisible();
   await expect(panel.getByText("into oven 1 at 11:00 PM: 190 °C, 32 min")).toBeVisible();
   await panel.getByRole("button", { name: "Cancel" }).press("Enter");
 

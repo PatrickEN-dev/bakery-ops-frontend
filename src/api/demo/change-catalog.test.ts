@@ -326,6 +326,32 @@ describe("correcting an ingredient", () => {
     expect(await read()).toEqual(before);
   });
 
+  it("values what is missing at the price from before a new price, and undo takes both back", async () => {
+    const { balances } = await api.getStock();
+    const from = balances.find(({ ingredientId }) => ingredientId === "salt")?.grams ?? 0;
+    const { packPriceCents, packGrams } = await ingredientIn("salt");
+    const count = { kind: "stock", ingredientId: "salt" } as const;
+    const price = { kind: "pack-prices", ingredientId: "salt" } as const;
+    await api.applyChanges({
+      productionDate,
+      changes: [
+        { target: count, from, to: from - 1_000, reason: "spoiled" },
+        { target: price, from: packPriceCents, to: packPriceCents * 2 },
+      ],
+    });
+    const lossCents = Math.round((packPriceCents * 1_000) / packGrams);
+    expect((await api.getStoreroomLosses()).at(-1)).toMatchObject({ ingredientId: "salt", lossCents });
+    await api.applyChanges({
+      productionDate,
+      changes: [
+        { target: count, from: from - 1_000, to: from },
+        { target: price, from: packPriceCents * 2, to: packPriceCents },
+      ],
+    });
+    const { movements } = await api.getStock();
+    expect(movements[0]).toMatchObject({ grams: 1_000, valueCents: lossCents });
+  });
+
   it("refuses another weight for the pack while a purchase is on the way, and accepts it without the purchase", async () => {
     const [onTheWay] = (await api.getStock()).openPurchases;
     await expect(changeIngredient("fresh-yeast", { packGrams: 5_000 })).rejects.toEqual(failure("pack-on-the-way"));

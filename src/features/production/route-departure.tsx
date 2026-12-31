@@ -5,8 +5,10 @@ import { Button } from "@/components/button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
 import type { IsoDate } from "@/domain/calendar";
+import { departureOf } from "@/domain/departure";
 import type { Departure } from "@/domain/night-floor";
 import { PICKUP, type Route } from "@/domain/plant";
+import { describeDeparture } from "@/i18n/describe-departure";
 import { describeRoute } from "@/i18n/describe-route";
 import { useLocalization } from "@/i18n/localization-provider";
 import { panelItems } from "./panel-items";
@@ -15,33 +17,83 @@ export type DepartureChange = { before: Departure | null; after: Departure | nul
 
 export type DepartureLog = {
   productionDate: IsoDate;
+  deliveryDates: IsoDate[];
   routes: Route[];
   departures: Departure[];
   lastChange: DepartureChange | null;
   onChanged: (change: DepartureChange | null) => void;
 };
 
+const line = "flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-2 py-1";
+
 type RouteDepartureProps = { route: Route; log: DepartureLog; children?: ReactNode };
 
 export function RouteDeparture({ route, log, children }: RouteDepartureProps) {
   const localization = useLocalization();
-  const { messages, format } = localization;
-  const text = messages.shopFloor.nightRecords.departure;
-  const { triggerFor } = usePanel();
-  const { productionDate, routes, departures, lastChange, onChanged } = log;
+  const { format } = localization;
   const headingId = headingOfRoute(route);
-  const departure = departures.find(({ routeId }) => routeId === route.id) ?? null;
+  const { deliveryDates } = log;
+  const heading = (
+    <h3 id={headingId} className="font-semibold first-letter:uppercase">
+      {describeRoute(localization, route, log.routes)}
+    </h3>
+  );
+  const [onlyDate, ...laterDates] = route.id === PICKUP ? [] : deliveryDates;
+  if (onlyDate && laterDates.length === 0) {
+    return (
+      <Trip route={route} deliveryDate={onlyDate} log={log} name={heading} nameIds={headingId}>
+        {children}
+      </Trip>
+    );
+  }
+  return (
+    <>
+      <div className={line}>
+        {heading}
+        {children}
+      </div>
+      {onlyDate &&
+        deliveryDates.map((deliveryDate) => {
+          const dayId = `${headingId}-${deliveryDate}`;
+          return (
+            <Trip
+              key={deliveryDate}
+              route={route}
+              deliveryDate={deliveryDate}
+              log={log}
+              name={<p id={dayId}>{format.weekday(deliveryDate)}</p>}
+              nameIds={`${headingId} ${dayId}`}
+            />
+          );
+        })}
+    </>
+  );
+}
+
+type TripProps = {
+  route: Route;
+  deliveryDate: IsoDate;
+  log: DepartureLog;
+  name: ReactNode;
+  nameIds: string;
+  children?: ReactNode;
+};
+
+function Trip({ route, deliveryDate, log, name, nameIds, children }: TripProps) {
+  const localization = useLocalization();
+  const text = localization.messages.shopFloor.nightRecords.departure;
+  const { triggerFor } = usePanel();
+  const { productionDate, departures, lastChange, onChanged } = log;
+  const trip = { routeId: route.id, deliveryDate };
+  const departure = departureOf(departures, route.id, deliveryDate);
   const leave = useMutation({
     mutationFn: (after: Departure) => bakeryApi.saveDeparture({ productionDate, before: null, after }),
     onSuccess: (_, after) => onChanged({ before: null, after }),
   });
 
-  const describeDeparture = ({ at, driver }: Departure) =>
-    driver === "" ? text.at(format.timeOf(at)) : text.atWith(format.timeOf(at), driver);
-
   function describeChange(): string | null {
     const changed = lastChange?.after ?? lastChange?.before;
-    if (!lastChange || changed?.routeId !== route.id) return null;
+    if (!lastChange || !changed || departureOf([changed], route.id, deliveryDate) === null) return null;
     if (JSON.stringify(departure) !== JSON.stringify(lastChange.after)) return null;
     return lastChange.after ? text.saved : text.removed;
   }
@@ -53,27 +105,23 @@ export function RouteDeparture({ route, log, children }: RouteDepartureProps) {
 
   return (
     <>
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-2 py-1">
+      <div className={line}>
         <div>
-          <h3 id={headingId} className="font-semibold first-letter:uppercase">
-            {describeRoute(localization, route, routes)}
-          </h3>
-          {departure && <p className="text-note text-soft">{describeDeparture(departure)}</p>}
+          {name}
+          {departure && <p className="text-note text-soft">{describeDeparture(localization, departure)}</p>}
         </div>
         <div className="flex items-center gap-x-4">
-          {route.id !== PICKUP && (
-            <Button
-              variant="quiet"
-              aria-describedby={headingId}
-              focusableWhenDisabled
-              disabled={leave.isPending}
-              {...(departure
-                ? triggerFor(panelItems.departure(route.id))
-                : { onClick: () => leave.mutate({ routeId: route.id, driver: "", at: new Date().toISOString() }) })}
-            >
-              {departure ? text.driver : text.left}
-            </Button>
-          )}
+          <Button
+            variant="quiet"
+            aria-describedby={nameIds}
+            focusableWhenDisabled
+            disabled={leave.isPending}
+            {...(departure
+              ? triggerFor(panelItems.departure(trip))
+              : { onClick: () => leave.mutate({ ...trip, driver: "", at: new Date().toISOString() }) })}
+          >
+            {departure ? text.driver : text.left}
+          </Button>
           {children}
         </div>
       </div>

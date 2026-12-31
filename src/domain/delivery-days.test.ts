@@ -5,9 +5,13 @@ import { notesOfDelivery } from "./delivery-note";
 
 const SUNDAY = "2026-08-16";
 const MONDAY = "2026-08-17";
+const marketLots = [
+  { lot: "1508-01", units: 400 },
+  { lot: "1508-02", units: 500 },
+];
 const notes = [
-  { customerId: "market", lines: [{ productId: "roll", units: 900, lots: ["1508-01"] }] },
-  { customerId: "party", lines: [{ productId: "roll", units: 100, lots: ["1508-02"] }] },
+  { customerId: "market", lines: [{ productId: "roll", units: 900, lots: marketLots }] },
+  { customerId: "party", lines: [{ productId: "roll", units: 100, lots: [{ lot: "1508-03", units: 100 }] }] },
 ];
 const delivered = (deliveryDate: string, dispatchedUnits: number) => ({
   deliveryDate,
@@ -18,13 +22,15 @@ const delivered = (deliveryDate: string, dispatchedUnits: number) => ({
   sales: [{ customerId: "market", dispatchedUnits, soldUnits: null }],
 });
 const party = { id: "party", customerName: "Party", deliveryDate: MONDAY, items: [{ productId: "roll", units: 100 }] };
-const unitsOn = (deliveryDate: string, history: DeliveriesOfNight["history"]) =>
+const linesOn = (deliveryDate: string, history: DeliveriesOfNight["history"]) =>
   notesOfDelivery(notes, deliveryDate, {
     deliveryDates: [SUNDAY, MONDAY],
     workDays: USUAL_WORK_DAYS,
     specialOrders: [party],
     history,
-  }).map(({ customerId, lines }) => [customerId, lines[0]?.units]);
+  });
+const unitsOn = (deliveryDate: string, history: DeliveriesOfNight["history"]) =>
+  linesOn(deliveryDate, history).map(({ customerId, lines }) => [customerId, lines[0]?.units]);
 
 describe("the delivery note of a night with two deliveries", () => {
   it("divides each customer by what it usually receives on each day, and a special order goes whole to its own", () => {
@@ -34,6 +40,16 @@ describe("the delivery note of a night with two deliveries", () => {
       ["market", 600],
       ["party", 100],
     ]);
+  });
+
+  it("names only the lots of the bread that leaves on that day", () => {
+    const usual = [delivered("2026-08-09", 400), delivered("2026-08-10", 500)];
+    const lotsOn = (deliveryDate: string, history = usual) =>
+      linesOn(deliveryDate, history)[0]?.lines[0]?.lots.map(({ lot }) => lot);
+    expect(lotsOn(SUNDAY)).toEqual(["1508-01"]);
+    expect(lotsOn(MONDAY)).toEqual(["1508-02"]);
+    const more = [delivered("2026-08-09", 500), delivered("2026-08-10", 400)];
+    expect(lotsOn(SUNDAY, more)).toEqual(["1508-01", "1508-02"]);
   });
 
   it("repeats what is already on record for a closed night", () => {

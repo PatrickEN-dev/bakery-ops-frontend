@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { clockOfDeparture, leavingAt } from "./departure";
+import { clockOfDeparture, departureOf, leavingAt } from "./departure";
 
-const departure = { routeId: "route-1", driver: "", at: "2026-08-13T08:12:00.000Z" };
+const departure = { routeId: "route-1", deliveryDate: "2026-08-13", driver: "", at: "2026-08-13T08:12:00.000Z" };
 
 describe("the departure of a route", () => {
   it("reads the hour on the clock of the bakery", () => {
     expect(clockOfDeparture(departure)).toBe("05:12");
+  });
+
+  it("belongs to one delivery day of its route", () => {
+    expect(departureOf([departure], "route-1", "2026-08-13")).toEqual(departure);
+    expect(departureOf([departure], "route-1", "2026-08-14")).toBeNull();
+    expect(departureOf([departure], "route-2", "2026-08-13")).toBeNull();
   });
 
   it("moves to the hour that was typed, in the same night", () => {

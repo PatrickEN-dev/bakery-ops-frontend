@@ -1,7 +1,7 @@
 import type { ApplyChanges } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
 import { bakeryDateOf, previousProductionDate, type IsoDate } from "@/domain/calendar";
-import { findById, isBread } from "@/domain/catalog";
+import { findById, isBread, type Ingredient } from "@/domain/catalog";
 import { replaceItem } from "@/domain/catalog-change";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
@@ -21,14 +21,19 @@ import {
 } from "./demo-state";
 import { recordSales, reportedHistory } from "./leftovers";
 
-export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt: string): DemoState {
+export function applyChanges(
+  state: DemoState,
+  command: ApplyChanges,
+  occurredAt: string,
+  pricedBefore: readonly Ingredient[] = currentCatalog(state).ingredients,
+): DemoState {
   const { productionDate, changes, planNote } = command;
   requireCurrentRun(state, productionDate);
   requireValidChanges(state, changes);
   const noted = planNote ? setPlanNote(state, planNote) : state;
   const withSales = recordSales(noted, changes);
   const withPlan = setPlan(setOrders(withSales, changes), changes);
-  return countStock(setPrices(withPlan, changes, occurredAt), changes, occurredAt);
+  return countStock(setPrices(withPlan, changes, occurredAt), changes, occurredAt, pricedBefore);
 }
 
 function setPlanNote(state: DemoState, { night, before, after }: PlanNoteChange): DemoState {
@@ -129,8 +134,12 @@ function setPackPrice(state: DemoState, ingredientId: string, packPriceCents: nu
   };
 }
 
-function countStock(state: DemoState, changes: readonly DataChange[], occurredAt: string): DemoState {
-  const { ingredients } = currentCatalog(state);
+function countStock(
+  state: DemoState,
+  changes: readonly DataChange[],
+  occurredAt: string,
+  ingredients: readonly Ingredient[],
+): DemoState {
   const movements = changes.flatMap(({ target, from, to, reason = "unknown" }): NewMovement[] => {
     if (target.kind !== "stock" || from === null || to === null) return [];
     const { ingredientId } = target;

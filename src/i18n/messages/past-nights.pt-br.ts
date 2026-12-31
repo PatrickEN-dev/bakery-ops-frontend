@@ -20,7 +20,6 @@ export const pastNightsPtBR: PastNightsMessages = {
   readings: { dough: "Massa", baked: "Forno", packed: "Embalado" },
   signaturesAndRoutes: "Assinaturas e rotas",
   signed: { picking: "Separação", production: "Produção", dispatch: "Saída" },
-  left: (time, driver) => `saiu às ${time}, ${driver}`,
   seeNotes: "Ver as notas de entrega",
   findLot: "Procurar lote",
   lotHint: "Como está na etiqueta. Exemplo: 1108-05",

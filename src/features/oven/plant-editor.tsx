@@ -24,7 +24,7 @@ const MAX_CARTS = 999;
 const MAX_MINUTES = 12 * MINUTES_PER_HOUR;
 const MAX_MIXER_GRAMS = 1_000_000;
 
-export function PlantEditor({ opensRoutes }: { opensRoutes: boolean }) {
+export function PlantEditor({ customerToPlace }: { customerToPlace: string | null }) {
   const { language, messages, format } = useLocalization();
   const { oven, plant: text, ovenNight } = messages.shopFloor;
   const { changes, texts, change } = usePanel();
@@ -46,7 +46,9 @@ export function PlantEditor({ opensRoutes }: { opensRoutes: boolean }) {
   const usedCarts = program?.carts.length ?? 0;
 
   if (isPlantLocked(run, floor)) {
-    return <PlantDetail plant={plant} products={products} customers={customers} opensRoutes={opensRoutes} />;
+    return (
+      <PlantDetail plant={plant} products={products} customers={customers} opensRoutes={customerToPlace !== null} />
+    );
   }
 
   async function save() {
@@ -84,7 +86,7 @@ export function PlantEditor({ opensRoutes }: { opensRoutes: boolean }) {
       note={program && usedCarts > 0 ? oven.startsAt(format.time(program.startsAt)) : undefined}
       onSave={save}
     >
-      <PlantSection title={text.sections.oven} startsOpen={!opensRoutes}>
+      <PlantSection title={text.sections.oven} startsOpen={customerToPlace === null}>
         <NumberRow
           name={text.ovens}
           label={text.ovens}
@@ -137,8 +139,8 @@ export function PlantEditor({ opensRoutes }: { opensRoutes: boolean }) {
       <PlantSection title={text.sections.breads}>
         <PlantBreads saved={bakedProducts(plant, products)} draft={breads} />
       </PlantSection>
-      <PlantSection title={text.sections.routes} startsOpen={opensRoutes}>
-        <PlantRoutes saved={plant} draft={draft} customers={customers} />
+      <PlantSection title={text.sections.routes} startsOpen={customerToPlace !== null}>
+        <PlantRoutes saved={plant} draft={draft} customers={customers} customerToPlace={customerToPlace} />
       </PlantSection>
     </EditorPanel>
   );

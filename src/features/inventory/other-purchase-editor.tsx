@@ -55,6 +55,7 @@ export function OtherPurchaseEditor({ catalog, productionDate, onPlaced }: Other
     const purchaseId = await bakeryApi.placePurchase({
       supplierId: supplier.id,
       items: bought.packs > 0 ? [bought] : [],
+      isHere,
     });
     onPlaced(purchaseId);
     if (isHere) return { opens: panelItems.arrival({ id: purchaseId }) };

@@ -12,8 +12,15 @@ export function nightStart(
   plant: Plant,
 ): NightStart | null {
   if (carts.length === 0) return null;
-  const readyBy = products.flatMap((product) => doughsReadyBy(product, carts, plant)).toSorted((a, b) => a - b);
-  const latestStarts = readyBy.map((minute, index) => minute - (index + 1) * plant.mixingMinutes);
+  const doughs = products
+    .flatMap((product) => {
+      const minutes = Math.max(plant.mixingMinutes, product.recipe.mixingMinutes ?? 0);
+      return doughsReadyBy(product, carts, plant).map((readyBy) => ({ readyBy, minutes }));
+    })
+    .toSorted((a, b) => a.readyBy - b.readyBy);
+  const latestStarts = doughs.map(
+    ({ readyBy }, index) => readyBy - doughs.slice(0, index + 1).reduce((sum, { minutes }) => sum + minutes, 0),
+  );
   return { firstDoughAt: Math.min(...latestStarts), ovenOnAt: startsAt - plant.heatingMinutes };
 }
 

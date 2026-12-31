@@ -95,8 +95,15 @@ export function OrdersScreen() {
       );
     }
     if (item === NEW_ITEM) return <NewCustomer catalog={catalog} run={run} onSaved={showSaved} />;
-    if (item === CLOSING_TIME)
-      return <ClosingTimeEditor onSaved={(change) => setNotice({ kind: "closing-time", change })} />;
+    if (item === CLOSING_TIME) {
+      return (
+        <ClosingTimeEditor
+          run={run}
+          products={catalog.products}
+          onSaved={(change) => setNotice({ kind: "closing-time", change })}
+        />
+      );
+    }
     return (
       opened && (
         <OrderEditor

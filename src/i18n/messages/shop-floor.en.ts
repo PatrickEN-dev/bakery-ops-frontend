@@ -222,6 +222,7 @@ export const shopFloorEn = {
     },
     departure: {
       list: "Departure of the routes",
+      ofDay: (route: string, day: string) => `${route}, ${day}`,
       left: "It left",
       driver: "Driver",
       leftAt: "Left at",

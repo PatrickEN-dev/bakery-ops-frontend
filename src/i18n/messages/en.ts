@@ -383,6 +383,8 @@ export const en = {
       title: "Closing time of the orders",
       time: "Orders until",
       rule: "After this time, a change to the night asks you to confirm.",
+      firstDough: (time: string) => `The first dough of this night starts at ${time}.`,
+      tooLate: (time: string) => `The first dough of this night starts at ${time}, before this time.`,
       save: "Save time",
       saved: (time: string) => `Time saved: ${time}.`,
       question: (time: string) => `Orders closed at ${time}. Change them anyway?`,
@@ -410,6 +412,8 @@ export const en = {
       earlier: (customer: string) => `Move ${customer} up`,
       later: (customer: string) => `Move ${customer} down`,
       moved: (customer: string, stop: number) => `${customer} is now stop ${stop}.`,
+      movedTo: (customer: string, route: number, stop: number) => `${customer} is now stop ${stop} of route ${route}.`,
+      picksUp: (customer: string) => `${customer} now picks up at the bakery.`,
     },
   },
   inventory: {

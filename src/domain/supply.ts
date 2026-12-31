@@ -67,12 +67,15 @@ export type PlannedForecast = Forecast & {
 export function forecastWith(order: SpecialOrder, forecast: PlannedForecast): PlannedForecast {
   const { catalog, run, workDays, history, planAdjustments } = forecast;
   const { products } = catalog;
-  const versions = [...forecast.specialOrders.filter(({ id }) => id === order.id), order];
   const specialOrders = [...forecast.specialOrders.filter(({ id }) => id !== order.id), order];
   return {
     ...forecast,
     specialOrders,
-    run: withSpecialOrders(withUsualOrdersReplaced(run, specialOrders, versions), specialOrders, products),
+    run: withSpecialOrders(
+      withUsualOrdersReplaced(run, specialOrders, forecast.specialOrders),
+      specialOrders,
+      products,
+    ),
     plannedDeliveries: planDeliveriesAfterRun({
       run,
       workDays,

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { orderDeadlineQuery } from "@/api/queries";
+import { orderDeadlineQuery, plantQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -9,8 +9,12 @@ import { TextField } from "@/components/text-field";
 import { UndoNotice } from "@/components/undo-notice";
 import { useCurrentMinute } from "@/components/use-current-minute";
 import type { IsoDate } from "@/domain/calendar";
+import type { Product } from "@/domain/catalog";
+import { nightStart } from "@/domain/night-start";
 import { haveOrdersClosed } from "@/domain/order-deadline";
+import { ovenProgram } from "@/domain/oven-program";
 import { clockOf, minutesOfClock } from "@/domain/plant";
+import type { ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 
 export const CLOSING_TIME = "closing-time";
@@ -35,8 +39,14 @@ export function ClosingTime({ productionDate }: { productionDate: IsoDate }) {
   );
 }
 
-export function ClosingTimeEditor({ onSaved }: { onSaved: (change: ClosingTimeChange) => void }) {
-  const { messages } = useLocalization();
+type ClosingTimeEditorProps = {
+  run: ProductionRun;
+  products: Product[];
+  onSaved: (change: ClosingTimeChange) => void;
+};
+
+export function ClosingTimeEditor({ run, products, onSaved }: ClosingTimeEditorProps) {
+  const { messages, format } = useLocalization();
   const text = messages.orderPlanning.closing;
   const { data: deadline } = useSuspenseQuery(orderDeadlineQuery);
   const { texts, changeText } = usePanel();
@@ -44,6 +54,12 @@ export function ClosingTimeEditor({ onSaved }: { onSaved: (change: ClosingTimeCh
   const savedClock = clockOf(deadline.closesAt);
   const typed = texts[TIME_FIELD] ?? savedClock;
   const closesAt = minutesOfClock(typed);
+  const { data: plant } = useSuspenseQuery(plantQuery);
+  const start = nightStart(ovenProgram(run, products, plant), products, plant);
+  const describeFirstDough = (firstDoughAt: number) => {
+    const describe = closesAt !== null && closesAt > firstDoughAt ? text.tooLate : text.firstDough;
+    return describe(format.time(firstDoughAt));
+  };
 
   async function save() {
     if (closesAt === null) return;
@@ -58,7 +74,12 @@ export function ClosingTimeEditor({ onSaved }: { onSaved: (change: ClosingTimeCh
   }
 
   return (
-    <EditorPanel title={text.title} saveLabel={text.save} onSave={save}>
+    <EditorPanel
+      title={text.title}
+      saveLabel={text.save}
+      note={start ? describeFirstDough(start.firstDoughAt) : undefined}
+      onSave={save}
+    >
       <TextField
         type="time"
         label={text.time}

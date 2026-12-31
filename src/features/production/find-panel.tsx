@@ -8,7 +8,7 @@ import type { NightFloor } from "@/domain/night-floor";
 import type { Cart } from "@/domain/oven-program";
 import { routesOfTheNight, type Plant } from "@/domain/plant";
 import { unitsOf, type ProductionRun, type ProductQuantity } from "@/domain/production-run";
-import { describeRoute } from "@/i18n/describe-route";
+import { describeTrip } from "@/i18n/describe-departure";
 import type { Localization } from "@/i18n/localization";
 import { BlockedBreadPanel } from "./blocked-bread-panel";
 import type { CountedRow } from "./counted-numbers";
@@ -60,10 +60,12 @@ function findRecordPanel({ item, localization, run, catalog, plant, floor, block
     );
   }
   if (run.stage !== "produced" && run.stage !== "dispatched") return null;
-  const route = routesOfTheNight(plant).find(({ id }) => panelItems.departure(id) === item);
-  const departure = floor.departures.find(({ routeId }) => routeId === route?.id);
+  const departure = floor.departures.find((one) => panelItems.departure(one) === item);
+  const route = routesOfTheNight(plant).find(({ id }) => id === departure?.routeId);
   if (!route || !departure) return null;
-  const title = describeRoute(localization, route, plant.routes);
+  const { deliveryDate } = departure;
+  const { deliveryDates } = run;
+  const title = describeTrip(localization, { route, routes: plant.routes, deliveryDate, deliveryDates });
   return <DepartureEditor key={item} title={title} departure={departure} log={log} />;
 }
 

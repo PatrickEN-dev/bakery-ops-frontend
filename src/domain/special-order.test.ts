@@ -173,6 +173,15 @@ describe("an order in the place of the usual one", () => {
     expect(unitsOfNight(withUsualOrdersReplaced(saturday, both))).toEqual([["market", 700]]);
   });
 
+  it("keeps what was typed in the orders when the special order changes or is canceled", () => {
+    const sunday = instead("2026-08-16", 500);
+    const night = withUsualOrdersReplaced(saturday, [sunday]);
+    const typed = { ...night, orders: night.orders.map((order) => ({ ...order, units: 600 })) };
+    const changed = withUsualOrdersReplaced(typed, [instead("2026-08-16", 520)], [sunday]);
+    expect(unitsOfNight(changed)).toEqual([["market", 620]]);
+    expect(unitsOfNight(withUsualOrdersReplaced(typed, [], [sunday]))).toEqual([["market", 145]]);
+  });
+
   it("follows the line of the customer only when the whole line is this order", () => {
     const night = withUsualOrdersReplaced(friday, [forSaturday]);
     expect(linesOfSpecialOrder(forSaturday, [forSaturday], night)).toEqual(night.orders);

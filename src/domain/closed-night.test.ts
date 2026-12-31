@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { USUAL_WORK_DAYS } from "./calendar";
 import type { Customer, Product } from "./catalog";
-import { closeNight } from "./closed-night";
+import { closeNight, unitsOfEachDelivery } from "./closed-night";
 import type { SpecialOrder } from "./special-order";
 import { nightOn } from "./test-night";
 
@@ -31,6 +31,24 @@ const instead: SpecialOrder = {
   items: [{ productId: "roll", units: 500 }],
   usualOrder: { customerId: "hotel", isReplaced: true },
 };
+
+it("gives the day ordered ahead exactly its order, whatever the other day usually gets", () => {
+  const monday = { ...instead, deliveryDate: "2026-08-17", items: [{ productId: "roll", units: 300 }] };
+  const busySunday = usualRolls.map((day, index) => ({
+    ...day,
+    sales: [{ customerId: "hotel", dispatchedUnits: index === 0 ? 2_000 : 1_550, soldUnits: null }],
+  }));
+  const night = {
+    deliveryDates: ["2026-08-16", "2026-08-17"],
+    workDays: USUAL_WORK_DAYS,
+    specialOrders: [monday],
+    history: busySunday,
+  };
+  const line = { customerId: "hotel", productId: "roll" };
+  expect(unitsOfEachDelivery({ ...line, units: 2_075 }, night)).toEqual([1_775, 300]);
+  expect(unitsOfEachDelivery({ ...line, units: 200 }, night)).toEqual([0, 200]);
+  expect(unitsOfEachDelivery({ ...line, units: 2_075 }, { ...night, history: [] })).toEqual([1_775, 300]);
+});
 
 it("gives each day of a double night its own part when one of them was ordered ahead", () => {
   const { deliveries } = closeNight({

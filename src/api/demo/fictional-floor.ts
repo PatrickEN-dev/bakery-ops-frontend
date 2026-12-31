@@ -1,3 +1,4 @@
+import { addDays } from "@/domain/calendar";
 import type { Product } from "@/domain/catalog";
 import { cartSteps, type CartRecord, type CartStep, type NightFloor, type OvenStop } from "@/domain/night-floor";
 import { inTheColdBy } from "@/domain/night-start";
@@ -37,14 +38,16 @@ export function fictionalFloor(
     ...emptyFloor(productionDate),
     carts: carts.map((cart) => writtenRack(productionDate, cart, cart.outAt > stoppedAt ? minutes : 0)),
     stops: stop ? [{ id: "stop-1", startedAt: momentOfNight(productionDate, stoppedAt), ...stop }] : [],
-    departures: PLANT.routes.map(({ id: routeId, leavesAt }) => ({
-      routeId,
-      driver: DRIVERS[routeId] ?? "",
-      at: momentOfNight(
-        productionDate,
-        leavesAt + wholeBetween(`leaves/${productionDate}/${routeId}`, -6, 1) + Math.max(0, minutes - RESERVE_MINUTES),
-      ),
-    })),
+    departures: run.deliveryDates.flatMap((deliveryDate, index) => {
+      const dayBefore = addDays(deliveryDate, -1);
+      const waited = index === 0 ? Math.max(0, minutes - RESERVE_MINUTES) : 0;
+      return PLANT.routes.map(({ id: routeId, leavesAt }) => ({
+        routeId,
+        deliveryDate,
+        driver: DRIVERS[routeId] ?? "",
+        at: momentOfNight(dayBefore, leavesAt + wholeBetween(`leaves/${dayBefore}/${routeId}`, -6, 1) + waited),
+      }));
+    }),
     signatures: SIGNATURES,
   };
 }

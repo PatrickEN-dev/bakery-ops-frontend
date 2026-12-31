@@ -364,6 +364,8 @@ export const ptBR: Messages = {
       title: "Hora de fechar os pedidos",
       time: "Pedidos até as",
       rule: "Depois dessa hora, uma mudança na noite pede confirmação.",
+      firstDough: (time) => `A primeira massa desta noite começa às ${time}.`,
+      tooLate: (time) => `A primeira massa desta noite começa às ${time}, antes dessa hora.`,
       save: "Salvar hora",
       saved: (time) => `Hora salva: ${time}.`,
       question: (time) => `Os pedidos fecharam às ${time}. Mudar mesmo assim?`,
@@ -390,6 +392,8 @@ export const ptBR: Messages = {
       earlier: (customer) => `Subir ${customer}`,
       later: (customer) => `Descer ${customer}`,
       moved: (customer, stop) => `${customer} agora é a parada ${stop}.`,
+      movedTo: (customer, route, stop) => `${customer} agora é a parada ${stop} da rota ${route}.`,
+      picksUp: (customer) => `${customer} agora retira na padaria.`,
     },
   },
   inventory: {

@@ -26,7 +26,12 @@ export function nextPurchaseId({ nextPurchaseNumber }: DemoState): string {
   return `purchase-${nextPurchaseNumber}`;
 }
 
-export function placePurchase(state: DemoState, { supplierId, items }: PlacePurchase, placedAt: string): DemoState {
+export function placePurchase(
+  state: DemoState,
+  { supplierId, items, isHere = false }: PlacePurchase,
+  placedAt: string,
+): DemoState {
+  const { productionDate } = state.run;
   if (items.length === 0) throw new ApiError("nothing-bought");
   const { suppliers, ingredients } = currentCatalog(state);
   const soldBySupplier = ingredients.filter((ingredient) => ingredient.supplierId === supplierId);
@@ -43,7 +48,7 @@ export function placePurchase(state: DemoState, { supplierId, items }: PlacePurc
     id: nextPurchaseId(state),
     supplierId,
     placedAt,
-    expectedOn: arrivalDate(state.run.productionDate, findById(suppliers, supplierId).leadDays),
+    expectedOn: isHere ? productionDate : arrivalDate(productionDate, findById(suppliers, supplierId).leadDays),
     isRest: false,
     items: items.map(({ ingredientId, packs, packPriceCents: agreedPriceCents }) => {
       const { packPriceCents: usualPriceCents } = findById(ingredients, ingredientId);

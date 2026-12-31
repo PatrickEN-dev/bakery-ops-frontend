@@ -10,9 +10,9 @@ import { arrangedRoutes, plantFields, writeRoutes } from "./plant-draft";
 import { PlantTime } from "./plant-time";
 import { RouteStop, type RouteStopProps } from "./route-stop";
 
-type PlantRoutesProps = { saved: Plant; draft: Plant; customers: Customer[] };
+type PlantRoutesProps = { saved: Plant; draft: Plant; customers: Customer[]; customerToPlace: string | null };
 
-export function PlantRoutes({ saved, draft, customers }: PlantRoutesProps) {
+export function PlantRoutes({ saved, draft, customers, customerToPlace }: PlantRoutesProps) {
   const { messages, format } = useLocalization();
   const text = messages.shopFloor.plant;
   const stopsText = messages.orderPlanning.stops;
@@ -47,6 +47,18 @@ export function PlantRoutes({ saved, draft, customers }: PlantRoutesProps) {
     setLastMove(stopsText.moved(customer.name, stop));
   }
 
+  function moveToRoute(customer: Customer, routeId: string) {
+    const next = withLastStop(arranged, routeId, customer.id);
+    const position = next.findIndex(({ id }) => id === routeId);
+    const route = next[position];
+    arrange(next);
+    setLastMove(
+      route
+        ? stopsText.movedTo(customer.name, position + 1, route.customerIds.length)
+        : stopsText.picksUp(customer.name),
+    );
+  }
+
   function stopRow(customer: Customer, place?: RouteStopProps["place"]) {
     const chosen = routeOf(draft, customer.id).id;
     return (
@@ -57,7 +69,8 @@ export function PlantRoutes({ saved, draft, customers }: PlantRoutesProps) {
         chosen={chosen}
         isEdited={chosen !== routeOf(saved, customer.id).id}
         place={place}
-        onChoose={(routeId) => arrange(withLastStop(arranged, routeId, customer.id))}
+        onChoose={(routeId) => moveToRoute(customer, routeId)}
+        startsFocused={customer.id === customerToPlace}
         onSwap={(other, stop) => swap(customer, other, stop)}
       />
     );

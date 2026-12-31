@@ -124,7 +124,7 @@ function Night({ night, holiday, share, isHeaviest, missingMinutes, note, additi
       <span className="text-right text-result font-semibold sheet:hidden">{format.units(night.units)}</span>
       <RowIcon className="max-sheet:row-span-2 max-sheet:self-center sheet:order-2 sheet:self-start sheet:@max-3xl:hidden" />
       <span className="col-span-2 max-sheet:h-2.5 sheet:flex sheet:h-full sheet:min-h-0 sheet:flex-col sheet:justify-end">
-        <span className="mb-1.5 text-figure font-semibold max-sheet:hidden sheet:@max-md:text-body wide:@min-xl:text-result">
+        <span className="mb-1.5 text-figure font-semibold whitespace-nowrap max-sheet:hidden sheet:@max-xl:text-body wide:@min-xl:text-result">
           {format.units(night.units)}
         </span>
         <span

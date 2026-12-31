@@ -218,6 +218,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     },
     departure: {
       list: "Saída das rotas",
+      ofDay: (route, day) => `${route}, ${day}`,
       left: "Saiu",
       driver: "Motorista",
       leftAt: "Saiu às",

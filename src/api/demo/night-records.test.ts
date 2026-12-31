@@ -18,7 +18,12 @@ const held: BreadLoss = {
   destination: "held",
   cartNumber: 1,
 };
-const departure: Departure = { routeId: "route-1", driver: "", at: "2026-08-13T07:35:00.000Z" };
+const departure: Departure = {
+  routeId: "route-1",
+  deliveryDate: "2026-08-13",
+  driver: "",
+  at: "2026-08-13T07:35:00.000Z",
+};
 
 let stored: string | null;
 let api: BakeryApi;
@@ -153,6 +158,7 @@ describe("the departure of a route", () => {
     await expect(leave(null, departure)).rejects.toEqual(failure("stage-out-of-order"));
     await pick();
     await expect(leave(null, { ...departure, routeId: "moon" })).rejects.toEqual(failure("unknown-item"));
+    await expect(leave(null, { ...departure, deliveryDate: "2026-08-14" })).rejects.toEqual(failure("unknown-item"));
     await expect(leave(null, { ...departure, at: "soon" })).rejects.toEqual(failure("unknown-item"));
     await expect(leave(null, { ...departure, driver: "x".repeat(41) })).rejects.toEqual(failure("name-too-long"));
   });

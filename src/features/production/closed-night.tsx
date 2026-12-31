@@ -2,6 +2,7 @@ import { buttonStyles } from "@/components/button";
 import { Panel } from "@/components/panel";
 import { Path, type PathPart } from "@/components/path";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
+import { departureOf } from "@/domain/departure";
 import { CLEANING_AREAS, type Cleaning } from "@/domain/night-floor";
 import type { Route } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -23,7 +24,10 @@ export function ClosedNight({ parts, routes, log, cleaning, isReopening, onReope
   const { language, messages } = useLocalization();
   const text = messages.production;
   const { nightRecords } = messages.shopFloor;
-  const gone = routes.filter(({ id }) => log.departures.some(({ routeId }) => routeId === id));
+  const trips = routes.flatMap(({ id }) =>
+    log.deliveryDates.map((deliveryDate) => departureOf(log.departures, id, deliveryDate)),
+  );
+  const gone = trips.filter((departure) => departure !== null);
   return (
     <>
       <Panel className="p-4 sheet:p-6">
@@ -31,7 +35,7 @@ export function ClosedNight({ parts, routes, log, cleaning, isReopening, onReope
       </Panel>
       <div className="mt-3 grid items-start gap-3 sheet:grid-cols-2">
         {routes.length > 0 && (
-          <ClosedSection title={nightRecords.departure.list} note={nightRecords.progress(gone.length, routes.length)}>
+          <ClosedSection title={nightRecords.departure.list} note={nightRecords.progress(gone.length, trips.length)}>
             <ul className="item-cards">
               {routes.map((route) => (
                 <li key={route.id} className="px-1.5 py-1">

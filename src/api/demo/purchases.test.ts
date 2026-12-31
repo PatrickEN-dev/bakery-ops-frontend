@@ -45,6 +45,15 @@ describe("receiving a purchase", () => {
     await api.confirmPicking({ productionDate: WEDNESDAY, picked: pickingList(orders, catalog) });
   }
 
+  it("waits for the days of the supplier, unless the purchase is already here", async () => {
+    const items = [{ ingredientId: YEAST, packs: 1 }];
+    const { supplierId } = findById((await api.getCatalog("en")).ingredients, YEAST);
+    const expectedOn = async (id: string) =>
+      (await api.getStock()).openPurchases.find((purchase) => purchase.id === id)?.expectedOn;
+    expect(await expectedOn(await api.placePurchase({ supplierId, items, isHere: true }))).toBe(WEDNESDAY);
+    expect(await expectedOn(await api.placePurchase({ supplierId, items }))).not.toBe(WEDNESDAY);
+  });
+
   it("records what was paid and takes the new price to the recipes", async () => {
     const before = await read();
     await receive(2, 21_000);

@@ -13,7 +13,9 @@ import {
   type ProductQuantity,
 } from "./production-run";
 
-export type DeliveryNote = { customerId: string; lines: (ProductQuantity & { lots: string[] })[] };
+type LotOfLine = { lot: string; units: number };
+
+export type DeliveryNote = { customerId: string; lines: (ProductQuantity & { lots: LotOfLine[] })[] };
 
 export function unitsToShip(order: Order, changedUnits: Readonly<Record<string, number>>): number {
   return order.units === 0 ? 0 : (changedUnits[orderKey(order)] ?? order.units);
@@ -53,7 +55,9 @@ export function deliveryNotes(
   shipped: readonly CustomerQuantity[],
   losses: readonly BreadLoss[],
 ): DeliveryNote[] {
-  const { carts } = ovenProgram(run, products, plant);
+  const carts = ovenProgram(run, products, plant).carts.toSorted(
+    (a, b) => Number(a.isForNextDelivery) - Number(b.isForNextDelivery),
+  );
   const leaving = shipped.filter(({ units }) => units > 0);
   const customerIds = [...new Set(leaving.map(({ customerId }) => customerId))];
   return stopsOfRoute(
@@ -65,11 +69,14 @@ export function deliveryNotes(
         .filter((line) => line.customerId === customerId)
         .map((line) => {
           const baked = carts.filter(({ productId }) => productId === line.productId);
-          const lots = cartsOfLine(line, baked, losses).map(({ number }) => lotOf(run.productionDate, number));
+          const lots = cartsOfLine(line, baked, losses).map(({ number, lines }) => ({
+            lot: lotOf(run.productionDate, number),
+            units: totalUnits(lines.filter(({ customerId: receiver }) => receiver === customerId)),
+          }));
           return {
             productId: line.productId,
             units: line.units,
-            lots: baked.length > 0 ? lots : [lotOf(run.productionDate)],
+            lots: baked.length > 0 ? lots : [{ lot: lotOf(run.productionDate), units: line.units }],
           };
         }),
     })),
@@ -86,10 +93,27 @@ export function notesOfDelivery(
     .map(({ customerId, lines }) => ({
       customerId,
       lines: lines
-        .map((line) => ({ ...line, units: unitsOfEachDelivery({ customerId, ...line }, night)[position] ?? 0 }))
+        .map(({ productId, units, lots }) => {
+          const ofEachDay = unitsOfEachDelivery({ customerId, productId, units }, night);
+          const before = ofEachDay.slice(0, position).reduce((sum, own) => sum + own, 0);
+          const own = ofEachDay[position] ?? 0;
+          return { productId, units: own, lots: lotsOfPart(lots, { from: before, to: before + own, units }) };
+        })
         .filter(({ units }) => units > 0),
     }))
     .filter(({ lines }) => lines.length > 0);
+}
+
+function lotsOfPart(
+  lots: readonly LotOfLine[],
+  { from, to, units: ofTheLine }: { from: number; to: number; units: number },
+): LotOfLine[] {
+  const total = lots.reduce((sum, { units }) => sum + units, 0);
+  if (lots.some(({ units }) => units === 0)) return [...lots];
+  return lots.filter(({ units }, index) => {
+    const before = lots.slice(0, index).reduce((sum, earlier) => sum + earlier.units, 0);
+    return before * ofTheLine < to * total && (before + units) * ofTheLine > from * total;
+  });
 }
 
 export function cartsOfLine(

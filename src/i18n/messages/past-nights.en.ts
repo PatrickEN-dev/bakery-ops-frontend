@@ -26,7 +26,6 @@ export const pastNightsEn = {
     Signature["step"],
     string
   >,
-  left: (time: string, driver: string) => `left at ${time}, ${driver}`,
   seeNotes: "See the delivery notes",
   findLot: "Find a lot",
   lotHint: "As printed on the label, such as 1108-05",

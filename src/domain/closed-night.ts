@@ -100,16 +100,28 @@ export function unitsOfEachDelivery(
     received.reduce((sum, record) => (record.deliveryDate === date ? sum + dispatchedUnits(record) : sum), 0),
   );
   if (recorded.some((unitsOfTheDay) => unitsOfTheDay > 0)) return splitUnits(units, recorded);
-  const expected = deliveryDates.map((date) => {
-    const orderedAhead = itemsReplacing(customerId, date, specialOrders);
-    return orderedAhead ? unitsOf(orderedAhead, productId) : (usualUnits(received, [date], workDays) ?? 0);
+  const orderedAhead = deliveryDates.map((date) => {
+    const items = itemsReplacing(customerId, date, specialOrders);
+    return items && unitsOf(items, productId);
   });
-  return splitUnits(units, expected);
+  const ahead = orderedAhead.map((own) => own ?? 0);
+  if (orderedAhead.every((own) => own !== null)) return splitUnits(units, ahead);
+  const usual = deliveryDates.map((date, index) =>
+    orderedAhead[index] === null ? (usualUnits(received, [date], workDays) ?? 0) : 0,
+  );
+  const hasUsual = usual.some((unitsOfTheDay) => unitsOfTheDay > 0);
+  const unitsAhead = Math.min(units, sumOf(ahead));
+  const rest = splitUnits(units - unitsAhead, hasUsual ? usual : orderedAhead.map((own) => (own === null ? 1 : 0)));
+  return splitUnits(unitsAhead, ahead).map((own, index) => own + (rest[index] ?? 0));
 }
 
 function splitUnits(units: number, weights: readonly number[]): number[] {
   const shares = weights.some((weight) => weight > 0) ? weights : weights.map(() => 1);
-  const sumOfFirst = (count: number) => shares.slice(0, count).reduce((sum, share) => sum + share, 0);
+  const sumOfFirst = (count: number) => sumOf(shares.slice(0, count));
   const unitsOfFirst = (count: number) => Math.round((units * sumOfFirst(count)) / sumOfFirst(shares.length));
   return shares.map((_, index) => unitsOfFirst(index + 1) - unitsOfFirst(index));
+}
+
+function sumOf(numbers: readonly number[]): number {
+  return numbers.reduce((sum, one) => sum + one, 0);
 }

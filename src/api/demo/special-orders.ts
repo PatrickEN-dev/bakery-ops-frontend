@@ -71,7 +71,7 @@ export function saveSpecialOrder(state: DemoState, command: SaveSpecialOrder): D
   const specialOrders = isKept
     ? state.specialOrders.map((order) => (order.id === id ? after : order))
     : [...state.specialOrders.filter((order) => order.id !== id), ...(after ? [after] : [])];
-  return { ...state, specialOrders, run: withUsualOrdersReplaced(state.run, specialOrders, versions) };
+  return { ...state, specialOrders, run: withUsualOrdersReplaced(state.run, specialOrders, state.specialOrders) };
 }
 
 function requireComplete(state: DemoState, order: SpecialOrder): void {

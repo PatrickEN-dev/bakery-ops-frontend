@@ -9,6 +9,7 @@ import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { findById, type Catalog } from "@/domain/catalog";
 import type { WorkDays } from "@/domain/calendar";
 import { deliveryNotes, notesOfDelivery, shipment } from "@/domain/delivery-note";
+import { departureOf } from "@/domain/departure";
 import type { ReportedDelivery } from "@/domain/history";
 import type { NightFloor } from "@/domain/night-floor";
 import type { PastNight } from "@/domain/past-night";
@@ -57,7 +58,7 @@ export function NotesOfNight<Path extends string>({
   if (!route || !deliveryDate) return null;
 
   const isPickup = route.id === PICKUP;
-  const departure = floor.departures.find(({ routeId }) => routeId === route.id) ?? null;
+  const departure = departureOf(floor.departures, route.id, deliveryDate);
   const shipped = shipment(run, countedToShip);
   const ofTheNight = deliveryNotes(run, catalog.products, plant, route, shipped, floor.losses);
   const notes = notesOfDelivery(ofTheNight, deliveryDate, { deliveryDates, workDays, specialOrders, history });

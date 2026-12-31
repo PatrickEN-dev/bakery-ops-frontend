@@ -13,7 +13,7 @@ export function CustomerRoute({ customerId }: { customerId: string }) {
   return (
     <p className="flex flex-wrap items-center gap-x-3">
       {text.noRoute}
-      <GuardedLink href={`/${language}/production/oven?item=routes`} className={buttonStyles.link}>
+      <GuardedLink href={`/${language}/production/oven?item=routes-${customerId}`} className={buttonStyles.link}>
         {text.chooseRoute}
       </GuardedLink>
     </p>

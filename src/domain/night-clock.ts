@@ -13,7 +13,7 @@ export type NightDelay = {
 type Cooling = { count: number; oldestMinutes: number; isTooLong: boolean };
 
 export function nightDelay(
-  { stage }: Pick<ProductionRun, "stage">,
+  { stage, deliveryDates }: Pick<ProductionRun, "stage" | "deliveryDates">,
   carts: readonly CartOnTheFloor[],
   plant: Plant,
   floor: NightFloor,
@@ -21,7 +21,8 @@ export function nightDelay(
 ): NightDelay {
   const clock = stage === "picked" && carts.some(({ bakedAt }) => bakedAt !== null) ? now : null;
   if (clock === null && carts.every(({ delayMinutes }) => delayMinutes === 0)) return { cart: null, route: null };
-  const hasLeft = ({ id }: Route) => floor.departures.some(({ routeId }) => routeId === id);
+  const hasLeft = ({ id }: Route) =>
+    floor.departures.some(({ routeId, deliveryDate }) => routeId === id && deliveryDate === deliveryDates[0]);
   const [latest] = lateRoutes(expectedCarts(carts, clock), plant)
     .filter(({ route }) => !hasLeft(route))
     .toSorted((a, b) => b.minutes - a.minutes);

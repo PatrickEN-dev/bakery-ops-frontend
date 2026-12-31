@@ -125,24 +125,35 @@ export function withSpecialOrders(
 export function withUsualOrdersReplaced(
   run: ProductionRun,
   specialOrders: readonly SpecialOrder[],
-  changed: readonly SpecialOrder[] = specialOrders,
+  previousOrders: readonly SpecialOrder[] = [],
 ): ProductionRun {
   const { deliveryDates } = run;
-  const customerIds = ordersReplacingOn(deliveryDates, changed).map(replacedCustomer);
+  const customerIds = ordersReplacingOn(deliveryDates, [...specialOrders, ...previousOrders]).map(replacedCustomer);
   const replaceUnits = ({ replacedUnits, ...order }: Order): Order => {
     const usual = replacedUnits ?? order.units;
-    const replaced = deliveryDates.flatMap((date) => {
-      const items = itemsReplacing(order.customerId, date, specialOrders);
-      return items ? [unitsOf(items, order.productId)] : [];
-    });
-    if (replaced.length === 0) return { ...order, units: usual };
-    const kept = Math.round((usual * (deliveryDates.length - replaced.length)) / deliveryDates.length);
-    return { ...order, units: replaced.reduce((total, units) => total + units, kept), replacedUnits: usual };
+    const typedUnits = order.units - expectedUnits(order, usual, deliveryDates, previousOrders);
+    const units = Math.max(0, expectedUnits(order, usual, deliveryDates, specialOrders) + typedUnits);
+    const isReplaced = deliveryDates.some((date) => itemsReplacing(order.customerId, date, specialOrders));
+    return { ...order, units, ...(isReplaced && { replacedUnits: usual }) };
   };
   return {
     ...run,
     orders: run.orders.map((order) => (customerIds.includes(order.customerId) ? replaceUnits(order) : order)),
   };
+}
+
+function expectedUnits(
+  { customerId, productId }: Pick<Order, "customerId" | "productId">,
+  usual: number,
+  deliveryDates: readonly IsoDate[],
+  specialOrders: readonly SpecialOrder[],
+): number {
+  const replaced = deliveryDates.flatMap((date) => {
+    const items = itemsReplacing(customerId, date, specialOrders);
+    return items ? [unitsOf(items, productId)] : [];
+  });
+  const kept = Math.round((usual * (deliveryDates.length - replaced.length)) / deliveryDates.length);
+  return replaced.reduce((total, units) => total + units, kept);
 }
 
 export function itemsReplacing(

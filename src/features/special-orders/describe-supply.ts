@@ -63,8 +63,10 @@ function describePacksToBuy(localization: Localization, needs: readonly Ingredie
           needs.map(({ ingredient, packsToBuy }) => ({ ingredient, packs: packsToBuy })),
         )
       : format.list(needs.map(({ ingredient, packsToBuy }) => describePacks(localization, ingredient, packsToBuy)));
-  const [order, ...otherOrders] = new Set(needs.flatMap(({ bookedBy }) => bookedBy));
-  return order && otherOrders.length > 0 && needs.every(isOnlyForSpecialOrders)
-    ? messages.inventory.packsForSpecialOrders(packs, otherOrders.length + 1, order.customerName)
+  const [first, ...others] = new Set(needs.flatMap(({ bookedBy }) => bookedBy));
+  const orderCount = others.length + 1;
+  const isSharedByThem = (need: IngredientNeed) => isOnlyForSpecialOrders(need) && need.bookedBy.length === orderCount;
+  return first && orderCount > 1 && needs.every(isSharedByThem)
+    ? messages.inventory.packsForSpecialOrders(packs, orderCount, first.customerName)
     : packs;
 }

@@ -87,18 +87,23 @@ describe("describeWhatToBuy", () => {
     );
   });
 
-  it("says for how many orders the packs are, when nothing else uses them", () => {
+  it("says for how many orders the packs are, when all of them use each ingredient and nothing else does", () => {
     const orders = ["party", "fair"].map((id) => ({ id, customerName: id, deliveryDate: "2026-08-15", items: [] }));
-    const shared = { bookedGrams: 25_000, bookedBy: orders };
-    const of = (part: Partial<IngredientNeed>) =>
-      describeWhatToBuy(localizationFor("pt-BR"), [
-        { ...purchase([]), needs: ["Cheese", "Ham"].map((name) => ({ ...needToBuy(name, 1), ...shared, ...part })) },
-      ]);
-    expect(of({})).toBe(
-      "Faltam cheese e ham: 1 saco de 25 kg e 1 saco de 25 kg, para 2 encomendas. Compre até quinta, 13 de agosto.",
+    const chickenWith = (part: Partial<IngredientNeed> = {}): IngredientNeed => ({
+      ...needToBuy("Chicken", 2),
+      bookedGrams: 50_000,
+      bookedBy: orders,
+      ...part,
+    });
+    const told = (...needs: IngredientNeed[]) =>
+      describeWhatToBuy(localizationFor("pt-BR"), [{ ...purchase([]), needs }]);
+    expect(told(chickenWith())).toBe(
+      "Falta chicken: 2 sacos de 25 kg, para 2 encomendas. Compre até quinta, 13 de agosto.",
     );
-    expect(of({ bookedBy: orders.slice(1) })).not.toContain("encomenda");
-    expect(of({ minimumGrams: 100 })).not.toContain("encomenda");
+    expect(told(chickenWith(), chickenWith())).toContain(", para 2 encomendas.");
+    expect(told(chickenWith(), chickenWith({ bookedBy: orders.slice(1) }))).not.toContain("encomenda");
+    expect(told(chickenWith({ bookedBy: orders.slice(1) }))).not.toContain("encomenda");
+    expect(told(chickenWith({ minimumGrams: 100 }))).not.toContain("encomenda");
   });
 
   it("says that it no longer arrives in time", () => {

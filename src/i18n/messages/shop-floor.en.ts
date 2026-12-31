@@ -101,8 +101,8 @@ export const shopFloorEn = {
     flour: "Flour now, in °C",
     room: "Room now, in °C",
     whyWater: "So the dough leaves the mixer at 23 °C.",
-    piece: (grams: string) => `Each raw piece weighs ${grams}`,
-    close: "Close",
+    piece: (grams: string) => `Each raw piece weighs ${grams}\u00a0g`,
+    count: (count: number) => `${count} ${count === 1 ? "dough" : "doughs"}`,
   },
   loss: {
     report: "Write down lost bread",

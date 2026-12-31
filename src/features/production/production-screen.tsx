@@ -3,7 +3,7 @@
 import { useMutation, useSuspenseQueries } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { catalogQuery, productionRunQuery, stockQuery } from "@/api/queries";
+import { catalogQuery, plantQuery, productionRunQuery, stockQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
 import { Arrival } from "@/components/arrival";
 import { focusRefusedField } from "@/components/move-focus";
@@ -12,7 +12,8 @@ import { markUnsaved } from "@/components/unsaved-work";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
 import { NIGHT_STEPS } from "@/domain/night-steps";
-import { catalogOfNight, type ProductionRun } from "@/domain/production-run";
+import type { Plant } from "@/domain/plant";
+import { catalogOfNight, unitsOf, type ProductionRun, type ProductQuantity } from "@/domain/production-run";
 import type { Stock } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ClosedNight } from "./closed-night";
@@ -27,7 +28,9 @@ import { describeClosedNight } from "./describe-closed-night";
 import { DispatchEditor } from "./dispatch-editor";
 import { DispatchForm } from "./dispatch-form";
 import { dispatchLines } from "./dispatch-lines";
+import { DoughPanel } from "./dough-panel";
 import { keepCounts, useCountedNumbers } from "./kept-counts";
+import { panelItems } from "./panel-items";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
 import { StepList } from "./step-list";
@@ -40,13 +43,28 @@ type ReopenedStage = (typeof STAGE_BEFORE)[ProductionRun["stage"]];
 
 export function ProductionScreen() {
   const { language } = useLocalization();
-  const [{ data: catalog }, { data: run }, { data: stock }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, stockQuery],
+  const [{ data: catalog }, { data: run }, { data: stock }, { data: plant }] = useSuspenseQueries({
+    queries: [catalogQuery(language), productionRunQuery, stockQuery, plantQuery],
   });
-  return <NightWork key={run.productionDate} catalog={catalogOfNight(run, catalog)} run={run} stock={stock} />;
+  return (
+    <NightWork
+      key={run.productionDate}
+      catalog={catalogOfNight(run, catalog)}
+      run={run}
+      stock={stock}
+      plant={plant}
+    />
+  );
 }
 
-function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionRun; stock: Stock }) {
+type NightWorkProps = {
+  catalog: Catalog;
+  run: ProductionRun;
+  stock: Stock;
+  plant: Plant;
+};
+
+function NightWork({ catalog, run, stock, plant }: NightWorkProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
@@ -107,8 +125,45 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
   }
 
   const lines = dispatchLines(run.orders, catalog, counted.dispatched);
-  const openedCustomer = catalog.customers.find(({ id }) => id === panel.item);
-  const openedProduct = catalog.products.find(({ id }) => id === panel.item);
+
+  function findPanel() {
+    if (run.stage === "produced") return findDispatchPanel(run.produced);
+    const kneaded = catalog.products.find((product) => panelItems.dough(product) === panel.item);
+    const units = kneaded ? unitsOf(run.orders, kneaded.id) : 0;
+    if (!kneaded || units === 0) return null;
+    return (
+      <DoughPanel key={kneaded.id} product={kneaded} units={units} ingredients={catalog.ingredients} plant={plant} />
+    );
+  }
+
+  function findDispatchPanel(produced: ProductQuantity[]) {
+    const customer = catalog.customers.find(({ id }) => id === panel.item);
+    if (customer) {
+      return (
+        <DispatchEditor
+          key={customer.id}
+          title={customer.shortName}
+          lines={lines.filter(({ order }) => order.customerId === customer.id)}
+          nameOf={({ product }) => product.name}
+          products={catalog.products}
+          onSaved={saveDispatched}
+        />
+      );
+    }
+    const product = catalog.products.find(({ id }) => id === panel.item);
+    if (!product) return null;
+    return (
+      <DispatchEditor
+        key={product.id}
+        title={product.name}
+        lines={lines.filter(({ order }) => order.productId === product.id)}
+        nameOf={({ customer: { shortName } }) => shortName}
+        products={catalog.products}
+        produced={produced.find(({ productId }) => productId === product.id)}
+        onSaved={saveDispatched}
+      />
+    );
+  }
 
   return (
     <WorkArea
@@ -125,35 +180,11 @@ function NightWork({ catalog, run, stock }: { catalog: Catalog; run: ProductionR
         <>
           <StepList run={run} products={catalog.products} isReopening={reopen.isPending} onReopen={correctLastStep} />
           {(run.stage === "open" || run.stage === "picked") && (
-            <WhatToMake orders={run.orders} products={catalog.products} />
+            <WhatToMake orders={run.orders} products={catalog.products} plant={plant} />
           )}
         </>
       }
-      panel={
-        run.stage === "produced" &&
-        (openedCustomer ? (
-          <DispatchEditor
-            key={openedCustomer.id}
-            title={openedCustomer.shortName}
-            lines={lines.filter(({ order }) => order.customerId === openedCustomer.id)}
-            nameOf={({ product }) => product.name}
-            products={catalog.products}
-            onSaved={saveDispatched}
-          />
-        ) : (
-          openedProduct && (
-            <DispatchEditor
-              key={openedProduct.id}
-              title={openedProduct.name}
-              lines={lines.filter(({ order }) => order.productId === openedProduct.id)}
-              nameOf={({ customer }) => customer.shortName}
-              products={catalog.products}
-              produced={run.produced.find(({ productId }) => productId === openedProduct.id)}
-              onSaved={saveDispatched}
-            />
-          )
-        ))
-      }
+      panel={findPanel()}
     >
       <Arrival key={run.stage}>
         {run.stage === "open" && (

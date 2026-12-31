@@ -99,8 +99,8 @@ export const shopFloorPtBR: ShopFloorMessages = {
     flour: "Farinha agora, em °C",
     room: "Sala agora, em °C",
     whyWater: "Assim a massa sai da masseira a 23 °C.",
-    piece: (grams) => `Cada pão cru pesa ${grams}`,
-    close: "Fechar",
+    piece: (grams) => `Cada unidade crua pesa ${grams}\u00a0g`,
+    count: (count) => `${count} ${count === 1 ? "massa" : "massas"}`,
   },
   loss: {
     report: "Anotar pão perdido",

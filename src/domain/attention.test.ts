@@ -4,7 +4,7 @@ import { addDays } from "./calendar";
 import type { Catalog } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
-import type { NightFloor } from "./night-floor";
+import type { BreadLoss, NightFloor } from "./night-floor";
 import type { Plant } from "./plant";
 import type { Order, ProductionRun } from "./production-run";
 import type { OpenPurchase } from "./stock";
@@ -117,8 +117,10 @@ function attentionWhen({
       coldRoom: [],
       departures: [],
       signatures: [],
+      cleaning: [],
       ...floor,
     },
+    nights: [],
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
     specialOrders: [],
@@ -220,6 +222,21 @@ describe("findAttention", () => {
       { kind: "short-stock", purchases: [{ needs: [{ ingredient: { id: "flour" } }] }] },
     ]);
     expect(attentionWhen({ flourGrams: 30_000 })).toEqual([]);
+  });
+
+  it("follows blocked bread until somebody decides, with its lot", () => {
+    const loss: BreadLoss = {
+      id: "loss",
+      productId: "roll",
+      units: 400,
+      cause: "suspect",
+      destination: "held",
+      cartNumber: 1,
+    };
+    const lot = { kind: "blocked-bread", lot: "1208-01", loss };
+    expect(attentionWhen({ floor: { losses: [loss] }, night: closedWith(600, 400) })).toMatchObject([lot]);
+    const decided: BreadLoss = { ...loss, decision: { outcome: "released", at: "2026-08-14T12:00:00Z" } };
+    expect(attentionWhen({ floor: { losses: [decided] }, night: closedWith(600, 400) })).toEqual([]);
   });
 
   it("keeps warning when what was bought arrives after the night that needs it", () => {

@@ -52,6 +52,8 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "name-taken": "Something here already has this name, so nothing was saved. Choose another name.",
   "item-in-use": "This is already in use, so it was not deleted.",
   "incomplete-item": "Something is not filled in yet, so nothing was saved.",
+  "wrong-destination": "Bread lost for this reason cannot go there, so nothing was saved.",
+  "name-too-long": "This name is too long, so nothing was saved.",
   "storage-unavailable": "This browser does not allow saving, so the change was lost.",
   unexpected: "Something went wrong and the change was not saved. Try again.",
 };

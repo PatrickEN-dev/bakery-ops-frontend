@@ -4,6 +4,7 @@ import { waitsForTheOven, type CartOnTheFloor } from "@/domain/carts-on-the-floo
 import { findById, type Catalog, type Product } from "@/domain/catalog";
 import type { Plant } from "@/domain/plant";
 import { totalUnits, type ProductionRun } from "@/domain/production-run";
+import { describeDestination } from "@/i18n/describe-loss";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CartLabel } from "./cart-label";
@@ -61,7 +62,7 @@ export function CartFacts({ entry, product, run, catalog, plant, onUndone }: Car
       {losses.map((loss) => (
         <p key={loss.id} className="mt-3 font-medium">
           {lossText.row(describeQuantities(localization, [loss], catalog.products), lossText.causes[loss.cause])}
-          <span className="block font-normal text-soft">{lossText.destinations[loss.destination]}</span>
+          <span className="block font-normal text-soft">{describeDestination(localization, loss)}</span>
         </p>
       ))}
       {run.stage === "picked" && !isLost && (

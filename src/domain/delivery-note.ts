@@ -1,7 +1,7 @@
 import type { Product } from "./catalog";
 import { isLostWhole, type BreadLoss } from "./night-floor";
 import { lotOf, ovenProgram, type Cart } from "./oven-program";
-import { loadingOrder, routeOf, type Plant, type Route } from "./plant";
+import { loadingOrder, PICKUP, routeOf, routesOfTheNight, type Plant, type Route } from "./plant";
 import {
   orderKey,
   totalUnits,
@@ -30,6 +30,16 @@ export function stopsOfRoute<Item extends { customerId: string }>(
   return loadingOrder(
     route,
     items.filter(({ customerId }) => routeOf(plant, customerId).id === route.id),
+  );
+}
+
+export function routesWithStops(
+  plant: Pick<Plant, "routes" | "pickupAt">,
+  shipped: readonly CustomerQuantity[],
+): Route[] {
+  const leaving = shipped.filter(({ units }) => units > 0);
+  return routesOfTheNight(plant).filter(
+    (route) => route.id !== PICKUP && stopsOfRoute(plant, route, leaving).length > 0,
   );
 }
 

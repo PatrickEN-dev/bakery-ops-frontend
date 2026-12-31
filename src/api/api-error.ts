@@ -17,6 +17,8 @@ export type ApiErrorCode =
   | "name-taken"
   | "item-in-use"
   | "incomplete-item"
+  | "wrong-destination"
+  | "name-too-long"
   | "storage-unavailable";
 
 export class ApiError extends Error {

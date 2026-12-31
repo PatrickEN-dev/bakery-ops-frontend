@@ -3,7 +3,7 @@ import type { IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
-import type { NightFloor, PastLoss } from "@/domain/night-floor";
+import { MAX_PERSON_NAME_LENGTH, type NightFloor, type PastLoss } from "@/domain/night-floor";
 import type { PastNight } from "@/domain/past-night";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
@@ -138,4 +138,8 @@ export function requireEachOnce(ids: string[], expectedIds: string[]): void {
 
 export function requireWholeNumber(value: number, maximum: number): void {
   if (!Number.isInteger(value) || value < 0 || value > maximum) throw new ApiError("invalid-number");
+}
+
+export function requirePersonName(name: string): void {
+  if (name.trim().length > MAX_PERSON_NAME_LENGTH) throw new ApiError("name-too-long");
 }

@@ -13,7 +13,7 @@ export function SavedUntil() {
   useEffect(() => {
     wasToldInThisVisit = true;
   }, []);
-  if (!isFirstNotice) return null;
+  if (!isFirstNotice || run.stage === "dispatched") return null;
   return (
     <p className="px-1 text-note text-pretty text-soft sheet:px-0">
       {messages.savedUntil(format.weekdayInSentence(addDays(run.productionDate, 1)))}

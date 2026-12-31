@@ -134,6 +134,19 @@ const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [str
     link: "/orders",
   },
   {
+    name: "bread that waits for a decision",
+    item: {
+      kind: "blocked-bread",
+      productionDate: "2026-08-12",
+      lot: "1208-01",
+      otherCartNumbers: [2],
+      loss: { id: "loss-1", productId: "roll", units: 480, cause: "suspect", destination: "held", cartNumber: 1 },
+    },
+    en: ["Lot 1208-01 blocked: 480 breads", "Roll, suspicion of contamination. Release it or throw it away."],
+    pt: ["Lote 1208-01 bloqueado: 480 pães", "Roll, suspeita de contaminação. Libere ou descarte."],
+    link: "/production?item=blocked-loss-1",
+  },
+  {
     name: "one ingredient above the recipe",
     item: { kind: "above-recipe", difference: { costliest: flourAbove, others: [], costCents: 13_300, isLarge: true } },
     en: ["38 kg of flour more than the recipe", "Worth R$133."],

@@ -27,6 +27,10 @@ export function minutesAfterMidnightOf(date: IsoDate, moment: Date): number {
   return (bakeryClock - Date.parse(`${date}T00:00Z`)) / MILLISECONDS_PER_MINUTE;
 }
 
+export function bakeryClockOf(moment: Date): string {
+  return isoClockInTheBakery.format(moment).slice("2026-08-12 ".length);
+}
+
 export function isRealDate(text: string): boolean {
   const date = new Date(`${text}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;

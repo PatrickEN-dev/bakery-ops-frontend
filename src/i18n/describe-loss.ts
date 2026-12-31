@@ -1,5 +1,5 @@
 import type { Product } from "@/domain/catalog";
-import type { PastLoss } from "@/domain/night-floor";
+import type { BreadLoss, PastLoss } from "@/domain/night-floor";
 import type { ProductQuantity } from "@/domain/production-run";
 import { describeQuantities } from "./describe-quantities";
 import type { Localization } from "./localization";
@@ -21,4 +21,12 @@ export function describeLoss(
     describeQuantities(localization, quantities, products),
     lossCauseNames(localization)[cause],
   );
+}
+
+export function describeDestination(
+  { messages }: Pick<Localization, "messages">,
+  { destination, decision }: Pick<BreadLoss, "destination" | "decision">,
+): string {
+  const { loss, nightRecords } = messages.shopFloor;
+  return decision ? nightRecords.blocked.outcomes[decision.outcome] : loss.destinations[destination];
 }

@@ -11,6 +11,7 @@ import type {
 import {
   cartStatus,
   isNightWorking,
+  destinationsFor,
   lostUnitsOf,
   MAX_CELSIUS,
   MAX_STOP_MINUTES,
@@ -26,7 +27,16 @@ import { currentCatalog, currentRun, requireCurrentRun, requireWholeNumber, type
 const MAX_IN_THE_PLANT = 1_000;
 
 export function emptyFloor(productionDate: string): NightFloor {
-  return { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures: [], signatures: [] };
+  return {
+    productionDate,
+    carts: [],
+    losses: [],
+    stops: [],
+    coldRoom: [],
+    departures: [],
+    signatures: [],
+    cleaning: [],
+  };
 }
 
 export function recordReading(state: DemoState, command: RecordReading, at: string): DemoState {
@@ -113,6 +123,7 @@ export function savePlant(state: DemoState, { before, after }: SavePlant): DemoS
 function requireLossOfTheNight(state: DemoState, loss: BreadLoss, others: readonly BreadLoss[]): void {
   requireWholeNumber(loss.units, MAX_UNITS);
   if (loss.units === 0) throw new ApiError("incomplete-item");
+  if (!destinationsFor(loss.cause).includes(loss.destination)) throw new ApiError("wrong-destination");
   const ordered = unitsOf(currentRun(state).orders, loss.productId);
   if (loss.units + lostUnitsOf(others, loss.productId) > ordered) throw new ApiError("invalid-number");
 }

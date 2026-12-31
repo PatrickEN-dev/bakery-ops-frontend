@@ -77,5 +77,6 @@ export function floorWith(bakedAt: Hours, packedAt: Hours = {}): NightFloor {
     coldRoom: [],
     departures: [],
     signatures: [],
+    cleaning: [],
   };
 }

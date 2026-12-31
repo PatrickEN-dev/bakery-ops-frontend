@@ -2,7 +2,14 @@ import { useMutation, useSuspenseQueries } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { catalogQuery, nightFloorQuery, plantQuery, productionRunQuery } from "@/api/queries";
-import { LOSS_CAUSES, LOSS_DESTINATIONS, lostUnitsOf, USUAL_DESTINATION, type BreadLoss } from "@/domain/night-floor";
+import {
+  destinationsFor,
+  LOSS_CAUSES,
+  lostUnitsOf,
+  lostUnitsOfCart,
+  USUAL_DESTINATION,
+  type BreadLoss,
+} from "@/domain/night-floor";
 import { ovenProgram, type Cart } from "@/domain/oven-program";
 import { catalogOfNight, MAX_UNITS, unitsOf } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
@@ -17,10 +24,11 @@ import { usePanel } from "./side-panel/use-panel";
 type BreadLossEditorProps = {
   loss: BreadLoss | null;
   cart?: Cart;
+  losesWholeCart?: boolean;
   onSaved?: (before: BreadLoss | null, after: BreadLoss | null) => void;
 };
 
-export function BreadLossEditor({ loss, cart, onSaved }: BreadLossEditorProps) {
+export function BreadLossEditor({ loss, cart, losesWholeCart = false, onSaved }: BreadLossEditorProps) {
   const localization = useLocalization();
   const { language, messages } = localization;
   const text = messages.shopFloor.loss;
@@ -39,11 +47,15 @@ export function BreadLossEditor({ loss, cart, onSaved }: BreadLossEditorProps) {
   const savedProductId = loss?.productId ?? ownCart?.productId ?? breads[0]?.id ?? "";
   const product = breads.find(({ id }) => id === (texts.productId ?? savedProductId));
   const id = loss?.id ?? newId;
-  const savedUnits = loss?.units ?? 0;
+  const others = floor.losses.filter((other) => other.id !== id);
+  const leftInTheCart = ownCart && ownCart.units - lostUnitsOfCart(others, ownCart.number);
+  const suggestedUnits = losesWholeCart ? leftInTheCart : undefined;
+  const savedUnits = loss?.units ?? suggestedUnits ?? 0;
   const units = changes.units ?? savedUnits;
   const cause = LOSS_CAUSES.find((one) => one === texts.cause) ?? loss?.cause ?? null;
   const usualDestination = cause && (loss?.cause === cause ? loss.destination : USUAL_DESTINATION[cause]);
-  const destination = LOSS_DESTINATIONS.find((one) => one === texts.destination) ?? usualDestination;
+  const destinations = cause ? destinationsFor(cause) : [];
+  const destination = destinations.find((one) => one === texts.destination) ?? usualDestination;
 
   async function store(after: BreadLoss | null) {
     try {
@@ -59,10 +71,7 @@ export function BreadLossEditor({ loss, cart, onSaved }: BreadLossEditorProps) {
 
   if (!product) return null;
 
-  const others = floor.losses.filter((other) => other.id !== id);
   const leftInTheNight = unitsOf(run.orders, product.id) - lostUnitsOf(others, product.id);
-  const lostFromTheCart = others.filter(({ cartNumber }) => cartNumber === ownCart?.number);
-  const leftInTheCart = ownCart && ownCart.units - lostUnitsOf(lostFromTheCart, product.id);
   const describeUnits = (count: number) =>
     describeQuantities(localization, [{ productId: product.id, units: count }], products);
 
@@ -118,7 +127,7 @@ export function BreadLossEditor({ loss, cart, onSaved }: BreadLossEditorProps) {
         {destination && (
           <ChoiceField
             label={text.destination}
-            options={LOSS_DESTINATIONS.map((value) => ({ value, label: text.destinations[value] }))}
+            options={destinations.map((value) => ({ value, label: text.destinations[value] }))}
             value={destination}
             isEdited={loss !== null && destination !== loss.destination}
             onChange={(chosen) => changeText("destination", chosen, usualDestination ?? "")}

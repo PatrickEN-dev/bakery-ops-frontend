@@ -2,6 +2,7 @@ import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { restartDemo } from "@/api/demo/demo-api";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "../button";
+import { forgetSigner } from "../signer";
 import { forgetUnsavedWork } from "../unsaved-work";
 
 export function RestoreDemo({ className }: { className?: string }) {
@@ -21,6 +22,7 @@ export function RestoreDemo({ className }: { className?: string }) {
             <Button
               onClick={() => {
                 forgetUnsavedWork();
+                forgetSigner();
                 restartDemo();
               }}
             >

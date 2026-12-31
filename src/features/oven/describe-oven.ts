@@ -1,16 +1,18 @@
 import { findById } from "@/domain/catalog";
-import { openStop, stoppedMinutes, type NightFloor } from "@/domain/night-floor";
-import type { OvenProgram } from "@/domain/oven-program";
+import { isNightWorking, openStop, stoppedMinutes, type NightFloor } from "@/domain/night-floor";
+import { lateRoutes, type OvenProgram } from "@/domain/oven-program";
 import { routesOfTheNight, type Plant } from "@/domain/plant";
 import type { ProductionRun } from "@/domain/production-run";
 import { describeRoute } from "@/i18n/describe-route";
 import type { Localization } from "@/i18n/localization";
-import { isNightWorking, type CartOnTheFloor } from "./carts-on-the-floor";
+import type { CartOnTheFloor } from "./carts-on-the-floor";
 
 export function describeOven(
   localization: Localization,
   run: ProductionRun,
-  { carts, startsAt, missingMinutes, lateRoutes }: OvenProgram,
+  { startsAt, missingMinutes }: OvenProgram,
+  carts: readonly CartOnTheFloor[],
+  plant: Plant,
   floor: NightFloor,
 ): { title: string; note?: string } {
   const { messages, format } = localization;
@@ -18,9 +20,12 @@ export function describeOven(
   if (carts.length === 0) return { title: text.empty };
   const stop = isNightWorking(run) ? openStop(floor) : null;
   if (stop) return { title: stopText.stoppedSince(format.timeOf(stop.startedAt)) };
+  const title = text.startsAt(format.time(startsAt));
+  if (run.stage === "dispatched") return { title };
   const stopped = stoppedMinutes(floor);
   const total = stopText.total(format.duration(stopped));
-  const [latest] = lateRoutes.toSorted((a, b) => b.minutes - a.minutes);
+  const good = carts.filter(({ isLost }) => !isLost).map(({ cart }) => cart);
+  const [latest] = lateRoutes(good, plant).toSorted((a, b) => b.minutes - a.minutes);
   if (latest && stopped > 0) {
     const route = describeRoute(localization, latest.route);
     return { title: text.routeLate(route, format.duration(latest.minutes)), note: total };
@@ -28,17 +33,22 @@ export function describeOven(
   if (missingMinutes > 0) {
     return { title: text.doesNotFit(format.duration(missingMinutes)), note: text.fewerOrStart };
   }
-  const title = text.startsAt(format.time(startsAt));
   if (run.stage === "open") return { title, note: text.beforePicking };
-  if (run.stage === "dispatched") return { title };
   return { title, note: stopped > 0 ? `${total} ${text.allInTime}` : text.allInTime };
 }
 
-export function describeCartState({ messages, format }: Localization, { cart, status }: CartOnTheFloor): string {
-  const text = messages.shopFloor.oven;
+export function describeCartState(
+  { messages, format }: Localization,
+  { cart, status, losses, isLost, isBlocked }: CartOnTheFloor,
+): string {
+  const { oven: text, loss: lossText } = messages.shopFloor;
+  const lastLoss = losses.at(-1);
+  if (isBlocked) return lossText.destinations.held.toLowerCase();
+  if (isLost && lastLoss) return lossText.causes[lastLoss.cause].toLowerCase();
   if (status.heldAt) return text.held(format.celsius(status.heldAt.celsius));
   if (status.next === null) return text.states.done;
-  return status.next === "baked" && !cart.baking.restsInTheCold ? text.doughless : text.states[status.next];
+  if (status.next !== "baked") return text.states[status.next];
+  return cart.baking.restsInTheCold ? text.outOfTheCold(format.time(cart.outOfTheColdAt)) : text.doughless;
 }
 
 export function groupedByDestination(

@@ -43,7 +43,7 @@ export function NightList({ nights, catalog }: NightListProps) {
                 </span>
                 <span className="flex flex-wrap gap-1 empty:hidden @max-2xl:row-start-3 @max-2xl:mt-1">
                   {describeTroubles(night).map((trouble) => (
-                    <span key={trouble} className="rounded-field bg-page px-1.5 py-0.5 text-note">
+                    <span key={trouble} className="rounded-field bg-item-on-white px-1.5 py-0.5 text-note">
                       {trouble}{" "}
                     </span>
                   ))}

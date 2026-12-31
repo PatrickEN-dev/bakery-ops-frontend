@@ -3,17 +3,18 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-page: #f5eddf;
-  --color-side: #e9ddc8;
-  --color-side-hover: #ede2cf;
-  --color-tint: #fbf6ed;
+  --color-page: #f6f7f8;
+  --color-side: #e8ebed;
+  --color-side-hover: #edeff1;
+  --color-tint: #f3f5f6;
   --color-band: #fff4cf;
   --color-item: #ffffff;
-  --color-item-line: #ebdfcb;
-  --color-item-edge: #c9b28f;
-  --color-line: #dccdb5;
-  --color-line-soft: #e9ddc9;
-  --color-field: #8a7560;
+  --color-item-on-white: #f2f4f5;
+  --color-item-line: #e3e6e8;
+  --color-item-edge: #b8977a;
+  --color-line: #d7dbde;
+  --color-line-soft: #e6e9eb;
+  --color-field: #85776b;
   --color-ink: #2b1d14;
   --color-soft: #6b5a4c;
   --color-nav: #5c4c40;
@@ -30,9 +31,9 @@
   --color-alert-pale: #fbebe6;
   --color-chart-brown: #8a4b1e;
   --color-chart-gold: #c8870f;
-  --color-chart-context: #8d8278;
-  --color-chart-pointed: #faf1dd;
-  --color-disabled: #e4d8c6;
+  --color-chart-context: #85868a;
+  --color-chart-pointed: #eff1f2;
+  --color-disabled: #e4e7e9;
   --color-disabled-ink: #65564a;
 
   --font-*: initial;
@@ -75,20 +76,22 @@
   --text-total--letter-spacing: -0.026em;
   --text-total--font-weight: 500;
 
-  --spacing-tab-bar: 3.8125rem;
+  --spacing-tab-bar: min(3.75rem, 19vw);
+  --spacing-tab-bar-room: calc(min(3.75rem, 19vw) + 1.25rem);
 
   --radius-*: initial;
   --radius-mark: 2px;
   --radius-field: 0.25rem;
   --radius-control: 0.5rem;
   --radius-panel: 0.625rem;
-  --radius-sheet: 0.75rem;
+  --radius-floating: 1.875rem;
 
   --shadow-*: initial;
-  --shadow-card: 0 0 0 1px rgb(92 60 30 / 0.08), 0 1px 2px rgb(92 60 30 / 0.07), 0 10px 18px -14px rgb(92 60 30 / 0.24);
-  --shadow-raised: 0 0 0 1px rgb(92 60 30 / 0.07), 0 1px 2px rgb(92 60 30 / 0.14);
-  --shadow-panel: 0 0 0 1px rgb(92 60 30 / 0.08), -20px 0 48px -16px rgb(92 60 30 / 0.18);
-  --shadow-bar: 0 0 0 1px rgb(92 60 30 / 0.08), 0 -10px 24px -14px rgb(92 60 30 / 0.2);
+  --shadow-card: 0 0 0 1px rgb(43 29 20 / 0.08), 0 1px 2px rgb(43 29 20 / 0.07), 0 10px 18px -14px rgb(43 29 20 / 0.24);
+  --shadow-raised: 0 0 0 1px rgb(43 29 20 / 0.07), 0 1px 2px rgb(43 29 20 / 0.14);
+  --shadow-panel: 0 0 0 1px rgb(43 29 20 / 0.08), -20px 0 48px -16px rgb(43 29 20 / 0.18);
+  --shadow-bar: 0 0 0 1px rgb(43 29 20 / 0.08), 0 -10px 24px -14px rgb(43 29 20 / 0.2);
+  --shadow-floating: 0 0 0 1px rgb(43 29 20 / 0.07), 0 6px 28px rgb(43 29 20 / 0.12);
   --shadow-hint: 0 6px 20px rgb(43 29 20 / 0.22);
   --shadow-toast: 0 10px 32px rgb(43 29 20 / 0.26);
   --shadow-dialog: 0 16px 48px rgb(43 29 20 / 0.28);
@@ -158,7 +161,7 @@
 }
 
 @utility on-white {
-  --color-item: var(--color-page);
+  --color-item: var(--color-item-on-white);
   --color-item-line: transparent;
   background-color: var(--color-white);
 }
@@ -243,19 +246,6 @@
   );
 }
 
-@utility lit-icon {
-  fill: var(--color-honey);
-
-  &.lucide-chart-column,
-  &.lucide-house > path:last-child {
-    fill: none;
-  }
-
-  @media (forced-colors: active) {
-    fill: none;
-  }
-}
-
 @utility arrival {
   &:not([data-seen]) {
     --land: land;
@@ -325,8 +315,8 @@
 
 @utility glides {
   & > :is([aria-current], [data-active], :has(:checked)) {
-    background-color: var(--color-white);
-    box-shadow: var(--shadow-raised);
+    background-color: var(--chosen-fill, var(--color-white));
+    box-shadow: var(--chosen-shadow, var(--shadow-raised));
   }
 
   @supports (anchor-scope: --chosen) {
@@ -341,8 +331,8 @@
       inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
       z-index: -1;
       border-radius: var(--chosen-radius, var(--radius-control));
-      background-color: var(--color-white);
-      box-shadow: var(--shadow-raised);
+      background-color: var(--chosen-fill, var(--color-white));
+      box-shadow: var(--chosen-shadow, var(--shadow-raised));
       transition: inset 220ms var(--ease-settle);
     }
 
@@ -362,7 +352,7 @@
 
 @layer base {
   html {
-    scroll-padding-block: 8.5rem 12.5rem;
+    scroll-padding-block: 8.5rem 13.75rem;
   }
 
   html:has(dialog:modal) {

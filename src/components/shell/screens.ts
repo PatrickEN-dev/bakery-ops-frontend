@@ -4,13 +4,13 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { CroissantIcon } from "./croissant-icon";
 
 const SCREENS = [
-  { path: "", name: "home", icon: House, isTab: true, isDaily: true },
-  { path: "/orders", name: "orders", icon: ClipboardList, isTab: true, isDaily: true },
-  { path: "/production", name: "production", icon: CroissantIcon, isTab: true, isDaily: true },
-  { path: "/inventory", name: "inventory", icon: Package, isTab: true, isDaily: true },
-  { path: "/results", name: "results", icon: ChartColumn, isTab: false, isDaily: true },
-  { path: "/products", name: "products", icon: Tag, isTab: false, isDaily: false },
-  { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isTab: false, isDaily: false },
+  { path: "", name: "home", icon: House, isDaily: true },
+  { path: "/orders", name: "orders", icon: ClipboardList, isDaily: true },
+  { path: "/production", name: "production", icon: CroissantIcon, isDaily: true },
+  { path: "/inventory", name: "inventory", icon: Package, isDaily: true },
+  { path: "/results", name: "results", icon: ChartColumn, isDaily: true },
+  { path: "/products", name: "products", icon: Tag, isDaily: false },
+  { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isDaily: false },
 ] as const;
 const SUB_PAGES = [
   "/orders/special-orders",

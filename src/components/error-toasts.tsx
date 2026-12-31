@@ -24,7 +24,7 @@ export function ErrorToastProvider({ children }: { children: ReactNode }) {
       <Toast.Portal>
         <Toast.Viewport
           aria-label={messages.shell.notifications}
-          className="fixed inset-x-3 bottom-[calc(var(--spacing-tab-bar)+0.75rem)] z-30 grid gap-2 sheet:right-6 sheet:bottom-6 sheet:left-auto sheet:w-95"
+          className="fixed inset-x-3 bottom-tab-bar-room z-30 grid gap-2 sheet:right-6 sheet:bottom-6 sheet:left-auto sheet:w-95"
         >
           <ErrorToastList />
         </Toast.Viewport>

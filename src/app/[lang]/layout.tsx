@@ -13,7 +13,7 @@ const hostGrotesk = Host_Grotesk({ subsets: ["latin"], variable: "--font-host" }
 
 export const ensureStatic = "navigation";
 
-export const viewport: Viewport = { themeColor: "#f5eddf" };
+export const viewport: Viewport = { themeColor: "#f6f7f8" };
 
 export function generateStaticParams() {
   return LANGUAGES.map((lang) => ({ lang }));

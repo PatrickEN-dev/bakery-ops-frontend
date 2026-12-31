@@ -40,7 +40,7 @@ export function LeftoversList({ customers }: { customers: NamedLeftovers[] }) {
                     )}
                   </>
                 ) : (
-                  <span className="rounded-field bg-page px-1.5 py-0.5 text-note whitespace-nowrap">
+                  <span className="rounded-field bg-item-on-white px-1.5 py-0.5 text-note whitespace-nowrap">
                     {text.noAnswer}
                   </span>
                 )}

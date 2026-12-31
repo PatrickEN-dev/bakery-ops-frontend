@@ -128,3 +128,35 @@ test("a recipe that makes one unit is described in the singular", async ({ page 
   await row(page, "Brigadeiro").click();
   await expect(editor).toContainText("One batch makes 1 unit of");
 });
+
+test("a night with two deliveries has one delivery note for each day", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-08-15T12:00:00-03:00"));
+  await page.goto("/en/production/delivery-notes?route=route-1");
+  const market = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "Mercado Lua de Quintal" }) });
+  const unitsOfTheDay = async (day: string) => {
+    await page.getByRole("radio", { name: day }).click({ force: true });
+    await expect(page.getByText(`Saturday night, August 15. Delivery on ${day}.`)).toBeVisible();
+    const cell = market
+      .getByRole("row", { name: /^French roll/ })
+      .getByRole("cell")
+      .first();
+    return Number((await cell.innerText()).replace(",", ""));
+  };
+  const units = (await unitsOfTheDay("Monday")) + (await unitsOfTheDay("Sunday"));
+  await page.getByRole("radio", { name: "Monday" }).click({ force: true });
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Monday" })).toBeChecked();
+
+  await page.goto("/en/orders");
+  await row(page, "Mercado Lua de Quintal").click();
+  const ordered = page.getByRole("dialog").getByRole("textbox", { name: /, French roll$/ });
+  await expect(ordered).toHaveValue(units.toLocaleString("en"));
+});
+
+test("a customer without a route leads straight to the routes", async ({ page }) => {
+  await page.goto("/en/production/oven?item=routes");
+  await expect(page.getByLabel("Route 1 leaves at")).toBeVisible();
+  await expect(page.getByRole("dialog").getByLabel("Ovens", { exact: true })).toBeHidden();
+});

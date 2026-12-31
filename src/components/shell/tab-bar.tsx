@@ -32,7 +32,10 @@ export function TabBar() {
           aria-current={isCurrent ? "page" : undefined}
           className={tab}
         >
-          <Icon aria-hidden="true" className="size-5.5 stroke-[1.75] [[aria-current]>&]:stroke-2" />
+          <Icon
+            aria-hidden="true"
+            className="size-5.5 stroke-[1.75] [[aria-current]>&]:fill-honey [[aria-current]>&]:stroke-2"
+          />
           {title}
         </GuardedLink>
       ))}

@@ -36,7 +36,7 @@ export function NightProgress({ forecast }: { forecast: Forecast }) {
             <li
               key={step}
               aria-current="step"
-              className="flex flex-wrap items-center gap-x-4 gap-y-3 bg-action p-4 text-white sheet:grid sheet:content-between sheet:gap-5 sheet:p-5"
+              className="flex flex-wrap items-center gap-x-4 gap-y-3 crust p-4 text-white sheet:grid sheet:content-between sheet:gap-5 sheet:p-5"
             >
               <span className="min-w-36 flex-1">
                 <span className="block text-section font-semibold">{name}</span>

@@ -7,7 +7,7 @@ export function ActionCard({ title, description, children }: ActionCardProps) {
   return (
     <section
       aria-labelledby={titleId}
-      className="card lands flex flex-wrap items-center gap-x-4 gap-y-3 bg-action p-4 text-white sheet:grid sheet:gap-5 sheet:p-6"
+      className="card lands flex flex-wrap items-center gap-x-4 gap-y-3 crust p-4 text-white sheet:grid sheet:gap-5 sheet:p-6"
     >
       <div className="min-w-36 flex-1 sheet:min-w-0">
         <h3 id={titleId} className="font-semibold sheet:text-figure">

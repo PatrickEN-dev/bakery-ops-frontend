@@ -9,7 +9,7 @@ const disabled =
 export const buttonStyles = {
   primary: `${solid} ${disabled} border-transparent bg-accent text-white hover:bg-accent-deep active:bg-accent-press`,
   secondary: `${solid} ${disabled} border-field bg-white hover:border-ink hover:bg-tint`,
-  onAction: `${solid} ${disabled} border-transparent bg-white text-ink hover:bg-band focus-visible:outline-white`,
+  onAction: `${solid} ${disabled} border-transparent bg-honey text-ink hover:bg-band focus-visible:outline-white`,
   icon: "inline-flex size-11 shrink-0 items-center justify-center rounded-control text-soft hover:bg-tint hover:text-ink",
   step: "inline-flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-control text-soft -outline-offset-2 hover:text-ink active:bg-ink/8",
   quiet:

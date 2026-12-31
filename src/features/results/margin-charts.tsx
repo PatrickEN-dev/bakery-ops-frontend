@@ -30,7 +30,7 @@ function SaleBreakdown({ history, period }: Pick<MarginChartsProps, "history" | 
   const text = messages.results;
   const { salesCents, marginCents, marginRate, soldIngredientsCents, lossCents } = summarizeResults(history, period);
   const parts = [
-    { id: "margin", name: text.margin, cents: marginCents, stroke: "stroke-chart-green", swatch: "bg-chart-green" },
+    { id: "margin", name: text.margin, cents: marginCents, stroke: "stroke-chart-brown", swatch: "bg-chart-brown" },
     {
       id: "ingredients",
       name: text.soldIngredients,
@@ -42,8 +42,8 @@ function SaleBreakdown({ history, period }: Pick<MarginChartsProps, "history" | 
       id: "losses",
       name: text.topics.losses,
       cents: lossCents,
-      stroke: "stroke-chart-amber",
-      swatch: "bg-chart-amber",
+      stroke: "stroke-chart-gold",
+      swatch: "bg-chart-gold",
     },
   ].map((part) => ({ ...part, share: shareOf(part.cents, salesCents) }));
   return (
@@ -103,7 +103,7 @@ function MarginByProduct({ catalog, records }: RecordsProps) {
     >
       <ChartKey
         entries={[
-          { name: text.margin, swatch: "bg-chart-green" },
+          { name: text.margin, swatch: "bg-chart-brown" },
           { name: text.ingredients, swatch: "bg-chart-context" },
         ]}
       />
@@ -114,7 +114,7 @@ function MarginByProduct({ catalog, records }: RecordsProps) {
           name,
           value: format.wholePrice(leftCents),
           parts: [
-            { share: shareOf(leftCents, largestCents), color: "bg-chart-green" },
+            { share: shareOf(leftCents, largestCents), color: "bg-chart-brown" },
             { share: shareOf(ingredientsCents, largestCents), color: "bg-chart-context" },
           ],
         }))}

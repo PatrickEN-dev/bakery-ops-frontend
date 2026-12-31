@@ -89,7 +89,7 @@ function SalesByCustomer({ catalog, history, paired, period }: SalesChartsProps)
           name,
           value: format.wholePrice(salesCents),
           detail: describeChange(customerId),
-          parts: [{ share: shareOf(salesCents, best?.salesCents ?? 0), color: "bg-chart-green" }],
+          parts: [{ share: shareOf(salesCents, best?.salesCents ?? 0), color: "bg-chart-brown" }],
         }))}
       />
     </ChartFigure>
@@ -129,7 +129,7 @@ function SalesByProduct({ catalog, history, paired, period }: SalesChartsProps) 
           name,
           value: format.wholePrice(salesCents),
           detail: describeChange(productId),
-          parts: [{ share: shareOf(salesCents, best?.salesCents ?? 0), color: "bg-chart-green" }],
+          parts: [{ share: shareOf(salesCents, best?.salesCents ?? 0), color: "bg-chart-brown" }],
         }))}
       />
     </ChartFigure>

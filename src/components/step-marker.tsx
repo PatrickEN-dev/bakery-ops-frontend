@@ -8,7 +8,7 @@ type StepMarkerProps = {
   className?: string;
 };
 
-const colors = { done: "bg-band text-accent", current: "bg-action text-white", later: "bg-side text-soft" };
+const colors = { done: "bg-band text-accent", current: "bg-honey text-ink", later: "bg-side text-soft" };
 
 export function StepMarker({ position, state, className }: StepMarkerProps) {
   return (

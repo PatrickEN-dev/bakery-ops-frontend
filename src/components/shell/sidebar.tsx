@@ -39,7 +39,10 @@ export function Sidebar() {
                   "relative mt-4 before:absolute before:inset-x-2.5 before:-top-2.25 before:border-t before:border-line",
               )}
             >
-              <Icon aria-hidden="true" className="size-4.5 shrink-0 stroke-[1.75] group-aria-[current]:text-accent" />
+              <Icon
+                aria-hidden="true"
+                className="size-4.5 shrink-0 stroke-[1.75] group-aria-[current]:fill-honey group-aria-[current]:text-accent"
+              />
               {title}
             </GuardedLink>
           );

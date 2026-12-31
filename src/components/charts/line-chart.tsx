@@ -29,7 +29,7 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
       <ChartKey
         heading={selected && format.weekdayAndDate(selected.deliveryDate)}
         entries={[
-          { name, swatch: "bg-chart-green", value: selected && format.wholePrice(selected.salesCents) },
+          { name, swatch: "bg-chart-brown", value: selected && format.wholePrice(selected.salesCents) },
           {
             name: nameBefore,
             swatch: "bg-chart-context",
@@ -56,7 +56,7 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
           preserveAspectRatio="none"
           className="draws-along absolute inset-0 size-full overflow-visible"
         >
-          <path d={`${path}V${top}H0.5Z`} className="fill-chart-green/7" />
+          <path d={`${path}V${top}H0.5Z`} className="fill-chart-gold/10" />
           <path
             d={pathOf(days.map(({ salesCentsBefore }) => salesCentsBefore))}
             vectorEffect="non-scaling-stroke"
@@ -66,7 +66,7 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
           <path
             d={path}
             vectorEffect="non-scaling-stroke"
-            className="fill-none stroke-chart-green stroke-[2.5]"
+            className="fill-none stroke-chart-brown stroke-[2.5]"
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -77,7 +77,7 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
             style={{ left: `${((pointedIndex + 0.5) / days.length) * 100}%` }}
           >
             <Marker color="bg-chart-context" height={selected.salesCentsBefore / top} />
-            <Marker color="bg-chart-green" height={selected.salesCents / top} />
+            <Marker color="bg-chart-brown" height={selected.salesCents / top} />
           </div>
         )}
       </DayPlot>

@@ -8,7 +8,7 @@ const COLDEST_TAP_WATER = 4;
 const PIECE_TOLERANCE = 0.03;
 export const MAX_MIXING_MINUTES = 120;
 
-export type DoughSheet = {
+type DoughSheet = {
   doughs: number;
   unitsPerDough: number;
   waterGrams: number;

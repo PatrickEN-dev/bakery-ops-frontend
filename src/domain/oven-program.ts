@@ -82,7 +82,7 @@ export function lateRoutes(carts: readonly Cart[], plant: Plant): { route: Route
   });
 }
 
-export function ovenMinutes(
+function ovenMinutes(
   quantities: readonly ProductQuantity[],
   products: readonly Product[],
   plant: Plant,

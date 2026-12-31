@@ -19,11 +19,13 @@ export function describeLabel(
   const text = messages.shopFloor.oven;
   const { contains, unknownIngredientIds } = allergensOf(plant, product);
   const unknown = unknownIngredientIds.map((id) => findById(ingredients, id).name);
+  const lastDay = bestBefore(plant, product, productionDate);
+  const isOfThisYear = lastDay.slice(0, 4) === productionDate.slice(0, 4);
   return {
     lot: text.lot(lotOf(productionDate, cartNumber)),
     lines: [
       text.madeOn(format.dayAndMonth(productionDate)),
-      text.bestBefore(format.dayAndMonth(bestBefore(plant, product, productionDate))),
+      text.bestBefore(isOfThisYear ? format.dayAndMonth(lastDay) : format.dateWithYear(lastDay)),
       ...(contains.length > 0 ? [text.contains(format.list(contains.map((id) => text.allergens[id])))] : []),
       ...(unknown.length > 0 ? [text.checkAllergens(format.list(unknown))] : []),
       ...(contains.length === 0 && unknown.length === 0 ? [text.containsNone] : []),

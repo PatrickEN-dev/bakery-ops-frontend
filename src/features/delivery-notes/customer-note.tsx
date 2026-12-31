@@ -38,7 +38,7 @@ export function CustomerNote({
   return (
     <li className="card lands break-inside-avoid overflow-hidden bg-white">
       <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 px-4 py-2 sheet:px-5 print:min-h-0 print:px-1 print:py-1">
-        <h3 id={headingId} className="text-section font-semibold">
+        <h3 id={headingId} className="text-section font-semibold wrap-anywhere">
           {name}
         </h3>
         {stop !== null && <span className="font-medium">{text.stop(stop)}</span>}
@@ -64,6 +64,8 @@ export function CustomerNote({
         <tbody>
           {lines.map(({ productId, units, lots }) => {
             const product = findById(products, productId);
+            const lastDay = bestBefore(plant, product, productionDate);
+            const isOfThisYear = lastDay.slice(0, 4) === productionDate.slice(0, 4);
             return (
               <tr key={productId}>
                 <th scope="row" className={cn(cell, "text-left font-medium")}>
@@ -79,7 +81,7 @@ export function CustomerNote({
                   ))}
                 </td>
                 <td className={cn(cell, "text-right", onlyOnPaperOrWide)}>
-                  {format.shortDate(bestBefore(plant, product, productionDate))}
+                  {isOfThisYear ? format.shortDate(lastDay) : format.numericDate(lastDay)}
                 </td>
               </tr>
             );

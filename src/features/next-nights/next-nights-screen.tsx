@@ -49,7 +49,9 @@ export function NextNightsScreen() {
         )
       }
     >
-      <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
+      <div className="has-[p]:mb-3">
+        <SavedChangeNotice change={lastChange} onUndone={() => setLastChange(null)} />
+      </div>
       <NightChart nights={nights} heaviest={heaviest} products={catalog.products} />
       <p className="mt-3 max-w-190 px-1 text-soft sheet:px-0">
         {text.rule(format.weekdayInSentence(run.productionDate))}{" "}

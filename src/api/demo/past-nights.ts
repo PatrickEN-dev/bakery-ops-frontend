@@ -10,7 +10,7 @@ export function closedNights(state: DemoState): PastNight[] {
   const run = currentRun(state);
   if (run.stage !== "dispatched") return state.pastNights;
   const booked = specialOrders.map(({ id, customerName }) => ({ id, customerName }));
-  return [...state.pastNights, { run, floor, plant, specialOrders: booked }];
+  return [...state.pastNights, { run: withProductsOfTheNight(run), floor, plant, specialOrders: booked }];
 }
 
 export function pastNights(state: DemoState): PastNight[] {
@@ -22,6 +22,20 @@ export function pastNights(state: DemoState): PastNight[] {
   return [...fictionalNights(others, state.startedOn), ...closed].toSorted((a, b) =>
     a.run.productionDate.localeCompare(b.run.productionDate),
   );
+}
+
+function withProductsOfTheNight(run: PastNight["run"]): PastNight["run"] {
+  const used = new Set(
+    [...run.orders, ...run.produced].filter(({ units }) => units > 0).map(({ productId }) => productId),
+  );
+  const isUsed = ({ productId }: { productId: string }) => used.has(productId);
+  return {
+    ...run,
+    orders: run.orders.filter(isUsed),
+    recipes: run.recipes.filter(isUsed),
+    produced: run.produced.filter(isUsed),
+    dispatched: run.dispatched.filter(isUsed),
+  };
 }
 
 function nightsBefore(date: IsoDate, count: number): IsoDate[] {

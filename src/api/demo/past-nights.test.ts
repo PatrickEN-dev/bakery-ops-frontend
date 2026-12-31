@@ -4,7 +4,7 @@ import { coveredDeliveries, type IsoDate } from "@/domain/calendar";
 import { dispatchedUnits } from "@/domain/history";
 import { cartSteps } from "@/domain/night-floor";
 import { racksOfNight, shortDeliveries, type PastNight } from "@/domain/past-night";
-import { pickingList, totalUnits, unitsOf } from "@/domain/production-run";
+import { catalogOfNight, pickingList, totalUnits, unitsOf } from "@/domain/production-run";
 import { createDemoApi } from "./demo-api";
 
 const WEDNESDAY = "2026-08-12";
@@ -113,6 +113,29 @@ describe("past nights of the demo", () => {
     const orders = await closeTheNight(visitOn(WEDNESDAY, storage));
     const nights = await visitOn("2026-08-14", storage).getPastNights();
     expect(datesOf(nights).slice(-3)).toEqual(["2026-08-11", WEDNESDAY, "2026-08-13"]);
-    expect(nights.find(({ run }) => run.productionDate === WEDNESDAY)?.run.orders).toEqual(orders);
+    const closed = nights.find(({ run }) => run.productionDate === WEDNESDAY);
+    expect(closed?.run.orders.filter(({ units }) => units > 0)).toEqual(orders.filter(({ units }) => units > 0));
+  });
+
+  it("still opens a closed night after a product that nobody ordered in it is deleted", async () => {
+    const storage = memoryStorage();
+    const api = visitOn(WEDNESDAY, storage);
+    const [roll] = (await api.getCatalog("en")).products;
+    if (!roll) throw new Error("The demo has no product");
+    const novelty = { ...roll, id: "novelty", name: "Pumpkin roll" };
+    const { product } = await api.changeCatalog({
+      productionDate: WEDNESDAY,
+      language: "en",
+      product: { before: null, after: novelty },
+    });
+    await closeTheNight(api);
+
+    const nextVisit = visitOn("2026-08-13", storage);
+    const before = product?.after ?? null;
+    const deletion = { product: { before, after: null } };
+    await nextVisit.changeCatalog({ productionDate: "2026-08-13", language: "en", ...deletion });
+    const catalog = await nextVisit.getCatalog("en");
+    expect(catalog.products.map(({ name }) => name)).not.toContain(novelty.name);
+    for (const { run } of await nextVisit.getPastNights()) expect(() => catalogOfNight(run, catalog)).not.toThrow();
   });
 });

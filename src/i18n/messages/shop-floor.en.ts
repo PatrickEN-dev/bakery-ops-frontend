@@ -194,6 +194,8 @@ export const shopFloorEn = {
     cartHeld: (cart: string, reading: string) => `${cart} stopped, at ${reading}`,
     nightDoesNotFit: (night: string, duration: string) => `${night} does not fit in the oven: ${duration} missing`,
     see: "See the oven",
+    cartsHeld: (count: number) => `${count} racks stopped`,
+    nightsDoNotFit: (count: number) => `${count} nights do not fit in the oven`,
   },
 };
 

@@ -13,7 +13,9 @@ import { needsCheck, type BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, isSpecialDay, type IsoDate } from "@/domain/calendar";
 import { findById, type Product } from "@/domain/catalog";
 import type { DataChange } from "@/domain/data-change";
+import { missingOvenMinutes } from "@/domain/oven-program";
 import { plannedKey, type PlannedQuantity } from "@/domain/planning";
+import type { Plant } from "@/domain/plant";
 import { MAX_UNITS } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
@@ -23,10 +25,11 @@ type NightEditorProps = {
   night: BakeNight;
   products: Product[];
   forecast: Forecast;
+  plant: Plant;
   onSaved: (change: SavedChange) => void;
 };
 
-export function NightEditor({ night, products, forecast, onSaved }: NightEditorProps) {
+export function NightEditor({ night, products, forecast, plant, onSaved }: NightEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.nextNights;
@@ -64,6 +67,7 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
   const nightQuantities = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
     quantities.map((quantity) => ({ ...quantity, units: unitsOfCell(deliveryDate, quantity) })),
   );
+  const missingMinutes = missingOvenMinutes([...nightQuantities, ...night.booked], products, plant);
 
   const adjusted = night.deliveries.flatMap(({ deliveryDate, quantities }) =>
     quantities
@@ -123,6 +127,9 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
         previousQuantities={night.deliveries.flatMap(({ quantities }) => quantities)}
         products={products}
       />
+      <p role="status" className="pt-3 font-medium text-alert empty:hidden">
+        {missingMinutes > 0 && messages.shopFloor.nextNights.doesNotFit(format.duration(missingMinutes))}
+      </p>
       {night.deliveries.length > 1 && (
         <div className="pt-3">
           <SegmentedControl

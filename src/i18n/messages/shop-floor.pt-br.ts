@@ -189,7 +189,9 @@ export const shopFloorPtBR: ShopFloorMessages = {
   attention: {
     ovenStopped: (time, cause) => `Forno parado desde ${time}: ${cause.toLowerCase()}`,
     cartHeld: (cart, reading) => `${cart} parado, a ${reading}`,
-    nightDoesNotFit: (night, duration) => `${night} não cabe no forno: faltam ${duration}`,
+    nightDoesNotFit: (night, duration) => `A ${night.toLowerCase()} não cabe no forno: faltam ${duration}`,
     see: "Ver o forno",
+    cartsHeld: (count) => `${count} carros parados`,
+    nightsDoNotFit: (count) => `${count} noites não cabem no forno`,
   },
 };

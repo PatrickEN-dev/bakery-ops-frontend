@@ -7,20 +7,28 @@ import { findAttention } from "@/domain/attention";
 import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { DeliveryRecord } from "@/domain/history";
+import type { NightFloor } from "@/domain/night-floor";
+import type { Plant } from "@/domain/plant";
 import { quantitiesBeyond } from "@/domain/production-run";
 import { missingToPick, type Forecast } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeAttention } from "./describe-attention";
 
-type AttentionListProps = { forecast: Forecast; catalog: Catalog; history: DeliveryRecord[] };
+type AttentionListProps = {
+  forecast: Forecast;
+  catalog: Catalog;
+  history: DeliveryRecord[];
+  plant: Plant;
+  floor: NightFloor;
+};
 
-export function AttentionList({ forecast, catalog, history }: AttentionListProps) {
+export function AttentionList({ forecast, catalog, history, plant, floor }: AttentionListProps) {
   const localization = useLocalization();
   const { language, messages, format } = localization;
   const text = messages.home;
   const headingId = useId();
   const deliveryDays = format.list(coveredDeliveries(forecast.run.productionDate).map(format.weekdayInSentence));
-  const rows = findAttention({ ...forecast, customers: catalog.customers, history }).map((attention) =>
+  const rows = findAttention({ ...forecast, customers: catalog.customers, history, plant, floor }).map((attention) =>
     describeAttention(localization, attention, catalog, deliveryDays),
   );
 

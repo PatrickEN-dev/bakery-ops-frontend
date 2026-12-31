@@ -89,8 +89,8 @@ export function ResultsScreen() {
       value={topic}
       onValueChange={(chosen: Topic) => window.history.pushState(null, "", addressOf(chosen, days))}
     >
-      <div className="mb-3 flex items-center justify-between gap-x-6 gap-y-3 max-sheet:flex-wrap sheet:mb-4">
-        <div className="px-1 text-soft sheet:px-0">
+      <div className="mb-3 flex items-start justify-between gap-x-6 gap-y-3 max-sheet:flex-wrap sheet:mb-4">
+        <div className="px-1 text-soft sheet:min-h-11 sheet:content-center sheet:px-0">
           <p>{describeComparedPeriod(localization, period)}</p>
           {missingCount > 0 && <p>{text.withoutAnswer(missingCount, messages.customers(missingCount))}</p>}
         </div>

@@ -239,11 +239,13 @@ export const en = {
     needPurchase: (count: number) =>
       count === 1 ? "1 special order needs a purchase" : `${count} special orders need a purchase`,
     nothingMissing: "Nothing is missing for the special orders",
+    nothingMissingUntil: (date: string) => `Nothing is missing for the special orders until ${date}`,
     none: "No special orders",
     madeToOrder: "Pizzas, savory snacks and sweets are made to order.",
     count: (count: number, firstDay: string) =>
       count === 1 ? `1 special order, for ${firstDay}.` : `${count} special orders, the first for ${firstDay}.`,
-    rule: "Each special order is made on the night before the delivery and already reserves its ingredients.",
+    rule: (days: number) =>
+      `Each special order is made on the night before the delivery and reserves its ingredients ${days} days before it.`,
     listLabel: "Special orders by delivery day",
     itemUnits: (product: string, units: string) => `${product}\u00a0(${units})`,
     everythingIsHere: "Everything is here",

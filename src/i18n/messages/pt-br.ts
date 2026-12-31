@@ -221,11 +221,13 @@ export const ptBR: Messages = {
     missingFor: (missing, day) => `${missing} para ${day}`,
     needPurchase: (count) => (count === 1 ? "1 encomenda precisa de compra" : `${count} encomendas precisam de compra`),
     nothingMissing: "Nada falta para as encomendas",
+    nothingMissingUntil: (date) => `Nada falta para as encomendas até ${date}`,
     none: "Nenhuma encomenda marcada",
     madeToOrder: "Pizzas, salgados e doces são feitos por encomenda.",
     count: (count, firstDay) =>
       count === 1 ? `1 encomenda, para ${firstDay}.` : `${count} encomendas, a primeira para ${firstDay}.`,
-    rule: "Cada encomenda é feita na noite antes da entrega e já reserva os ingredientes.",
+    rule: (days) =>
+      `Cada encomenda é feita na noite antes da entrega e reserva os ingredientes ${days} dias antes dela.`,
     listLabel: "Encomendas por dia de entrega",
     itemUnits: (product, units) => `${product}\u00a0(${units})`,
     everythingIsHere: "Tem tudo",

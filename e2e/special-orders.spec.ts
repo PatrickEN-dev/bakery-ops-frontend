@@ -39,8 +39,9 @@ test("the missing ingredient of an order is bought, arrives and is there", async
   await buyMissingChicken(page);
   await screenLink(page, "Orders").click();
   await screenLink(page, "Special orders").click();
-  await expect(answerOf(page)).toHaveText("Nothing is missing for the special orders");
+  await expect(answerOf(page)).toHaveText("Nothing is missing for the special orders until August 19");
   await expect(row(page, "Marta Luneta")).toContainText("Chicken breast arrives on Thursday");
+  await expect(row(page, "Buffet Lanterna de Vidro")).toContainText("Buying starts on August 15");
 
   await screenLink(page, "Inventory").click();
   await page.getByRole("button", { name: /^Receive .* of chicken breast$/i }).click();
@@ -66,7 +67,7 @@ test("a canceled order gives its ingredients back, and comes back", async ({ pag
   const editor = await openEditor(page, "Marta Luneta");
   await editor.getByRole("button", { name: "Cancel special order" }).press("Enter");
   await expect(page.getByText("Special order canceled: Marta Luneta.")).toBeVisible();
-  await expect(answerOf(page)).toHaveText("Nothing is missing for the special orders");
+  await expect(answerOf(page)).toHaveText("Nothing is missing for the special orders until August 19");
   await expect(answerOf(page)).toBeFocused();
   await expect(row(page, "Marta Luneta")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).press("Enter");

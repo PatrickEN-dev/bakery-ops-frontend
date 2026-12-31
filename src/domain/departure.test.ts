@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockOfDeparture, deliveriesUnderWay, departureOf, leavingAt } from "./departure";
+import { clockOfDeparture, deliveriesUnderWay, departureOf, leavingAt, routesNotSeenLeaving } from "./departure";
 
 const departure = { routeId: "route-1", deliveryDate: "2026-08-13", driver: "", at: "2026-08-13T08:12:00.000Z" };
 
@@ -40,5 +40,28 @@ describe("the departure of a route", () => {
   it("keeps the hour while nothing else was typed", () => {
     expect(leavingAt(departure, "")).toEqual(departure);
     expect(leavingAt(departure, "05:12")).toEqual(departure);
+  });
+});
+
+describe("routesNotSeenLeaving", () => {
+  const early = { id: "route-1", leavesAt: 1_710, customerIds: ["market"] };
+  const late = { id: "route-2", leavesAt: 1_800, customerIds: ["school"] };
+  const missingAt = (moment: string, deliveryDate = "2026-08-13", departures = [departure]) =>
+    routesNotSeenLeaving([early, late], departures, deliveryDate, new Date(`${moment}:00-03:00`)).map(({ id }) => id);
+
+  it("asks about a route only when it is more than 15 minutes past its hour", () => {
+    expect(missingAt("2026-08-13T04:45", "2026-08-13", [])).toEqual([]);
+    expect(missingAt("2026-08-13T04:46", "2026-08-13", [])).toEqual(["route-1"]);
+    expect(missingAt("2026-08-13T06:16", "2026-08-13", [])).toEqual(["route-1", "route-2"]);
+  });
+
+  it("asks nothing about a route that was written down for that delivery", () => {
+    expect(missingAt("2026-08-13T06:16")).toEqual(["route-2"]);
+    expect(missingAt("2026-08-14T06:16", "2026-08-14")).toEqual(["route-1", "route-2"]);
+  });
+
+  it("waits for the morning of a later delivery", () => {
+    expect(missingAt("2026-08-16T23:00", "2026-08-17")).toEqual([]);
+    expect(missingAt("2026-08-17T04:46", "2026-08-17")).toEqual(["route-1"]);
   });
 });

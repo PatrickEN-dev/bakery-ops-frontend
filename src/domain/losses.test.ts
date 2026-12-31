@@ -1,18 +1,23 @@
 import { describe, expect, it } from "vitest";
-import type { DeliveryRecord } from "./history";
+import type { CustomerSale, DeliveryRecord } from "./history";
 import {
   averageDailyLossCents,
+  causesCompared,
+  defectiveReturns,
   haveEvenLosses,
   lossChange,
   lossesByCustomer,
   lossesByDay,
+  lossesByDestination,
   lossesByProduct,
+  lossesIn,
   periodPath,
   periodUnits,
   summarizeLosses,
   worstLossDay,
   type DailyLoss,
 } from "./losses";
+import type { PastLoss } from "./night-floor";
 
 const records: DeliveryRecord[] = [
   {
@@ -175,6 +180,74 @@ describe("the change of the losses between two periods", () => {
       decisiveDate: null,
     });
     expect(lossChange(daysOf(100), [])).toBeNull();
+  });
+});
+
+describe("why bread was lost in the bakery, and where it went", () => {
+  const lost = (
+    deliveryDate: string,
+    cause: PastLoss["cause"],
+    destination: PastLoss["destination"],
+    lossCents: number,
+  ): PastLoss => ({ deliveryDate, productId: "roll", units: 10, cause, destination, lossCents });
+  const week = { lastDate: "2026-08-14", days: 7 };
+  const losses = [
+    lost("2026-07-31", "burned", "discard", 5_000),
+    lost("2026-08-01", "left-over", "crumbs", 900),
+    lost("2026-08-07", "burned", "discard", 400),
+    lost("2026-08-08", "burned", "discard", 300),
+    lost("2026-08-10", "crushed", "loose", 100),
+    lost("2026-08-12", "crushed", "discard", 50),
+    lost("2026-08-14", "burned", "crumbs", 300),
+    lost("2026-08-15", "burned", "discard", 7_000),
+  ];
+
+  it("compares each reason with the same number of days before", () => {
+    expect(causesCompared(losses, week)).toEqual([
+      { cause: "burned", units: 20, lossCents: 600, lossCentsBefore: 400, trend: { direction: "up", rate: 0.5 } },
+      { cause: "crushed", units: 20, lossCents: 150, lossCentsBefore: 0, trend: null },
+    ]);
+  });
+
+  it("adds each destination of the period, the costliest first, and leaves out the ones without bread", () => {
+    expect(lossesByDestination(lossesIn(losses, week))).toEqual([
+      { destination: "discard", lossCents: 350 },
+      { destination: "crumbs", lossCents: 300 },
+      { destination: "loose", lossCents: 100 },
+    ]);
+  });
+});
+
+describe("the bread that came back with a defect", () => {
+  const delivered = (deliveryDate: string, productId: string, sales: CustomerSale[]): DeliveryRecord => ({
+    deliveryDate,
+    productId,
+    producedUnits: 100,
+    unitCostCents: 10,
+    salePriceCents: 50,
+    sales,
+  });
+  const returned = (customerId: string, defectiveUnits?: number): CustomerSale => ({
+    customerId,
+    dispatchedUnits: 50,
+    soldUnits: 40,
+    defectiveUnits,
+  });
+
+  it("names each customer once, with everything that it returned in the period", () => {
+    const history = [
+      delivered("2026-08-12", "roll", [returned("market", 9)]),
+      delivered("2026-08-13", "roll", [returned("market", 4), returned("school")]),
+      delivered("2026-08-14", "bun", [returned("market", 3), returned("moon", 2), returned("school", 0)]),
+    ];
+    expect(defectiveReturns(history, { lastDate: "2026-08-14", days: 2 })).toEqual({
+      customerIds: ["market", "moon"],
+      items: [
+        { productId: "roll", units: 4 },
+        { productId: "bun", units: 3 },
+        { productId: "bun", units: 2 },
+      ],
+    });
   });
 });
 

@@ -192,8 +192,8 @@ const cases: {
   {
     name: "a closed night without losses",
     run: { ...open, stage: "dispatched", ...baked(990), dispatched },
-    en: ["990 breads shipped to 2 customers", "Everything made was shipped."],
-    pt: ["990 pães saíram para 2 clientes", "Tudo que foi feito saiu."],
+    en: ["990 breads shipped to 2 customers", "Nothing that was made was left over."],
+    pt: ["990 pães saíram para 2 clientes", "Nada do que foi feito sobrou."],
   },
 ];
 

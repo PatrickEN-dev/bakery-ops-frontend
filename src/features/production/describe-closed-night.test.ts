@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Ingredient, Product, ProductKind } from "@/domain/catalog";
+import type { Customer, Ingredient, Product, ProductKind } from "@/domain/catalog";
 import type { ClosedRun } from "@/domain/night-path";
 import { localizationFor } from "@/i18n/localization";
 import { nightOn } from "@/domain/test-night";
@@ -25,7 +25,12 @@ const product = (id: string, kind: ProductKind): Product => ({
 const catalog = {
   ingredients: [ingredient("flour", "Flour"), ingredient("yeast", "Yeast"), ingredient("salt", "Salt")],
   products: [product("roll", "bread"), product("margherita", "pizza")],
-  customers: [{ id: "moon", name: "Moon Market", shortName: "Moon", segment: "supermarket" as const }],
+  customers: ["Moon", "Sun"].map((shortName): Customer => ({
+    id: shortName.toLowerCase(),
+    name: `${shortName} Market`,
+    shortName,
+    segment: "supermarket",
+  })),
 };
 
 const rightNight: ClosedRun = {
@@ -68,8 +73,14 @@ const cases: { name: string; run: ClosedRun; en: [string, string]; pt: [string, 
     pt: ["9,5 kg de flour a menos que a receita", "Confira a balança ou a receita."],
   },
   {
-    name: "bread that stayed in the bakery",
+    name: "a customer that got less",
     run: { ...rightNight, dispatched: oneMissing },
+    en: ["10 breads fewer than ordered", "Moon got less."],
+    pt: ["10 pães a menos que o pedido", "Faltou para Moon."],
+  },
+  {
+    name: "bread that stayed in the bakery",
+    run: { ...rightNight, produced: [{ productId: "roll", units: 1_010, unitCostCents: 15.1 }] },
     en: ["Night closed, with a loss of R$1.51", "10 breads stayed in the bakery."],
     pt: ["Noite fechada, com perda de R$ 1,51", "10 pães ficaram na padaria."],
   },
@@ -163,10 +174,7 @@ describe("the path of a closed night", () => {
       produced: [...rightNight.produced, { productId: "margherita", units: 38, unitCostCents: 800 }],
       dispatched: [...rightNight.dispatched, { customerId: "sun", productId: "margherita", units: 37 }],
     };
-    expect(describeIn("pt-BR", run).answer).toEqual([
-      "Noite fechada, com perda de R$ 8,00",
-      "1 pizza ficou na padaria.",
-    ]);
+    expect(describeIn("pt-BR", run).answer).toEqual(["3 pizzas a menos que o pedido", "Faltou para Sun."]);
     expect(describeIn("en", run).path.slice(2)).toEqual([
       "Made | R$350 | 1,000 breads and 38 pizzas | 2 pizzas fewer than ordered",
       "Left in the bakery | R$8.00 | 1 pizza",

@@ -7,8 +7,11 @@ import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
 import type { BreadLoss, NightFloor } from "./night-floor";
 import type { Plant } from "./plant";
 import type { Order, ProductionRun } from "./production-run";
-import type { OpenPurchase } from "./stock";
+import type { PastNight } from "./past-night";
+import type { Lot, OpenPurchase } from "./stock";
 import { nightOn } from "./test-night";
+import { floorOf, momentAt, rackWith } from "./test-racks";
+import type { Upkeep } from "./upkeep";
 
 const WEDNESDAY = "2026-08-12";
 const ORDINARY_WEEK_GRAMS = 1_000_000;
@@ -35,6 +38,7 @@ const ingredients = [
     packPriceCents: 8_750,
   },
 ];
+const expensiveFlour = ingredients.map((flour) => ({ ...flour, packPriceCents: 50_000 }));
 const suppliers = [{ id: "mill", name: "Mill", leadDays: 2 }];
 const customers = [
   { id: "market", name: "Market", shortName: "Market", segment: "supermarket" as const },
@@ -83,8 +87,13 @@ type Situation = {
   openPurchases?: OpenPurchase[];
   adjustments?: PlanAdjustment[];
   carts?: number;
+  ovenUntil?: number;
   floor?: Partial<NightFloor>;
   clock?: string;
+  nights?: PastNight[];
+  upkeep?: Upkeep[];
+  lots?: Lot[];
+  costThisWeek?: number;
 };
 
 function attentionWhen({
@@ -97,14 +106,19 @@ function attentionWhen({
   openPurchases = [],
   adjustments = [],
   carts = plant.carts,
+  ovenUntil = plant.ovenUntil,
   floor = {},
   clock = `${productionDate}T12:00:00-03:00`,
+  nights = [],
+  upkeep = [],
+  lots = [],
+  costThisWeek = 15,
 }: Situation) {
   const history = Array.from({ length: 56 }, (_, index): DeliveryRecord => ({
     deliveryDate: addDays(productionDate, -index),
     productId: "roll",
     producedUnits: 1_000,
-    unitCostCents: 15,
+    unitCostCents: index < 7 ? costThisWeek : 15,
     salePriceCents: 58,
     sales: usualOrders.map(({ customerId, units }) => ({ customerId, dispatchedUnits: units, soldUnits: units })),
   }));
@@ -112,7 +126,7 @@ function attentionWhen({
     catalog,
     customers,
     history,
-    plant: { ...plant, carts },
+    plant: { ...plant, carts, ovenUntil },
     floor: {
       productionDate,
       carts: [],
@@ -126,8 +140,8 @@ function attentionWhen({
       doughs: [],
       ...floor,
     },
-    nights: [],
-    upkeep: [],
+    nights,
+    upkeep,
     run: night({ ...nightOn(productionDate), orders }),
     workDays: USUAL_WORK_DAYS,
     plannedDeliveries: planDeliveriesAfterRun({
@@ -148,7 +162,7 @@ function attentionWhen({
       openPurchases,
       receipts: [],
       movements: [],
-      lots: [],
+      lots,
     },
   });
 }
@@ -205,7 +219,7 @@ describe("findAttention", () => {
   it("asks for the cold room until a good temperature is written", () => {
     const warm = { room: "cold-room" as const, celsius: 8, at: "2026-08-12T11:00:00-03:00" };
     const good = { room: "cold-room" as const, celsius: 4, at: "2026-08-12T11:30:00-03:00" };
-    expect(attentionWhen({ night: working, floor: { rooms: [warm] } })).toEqual([{ kind: "cold-room", reading: warm }]);
+    expect(attentionWhen({ night: working, floor: { rooms: [warm] } })).toEqual([{ kind: "rooms", readings: [warm] }]);
     expect(attentionWhen({ night: working, floor: { rooms: [warm, good] } })).toEqual([]);
   });
 
@@ -219,6 +233,8 @@ describe("findAttention", () => {
     expect(attentionWhen({ night: working, floor, clock: "2026-08-12T12:00:00-03:00" })).toEqual([]);
     expect(attentionWhen({ night: working, floor, clock: "2026-08-13T06:00:00-03:00" })).toMatchObject([
       { kind: "route-late", route: { id: "pickup" }, cart: { number: 2 }, stoppedMinutes: 0 },
+      { kind: "dough-late", carts: 2 },
+      { kind: "packing", count: 1, oldestMinutes: 120, isTooLong: true, hasNoFreeRack: false },
     ]);
   });
 
@@ -338,5 +354,100 @@ describe("findAttention", () => {
       { kind: "short-stock", mostUrgent: { orderBy: WEDNESDAY, isDueToday: true } },
     ]);
     expect(attentionWhen({ flourGrams: 175_000, openPurchases: [flourOnTheWay(5)] })).toEqual([]);
+  });
+});
+
+describe("a night that does not fit in the oven", () => {
+  const SATURDAY = "2026-08-15";
+  const oneHourOfOven = { ovenUntil: plant.ovenFrom + 60, orders: [order("market", 2_000)], night: working };
+  const tonight = { productionDate: WEDNESDAY, missingMinutes: 16 };
+  const saturday = { productionDate: SATURDAY, missingMinutes: 10 };
+
+  it("is named with the minutes that are missing, tonight and in the week", () => {
+    expect(attentionWhen(oneHourOfOven)).toEqual([{ kind: "full-oven", nights: [tonight, saturday], isTonight: true }]);
+  });
+
+  it("is no longer about tonight once the oven has started", () => {
+    const floor = { carts: [rackWith(1, { dough: "12:00", baked: "20:20" })] };
+    expect(attentionWhen({ ...oneHourOfOven, floor, clock: momentAt("20:25") })).toContainEqual({
+      kind: "full-oven",
+      nights: [saturday],
+      isTonight: false,
+    });
+  });
+
+  it("is not told again when a route is already named as late", () => {
+    const kindsAfterStop = (minutes: number) => {
+      const startedAt = momentAt("03:00");
+      const stops = [{ id: "stop", area: "oven", oven: null, cause: "power", startedAt, minutes } as const];
+      return attentionWhen({ night: working, floor: { stops }, clock: momentAt("04:50") }).map(({ kind }) => kind);
+    };
+    expect(kindsAfterStop(50)).toEqual(["nothing-written", "full-oven"]);
+    expect(kindsAfterStop(90)).toEqual(["route-late", "nothing-written"]);
+  });
+});
+
+describe("what does not depend on tonight", () => {
+  it("names the purchases that should be here, the oldest first", () => {
+    const [late, older, today] = ["2026-08-11", "2026-08-10", WEDNESDAY].map((day) => flourOnTheWay(1, day));
+    const openPurchases = [late, older, today].flatMap((purchase) => purchase ?? []);
+    expect(attentionWhen({ openPurchases })).toEqual([{ kind: "overdue-purchase", purchases: [older, late] }]);
+  });
+
+  it("names the care of the machines from the day after it was due, or when nobody ever wrote it", () => {
+    const cleaning = (...doneOn: string[]): Upkeep => ({ task: "cold-room-cleaning", everyDays: 30, doneOn });
+    expect(attentionWhen({ upkeep: [cleaning("2026-07-13")] })).toEqual([]);
+    const late = cleaning("2026-07-12");
+    expect(attentionWhen({ upkeep: [late] })).toEqual([
+      { kind: "overdue-upkeep", overdue: [{ upkeep: late, dueOn: "2026-08-11" }] },
+    ]);
+    expect(attentionWhen({ upkeep: [cleaning()] })).toMatchObject([
+      { kind: "overdue-upkeep", overdue: [{ dueOn: null }] },
+    ]);
+  });
+
+  it("names a margin that fell, unless the bread already loses money", () => {
+    expect(attentionWhen({ costThisWeek: 20 })).toEqual([]);
+    expect(attentionWhen({ costThisWeek: 21 })).toMatchObject([
+      { kind: "smaller-margin", products: [{ product: { id: "roll" } }] },
+    ]);
+    const catalog = { suppliers, products, ingredients: expensiveFlour };
+    expect(attentionWhen({ costThisWeek: 21, catalog })).toMatchObject([
+      { kind: "sold-at-a-loss", products: [{ product: { id: "roll" }, unitCostCents: 70 }] },
+    ]);
+  });
+});
+
+describe("the order of what needs attention", () => {
+  it("starts with tonight, and ends with what can wait", () => {
+    const lastNight = "2026-08-03";
+    const expired = { id: "lot", ingredientId: "flour", code: null, receivedOn: null, expiresOn: lastNight };
+    const items = attentionWhen({
+      productionDate: "2026-08-04",
+      catalog: { suppliers, products, ingredients: expensiveFlour },
+      orders: [order("market", 1_200), order("school", 400)],
+      carts: 2,
+      openPurchases: [flourOnTheWay(5, lastNight)],
+      nights: [
+        {
+          run: closedWith(600, 370)({ ...nightOn(lastNight), orders: usualOrders }),
+          floor: { ...floorOf([]), productionDate: lastNight },
+          plant,
+          specialOrders: [],
+        },
+      ],
+      lots: [{ ...expired, grams: 5_000, uses: [] }],
+      upkeep: [{ task: "oven-service", everyDays: 90, doneOn: [] }],
+    });
+    expect(items.map(({ kind }) => kind)).toEqual([
+      "missing-carts",
+      "overdue-purchase",
+      "unusual-orders",
+      "short-delivery",
+      "special-day",
+      "unused-stock",
+      "overdue-upkeep",
+      "sold-at-a-loss",
+    ]);
   });
 });

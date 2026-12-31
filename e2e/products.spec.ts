@@ -74,7 +74,6 @@ test("an ingredient leaves a recipe, comes back, and another one joins", async (
   const salt = editor.getByLabel("Salt, in kilograms", { exact: true });
   await expect(salt).toBeFocused();
   await editor.getByRole("button", { name: "Save recipe" }).press("Enter");
-  await expect(editor.getByText("Say the amount of Salt.")).toBeVisible();
   await expect(salt).toBeFocused();
   await type(salt, "0.005");
   await editor.getByRole("button", { name: "Save recipe" }).press("Enter");
@@ -82,6 +81,8 @@ test("an ingredient leaves a recipe, comes back, and another one joins", async (
 });
 
 test("a new product with a new ingredient joins a special order, and the ingredient has to be bought", async ({
+  await expect(salt).toHaveAttribute("aria-invalid", "true");
+  await expect(salt).toHaveAccessibleDescription("Say the amount of Salt.");
   page,
 }) => {
   await createMeatPie(page);
@@ -104,11 +105,12 @@ test("a new product says what is still missing, one thing at a time", async ({ p
   const create = editor.getByRole("button", { name: "Create product" });
   const name = editor.getByLabel("Name", { exact: true });
   await create.press("Enter");
-  await expect(editor.getByText("Give it a name.")).toBeVisible();
   await expect(name).toBeFocused();
   await name.fill("french  ROLL");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Give it a name.");
   await create.press("Enter");
-  await expect(editor.getByText("There is already a product with this name.")).toBeVisible();
+  await expect(name).toHaveAccessibleDescription("There is already a product with this name.");
   await name.fill("Rye loaf");
   await create.press("Enter");
   await expect(editor.getByText("Add at least one ingredient.")).toBeVisible();

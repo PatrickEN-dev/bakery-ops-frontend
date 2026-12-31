@@ -40,7 +40,7 @@ export function ItemPicker<Item extends { name: string }>({
         {label}
       </Button>
       {problem && (
-        <p id={problemId} role="alert" className="pb-2 font-medium text-alert">
+        <p id={problemId} role="alert" className="pt-1 pb-2 font-medium text-alert">
           {problem}
         </p>
       )}

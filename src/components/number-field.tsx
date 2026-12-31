@@ -43,6 +43,7 @@ type NumberFieldProps = {
   onChange: (value: number, isRefused?: boolean) => void;
   maximum: number;
   isEdited?: boolean;
+  problem?: string;
   descriptionId?: string;
   autoFocus?: boolean;
   className?: string;
@@ -58,6 +59,7 @@ export function NumberField({
   onChange,
   maximum,
   isEdited = false,
+  problem,
   descriptionId,
   autoFocus,
   className,
@@ -72,7 +74,9 @@ export function NumberField({
   const isTyping = draft !== null && !draft.isRefused;
   const isRefused = draft?.isRefused ?? false;
   const shownText = draft?.text ?? format[formatter](value);
-  const descriptionIds = [isRefused && problemId, descriptionId].filter(Boolean).join(" ");
+  const shownProblem = isRefused ? messages.numberProblems[kind](format[formatter](maximum)) : problem;
+  const isInvalid = shownProblem !== undefined;
+  const descriptionIds = [isInvalid && problemId, descriptionId].filter(Boolean).join(" ");
 
   if (value !== lastValue) {
     setLastValue(value);
@@ -127,7 +131,7 @@ export function NumberField({
         ref={input}
         type="text"
         aria-label={label}
-        aria-invalid={isRefused}
+        aria-invalid={isInvalid}
         aria-describedby={descriptionIds || undefined}
         inputMode={kind === "units" ? "numeric" : "decimal"}
         autoComplete="off"
@@ -146,10 +150,10 @@ export function NumberField({
           "w-full font-semibold",
           looks[look],
           look === "box" && isEdited && "border-butter-edge bg-butter",
-          look === "box" && isRefused && "bg-white outline-2 outline-alert focus:outline-alert",
+          look === "box" && isInvalid && "bg-white outline-2 outline-alert focus:outline-alert",
         )}
       />
-      {isRefused && (
+      {isInvalid && (
         <span
           ref={bringIntoView}
           role="alert"
@@ -159,7 +163,7 @@ export function NumberField({
           )}
         >
           <span className="sr-only">{label}: </span>
-          <span id={problemId}>{messages.numberProblems[kind](format[formatter](maximum))}</span>
+          <span id={problemId}>{shownProblem}</span>
         </span>
       )}
     </span>

@@ -6,24 +6,23 @@ import { PRODUCT_KINDS, type Product } from "@/domain/catalog";
 import { useLocalization } from "@/i18n/localization-provider";
 import { MAX_ITEM_NAME_LENGTH, productFields } from "./product-draft";
 
-type NameAndKindProps = { saved: Product; edited: Product; isNew: boolean };
+type NameAndKindProps = { saved: Product; edited: Product; isNew: boolean; problem?: string };
 
-export function NameAndKind({ saved, edited, isNew }: NameAndKindProps) {
+export function NameAndKind({ saved, edited, isNew, problem }: NameAndKindProps) {
   const text = useLocalization().messages.products;
   const { texts, changeText } = usePanel();
   const kindNoteId = useId();
   const name = texts[productFields.name] ?? saved.name;
   return (
     <div className="grid gap-3 pt-1 pb-3">
-      <div id={productFields.name}>
-        <TextField
-          label={text.name}
-          value={name}
-          maxLength={MAX_ITEM_NAME_LENGTH}
-          isEdited={!isNew && name !== saved.name}
-          onChange={(typed) => changeText(productFields.name, typed, saved.name)}
-        />
-      </div>
+      <TextField
+        label={text.name}
+        value={name}
+        maxLength={MAX_ITEM_NAME_LENGTH}
+        isEdited={!isNew && name !== saved.name}
+        problem={problem}
+        onChange={(typed) => changeText(productFields.name, typed, saved.name)}
+      />
       <div>
         <ChoiceField
           label={text.kind}

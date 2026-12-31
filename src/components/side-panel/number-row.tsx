@@ -2,7 +2,10 @@ import { useId, type ComponentProps } from "react";
 import { useLocalization } from "@/i18n/localization-provider";
 import { NumberField } from "../number-field";
 
-type NumberRowProps = Pick<ComponentProps<typeof NumberField>, "kind" | "label" | "value" | "maximum" | "onChange"> & {
+type NumberRowProps = Pick<
+  ComponentProps<typeof NumberField>,
+  "kind" | "label" | "value" | "maximum" | "problem" | "onChange"
+> & {
   name: string;
   note?: string;
   hint?: string;

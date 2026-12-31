@@ -1,12 +1,13 @@
+import type { Supplier } from "@/domain/catalog";
 import type { StockMovement } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeMovementKind } from "./describe-lot";
+import { describeMovement } from "./describe-lot";
 
 const LATEST_MOVEMENTS = 4;
 
-type LatestMovementsProps = { movements: StockMovement[]; ingredientId: string };
+type LatestMovementsProps = { movements: StockMovement[]; suppliers: Supplier[]; ingredientId: string };
 
-export function LatestMovements({ movements, ingredientId }: LatestMovementsProps) {
+export function LatestMovements({ movements, suppliers, ingredientId }: LatestMovementsProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
@@ -22,7 +23,7 @@ export function LatestMovements({ movements, ingredientId }: LatestMovementsProp
         {latest.map((movement) => (
           <li key={movement.id} className="flex min-h-13 items-center justify-between gap-4">
             <span>
-              {describeMovementKind(localization, movement)}
+              {describeMovement(localization, movement, suppliers)}
               <span className="block text-note text-soft">{format.moment(movement.occurredAt)}</span>
             </span>
             {messages.kilograms(format.kilograms(movement.grams))}

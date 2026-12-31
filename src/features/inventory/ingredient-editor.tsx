@@ -1,26 +1,29 @@
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { ChoiceRows } from "@/components/choice-rows";
-import { cn } from "@/components/cn";
+import { AllergenSection } from "@/components/side-panel/allergen-section";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
-import { addDays } from "@/domain/calendar";
-import { usesIngredient } from "@/domain/catalog";
-import { problemOfSupplier } from "@/domain/catalog-problems";
+import type { CatalogUse } from "@/domain/catalog-change";
+import { problemOfIngredient, problemOfSupplier } from "@/domain/catalog-problems";
 import { ingredientCostCents, MAX_PRICE_CENTS } from "@/domain/costing";
-import { targetKey } from "@/domain/data-change";
-import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
+import { targetKey, type DataChange } from "@/domain/data-change";
 import { gramsOf } from "@/domain/production-run";
 import { needWithBalance, type Forecast, type IngredientNeed } from "@/domain/purchasing";
 import { doubtAboutCount, MAX_STOCK_GRAMS, STOCK_LOSS_REASONS } from "@/domain/stock";
 import { GRAMS_PER_KILOGRAM } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
-import { CountQuestion } from "./count-question";
 import { describeCount } from "./describe-count";
+import { ingredientChangeOf } from "./ingredient-change";
+import { allergensIn, ingredientFields, ingredientIn, textOfAllergens } from "./ingredient-draft";
+import { IngredientQuestion } from "./ingredient-question";
 import { LatestMovements } from "./latest-movements";
 import { LotList, UnusedWarning } from "./lot-list";
+import { NameAndPack } from "./name-and-pack";
+import { NeedLines } from "./need-lines";
+import { ProductsWithIngredient } from "./products-with-ingredient";
 import { supplierFields, supplierIn } from "./supplier-draft";
 import { SupplierLine } from "./supplier-line";
 
@@ -28,7 +31,7 @@ const LOSS_REASON_FIELD = "loss-reason";
 
 type IngredientEditorProps = {
   savedNeed: IngredientNeed;
-  forecast: Forecast;
+  forecast: Forecast & CatalogUse;
   onSaved: (change: SavedCatalogChange) => void;
 };
 
@@ -38,94 +41,83 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   const text = messages.inventory;
   const { changes, texts, seen, change, changeText, valueSeen } = usePanel();
   const [showsProblem, setShowsProblem] = useState(false);
-  const { catalog, run, stock } = forecast;
+  const { catalog, run, stock, plant } = forecast;
   const { ingredient } = savedNeed;
-  const { id, name, packKind, packGrams, packPriceCents } = ingredient;
+  const { id, name, packPriceCents, pricedOn } = ingredient;
+  const edited = ingredientIn({ changes, texts }, ingredient);
   const balanceGrams = gramsOf(stock.balances, id);
   const countTarget = { kind: "stock", ingredientId: id } as const;
   const countKey = targetKey(countTarget);
-  const priceKey = "pack-price";
   const countedGrams = changes[countKey] ?? balanceGrams;
-  const priceCents = changes[priceKey] ?? packPriceCents;
-  const doubt = doubtAboutCount(ingredient, balanceGrams, countedGrams);
-  const { supplier, saved: savedSupplier } = supplierIn({ changes, texts }, ingredient, catalog.suppliers);
-  const daysKey = supplierFields.days(supplier.id);
-  const savedDays = savedSupplier?.leadDays ?? 0;
-
-  const packPriceLabel = text.packPrice(packKind, messages.kilograms(format.recipeKilograms(packGrams)));
-  const products = catalog.products.filter((product) => usesIngredient(product, id));
-  const [product, ...otherProducts] = products;
-  const priceEffect =
-    product && (otherProducts.length > 0 ? text.changesCostOfMany(products.length) : text.changesCostOf(product.name));
-
+  const doubt = doubtAboutCount(edited, balanceGrams, countedGrams);
+  const asksPrice = edited.packGrams !== ingredient.packGrams && !(ingredientFields.packPrice in changes);
+  const supplierDraft = supplierIn({ changes, texts }, ingredient, catalog.suppliers);
+  const { supplier, saved: savedSupplier } = supplierDraft;
+  const savedAllergens = plant.allergens[id] ?? null;
+  const allergensText = texts[ingredientFields.allergens];
+  const otherNames = catalog.ingredients.filter((other) => other.id !== id).map((other) => other.name);
+  const packPriceLabel = text.packPrice(edited.packKind, messages.kilograms(format.recipeKilograms(edited.packGrams)));
   const lossReason = STOCK_LOSS_REASONS.find((reason) => reason === texts[LOSS_REASON_FIELD]) ?? null;
   const missingGrams = balanceGrams - countedGrams;
-  const need = needWithBalance(savedNeed, countedGrams);
-  const isShort = need.packsToBuy > 0;
-  const kilograms = (grams: number) => messages.kilograms(format.kilograms(grams));
-  const lines = [
-    { label: text.onTheWay, grams: need.orderedGrams },
-    {
-      label: text.period(format.dayAndMonth(addDays(run.productionDate, PLANNED_DELIVERY_DAYS))),
-      grams: need.pendingGrams - need.bookedGrams,
-    },
-    { label: text.specialOrders, grams: need.bookedGrams },
-    { label: text.reserve, grams: need.minimumGrams },
-  ].filter(({ grams }) => grams > 0);
 
-  async function save(gramsInStock: number) {
-    const before = {
-      ...ingredient,
-      packPriceCents: valueSeen(priceKey, packPriceCents) ?? packPriceCents,
-      supplierId: seen.texts[supplierFields.id] ?? ingredient.supplierId,
+  async function save(gramsInStock: number, answeredPriceCents: number | null) {
+    const count: DataChange = {
+      target: countTarget,
+      from: valueSeen(countKey, balanceGrams),
+      to: gramsInStock,
+      reason: lossReason ?? undefined,
     };
-    const after = { ...ingredient, packPriceCents: priceCents, supplierId: supplier.id };
-    const supplierBefore = savedSupplier && { ...supplier, leadDays: valueSeen(daysKey, savedDays) ?? savedDays };
     const stored = await bakeryApi.changeCatalog({
       productionDate: run.productionDate,
       language,
-      ingredients: priceKey in changes || supplierFields.id in texts ? [{ before, after }] : [],
-      suppliers:
-        !supplierBefore || daysKey in changes
-          ? [{ before: supplierBefore, after: { ...supplier, name: supplier.name.trim() } }]
-          : [],
-      numbers:
-        countKey in changes
-          ? [
-              {
-                target: countTarget,
-                from: valueSeen(countKey, balanceGrams),
-                to: gramsInStock,
-                reason: lossReason ?? undefined,
-              },
-            ]
-          : [],
+      ...ingredientChangeOf({
+        now: { changes, texts },
+        seen,
+        ingredient,
+        supplier: supplierDraft,
+        savedAllergens,
+        answeredPriceCents,
+      }),
+      numbers: countKey in changes ? [count] : [],
     });
-    onSaved({ text: text.saved(name), change: stored });
+    onSaved({ text: text.saved(edited.name.trim()), change: stored });
   }
 
   return (
     <EditorPanel
       title={name}
       saveLabel={text.save}
-      savedValues={{ [countKey]: balanceGrams, [priceKey]: packPriceCents, [daysKey]: savedDays }}
-      savedTexts={{ [supplierFields.id]: ingredient.supplierId }}
+      savedValues={{
+        [countKey]: balanceGrams,
+        [ingredientFields.packPrice]: packPriceCents,
+        [ingredientFields.packWeight]: ingredient.packGrams,
+        [supplierFields.days(supplier.id)]: savedSupplier?.leadDays ?? 0,
+      }}
+      savedTexts={{
+        [ingredientFields.name]: name,
+        [ingredientFields.packKind]: ingredient.packKind,
+        [ingredientFields.allergens]: textOfAllergens(savedAllergens),
+        [supplierFields.id]: ingredient.supplierId,
+        [supplierFields.name(supplier.id)]: savedSupplier?.name ?? "",
+      }}
       onSubmit={() => setShowsProblem(true)}
       question={
-        doubt
+        asksPrice || doubt
           ? (answers) => (
-              <CountQuestion
-                ingredient={ingredient}
+              <IngredientQuestion
+                before={ingredient}
+                after={edited}
+                asksPrice={asksPrice}
                 gramsBefore={balanceGrams}
                 countedGrams={countedGrams}
-                {...doubt}
-                onSave={(grams) => answers.save(() => save(grams))}
+                doubt={doubt}
+                onAnswer={(grams, cents) => answers.save(() => save(grams, cents))}
                 onGoBack={answers.goBack}
               />
             )
           : undefined
       }
-      onSave={() => save(countedGrams)}
+      onSave={() => save(countedGrams, null)}
     >
       <UnusedWarning
         unused={countedGrams === balanceGrams ? savedNeed.unused : []}
@@ -137,7 +129,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
       <NumberRow
         kind="grams"
         name={text.inStock}
-        note={describeCount(localization, ingredient, countedGrams === balanceGrams ? null : countedGrams)}
+        note={describeCount(localization, edited, countedGrams === balanceGrams ? null : countedGrams)}
         label={text.countLabel(name)}
         value={countedGrams}
         savedValue={balanceGrams}
@@ -151,7 +143,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
             isCompact
             label={messages.ingredientLots.whatHappened(
               missingGrams / GRAMS_PER_KILOGRAM,
-              kilograms(missingGrams),
+              messages.kilograms(format.kilograms(missingGrams)),
               format.price(ingredientCostCents(ingredient, missingGrams)),
             )}
             options={STOCK_LOSS_REASONS.map((value) => ({ value, label: messages.ingredientLots.reasons[value] }))}
@@ -161,35 +153,40 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         </div>
       )}
       <LotList lots={stock.lots.filter(({ ingredientId }) => ingredientId === id)} today={run.productionDate} />
-      <dl className="item-cards mt-4 mb-5 *:px-3.5">
-        {lines.map(({ label, grams }) => (
-          <div key={label} className="flex min-h-12 items-center justify-between gap-4 py-1.5">
-            <dt className="text-soft">{label}</dt>
-            <dd className="font-medium whitespace-nowrap">{kilograms(grams)}</dd>
-          </div>
-        ))}
-        <div className={cn("flex min-h-12 items-center justify-between gap-4 font-semibold", isShort && "text-alert")}>
-          <dt>{isShort ? text.missing : text.spare}</dt>
-          <dd className="whitespace-nowrap">{kilograms(isShort ? need.missingGrams : need.spareGrams)}</dd>
-        </div>
-      </dl>
+      <NeedLines need={needWithBalance(savedNeed, countedGrams)} productionDate={run.productionDate} />
       <NumberRow
         kind="cents"
         name={packPriceLabel}
-        note={priceEffect}
+        note={pricedOn && messages.storeroom.prices.pricedOn(format.dayAndMonth(pricedOn))}
         label={packPriceLabel}
-        value={priceCents}
+        value={edited.packPriceCents}
         savedValue={packPriceCents}
         savedText={format.priceInput(packPriceCents)}
         maximum={MAX_PRICE_CENTS}
-        onChange={(typed, isRefused) => change(priceKey, typed, packPriceCents, isRefused)}
+        onChange={(typed, isRefused) => change(ingredientFields.packPrice, typed, packPriceCents, isRefused)}
       />
+      <ProductsWithIngredient products={catalog.products} ingredientId={id} />
       <SupplierLine
         ingredient={ingredient}
         catalog={catalog}
         problem={showsProblem ? problemOfSupplier(supplier, catalog.suppliers) : null}
       />
-      <LatestMovements movements={stock.movements} ingredientId={id} />
+      <div className="mt-3 grid">
+        <NameAndPack
+          saved={ingredient}
+          edited={edited}
+          problem={showsProblem ? problemOfIngredient(edited, otherNames) : null}
+          use={forecast}
+          onDeleted={onSaved}
+        />
+        <AllergenSection
+          marked={allergensText === undefined ? savedAllergens : allergensIn(allergensText)}
+          onChange={(marked) =>
+            changeText(ingredientFields.allergens, textOfAllergens(marked), textOfAllergens(savedAllergens))
+          }
+        />
+      </div>
+      <LatestMovements movements={stock.movements} suppliers={catalog.suppliers} ingredientId={id} />
     </EditorPanel>
   );
 }

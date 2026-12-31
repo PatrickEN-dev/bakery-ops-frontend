@@ -1,7 +1,8 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
+import { NEW_ITEM } from "@/components/new-item-button";
 import { RowList } from "@/components/row-list";
 import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
@@ -13,14 +14,19 @@ import { panelItems } from "./panel-items";
 
 const FIRST_INGREDIENTS = 6;
 
-export function StockList({ needs }: { needs: IngredientNeed[] }) {
+type StockListProps = { needs: IngredientNeed[]; createdId?: string };
+
+export function StockList({ needs, createdId }: StockListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
   const inKilograms = (grams: number) => messages.kilograms(format.recipeKilograms(grams));
   const panel = usePanel();
   const [showsAll, setShowsAll] = useState(false);
-  const shownNeeds = firstToRunOut(needs).slice(0, showsAll ? needs.length : FIRST_INGREDIENTS);
+  const createdFirst = firstToRunOut(needs).toSorted(
+    (a, b) => Number(b.ingredient.id === createdId) - Number(a.ingredient.id === createdId),
+  );
+  const shownNeeds = createdFirst.slice(0, showsAll ? needs.length : FIRST_INGREDIENTS);
   return (
     <section aria-labelledby="runs-out-first">
       <h3 id="runs-out-first" className="mb-2 px-1 text-section font-semibold sheet:mb-3 sheet:px-0">
@@ -78,6 +84,10 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
           label={showsAll ? text.showFewer : text.showOthers(needs.length - FIRST_INGREDIENTS)}
           onToggle={() => setShowsAll(!showsAll)}
         />
+        <Button variant="quiet" {...panel.triggerFor(NEW_ITEM)}>
+          <Plus aria-hidden="true" className="size-4.5" />
+          {messages.products.newIngredient}
+        </Button>
         <Button variant="quiet" {...panel.triggerFor(panelItems.movements)}>
           {text.movementsTitle}
           <ChevronRight aria-hidden="true" className="size-4" />

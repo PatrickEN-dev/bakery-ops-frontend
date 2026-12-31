@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { focusFieldInside } from "@/components/move-focus";
 import { ShowAllButton } from "@/components/show-all-button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
@@ -31,6 +30,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
   const { changes, texts, seen, change } = usePanel();
   const [newIngredients, setNewIngredients] = useState<Ingredient[]>([]);
   const [isNaming, setIsNaming] = useState(false);
+  const [refusedField, setRefusedField] = useState<string | null>(null);
   const [newId] = useState(() => crypto.randomUUID());
   const { catalog, run } = use;
   const isNew = product === null;
@@ -41,6 +41,8 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
 
   const missing = describeMissingField(localization, edited, newIngredients, catalog);
   const isNameMissing = missing?.field === productFields.name;
+  const problemOf = (field: string) =>
+    missing && missing.field === field && field === refusedField ? missing.text : undefined;
   const isPriced =
     recipe.items.length > 0 &&
     newIngredients.every(({ packGrams, packPriceCents }) => packGrams > 0 && packPriceCents > 0);
@@ -65,13 +67,14 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
     onSaved({ text: isNew ? text.created(after.name) : text.saved(after.name), change: catalogChange });
   }
 
-  const nameAndKind = <NameAndKind saved={saved} edited={edited} isNew={isNew} />;
+  const nameAndKind = (
+    <NameAndKind saved={saved} edited={edited} isNew={isNew} problem={problemOf(productFields.name)} />
+  );
   return (
     <EditorPanel
       title={product?.name ?? text.newProduct}
       description={product && text.batchOf(format.units(product.recipe.yieldUnits), format.units(product.bakedGrams))}
       saveLabel={isNew ? text.create : text.save}
-      problem={missing ? { text: missing.text, show: () => focusFieldInside(missing.field) } : undefined}
       warning={
         missing === null && doughGrams < bakedGrams
           ? text.lightDough(format.units(Math.floor(doughGrams)), format.units(bakedGrams))
@@ -81,21 +84,21 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
       savedValues={savedEntries.changes}
       savedTexts={savedEntries.texts}
       savedItem={product?.id ?? newId}
+      onSubmit={() => setRefusedField(missing?.field ?? null)}
       onSave={save}
     >
       {isNew && nameAndKind}
-      <div id={productFields.salePrice}>
-        <NumberRow
-          kind="cents"
-          name={text.salePrice}
-          label={text.salePrice}
-          value={salePriceCents}
-          savedValue={product?.salePriceCents}
-          savedText={format.priceInput(saved.salePriceCents)}
-          maximum={MAX_PRICE_CENTS}
-          onChange={(cents, isRefused) => change(productFields.salePrice, cents, saved.salePriceCents, isRefused)}
-        />
-      </div>
+      <NumberRow
+        kind="cents"
+        name={text.salePrice}
+        label={text.salePrice}
+        value={salePriceCents}
+        savedValue={product?.salePriceCents}
+        savedText={format.priceInput(saved.salePriceCents)}
+        maximum={MAX_PRICE_CENTS}
+        problem={problemOf(productFields.salePrice)}
+        onChange={(cents, isRefused) => change(productFields.salePrice, cents, saved.salePriceCents, isRefused)}
+      />
       <UnitResult
         salePriceCents={salePriceCents}
         unitCostCents={cost && recipe.yieldUnits > 0 ? cost.unitCostCents : null}
@@ -112,32 +115,31 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
         catalog={catalog}
         newIngredients={newIngredients}
         onNewIngredientsChange={setNewIngredients}
+        problemOf={problemOf}
       />
       <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">
-        <div id={productFields.yieldUnits}>
-          <NumberRow
-            kind="units"
-            name={text.yield}
-            label={text.yield}
-            value={recipe.yieldUnits}
-            savedValue={product?.recipe.yieldUnits}
-            savedText={format.units(saved.recipe.yieldUnits)}
-            maximum={MAX_UNITS}
-            onChange={(units, isRefused) => change(productFields.yieldUnits, units, saved.recipe.yieldUnits, isRefused)}
-          />
-        </div>
-        <div id={productFields.bakedGrams}>
-          <NumberRow
-            kind="units"
-            name={text.unitWeight}
-            label={text.unitWeight}
-            value={bakedGrams}
-            savedValue={product?.bakedGrams}
-            savedText={format.units(saved.bakedGrams)}
-            maximum={MAX_UNITS}
-            onChange={(grams, isRefused) => change(productFields.bakedGrams, grams, saved.bakedGrams, isRefused)}
-          />
-        </div>
+        <NumberRow
+          kind="units"
+          name={text.yield}
+          label={text.yield}
+          value={recipe.yieldUnits}
+          savedValue={product?.recipe.yieldUnits}
+          savedText={format.units(saved.recipe.yieldUnits)}
+          maximum={MAX_UNITS}
+          problem={problemOf(productFields.yieldUnits)}
+          onChange={(units, isRefused) => change(productFields.yieldUnits, units, saved.recipe.yieldUnits, isRefused)}
+        />
+        <NumberRow
+          kind="units"
+          name={text.unitWeight}
+          label={text.unitWeight}
+          value={bakedGrams}
+          savedValue={product?.bakedGrams}
+          savedText={format.units(saved.bakedGrams)}
+          maximum={MAX_UNITS}
+          problem={problemOf(productFields.bakedGrams)}
+          onChange={(grams, isRefused) => change(productFields.bakedGrams, grams, saved.bakedGrams, isRefused)}
+        />
       </div>
       {!isNew && (
         <div className="border-t border-line-soft py-1">

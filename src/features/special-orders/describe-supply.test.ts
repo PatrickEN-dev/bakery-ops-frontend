@@ -70,10 +70,10 @@ describe("describeSupply", () => {
 describe("describeWhatToBuy", () => {
   it("says how much to buy and until when", () => {
     expect(describeWhatToBuy(localizationFor("en"), [purchase(["Cheese"])])).toBe(
-      "Not enough cheese: 1 sack of 25 kg. Buy by Thursday, August 13.",
+      "Not enough cheese: 1 sack of 25\u00a0kg. Buy by Thursday, August 13.",
     );
     expect(describeWhatToBuy(localizationFor("pt-BR"), [purchase(["Cheese"]), purchase(["Ham"])])).toBe(
-      "Faltam cheese e ham: 1 saco de 25 kg e 1 saco de 25 kg. Compre até quinta, 13 de agosto.",
+      "Faltam cheese e ham: 1 saco de 25\u00a0kg e 1 saco de 25\u00a0kg. Compre até quinta, 13 de agosto.",
     );
   });
 
@@ -98,7 +98,7 @@ describe("describeWhatToBuy", () => {
     const told = (...needs: IngredientNeed[]) =>
       describeWhatToBuy(localizationFor("pt-BR"), [{ ...purchase([]), needs }]);
     expect(told(chickenWith())).toBe(
-      "Falta chicken: 2 sacos de 25 kg, para 2 encomendas. Compre até quinta, 13 de agosto.",
+      "Falta chicken: 2 sacos de 25\u00a0kg, para 2 encomendas. Compre até quinta, 13 de agosto.",
     );
     expect(told(chickenWith(), chickenWith())).toContain(", para 2 encomendas.");
     expect(told(chickenWith(), chickenWith({ bookedBy: orders.slice(1) }))).not.toContain("encomenda");
@@ -109,7 +109,7 @@ describe("describeWhatToBuy", () => {
   it("says that it no longer arrives in time", () => {
     const late = purchase(["Cheese"], { orderBy: "2026-08-12", isDueToday: true, isLate: true });
     expect(describeWhatToBuy(localizationFor("pt-BR"), [late])).toBe(
-      "Falta cheese: 1 saco de 25 kg. Compre hoje. Já não chega antes da noite de sexta.",
+      "Falta cheese: 1 saco de 25\u00a0kg. Compre hoje. Já não chega antes da noite de sexta.",
     );
   });
 });

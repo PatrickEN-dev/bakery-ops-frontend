@@ -69,6 +69,7 @@ function MarginByProduct({ catalog, records }: RecordsProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
   const products = catalog.products
+    .filter(({ id }) => records.some(({ productId }) => productId === id))
     .map(({ id, name }) => ({
       id,
       name,

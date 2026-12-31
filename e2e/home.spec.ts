@@ -6,7 +6,7 @@ import {
   countStock,
   openEditor,
   row,
-  showOrdersByBread,
+  showOrdersByProduct,
   type,
 } from "./steps";
 
@@ -101,7 +101,7 @@ test("an unusual order is pointed out and opens the customer", async ({ page }) 
   await type(editor.getByRole("textbox").first(), "900");
   await editor.getByRole("button", { name: "Save orders" }).click();
   await expect(page.getByText(`Orders saved: ${customer}.`)).toBeVisible();
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.getByRole("link", { name: new RegExp(`^${customer} ordered \\d+% more than usual`) }).click();
   await expect(page.getByRole("dialog", { name: customer })).toBeVisible();

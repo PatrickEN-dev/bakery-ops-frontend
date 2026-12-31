@@ -17,13 +17,13 @@ describe("describeOrder", () => {
     expect(describeOrder(localizationFor("pt-BR"), purchase)).toBe(
       [
         "Pedido da Padaria Modelo",
-        "67 sacos de 25 kg de farinha de trigo",
-        "1 saco de 10 kg de farinha integral",
+        "67 sacos de 25\u00a0kg de farinha de trigo",
+        "1 saco de 10\u00a0kg de farinha integral",
         "Entregar até sexta-feira, 14 de agosto",
       ].join("\n"),
     );
     expect(describeOrder(localizationFor("en"), { ...purchase, needs: [needToBuy("Wheat flour", 1)] })).toBe(
-      ["Order from Padaria Modelo", "1 sack of 25 kg of wheat flour", "Deliver by Friday, August 14"].join("\n"),
+      ["Order from Padaria Modelo", "1 sack of 25\u00a0kg of wheat flour", "Deliver by Friday, August 14"].join("\n"),
     );
   });
 });

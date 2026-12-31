@@ -19,7 +19,6 @@ type EditorPanelProps = {
   title: string;
   description?: ReactNode;
   saveLabel: string;
-  problem?: { text: string; show: () => void };
   warning?: string;
   note?: string;
   savesUnchanged?: boolean;
@@ -36,7 +35,6 @@ export function EditorPanel({
   title,
   description,
   saveLabel,
-  problem,
   warning,
   note,
   savesUnchanged = false,
@@ -53,7 +51,6 @@ export function EditorPanel({
   const { setDraft, setDeparture } = usePanelState();
   const form = useRef<HTMLFormElement>(null);
   const [isAsking, setIsAsking] = useState(false);
-  const [shownProblem, setShownProblem] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (saveValues: Save) => saveValues(),
     meta: { showsOwnError: true },
@@ -76,19 +73,12 @@ export function EditorPanel({
     [setDraft, setDeparture],
   );
 
-  const refusal = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
-  const alert = problem && problem.text === shownProblem ? problem.text : refusal;
+  const alert = save.error ? messages.errors[errorCodeOf(save.error)] : warning;
 
   function submit() {
     if (onSubmit) flushSync(onSubmit);
     if (focusRefusedField(form.current)) {
       panel.keepEditing();
-      return;
-    }
-    if (problem) {
-      setShownProblem(problem.text);
-      panel.keepEditing();
-      problem.show();
       return;
     }
     if (!panel.hasChanges && !savesUnchanged) panel.finish();

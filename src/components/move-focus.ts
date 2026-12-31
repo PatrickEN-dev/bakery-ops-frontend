@@ -5,10 +5,6 @@ export function focusRefusedField(container: HTMLElement | null): boolean {
   return field != null;
 }
 
-export function focusFieldInside(id: string): void {
-  document.getElementById(id)?.querySelector<HTMLElement>("input, button")?.focus();
-}
-
 export function focusFieldOfRow(element: Element): void {
   element.closest("li")?.querySelector("input")?.focus();
 }

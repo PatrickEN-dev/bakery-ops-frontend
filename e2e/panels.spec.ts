@@ -6,9 +6,9 @@ import {
   openArrival,
   openEditor,
   openMenuOnPhone,
-  openOrdersByBread,
+  openOrdersByProduct,
   row,
-  showOrdersByBread,
+  showOrdersByProduct,
   type,
 } from "./steps";
 
@@ -52,7 +52,7 @@ for (const [path, first, second] of [
 
 test("another row asks about the numbers that were not saved", async ({ page }) => {
   test.skip(isPhone(page), "the panel covers the list on phones");
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
   await type(order, "1000");
@@ -69,30 +69,30 @@ test("changing the list of orders keeps the focus and asks about the numbers tha
   test.skip(isPhone(page), "the panel covers the list on phones");
   const customer = "Supermercado Arco do Vale";
   const byCustomer = page.getByRole("radio", { name: "By customer" });
-  const byBread = page.getByRole("radio", { name: "By product" });
+  const byProduct = page.getByRole("radio", { name: "By product" });
   await page.goto("/en/orders");
   await openEditor(page, customer);
   await byCustomer.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(byBread).toBeChecked();
-  await expect(byBread).toBeFocused();
+  await expect(byProduct).toBeChecked();
+  await expect(byProduct).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(byCustomer).toBeChecked();
 
   const editor = await openEditor(page, customer);
   await type(editor.getByLabel("Arco do Vale, French roll", { exact: true }), "1000");
-  await byBread.click({ force: true });
+  await byProduct.click({ force: true });
   await question(page).getByRole("button", { name: "Keep editing" }).click();
   await expect(byCustomer).toBeChecked();
   await expect(editor).toBeVisible();
-  await byBread.click({ force: true });
+  await byProduct.click({ force: true });
   await question(page).getByRole("button", { name: "Discard" }).click();
-  await expect(byBread).toBeChecked();
+  await expect(byProduct).toBeChecked();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a refused number also asks before it is left", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
   await type(order, "3.500");
@@ -108,6 +108,15 @@ test("a refused number also asks before it is left", async ({ page }) => {
   await expect(question(page)).toHaveCount(0);
 });
 
+test("a refused number of a purchase also asks before it is left", async ({ page }) => {
+  await page.goto("/en/inventory");
+  await page.getByRole("button", { name: /^Change the purchase/ }).press("Enter");
+  const editor = page.getByRole("dialog", { name: /^Buy by/ });
+  await type(editor.getByRole("textbox"), "12a");
+  await editor.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(question(page)).toBeVisible();
+});
+
 test("a day is not closed while the panel shows a refused number", async ({ page }) => {
   test.skip(isPhone(page), "the panel covers the buttons on phones");
   await bakeAndCheckWhatShips(page);
@@ -121,7 +130,7 @@ test("a day is not closed while the panel shows a refused number", async ({ page
 });
 
 test("a refused count is neither recorded nor dropped in silence", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await expect(row(page, "French roll")).toBeVisible();
   await screenLink(page, "Production").click();
   await page.getByRole("button", { name: "Confirm picking" }).click();
@@ -168,7 +177,7 @@ test("the back button returns to an open panel that Escape closes", async ({ pag
 });
 
 test("the focus goes back to the number after the question", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
   await type(order, "1000");
@@ -196,7 +205,7 @@ test("a day is not closed while a changed number waits in the panel", async ({ p
 });
 
 test("leaving with the back button twice does not lock the menu", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await expect(row(page, "French roll")).toBeVisible();
   await screenLink(page, "Production").click();
   await screenLink(page, "Next nights").click();
@@ -212,7 +221,7 @@ test("leaving with the back button twice does not lock the menu", async ({ page 
 });
 
 test("an editor that another window closes does not lock the menu", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   await type(editor.getByLabel("Arco do Vale, French roll", { exact: true }), "1000");
   const other = await openAnotherWindow(page, "/en/production");
@@ -224,12 +233,12 @@ test("an editor that another window closes does not lock the menu", async ({ pag
 });
 
 test("a save never erases what another window saved in the meantime", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
   await type(order, "2550");
   const other = await openAnotherWindow(page, "/en/orders");
-  await showOrdersByBread(other);
+  await showOrdersByProduct(other);
   const otherEditor = await openEditor(other, "French roll");
   await type(otherEditor.getByLabel("Arco do Vale, French roll", { exact: true }), "3000");
   await otherEditor.getByRole("button", { name: "Save orders" }).click();
@@ -313,6 +322,16 @@ test("what was made is not mistaken for what was ordered", async ({ page }) => {
   await expect(page.getByText("900 breads are missing for the orders.")).toBeVisible();
   await screenLink(page, "Orders").click();
   await expect(page.getByRole("heading", { name: "9 customers ordered 6,972 breads and 40 pizzas" })).toBeVisible();
+});
+
+test("the dates of the nights stay apart beside an open night", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the nights on phones");
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/pt-BR/production/next-nights?item=2026-08-15");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const dates = page.getByRole("list", { name: "Pães para assar em cada noite" }).getByText(/^\d+ de ago\.$/);
+  await expect(dates).toHaveCount(6);
+  expect(await dates.evaluateAll((all) => all.filter((date) => date.scrollWidth > date.clientWidth).length)).toBe(0);
 });
 
 test("a holiday is named by the day it falls on", async ({ page }) => {

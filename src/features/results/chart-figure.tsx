@@ -36,7 +36,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                   key={column}
                   scope="col"
                   className={cn(
-                    "h-8 px-2 py-1.5 text-right font-medium first:pl-4 first:text-left last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6",
+                    "h-8 p-1.5 text-right font-medium first:pl-4 first:text-left last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6",
                     column === table.wideOnlyColumn && "max-sheet:hidden",
                   )}
                 >
@@ -48,7 +48,10 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
           <tbody className="divide-y divide-line-soft">
             {table.rows.map(({ id, cells: [name, ...values] }) => (
               <tr key={id} className="h-10 sheet:h-9">
-                <th scope="row" className="px-2 pl-4 text-left font-medium first-letter:uppercase sheet:pl-6">
+                <th
+                  scope="row"
+                  className="pr-1.5 pl-4 text-left font-medium first-letter:uppercase max-sheet:hyphens-auto max-[22.5rem]:pr-1 sheet:pl-6"
+                >
                   {name}
                 </th>
                 {values.map((value, index) => {
@@ -57,7 +60,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                     <td
                       key={column}
                       className={cn(
-                        "px-2 text-right last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:last:pr-6",
+                        "px-1.5 text-right last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:last:pr-6",
                         column === table.wideOnlyColumn && "max-sheet:hidden",
                       )}
                     >

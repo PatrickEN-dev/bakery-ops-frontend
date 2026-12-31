@@ -12,7 +12,7 @@ type ItemPickerProps<Item> = {
   onPick: (item: Item) => void;
 };
 
-const bringIntoView = (list: HTMLElement | null) => list?.scrollIntoView({ block: "nearest" });
+const bringPickerIntoView = (list: HTMLElement | null) => list?.parentElement?.scrollIntoView({ block: "nearest" });
 
 export function ItemPicker<Item extends { name: string }>({
   ref,
@@ -27,7 +27,7 @@ export function ItemPicker<Item extends { name: string }>({
   const [isOpen, setIsOpen] = useState(false);
   if (items.length === 0 && !newItem) return null;
   return (
-    <>
+    <div className="scroll-mt-2">
       <Button
         ref={ref}
         variant="quiet"
@@ -40,12 +40,12 @@ export function ItemPicker<Item extends { name: string }>({
         {label}
       </Button>
       {problem && (
-        <p id={problemId} role="alert" className="pb-2 font-medium text-alert">
+        <p id={problemId} role="alert" className="pt-1 pb-2 font-medium text-alert">
           {problem}
         </p>
       )}
       {isOpen && (
-        <ul ref={bringIntoView} aria-label={label} className="flex flex-wrap gap-2 pt-1 pb-3">
+        <ul ref={bringPickerIntoView} aria-label={label} className="flex flex-wrap gap-2 pt-1 pb-3">
           {items.map((item) => (
             <li key={keyOf(item)}>
               <Button
@@ -76,6 +76,6 @@ export function ItemPicker<Item extends { name: string }>({
           )}
         </ul>
       )}
-    </>
+    </div>
   );
 }

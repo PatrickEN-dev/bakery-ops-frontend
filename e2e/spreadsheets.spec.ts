@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openEditor, openMenuOnPhone, showOrdersByBread, type } from "./steps";
+import { openEditor, openMenuOnPhone, showOrdersByProduct, type } from "./steps";
 
 const ORDERS = [
   "Cliente;Produto;Entrega;Quantidade",
@@ -51,7 +51,7 @@ test("orders from a spreadsheet are checked, applied and undone with the keyboar
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
   const rolls = await openEditor(page, "French roll");
   await expect(rolls.getByLabel("Arco do Vale, French roll", { exact: true })).toHaveValue("2,100");
   await page.keyboard.press("Escape");
@@ -137,14 +137,14 @@ test("a strange value has its own question, and the result tells everything that
   await page.goto("/pt-BR/spreadsheets");
   await choose(page, fileOf("estoque.csv", stock));
   await expect(answerOf(page)).toHaveText("2 mudanças para conferir");
-  const question = page.getByRole("group", { name: /Margarina.*0,50 kg/ });
+  const question = page.getByRole("group", { name: /Margarina.*0,50\skg/ });
   await question.getByText("Não", { exact: true }).click();
   await expect(page.getByText("Você não confirmou este valor")).toBeVisible();
   await page.getByRole("button", { name: "Aplicar 2 mudanças" }).click();
   await expect(answerOf(page)).toHaveText("2 mudanças aplicadas");
   await expect(page.getByText("1 valor ficou de fora.")).toBeVisible();
   await page.locator("summary", { hasText: "Você não confirmou este valor" }).click();
-  await expect(page.getByText(/linha 4: .*Margarina.*0,50 kg/)).toBeVisible();
+  await expect(page.getByText(/linha 4: .*Margarina.*0,50\skg/)).toBeVisible();
   await expect(page.getByText(/Colunas não usadas em .*Fornecedor/)).toBeVisible();
   await expectAccessible(page);
 });

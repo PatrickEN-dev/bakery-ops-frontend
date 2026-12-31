@@ -53,15 +53,18 @@ test("a purchase that arrives after the night that needs it keeps its warning un
   await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
 });
 
-test("an order is copied as a text to send", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("an order is copied as a text to send", async ({ page }) => {
   await page.goto("/en/inventory");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => document.body.setAttribute("data-copied", text);
+  });
   await buyMissingChicken(page);
   await countStock(page, "Wheat flour", "1300");
   await page.getByRole("button", { name: "Copy order" }).click();
   await expect(page.getByRole("button", { name: "Order copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-    /^Order from Padaria Modelo\n\d+ sacks of 25 kg of wheat flour\nDeliver by Monday, August 17$/,
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-copied",
+    /^Order from Padaria Modelo\n\d+ sacks of 25\skg of wheat flour\nDeliver by Monday, August 17$/,
   );
   await countStock(page, "Wheat flour", "1200");
   await expect(page.getByRole("button", { name: "Copy order" })).toBeVisible();
@@ -85,7 +88,7 @@ test("a count typed in sacks is asked about and saved in kilograms", async ({ pa
   await type(count, "40");
   await expect(editor.getByText("40 kg = 1 sack and 15 kg")).toBeVisible();
   await editor.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText(/^Wheat flour goes from [\d,.]+ kg to 40 kg\.$/)).toBeVisible();
+  await expect(page.getByText(/^Wheat flour goes from [\d,.]+\skg to 40\skg\.$/)).toBeVisible();
   await answerCountQuestion(page, "Go back");
   await expect(count).toHaveValue("40.00");
   await editor.getByRole("button", { name: "Save", exact: true }).press("Enter");

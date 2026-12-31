@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { Button } from "@/components/button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { RemoveButton } from "@/components/side-panel/remove-button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { TextField } from "@/components/text-field";
 import { unitsOf } from "@/domain/production-run";
@@ -137,14 +137,7 @@ export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEdi
       />
       {order && (
         <div className="mt-4 border-t border-line-soft pt-2">
-          <Button
-            variant="quiet"
-            focusableWhenDisabled
-            disabled={cancelOrder.isPending}
-            onClick={() => cancelOrder.mutate()}
-          >
-            {text.cancel}
-          </Button>
+          <RemoveButton label={text.cancel} isRemoving={cancelOrder.isPending} onRemove={cancelOrder.mutate} />
         </div>
       )}
     </EditorPanel>

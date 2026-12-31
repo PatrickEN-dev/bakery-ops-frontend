@@ -1,6 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { confirmStep, openEditor, openOrdersByBread, row, type } from "./steps";
+import { confirmStep, openEditor, openMenuOnPhone, openOrdersByProduct, row, type } from "./steps";
+
+const firstProduct = (page: Page) =>
+  page
+    .getByRole("list", { name: /^Products/ })
+    .getByRole("button")
+    .first();
 
 async function openNewProduct(page: Page) {
   await page.goto("/en/products");
@@ -34,7 +40,7 @@ async function bookMeatPies(page: Page) {
   await editor.getByLabel("Delivery", { exact: true }).fill("2026-08-18");
   await editor.getByRole("button", { name: "Add a product" }).press("Enter");
   await editor.getByRole("button", { name: "Meat pie" }).press("Enter");
-  await expect(editor.getByText(/^Not enough ground beef: 1 sack of 5 kg\./)).toBeVisible();
+  await expect(editor.getByText(/^Not enough ground beef: 1 sack of 5\skg\./)).toBeVisible();
   await editor.getByRole("button", { name: "Save special order" }).press("Enter");
   await expect(page.getByText("Special order saved: Vento Sul Club.")).toBeVisible();
 }
@@ -74,8 +80,9 @@ test("an ingredient leaves a recipe, comes back, and another one joins", async (
   const salt = editor.getByLabel("Salt, in kilograms", { exact: true });
   await expect(salt).toBeFocused();
   await editor.getByRole("button", { name: "Save recipe" }).press("Enter");
-  await expect(editor.getByText("Say the amount of Salt.")).toBeVisible();
   await expect(salt).toBeFocused();
+  await expect(salt).toHaveAttribute("aria-invalid", "true");
+  await expect(salt).toHaveAccessibleDescription("Say the amount of Salt.");
   await type(salt, "0.005");
   await editor.getByRole("button", { name: "Save recipe" }).press("Enter");
   await expect(page.getByText("Recipe saved: Brigadeiro.")).toBeVisible();
@@ -85,12 +92,7 @@ test("a new product with a new ingredient joins a special order, and the ingredi
   page,
 }) => {
   await createMeatPie(page);
-  await expect(
-    page
-      .getByRole("list", { name: /^Products/ })
-      .getByRole("button")
-      .first(),
-  ).toContainText("Meat pie");
+  await expect(firstProduct(page)).toContainText("Meat pie");
   await page.getByRole("link", { name: "Put it in a special order" }).click();
   await bookMeatPies(page);
   await page.goto("/en/inventory");
@@ -104,17 +106,53 @@ test("a new product says what is still missing, one thing at a time", async ({ p
   const create = editor.getByRole("button", { name: "Create product" });
   const name = editor.getByLabel("Name", { exact: true });
   await create.press("Enter");
-  await expect(editor.getByText("Give it a name.")).toBeVisible();
   await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Give it a name.");
   await name.fill("french  ROLL");
   await create.press("Enter");
-  await expect(editor.getByText("There is already a product with this name.")).toBeVisible();
+  await expect(name).toHaveAccessibleDescription("There is already a product with this name.");
   await name.fill("Rye loaf");
+  await expect(name).toHaveAttribute("aria-invalid", "false");
+  await expect(editor.getByText("Add at least one ingredient.")).toHaveCount(0);
   await create.press("Enter");
   await expect(editor.getByText("Add at least one ingredient.")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Add an ingredient" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Save the changes?" })).toBeVisible();
+});
+
+test("the button that opens the ingredients stays in sight on a short phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const editor = await openNewProduct(page);
+  const add = editor.getByRole("button", { name: "Add an ingredient" });
+  await add.press("Enter");
+  await expect(editor.getByRole("list", { name: "Add an ingredient" })).toBeInViewport();
+  await expect(add).toBeInViewport({ ratio: 1 });
+});
+
+test("the list starts with the lowest margin again after a price changes in the inventory", async ({ page }) => {
+  await page.goto("/en/products");
+  await expect(firstProduct(page)).toContainText("Chicken coxinha");
+  await page.getByRole("link", { name: "Inventory", exact: true }).click();
+  await page.getByRole("button", { name: /^See the other/ }).press("Enter");
+  const cheese = await openEditor(page, "Semi-cured cheese");
+  await type(cheese.getByLabel(/^Price of a/), "300");
+  await cheese.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByText("Saved: Semi-cured cheese.")).toBeVisible();
+  await openMenuOnPhone(page);
+  await page.getByRole("link", { name: "Recipes and prices", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Cheese bread has the lowest margin" })).toBeVisible();
+  await expect(firstProduct(page)).toContainText("Cheese bread");
+});
+
+test("a product created today is not in the margin of the days before it", async ({ page }) => {
+  await createMeatPie(page);
+  await page.goto("/en/results?topic=margin");
+  const products = page.getByRole("region", { name: /^French roll brings in/ });
+  await products.getByText("See as a table").click();
+  await expect(products.getByRole("row", { name: /^Cheese bread/ })).toBeVisible();
+  await expect(products.getByRole("row", { name: /^Meat pie/ })).toHaveCount(0);
 });
 
 test("a product nobody ordered can be deleted and brought back, and one in an order cannot", async ({ page }) => {
@@ -126,7 +164,7 @@ test("a product nobody ordered can be deleted and brought back, and one in an or
   await page.getByRole("button", { name: "Undo" }).press("Enter");
   await expect(row(page, "Meat pie")).toBeVisible();
 
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await orderMeatPie(page, await openEditor(page, "Meat pie"));
   await page.goto("/en/products");
   const editor = await openEditor(page, "Meat pie");
@@ -165,7 +203,7 @@ test("a new bread is put in an order of the night", async ({ page }) => {
   await expect(row(page, "Supermercado Arco do Vale")).toContainText("2,912");
 });
 
-test("a night that was already picked keeps the recipe it was picked with", async ({ page }) => {
+test("a recipe says that the night was already picked with the previous one", async ({ page }) => {
   await page.goto("/en/production");
   await confirmStep(page, "Confirm picking");
   await expect(page.getByRole("button", { name: "Confirm production" })).toBeVisible();

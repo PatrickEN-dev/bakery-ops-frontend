@@ -15,6 +15,7 @@ type NewIngredientFieldsProps = {
   ingredient: Ingredient;
   suppliers: readonly Supplier[];
   grams: number;
+  problemOf: (field: string) => string | undefined;
   onChange: (ingredient: Ingredient) => void;
   onGramsChange: (grams: number, isRefused?: boolean) => void;
   onRemove: () => void;
@@ -24,6 +25,7 @@ export function NewIngredientFields({
   ingredient,
   suppliers,
   grams,
+  problemOf,
   onChange,
   onGramsChange,
   onRemove,
@@ -43,15 +45,14 @@ export function NewIngredientFields({
             <Trash2 aria-hidden="true" className="size-4.5 stroke-[1.75]" />
           </Button>
         </div>
-        <div id={newIngredientField(id, "name")}>
-          <TextField
-            label={text.name}
-            value={name}
-            maxLength={MAX_ITEM_NAME_LENGTH}
-            autoFocus
-            onChange={(typed) => onChange({ ...ingredient, name: typed })}
-          />
-        </div>
+        <TextField
+          label={text.name}
+          value={name}
+          maxLength={MAX_ITEM_NAME_LENGTH}
+          autoFocus
+          problem={problemOf(newIngredientField(id, "name"))}
+          onChange={(typed) => onChange({ ...ingredient, name: typed })}
+        />
         <ChoiceField
           label={text.supplier}
           options={suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name }))}
@@ -65,36 +66,33 @@ export function NewIngredientFields({
           onChange={(chosen) => onChange({ ...ingredient, packKind: chosen })}
         />
         <div className="divide-y divide-line-soft">
-          <div id={newIngredientField(id, "weight")}>
-            <NumberRow
-              kind="recipeGrams"
-              name={text.packWeight}
-              label={text.packWeight}
-              value={packGrams}
-              maximum={MAX_STOCK_GRAMS}
-              onChange={(typed) => onChange({ ...ingredient, packGrams: typed })}
-            />
-          </div>
-          <div id={newIngredientField(id, "price")}>
-            <NumberRow
-              kind="cents"
-              name={text.packPrice}
-              label={text.packPrice}
-              value={packPriceCents}
-              maximum={MAX_PRICE_CENTS}
-              onChange={(typed) => onChange({ ...ingredient, packPriceCents: typed })}
-            />
-          </div>
-          <div id={productFields.amount(id)}>
-            <NumberRow
-              kind="recipeGrams"
-              name={text.newAmount}
-              label={text.newAmount}
-              value={grams}
-              maximum={MAX_STOCK_GRAMS}
-              onChange={onGramsChange}
-            />
-          </div>
+          <NumberRow
+            kind="recipeGrams"
+            name={text.packWeight}
+            label={text.packWeight}
+            value={packGrams}
+            maximum={MAX_STOCK_GRAMS}
+            problem={problemOf(newIngredientField(id, "weight"))}
+            onChange={(typed) => onChange({ ...ingredient, packGrams: typed })}
+          />
+          <NumberRow
+            kind="cents"
+            name={text.packPrice}
+            label={text.packPrice}
+            value={packPriceCents}
+            maximum={MAX_PRICE_CENTS}
+            problem={problemOf(newIngredientField(id, "price"))}
+            onChange={(typed) => onChange({ ...ingredient, packPriceCents: typed })}
+          />
+          <NumberRow
+            kind="recipeGrams"
+            name={text.newAmount}
+            label={text.newAmount}
+            value={grams}
+            maximum={MAX_STOCK_GRAMS}
+            problem={problemOf(productFields.amount(id))}
+            onChange={onGramsChange}
+          />
         </div>
       </fieldset>
     </li>

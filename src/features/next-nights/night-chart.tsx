@@ -74,7 +74,7 @@ function Night({ night, share, isHeaviest, addition }: NightProps) {
     : payday && messages.nextNights.payday(onDay(payday));
   return (
     <>
-      <span className="sheet:order-1 sheet:whitespace-nowrap">
+      <span className="sheet:order-1 sheet:whitespace-nowrap sheet:@max-md:whitespace-normal">
         <span className="font-semibold sheet:@max-xl:sr-only">{format.weekday(night.productionDate)}</span>
         <span aria-hidden="true" className="hidden font-semibold first-letter:uppercase sheet:@max-xl:inline-block">
           {format.shortWeekday(night.productionDate)}

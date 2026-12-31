@@ -3,15 +3,21 @@ import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { choose, isPhone, openMenuOnPhone } from "./steps";
 
+const NARROWEST_PHONE = 320;
+
 test("every topic of the results is accessible and fits the window", async ({ page }) => {
+  const window = page.viewportSize() ?? { width: 0, height: 0 };
   await page.goto("/pt-BR/results");
   for (const topic of [/^Margem/, /^Perdas/, /^Vendas/]) {
     await page.getByRole("tab", { name: topic }).click();
     const tables = page.getByRole("tabpanel", { name: topic }).getByText("Ver em tabela");
     await expect(tables.first()).toBeVisible();
     for (const showTable of await tables.all()) await showTable.click();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(overflow, topic.source).toBeLessThanOrEqual(0);
+    for (const width of [NARROWEST_PHONE, window.width]) {
+      await page.setViewportSize({ ...window, width });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow, `${topic.source} at ${width}`).toBeLessThanOrEqual(0);
+    }
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${topic.source}, ${id}: ${nodes[0]?.html}`)).toEqual([]);
   }

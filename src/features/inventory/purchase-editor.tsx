@@ -55,7 +55,7 @@ export function PurchaseEditor({ purchase, onPlaced }: PurchaseEditorProps) {
               step={1}
               maximum={MAX_UNITS}
               isEdited={packs !== suggestedPacks}
-              onChange={(typed) => change(ingredient.id, typed, suggestedPacks)}
+              onChange={(typed, isRefused) => change(ingredient.id, typed, suggestedPacks, isRefused)}
             />
           );
         })}

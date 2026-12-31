@@ -18,9 +18,18 @@ type RecipeListProps = {
   catalog: Catalog;
   newIngredients: Ingredient[];
   onNewIngredientsChange: (ingredients: Ingredient[]) => void;
+  problemOf: (field: string) => string | undefined;
 };
 
-export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNewIngredientsChange }: RecipeListProps) {
+export function RecipeList({
+  saved,
+  edited,
+  isNew,
+  catalog,
+  newIngredients,
+  onNewIngredientsChange,
+  problemOf,
+}: RecipeListProps) {
   const { messages, format } = useLocalization();
   const text = messages.products;
   const { change } = usePanel();
@@ -67,6 +76,7 @@ export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNe
                 ingredient={newIngredient}
                 suppliers={catalog.suppliers}
                 grams={grams ?? 0}
+                problemOf={problemOf}
                 onChange={(changed) =>
                   onNewIngredientsChange(newIngredients.map((one) => (one.id === id ? changed : one)))
                 }
@@ -81,12 +91,12 @@ export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNe
           return (
             <RecipeRow
               key={id}
-              id={amountKey}
               name={name}
               cost={format.price(ingredientCostCents(ingredient, grams ?? 0))}
               grams={grams ?? 0}
               savedGrams={savedGrams}
               replacement={isTakenOut ? text.removed(name) : undefined}
+              problem={problemOf(amountKey)}
               startsFocused={id === lastAddedId}
               onChange={changeGrams}
               action={
@@ -109,23 +119,21 @@ export function RecipeList({ saved, edited, isNew, catalog, newIngredients, onNe
           );
         })}
         <RecipeRow
-          id={productFields.water}
           name={text.water}
           grams={edited.recipe.waterGrams}
           savedGrams={isNew ? null : saved.recipe.waterGrams}
           onChange={(grams, isRefused) => change(productFields.water, grams, saved.recipe.waterGrams, isRefused)}
         />
       </ul>
-      <div id={ADD_INGREDIENT}>
-        <ItemPicker
-          ref={addButton}
-          label={text.addIngredient}
-          items={ingredientsToAdd}
-          keyOf={({ id }) => id}
-          newItem={{ label: text.newIngredient, onAdd: addNew }}
-          onPick={({ id }) => add(id)}
-        />
-      </div>
+      <ItemPicker
+        ref={addButton}
+        label={text.addIngredient}
+        items={ingredientsToAdd}
+        keyOf={({ id }) => id}
+        problem={problemOf(ADD_INGREDIENT)}
+        newItem={{ label: text.newIngredient, onAdd: addNew }}
+        onPick={({ id }) => add(id)}
+      />
     </>
   );
 }

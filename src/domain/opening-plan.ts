@@ -1,4 +1,4 @@
-import { isOfBread, type Product } from "./catalog";
+import { isBread, type Product } from "./catalog";
 import type { OpeningPlan } from "./planning";
 import { totalUnits, type ProductionRun, type ProductQuantity } from "./production-run";
 import { trendBetween } from "./sales";
@@ -11,7 +11,9 @@ export function planAgainstOrders(
   { orders }: Pick<ProductionRun, "orders">,
   products: readonly Product[],
 ): PlanAgainstOrders | null {
-  const breadsIn = (lines: readonly ProductQuantity[]) => totalUnits(lines.filter((line) => isOfBread(line, products)));
+  const breadIds = new Set(products.filter(isBread).map(({ id }) => id));
+  const breadsIn = (lines: readonly ProductQuantity[]) =>
+    totalUnits(lines.filter(({ productId }) => breadIds.has(productId)));
   const plannedUnits = breadsIn(quantities);
   const orderedUnits = breadsIn(orders);
   const difference = trendBetween(plannedUnits, orderedUnits);

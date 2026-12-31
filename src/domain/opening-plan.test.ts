@@ -38,6 +38,18 @@ describe("planAgainstOrders", () => {
     expect(compare(1_000, 1_000, true)).toEqual({ plannedUnits: 1_000, orderedUnits: 1_000 });
   });
 
+  it("leaves out a product that was deleted after the night opened", () => {
+    const quantities = [
+      { productId: "roll", units: 1_000 },
+      { productId: "deleted", units: 50 },
+    ];
+    const orders = [{ customerId: "a", productId: "roll", units: 2_000, originalUnits: 2_000 }];
+    expect(planAgainstOrders({ quantities, isByHand: false }, { orders }, products)).toEqual({
+      plannedUnits: 1_000,
+      orderedUnits: 2_000,
+    });
+  });
+
   it("does not divide by a plan of nothing", () => {
     expect(compare(0, 100)).toBeNull();
   });

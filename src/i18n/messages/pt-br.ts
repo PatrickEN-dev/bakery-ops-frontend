@@ -585,7 +585,7 @@ export const ptBR: Messages = {
     usedAbove: "A mais na produção",
     usedBelow: "A menos na produção",
     usedAsAsked: "A produção rendeu o que as receitas pedem.",
-    ready: "Ficou pronto",
+    ready: "Produzido",
     fewerThanOrders: (units) => `${units} a menos que os pedidos`,
     nothingStayed: "Nada ficou na padaria.",
     toCustomers: "Saiu para clientes",

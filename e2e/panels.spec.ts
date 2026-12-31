@@ -324,6 +324,16 @@ test("what was made is not mistaken for what was ordered", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "9 customers ordered 6,972 breads and 40 pizzas" })).toBeVisible();
 });
 
+test("the dates of the nights stay apart beside an open night", async ({ page }) => {
+  test.skip(isPhone(page), "the panel covers the nights on phones");
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto("/pt-BR/production/next-nights?item=2026-08-15");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const dates = page.getByRole("list", { name: "Pães para assar em cada noite" }).getByText(/^\d+ de ago\.$/);
+  await expect(dates).toHaveCount(6);
+  expect(await dates.evaluateAll((all) => all.filter((date) => date.scrollWidth > date.clientWidth).length)).toBe(0);
+});
+
 test("a holiday is named by the day it falls on", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-04T12:00:00-03:00"));
   await page.goto("/en/production/next-nights");

@@ -72,6 +72,9 @@ export const shopFloorEn = {
     containsNone: "None of the four main allergens",
     checkAllergens: (ingredients: string) => `Check the allergens of ${ingredients}`,
     allergens: { wheat: "wheat", milk: "milk", egg: "egg", soy: "soy" } satisfies Record<Allergen, string>,
+    intoTheOven: (time: string, program: string) => `into the oven at ${time}: ${program}`,
+    noReading: "Type the temperature.",
+    hideDone: "Hide the racks that are ready",
   },
   stop: {
     report: "The oven stopped",

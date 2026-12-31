@@ -70,6 +70,9 @@ export const shopFloorPtBR: ShopFloorMessages = {
     containsNone: "Sem os quatro alergênicos principais",
     checkAllergens: (ingredients) => `Confira os alergênicos de ${ingredients}`,
     allergens: { wheat: "trigo", milk: "leite", egg: "ovo", soy: "soja" },
+    intoTheOven: (time, program) => `entra no forno às ${time}: ${program}`,
+    noReading: "Digite a temperatura.",
+    hideDone: "Esconder os carros prontos",
   },
   stop: {
     report: "O forno parou",

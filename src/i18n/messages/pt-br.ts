@@ -768,6 +768,7 @@ export const ptBR: Messages = {
         recipes: "Receitas",
         production: "Produção por dia",
         sales: "Vendas por cliente",
+        losses: "Perdas por motivo",
         movements: "Movimentações",
       },
       columns: {
@@ -795,6 +796,8 @@ export const ptBR: Messages = {
         sold: "Vendido",
         soldValue: "Vendido, R$",
         specialOrderUnits: "Unidades da encomenda",
+        lossCause: "Motivo",
+        lost: "Perdido",
         quantity: "Quantidade",
         unit: "Unidade",
         value: "Valor, R$",

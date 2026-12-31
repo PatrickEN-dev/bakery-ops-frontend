@@ -2,6 +2,7 @@ import type { IsoDate } from "../calendar";
 import { findById, isBread, isRegular, type Catalog, type Ingredient, type Product } from "../catalog";
 import { targetKey, type DataKind, type DataTarget } from "../data-change";
 import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "../history";
+import type { PastLoss } from "../night-floor";
 import type { PlannedDelivery } from "../planning";
 import type { ProductionRun } from "../production-run";
 import { salesValueCents, type SpecialOrder } from "../special-order";
@@ -24,6 +25,7 @@ export const EXPORT_SHEETS = [
   "recipes",
   "production",
   "sales",
+  "losses",
   "movements",
 ] as const;
 
@@ -54,6 +56,8 @@ type ColumnTitle =
   | "sold"
   | "soldValue"
   | "specialOrderUnits"
+  | "lossCause"
+  | "lost"
   | "quantity"
   | "unit"
   | "value";
@@ -62,6 +66,7 @@ export type ExportTitles = {
   sheets: Record<ExportSheet, string>;
   columns: Record<ColumnTitle, string>;
   movements: Record<StockMovement["kind"], string>;
+  lossCauses: Record<PastLoss["cause"], string>;
   pastSpecialOrders: string;
   units: { kilogram: string; unit: string };
   water: string;
@@ -74,6 +79,7 @@ export type ExportData = {
   specialOrders: readonly SpecialOrder[];
   stock: Stock;
   history: readonly DeliveryRecord[];
+  pastLosses: readonly PastLoss[];
   describePack: (ingredient: Ingredient) => string;
   dateOf: (timestamp: string) => IsoDate;
 };
@@ -94,6 +100,7 @@ const TABLES: Record<ExportSheet, (data: ExportData, titles: ExportTitles) => Ex
   recipes: recipesTable,
   production: productionTable,
   sales: salesTable,
+  losses: lossesTable,
   movements: movementsTable,
 };
 
@@ -279,6 +286,25 @@ function salesTable({ catalog, history }: ExportData, { columns, pastSpecialOrde
         (soldUnits * salePriceCents) / CENTS_PER_REAL,
       ]),
     ),
+  };
+}
+
+function lossesTable({ catalog, pastLosses }: ExportData, { columns, lossCauses }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.deliveryDate, "date"),
+      column(columns.product, "text"),
+      column(columns.lossCause, "text"),
+      column(columns.lost, "whole"),
+      column(columns.value, "money"),
+    ],
+    rows: pastLosses.map(({ deliveryDate, productId, cause, units, lossCents }) => [
+      deliveryDate,
+      nameIn(catalog.products, productId),
+      lossCauses[cause],
+      units,
+      lossCents / CENTS_PER_REAL,
+    ]),
   };
 }
 

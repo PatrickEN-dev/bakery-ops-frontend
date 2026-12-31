@@ -14,6 +14,7 @@ import { planImport, type ImportPlan } from "@/domain/spreadsheet/import-plan";
 import type { Sheet } from "@/domain/spreadsheet/sheet";
 import { readSheets } from "@/files/spreadsheet-reader";
 import { writeXlsx } from "@/files/xlsx-writer";
+import { lossCauseNames } from "@/i18n/describe-loss";
 import { describePacks } from "@/i18n/describe-packs";
 import type { Language } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
@@ -34,7 +35,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
 
   async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
     const localization = localizationFor(language);
-    const [english, portuguese, run, planAdjustments, specialOrders, stock, history] = await Promise.all([
+    const [english, portuguese, run, planAdjustments, specialOrders, stock, history, pastLosses] = await Promise.all([
       api.getCatalog("en"),
       api.getCatalog("pt-BR"),
       api.getProductionRun(),
@@ -42,6 +43,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
       api.getSpecialOrders(),
       api.getStock(),
       api.getHistory(),
+      api.getPastLosses(),
     ]);
     const catalog = language === "en" ? english : portuguese;
     const { productionDate } = run;
@@ -67,6 +69,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         specialOrders,
         stock,
         history,
+        pastLosses,
         describePack,
         dateOf: localization.format.bakeryDate,
       },
@@ -81,10 +84,12 @@ export async function exportedFile(
   language: Language,
   sheets: readonly ExportSheet[] = EXPORT_SHEETS,
 ): Promise<Sheet[]> {
-  const { spreadsheets, inventory, segments } = localizationFor(language).messages;
+  const localization = localizationFor(language);
+  const { spreadsheets, inventory, segments } = localization.messages;
   const titles = {
     ...spreadsheets.workbook,
     movements: inventory.kinds,
+    lossCauses: lossCauseNames(localization),
     pastSpecialOrders: segments["special-order"],
   };
   const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));

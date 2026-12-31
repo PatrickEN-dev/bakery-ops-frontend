@@ -6,9 +6,9 @@ import { describeBaking } from "./describe-baking";
 import { bakedProducts } from "./plant-draft";
 import { PlantSection } from "./plant-section";
 
-type PlantDetailProps = { plant: Plant; products: Product[]; customers: Customer[] };
+type PlantDetailProps = { plant: Plant; products: Product[]; customers: Customer[]; opensRoutes: boolean };
 
-export function PlantDetail({ plant, products, customers }: PlantDetailProps) {
+export function PlantDetail({ plant, products, customers, opensRoutes }: PlantDetailProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const { plant: text, ovenNight } = messages.shopFloor;
@@ -21,7 +21,7 @@ export function PlantDetail({ plant, products, customers }: PlantDetailProps) {
   return (
     <SidePanel title={text.title} description={text.locked}>
       <PanelBody isReadOnly>
-        <PlantSection title={text.sections.oven} startsOpen>
+        <PlantSection title={text.sections.oven} startsOpen={!opensRoutes}>
           <Facts
             facts={[
               [text.ovens, format.units(plant.ovens)],
@@ -55,7 +55,7 @@ export function PlantDetail({ plant, products, customers }: PlantDetailProps) {
             ))}
           </ul>
         </PlantSection>
-        <PlantSection title={text.sections.routes}>
+        <PlantSection title={text.sections.routes} startsOpen={opensRoutes}>
           <Facts facts={customers.map(({ id, name }) => [name, describeRoute(id)])} />
         </PlantSection>
       </PanelBody>

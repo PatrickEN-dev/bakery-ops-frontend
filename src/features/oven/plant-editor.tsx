@@ -24,7 +24,7 @@ const MAX_CARTS = 999;
 const MAX_MINUTES = 12 * MINUTES_PER_HOUR;
 const MAX_MIXER_GRAMS = 1_000_000;
 
-export function PlantEditor() {
+export function PlantEditor({ opensRoutes }: { opensRoutes: boolean }) {
   const { language, messages, format } = useLocalization();
   const { oven, plant: text, ovenNight } = messages.shopFloor;
   const { changes, texts, change } = usePanel();
@@ -45,7 +45,9 @@ export function PlantEditor() {
   const start = program && draft.mixerGrams > 0 ? nightStart(program, nightProducts, draft) : null;
   const usedCarts = program?.carts.length ?? 0;
 
-  if (isPlantLocked(run, floor)) return <PlantDetail plant={plant} products={products} customers={customers} />;
+  if (isPlantLocked(run, floor)) {
+    return <PlantDetail plant={plant} products={products} customers={customers} opensRoutes={opensRoutes} />;
+  }
 
   async function save() {
     try {
@@ -82,7 +84,7 @@ export function PlantEditor() {
       note={program && usedCarts > 0 ? oven.startsAt(format.time(program.startsAt)) : undefined}
       onSave={save}
     >
-      <PlantSection title={text.sections.oven} startsOpen>
+      <PlantSection title={text.sections.oven} startsOpen={!opensRoutes}>
         <NumberRow
           name={text.ovens}
           label={text.ovens}
@@ -135,7 +137,7 @@ export function PlantEditor() {
       <PlantSection title={text.sections.breads}>
         <PlantBreads saved={bakedProducts(plant, products)} draft={breads} />
       </PlantSection>
-      <PlantSection title={text.sections.routes}>
+      <PlantSection title={text.sections.routes} startsOpen={opensRoutes}>
         <PlantRoutes saved={plant} draft={draft} customers={customers} />
       </PlantSection>
     </EditorPanel>

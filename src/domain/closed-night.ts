@@ -18,23 +18,22 @@ type ClosedNight = {
   catalog: Pick<Catalog, "products" | "customers">;
 };
 
+export type DeliveriesOfNight = {
+  deliveryDates: readonly IsoDate[];
+  specialOrders: readonly SpecialOrder[];
+  history: readonly ReportedDelivery[];
+};
+
 type ClosedFacts = { deliveries: ReportedDelivery[]; losses: PastLoss[] };
 
 export function closeNight({ run, specialOrders, history, catalog }: ClosedNight): ClosedFacts {
   const deliveryDates = coveredDeliveries(run.productionDate);
   const ofEachProduct = run.produced.map(({ productId, units, unitCostCents }): ClosedFacts => {
     const lines = run.dispatched.filter((line) => line.productId === productId);
-    const ownHistory = history.filter((record) => record.productId === productId);
     const received = catalog.customers.map(({ id: customerId }) => {
-      const usual = recordsOfCustomer(ownHistory, customerId);
-      const unitsByDate = splitUnits(
-        totalUnits(lines.filter((line) => line.customerId === customerId)),
-        deliveryDates.map((date) => {
-          const orderedAhead = itemsReplacing(customerId, date, specialOrders);
-          return orderedAhead ? unitsOf(orderedAhead, productId) : (usualUnits(usual, [date]) ?? 0);
-        }),
-      );
-      return { customerId, unitsByDate };
+      const ofTheNight = totalUnits(lines.filter((line) => line.customerId === customerId));
+      const line = { customerId, productId, units: ofTheNight };
+      return { customerId, unitsByDate: unitsOfEachDelivery(line, { deliveryDates, specialOrders, history }) };
     });
     const salesByDate = deliveryDates.map((date, index) => {
       const regular = received.map(({ customerId, unitsByDate }) => ({
@@ -78,6 +77,25 @@ export function closeNight({ run, specialOrders, history, catalog }: ClosedNight
     deliveries: ofEachProduct.flatMap(({ deliveries }) => deliveries),
     losses: ofEachProduct.flatMap(({ losses }) => losses),
   };
+}
+
+export function unitsOfEachDelivery(
+  { customerId, productId, units }: CustomerQuantity,
+  { deliveryDates, specialOrders, history }: DeliveriesOfNight,
+): number[] {
+  const booked = specialOrders.find(({ id }) => id === customerId);
+  if (booked) return deliveryDates.map((date) => (date === booked.deliveryDate ? units : 0));
+  const ofTheProduct = history.filter((record) => record.productId === productId);
+  const received = recordsOfCustomer(ofTheProduct, customerId);
+  const recorded = deliveryDates.map((date) =>
+    received.reduce((sum, record) => (record.deliveryDate === date ? sum + dispatchedUnits(record) : sum), 0),
+  );
+  if (recorded.some((unitsOfTheDay) => unitsOfTheDay > 0)) return splitUnits(units, recorded);
+  const expected = deliveryDates.map((date) => {
+    const orderedAhead = itemsReplacing(customerId, date, specialOrders);
+    return orderedAhead ? unitsOf(orderedAhead, productId) : (usualUnits(received, [date]) ?? 0);
+  });
+  return splitUnits(units, expected);
 }
 
 function splitUnits(units: number, weights: readonly number[]): number[] {

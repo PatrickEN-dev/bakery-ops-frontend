@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { LateOrdersQuestion, useAsksAboutLateOrders } from "@/components/late-orders";
+import { LateOrdersQuestion } from "@/components/late-orders";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { RemoveButton } from "@/components/side-panel/remove-button";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -32,10 +32,11 @@ export type SpecialOrderChange = { before: SpecialOrder | null; after: SpecialOr
 type SpecialOrderEditorProps = {
   order: SpecialOrder | null;
   forecast: PlannedForecast & { catalog: Pick<Catalog, "customers"> };
+  asksAboutLateOrders: boolean;
   onSaved: (change: SpecialOrderChange) => void;
 };
 
-export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEditorProps) {
+export function SpecialOrderEditor({ order, forecast, asksAboutLateOrders, onSaved }: SpecialOrderEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.specialOrders;
@@ -69,7 +70,7 @@ export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEdi
   const hasDate = !problems.includes("too-early") && !problems.includes("too-late");
   const isOfTheNight = (one: SpecialOrder) => nightOf(one) === run.productionDate;
   const changesTheNight = (orderAsOpened !== null && isOfTheNight(orderAsOpened)) || (hasDate && isOfTheNight(draft));
-  const isLate = useAsksAboutLateOrders(run) && changesTheNight;
+  const isLate = asksAboutLateOrders && changesTheNight;
   const describeProblem = (...kinds: SpecialOrderProblem[]) => {
     const problem = kinds.find((kind) => problems.includes(kind));
     return showsProblems && problem

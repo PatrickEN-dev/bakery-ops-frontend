@@ -7,7 +7,8 @@ import { racksOfNight, type PastNight } from "../past-night";
 import type { PlannedDelivery } from "../planning";
 import { catalogOfNight, type ProductionRun } from "../production-run";
 import { salesValueCents, type SpecialOrder } from "../special-order";
-import type { Stock, StockMovement } from "../stock";
+import type { Stock, StockLossReason, StockMovement } from "../stock";
+import type { StoreroomLoss } from "../storeroom-losses";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
 import { EXPORTED_VALUES_SHEET, type ColumnFormat, type SheetColumn, type SheetContent } from "./sheet";
 
@@ -27,6 +28,7 @@ export const EXPORT_SHEETS = [
   "production",
   "sales",
   "losses",
+  "storeroom-losses",
   "movements",
   "racks",
   "oven-stops",
@@ -83,6 +85,7 @@ export type ExportTitles = {
   columns: Record<ColumnTitle, string>;
   movements: Record<StockMovement["kind"], string>;
   lossCauses: Record<PastLoss["cause"], string>;
+  lossReasons: Record<StockLossReason, string>;
   stopCauses: Record<StopCause, string>;
   pastSpecialOrders: string;
   units: { kilogram: string; unit: string };
@@ -97,6 +100,7 @@ export type ExportData = {
   stock: Stock;
   history: readonly ReportedDelivery[];
   pastLosses: readonly PastLoss[];
+  storeroomLosses: readonly StoreroomLoss[];
   pastNights: readonly PastNight[];
   describePack: (ingredient: Ingredient) => string;
   dateOf: (timestamp: string) => IsoDate;
@@ -120,6 +124,7 @@ const TABLES: Record<ExportSheet, (data: ExportData, titles: ExportTitles) => Ex
   production: productionTable,
   sales: salesTable,
   losses: lossesTable,
+  "storeroom-losses": storeroomLossesTable,
   movements: movementsTable,
   racks: racksTable,
   "oven-stops": ovenStopsTable,
@@ -325,6 +330,28 @@ function lossesTable({ catalog, pastLosses }: ExportData, { columns, lossCauses 
       nameIn(catalog.products, productId),
       lossCauses[cause],
       units,
+      lossCents / CENTS_PER_REAL,
+    ]),
+  };
+}
+
+function storeroomLossesTable({ catalog, storeroomLosses }: ExportData, titles: ExportTitles): ExportTable {
+  const { columns, lossReasons, units } = titles;
+  return {
+    columns: [
+      column(columns.date, "date"),
+      column(columns.ingredient, "text"),
+      column(columns.lossCause, "text"),
+      column(columns.lost, "decimal"),
+      column(columns.unit, "text"),
+      column(columns.value, "money"),
+    ],
+    rows: storeroomLosses.map(({ occurredOn, ingredientId, reason, grams, lossCents }) => [
+      occurredOn,
+      nameIn(catalog.ingredients, ingredientId),
+      lossReasons[reason],
+      grams / GRAMS_PER_KILOGRAM,
+      units.kilogram,
       lossCents / CENTS_PER_REAL,
     ]),
   };

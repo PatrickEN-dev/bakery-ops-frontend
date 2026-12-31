@@ -118,6 +118,7 @@ export const shopFloorEn = {
     doughs: (count: number, units: string) =>
       count === 1 ? `1 dough, for ${units}` : `${count} equal doughs, each for ${units}`,
     inEach: "In each dough",
+    toppings: "On top, for each dough",
     water: "Water",
     waterAt: (celsius: string) => `Water at ${celsius}`,
     withIce: "Use ice in the water.",
@@ -171,6 +172,8 @@ export const shopFloorEn = {
   },
   routes: {
     name: (time: string) => `${time} route`,
+    nameOfSameHour: (position: number, time: string) => `route ${position}, at ${time}`,
+    deliveryDay: "Delivery day",
     pickup: "pickup at the bakery",
     pickupAt: (time: string) => `from ${time}`,
     note: "Delivery note",

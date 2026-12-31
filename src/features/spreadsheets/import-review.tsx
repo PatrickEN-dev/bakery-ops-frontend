@@ -4,13 +4,14 @@ import { bakeryApi } from "@/api/client";
 import { ActionCard } from "@/components/action-card";
 import { Answer } from "@/components/answer";
 import { Button } from "@/components/button";
-import { LateOrdersQuestion, useAsksAboutLateOrders } from "@/components/late-orders";
+import { LateOrdersQuestion } from "@/components/late-orders";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
 import type { ImportSource } from "@/domain/spreadsheet/import-context";
 import { planImport, type ImportPlan } from "@/domain/spreadsheet/import-plan";
 import type { Answers } from "@/domain/spreadsheet/questions";
 import type { Sheet } from "@/domain/spreadsheet/sheet";
+import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { Messages } from "@/i18n/messages/en";
 import { ChangeList } from "./change-list";
@@ -21,11 +22,14 @@ import { LeftOutList } from "./left-out-list";
 import { NoteList } from "./note-list";
 import { QuestionList } from "./question-list";
 
+const REASONS_CHOSEN_BY_THE_PERSON: readonly LeftOutReason[] = ["kept-value", "refused-value"];
+
 type ImportReviewProps = {
   fileName: string;
   sheets: Sheet[];
   source: ImportSource;
   catalog: Catalog;
+  asksAboutLateOrders: boolean;
   titleRef: Ref<HTMLHeadingElement>;
   exportCard: ReactNode;
   onOpenDialog: () => void;
@@ -33,7 +37,7 @@ type ImportReviewProps = {
 };
 
 export function ImportReview(props: ImportReviewProps) {
-  const { fileName, sheets, source, catalog, titleRef, exportCard, onOpenDialog, onDone } = props;
+  const { fileName, sheets, source, catalog, asksAboutLateOrders, titleRef, exportCard, onOpenDialog, onDone } = props;
   const localization = useLocalization();
   const text = localization.messages.spreadsheets;
   const { run } = source.current;
@@ -51,7 +55,7 @@ export function ImportReview(props: ImportReviewProps) {
   ];
 
   const [asksAboutOrders, setAsksAboutOrders] = useState(false);
-  const isLate = useAsksAboutLateOrders(run) && changes.some(({ target }) => target.kind === "orders");
+  const isLate = asksAboutLateOrders && changes.some(({ target }) => target.kind === "orders");
 
   async function applyAll() {
     const applied = changes.map(({ target, from, to }) => ({ target, from, to }));
@@ -147,8 +151,9 @@ function summarize(
   if (unansweredCount > 0) return { title: text.questionsFirst(unansweredCount), note: found };
   if (tables.every(({ status }) => status === "unrelated" || status === "hidden"))
     return { title: text.unrelated, note: text.unrelatedNote };
-  if (leftOut.length > 0 && unchangedCount > 0)
-    return { title: text.valuesNotUsable(leftOut.length), note: text.unchanged(unchangedCount) };
+  const notUsable = leftOut.filter(({ reason }) => !REASONS_CHOSEN_BY_THE_PERSON.includes(reason));
+  if (notUsable.length > 0 && unchangedCount > 0)
+    return { title: text.valuesNotUsable(notUsable.length), note: text.unchanged(unchangedCount) };
   if (unchangedCount > 0) return { title: text.nothingNew, note: text.unchanged(unchangedCount) };
   return { title: text.nothingUsable, note: text.nothingUsableNote };
 }

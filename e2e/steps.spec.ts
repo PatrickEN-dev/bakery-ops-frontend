@@ -106,19 +106,19 @@ test("suspect bread can only be thrown away or kept apart", async ({ page }) => 
 });
 
 test("a blocked lot stays on Home until somebody decides", async ({ page }) => {
-  const lot = page.getByRole("link", { name: /^Lot 1208-01 blocked: 480 breads/ });
+  const lot = page.getByRole("link", { name: /^Lot 1208-02 blocked: 480 breads/ });
   await pick(page);
-  await block(page, 1);
+  await block(page, 2);
   await count(page);
   await page.goto("/en");
   await lot.click();
-  const panel = page.getByRole("dialog", { name: "Lot 1208-01" });
-  await expect(panel).toContainText("Look also at racks 2, 3, 4, 13, 14, 15, 16, and 17");
+  const panel = page.getByRole("dialog", { name: "Lot 1208-02" });
+  await expect(panel).toContainText("Look also at racks 3, 4, 5, 14, 15, 16, 17, and 18");
   await button(panel, "Save decision").click();
   await expect(panel.getByText("Choose what was decided.")).toBeVisible();
   await panel.getByRole("radio", { name: "Thrown away" }).click({ force: true });
   await button(panel, "Save decision").click();
-  await expect(page.getByText("Lot 1208-01: thrown away.")).toBeVisible();
+  await expect(page.getByText("Lot 1208-02: thrown away.")).toBeVisible();
   await button(page, "Undo").click();
   await expect(page.getByText("Change undone.")).toBeVisible();
 
@@ -126,7 +126,7 @@ test("a blocked lot stays on Home until somebody decides", async ({ page }) => {
   await lot.click();
   await panel.getByRole("radio", { name: "Released" }).click({ force: true });
   await button(panel, "Save decision").click();
-  await expect(page.getByText("Lot 1208-01: released.")).toBeVisible();
+  await expect(page.getByText("Lot 1208-02: released.")).toBeVisible();
   await page.goto("/en");
   await expect(step(page, "Needs attention")).toBeVisible();
   await expect(lot).toHaveCount(0);
@@ -134,10 +134,10 @@ test("a blocked lot stays on Home until somebody decides", async ({ page }) => {
 
 test("a lot released during the count goes back to the count", async ({ page }) => {
   await pick(page);
-  await block(page, 1);
+  await block(page, 2);
   await expect(page.getByLabel("French roll made", { exact: true })).toHaveValue("3,420");
   await page.goto("/en");
-  await page.getByRole("link", { name: /^Lot 1208-01 blocked/ }).click();
+  await page.getByRole("link", { name: /^Lot 1208-02 blocked/ }).click();
   await page.getByRole("radio", { name: "Released" }).click({ force: true });
   await button(page, "Save decision").click();
   await expect(page.getByLabel("French roll made", { exact: true })).toHaveValue("3,900");

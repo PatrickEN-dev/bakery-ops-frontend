@@ -235,9 +235,9 @@ test("a closed night stays in the results: its yield, its complete orders and th
   await page.getByRole("tab", { name: /^Sales/ }).click();
   const orders = page.getByRole("region", { name: /^\d\d% of the orders left complete$/ });
   await expect(orders.getByRole("listitem").filter({ hasText: /^4:30\sAM route/ })).toBeVisible();
-  await expect(orders.getByRole("listitem").filter({ hasText: /^5:50\sAM route/ })).toHaveText(/route\d\d%$/);
+  await expect(orders.getByRole("listitem").filter({ hasText: /^5:50\sAM route/ })).toHaveText(/route\d\d%\d of \d$/);
   await orders.getByText("See as a table").click();
-  await expect(orders.getByRole("row", { name: /^5:50\sAM route/ })).toHaveText(/route\d+\sof\s\d+%$/);
+  await expect(orders.getByRole("row", { name: /^5:50\sAM route/ })).toHaveText(/route\d+\sof\s\d+%\d of \d$/);
 });
 
 test("the losses say how many units were made and sold, and the margin how many kilos were used", async ({ page }) => {

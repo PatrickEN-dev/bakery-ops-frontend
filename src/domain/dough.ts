@@ -1,4 +1,4 @@
-import type { Product } from "./catalog";
+import type { Product, Recipe } from "./catalog";
 import { doughGramsPerUnit } from "./costing";
 import type { Plant } from "./plant";
 import { roundUpToScale, type IngredientQuantity } from "./production-run";
@@ -13,6 +13,7 @@ export type DoughSheet = {
   unitsPerDough: number;
   waterGrams: number;
   items: IngredientQuantity[];
+  toppings: IngredientQuantity[];
   pieceGrams: { from: number; to: number };
 };
 
@@ -21,14 +22,18 @@ export function doughSheet(
   units: number,
   { mixerGrams }: Pick<Plant, "mixerGrams">,
 ): DoughSheet {
-  const pieceGrams = doughGramsPerUnit(recipe);
+  const inTheMixer = recipe.items.filter(({ isTopping }) => !isTopping);
+  const pieceGrams = doughGramsPerUnit({ ...recipe, items: inTheMixer });
   const doughs = Math.max(1, Math.ceil((units * pieceGrams) / mixerGrams));
   const share = units / doughs / recipe.yieldUnits;
+  const inEachDough = (items: Recipe["items"]) =>
+    items.map(({ ingredientId, grams }) => ({ ingredientId, grams: roundUpToScale(grams * share) }));
   return {
     doughs,
     unitsPerDough: Math.round(units / doughs),
     waterGrams: roundUpToScale(recipe.waterGrams * share),
-    items: recipe.items.map(({ ingredientId, grams }) => ({ ingredientId, grams: roundUpToScale(grams * share) })),
+    items: inEachDough(inTheMixer),
+    toppings: inEachDough(recipe.items.filter(({ isTopping }) => isTopping)),
     pieceGrams: {
       from: Math.round(pieceGrams * (1 - PIECE_TOLERANCE)),
       to: Math.round(pieceGrams * (1 + PIECE_TOLERANCE)),

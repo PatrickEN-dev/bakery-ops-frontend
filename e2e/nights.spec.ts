@@ -43,8 +43,8 @@ test("a night tells what was made, lost and missing, and what the racks went thr
 
   const firstRack = panel.getByRole("listitem").filter({ hasText: "3107-01" });
   await expect(firstRack).toBeHidden();
-  await panel.getByText("10 of 23 racks on time").click();
-  await expect(firstRack).toContainText("French roll");
+  await panel.getByText("11 of 23 racks on time").click();
+  await expect(firstRack).toContainText("White loaf");
   await expect(firstRack).toContainText(/Oven\d\d?:\d\d\s[AP]M\d\d\s°C/);
 
   await expect(panel.getByText("Dispatch", { exact: true })).toBeHidden();
@@ -88,7 +88,7 @@ test("a lot of a past night leads to the customers who received it, also after a
     navigator.clipboard.writeText = async (text) => document.body.setAttribute("data-copied", text);
   });
   await findLot(page, "1108-05");
-  await expect(page.getByRole("heading", { name: "Hot dog bun, lot 1108-05" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "French roll, lot 1108-05" })).toBeVisible();
   await expect(page.getByText("Made on Tuesday night, August 11")).toBeVisible();
   await expect(page.getByRole("list", { name: "Closed nights" })).toHaveCount(0);
 
@@ -96,12 +96,12 @@ test("a lot of a past night leads to the customers who received it, also after a
   await expect(page.getByRole("button", { name: "List copied" })).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute(
     "data-copied",
-    /^Hot dog bun, lot 1108-05\nMade on Tuesday night, August 11\nSupermercado Arco do Vale: 110\n/,
+    /^French roll, lot 1108-05\nMade on Tuesday night, August 11\nSupermercado Arco do Vale: 270\n/,
   );
 
   await page.reload();
   await expect(page.getByLabel("Find a lot")).toHaveValue("1108-05");
-  await expect(page.getByRole("heading", { name: "Hot dog bun, lot 1108-05" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "French roll, lot 1108-05" })).toBeVisible();
   await expectAccessible(page);
   await findLot(page, "");
   await expect(page.getByRole("list", { name: "Closed nights" })).toBeVisible();
@@ -110,7 +110,7 @@ test("a lot of a past night leads to the customers who received it, also after a
 test("a lot of tonight is found, and one that does not exist gets a clear sentence", async ({ page }) => {
   await page.goto("/en/production/past-nights");
   await findLot(page, "Lot 1208-01");
-  await expect(page.getByRole("heading", { name: "French roll, lot 1208-01" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "White loaf, lot 1208-01" })).toBeVisible();
   await expect(page.getByText("Wednesday night, August 12", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Goes to" })).toBeVisible();
   await findLot(page, "1108-99");
@@ -143,6 +143,6 @@ test("the export has the racks, the oven stops and the lots of the stock, and th
   await page.getByRole("button", { name: "Download everything" }).click();
   const buffer = await readFile(await (await downloading).path());
   await page.locator("input[type=file]").setInputFiles({ name: "bakery.xlsx", mimeType: "", buffer });
-  const refusal = page.getByText(/past production, sales, and stock movements are not imported/);
+  const refusal = page.getByText(/from the past, only the sales still missing are taken/);
   for (const sheet of ["Racks of the night", "Oven stops", "Stock lots"]) await expect(refusal).toContainText(sheet);
 });

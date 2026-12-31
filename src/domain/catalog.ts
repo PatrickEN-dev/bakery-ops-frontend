@@ -19,7 +19,7 @@ export type Ingredient = {
   shelfLifeDays?: number;
 };
 
-type RecipeItem = { ingredientId: string; grams: number };
+type RecipeItem = { ingredientId: string; grams: number; isTopping?: boolean };
 
 export type Recipe = {
   yieldUnits: number;

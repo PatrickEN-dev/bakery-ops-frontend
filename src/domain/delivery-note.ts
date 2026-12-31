@@ -1,4 +1,6 @@
+import type { IsoDate } from "./calendar";
 import type { Product } from "./catalog";
+import { unitsOfEachDelivery, type DeliveriesOfNight } from "./closed-night";
 import { isLostWhole, type BreadLoss } from "./night-floor";
 import { lotOf, ovenProgram, type Cart } from "./oven-program";
 import { loadingOrder, PICKUP, routeOf, routesOfTheNight, type Plant, type Route } from "./plant";
@@ -72,6 +74,22 @@ export function deliveryNotes(
         }),
     })),
   );
+}
+
+export function notesOfDelivery(
+  notes: readonly DeliveryNote[],
+  deliveryDate: IsoDate,
+  night: DeliveriesOfNight,
+): DeliveryNote[] {
+  const position = night.deliveryDates.indexOf(deliveryDate);
+  return notes
+    .map(({ customerId, lines }) => ({
+      customerId,
+      lines: lines
+        .map((line) => ({ ...line, units: unitsOfEachDelivery({ customerId, ...line }, night)[position] ?? 0 }))
+        .filter(({ units }) => units > 0),
+    }))
+    .filter(({ lines }) => lines.length > 0);
 }
 
 export function cartsOfLine(

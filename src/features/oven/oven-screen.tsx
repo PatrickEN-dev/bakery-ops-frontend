@@ -106,7 +106,9 @@ export function OvenScreen() {
   }
 
   function findPanel() {
-    if (item === "plant") return <PlantEditor />;
+    if (item === panelItems.plant || item === panelItems.routes) {
+      return <PlantEditor key={item} opensRoutes={item === panelItems.routes} />;
+    }
     const opened = carts.find(({ cart }) => panelItems.cart(cart.number) === item);
     if (opened) return showCart(opened);
     if (!isWorking) return null;

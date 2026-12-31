@@ -537,7 +537,12 @@ export const en = {
     lossTitle: (price: string) => `${price} lost in the storeroom`,
     lossNote: "Ingredients lost before they became bread, until today. They are not in the total above.",
     ofIngredient: (ingredient: string, fact: string) => `${ingredient}: ${fact}`,
-    manyExpiring: (count: number) => `${count} ingredients will expire unused`,
+    manyExpiring: (count: number, expiredCount: number) => {
+      if (expiredCount === count) return `${count} ingredients have expired`;
+      return expiredCount > 0
+        ? `${count} ingredients have expired or will expire unused`
+        : `${count} ingredients will expire unused`;
+    },
     isWorth: (price: string) => `Worth ${price}.`,
   },
   supplierForm: {
@@ -1006,6 +1011,7 @@ export const en = {
         production: "Production by day",
         sales: "Sales by customer",
         losses: "Losses by cause",
+        "storeroom-losses": "Storeroom losses",
         movements: "Movements",
         racks: "Racks of the night",
         "oven-stops": "Oven stops",
@@ -1056,7 +1062,7 @@ export const en = {
       },
       units: { kilogram: "kg", unit: "units" },
       water: "Water",
-    } satisfies Omit<ExportTitles, "movements" | "lossCauses" | "stopCauses" | "pastSpecialOrders">,
+    } satisfies Omit<ExportTitles, "movements" | "lossCauses" | "lossReasons" | "stopCauses" | "pastSpecialOrders">,
   },
 };
 

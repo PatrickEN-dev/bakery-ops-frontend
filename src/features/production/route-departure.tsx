@@ -15,6 +15,7 @@ export type DepartureChange = { before: Departure | null; after: Departure | nul
 
 export type DepartureLog = {
   productionDate: IsoDate;
+  routes: Route[];
   departures: Departure[];
   lastChange: DepartureChange | null;
   onChanged: (change: DepartureChange | null) => void;
@@ -27,7 +28,7 @@ export function RouteDeparture({ route, log, children }: RouteDepartureProps) {
   const { messages, format } = localization;
   const text = messages.shopFloor.nightRecords.departure;
   const { triggerFor } = usePanel();
-  const { productionDate, departures, lastChange, onChanged } = log;
+  const { productionDate, routes, departures, lastChange, onChanged } = log;
   const headingId = headingOfRoute(route);
   const departure = departures.find(({ routeId }) => routeId === route.id) ?? null;
   const leave = useMutation({
@@ -55,7 +56,7 @@ export function RouteDeparture({ route, log, children }: RouteDepartureProps) {
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-2 py-1">
         <div>
           <h3 id={headingId} className="font-semibold first-letter:uppercase">
-            {describeRoute(localization, route)}
+            {describeRoute(localization, route, routes)}
           </h3>
           {departure && <p className="text-note text-soft">{describeDeparture(departure)}</p>}
         </div>

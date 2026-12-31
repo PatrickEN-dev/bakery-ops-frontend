@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { bakeryApi } from "@/api/client";
 import { Answer } from "@/components/answer";
 import { Button } from "@/components/button";
+import { useAsksAboutLateOrders } from "@/components/late-orders";
 import { WorkArea } from "@/components/work-area";
 import { undoOf } from "@/domain/data-change";
 import type { Sheet } from "@/domain/spreadsheet/sheet";
@@ -36,6 +37,7 @@ export function SpreadsheetsScreen() {
   const text = messages.spreadsheets;
   const { catalog, current, exportData, importSource } = useSpreadsheetData();
   const { productionDate } = current.run;
+  const asksAboutLateOrders = useAsksAboutLateOrders(current.run);
   const title = useRef<HTMLHeadingElement>(null);
   const exportTitle = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -102,6 +104,7 @@ export function SpreadsheetsScreen() {
           sheets={state.sheets}
           source={importSource}
           catalog={catalog}
+          asksAboutLateOrders={asksAboutLateOrders}
           titleRef={title}
           exportCard={exportCard}
           onOpenDialog={openDialog}

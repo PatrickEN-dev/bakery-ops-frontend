@@ -353,8 +353,8 @@ const PRODUCTS: Localized<Product>[] = [
       waterGrams: 2_400,
       items: [
         { ingredientId: "wheat-flour", grams: 4_000 },
-        { ingredientId: "mozzarella", grams: 4_000 },
-        { ingredientId: "tomato-sauce", grams: 1_600 },
+        { ingredientId: "mozzarella", grams: 4_000, isTopping: true },
+        { ingredientId: "tomato-sauce", grams: 1_600, isTopping: true },
         { ingredientId: "soybean-oil", grams: 160 },
         { ingredientId: "salt", grams: 80 },
         { ingredientId: "fresh-yeast", grams: 40 },

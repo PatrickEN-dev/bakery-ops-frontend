@@ -4,8 +4,8 @@ import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
 import type { ReportedDelivery } from "@/domain/history";
 import type { LeftoversChange } from "@/domain/leftovers";
-import type { DispatchedNight } from "@/domain/lot-trace";
 import type { BreadLoss, CartStep, NightFloor, OvenStop, PastLoss } from "@/domain/night-floor";
+import type { PastNight } from "@/domain/past-night";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
 import type { CustomerQuantity, IngredientQuantity, ProductionRun, ProductQuantity } from "@/domain/production-run";
@@ -44,7 +44,7 @@ export interface BakeryApi {
   getPlant(): Promise<Plant>;
   getNightFloor(): Promise<NightFloor>;
   getPastLosses(): Promise<PastLoss[]>;
-  getDispatchedNights(): Promise<DispatchedNight[]>;
+  getPastNights(): Promise<PastNight[]>;
   getStoreroomLosses(): Promise<StoreroomLoss[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;

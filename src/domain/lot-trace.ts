@@ -1,13 +1,8 @@
 import type { IsoDate } from "./calendar";
 import { usesIngredient, type Product } from "./catalog";
-import type { CustomerQuantity, ProductionRun } from "./production-run";
+import type { PastNight } from "./past-night";
+import type { ProductionRun } from "./production-run";
 import type { Lot } from "./stock";
-
-export type DispatchedNight = {
-  productionDate: IsoDate;
-  dispatched: CustomerQuantity[];
-  specialOrders: { id: string; customerName: string }[];
-};
 
 type TracedNight = {
   productionDate: IsoDate;
@@ -19,14 +14,14 @@ type TracedNight = {
 
 type Receiver = { id: string; name?: string; productionDates: IsoDate[] };
 
-type TraceSources = { run: ProductionRun; nights: readonly DispatchedNight[]; products: readonly Product[] };
+type TraceSources = { run: ProductionRun; nights: readonly PastNight[]; products: readonly Product[] };
 
 export function traceLot({ ingredientId, uses }: Lot, { run, nights, products }: TraceSources): TracedNight[] {
   const madeWithIt = products.filter((product) => usesIngredient(product, ingredientId)).map(({ id }) => id);
   return uses
     .map(({ productionDate, grams }) => {
-      const night = nights.find((one) => one.productionDate === productionDate);
-      const lines = night?.dispatched ?? (productionDate === run.productionDate ? run.orders : []);
+      const night = nights.find((one) => one.run.productionDate === productionDate);
+      const lines = night?.run.dispatched ?? (productionDate === run.productionDate ? run.orders : []);
       const received = lines.filter(({ productId, units }) => units > 0 && madeWithIt.includes(productId));
       const customerIds = [...new Set(received.map(({ customerId }) => customerId))];
       return {

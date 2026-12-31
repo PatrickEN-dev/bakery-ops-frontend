@@ -11,13 +11,14 @@ import { recordLeftovers, reportedHistory } from "./leftovers";
 import { withNewIds } from "./new-ids";
 import { openNextNight } from "./next-night";
 import { pastLosses } from "./past-losses";
+import { pastNights } from "./past-nights";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 import { everyStoreroomLoss } from "./storeroom-losses";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 12;
+const STATE_VERSION = 13;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -77,7 +78,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getPlant: async () => read().plant,
     getNightFloor: async () => read().floor,
     getPastLosses: async () => pastLosses(read()),
-    getDispatchedNights: async () => read().dispatchedNights,
+    getPastNights: async () => pastNights(read()),
     getStoreroomLosses: async () => everyStoreroomLoss(read()),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),

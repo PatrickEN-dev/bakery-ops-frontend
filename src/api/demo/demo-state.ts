@@ -4,9 +4,9 @@ import type { Catalog } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
 import type { NightFloor, PastLoss } from "@/domain/night-floor";
+import type { PastNight } from "@/domain/past-night";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
-import type { DispatchedNight } from "@/domain/lot-trace";
 import { replayLots } from "@/domain/lots";
 import {
   catalogOfNight,
@@ -24,7 +24,7 @@ export type DemoState = {
   run: ProductionRun;
   closedDeliveries: ReportedDelivery[];
   closedLosses: PastLoss[];
-  dispatchedNights: DispatchedNight[];
+  pastNights: PastNight[];
   planAdjustments: PlanAdjustment[];
   specialOrders: SpecialOrder[];
   leftovers: Leftovers[];

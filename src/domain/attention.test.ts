@@ -99,7 +99,7 @@ function attentionWhen({
     customers,
     history,
     plant,
-    floor: { productionDate, carts: [], losses: [], stops: [] },
+    floor: { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures: [], signatures: [] },
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
     specialOrders: [],

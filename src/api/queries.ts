@@ -28,9 +28,9 @@ export const plantQuery = queryOptions({ queryKey: ["plant"], queryFn: () => bak
 
 export const nightFloorQuery = queryOptions({ queryKey: ["night-floor"], queryFn: () => bakeryApi.getNightFloor() });
 
-export const dispatchedNightsQuery = queryOptions({
-  queryKey: ["dispatched-nights"],
-  queryFn: () => bakeryApi.getDispatchedNights(),
+export const pastNightsQuery = queryOptions({
+  queryKey: ["past-nights"],
+  queryFn: () => bakeryApi.getPastNights(),
 });
 
 export const storeroomLossesQuery = queryOptions({

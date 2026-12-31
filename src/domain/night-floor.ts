@@ -19,8 +19,19 @@ export type BreadLoss = ProductQuantity & {
   destination: LossDestination;
   cartNumber: number | null;
 };
+export type ColdRoomReading = { celsius: number; at: string };
+export type Departure = { routeId: string; driver: string; at: string };
+export type Signature = { step: "picking" | "production" | "dispatch"; by: string };
 export type OvenStop = { id: string; cause: StopCause; startedAt: string; minutes: number | null };
-export type NightFloor = { productionDate: IsoDate; carts: CartRecord[]; losses: BreadLoss[]; stops: OvenStop[] };
+export type NightFloor = {
+  productionDate: IsoDate;
+  carts: CartRecord[];
+  losses: BreadLoss[];
+  stops: OvenStop[];
+  coldRoom: ColdRoomReading[];
+  departures: Departure[];
+  signatures: Signature[];
+};
 export type PastLoss = ProductQuantity & { deliveryDate: IsoDate; cause: LossCause | "left-over"; lossCents: number };
 
 export const ACCEPTED_CELSIUS: Record<CartStep, { from: number; to: number }> = {

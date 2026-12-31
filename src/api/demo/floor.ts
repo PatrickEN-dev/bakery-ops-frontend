@@ -17,7 +17,7 @@ import { currentCatalog, currentRun, requireCurrentRun, requireWholeNumber, type
 const MAX_IN_THE_PLANT = 1_000;
 
 export function emptyFloor(productionDate: string): NightFloor {
-  return { productionDate, carts: [], losses: [], stops: [] };
+  return { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures: [], signatures: [] };
 }
 
 export function recordReading(state: DemoState, command: RecordReading, at: string): DemoState {

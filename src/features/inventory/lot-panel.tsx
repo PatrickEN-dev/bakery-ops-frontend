@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { dispatchedNightsQuery } from "@/api/queries";
+import { pastNightsQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
@@ -23,8 +23,8 @@ export function LotPanel({ lot, catalog, run }: LotPanelProps) {
   const inKilograms = (grams: number) => messages.kilograms(format.kilograms(grams));
   const customerName = (id: string) =>
     customers.find((customer) => customer.id === id)?.name ?? messages.segments["special-order"];
-  const { data: dispatchedNights } = useSuspenseQuery(dispatchedNightsQuery);
-  const nights = traceLot(lot, { run, nights: dispatchedNights, products });
+  const { data: pastNights } = useSuspenseQuery(pastNightsQuery);
+  const nights = traceLot(lot, { run, nights: pastNights, products });
   const receivers = receiversOf(nights);
   const describeReceivers = () => {
     if (nights.every(({ isDelivered }) => isDelivered)) return text.receivedBy;

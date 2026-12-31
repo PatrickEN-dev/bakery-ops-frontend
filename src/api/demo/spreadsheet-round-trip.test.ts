@@ -4,6 +4,7 @@ import { isBread, isRegular } from "@/domain/catalog";
 import { targetKey, type DataTarget } from "@/domain/data-change";
 import { answeredSales } from "@/domain/history";
 import { summarizeEarnings } from "@/domain/sales";
+import { unitsOf } from "@/domain/production-run";
 import { EDITABLE_SHEETS, type ExportSheet } from "@/domain/spreadsheet/export-sheets";
 import type { ImportSource } from "@/domain/spreadsheet/import-context";
 import { cellText, EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
@@ -11,6 +12,7 @@ import { LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
 import { exportedFile, newValues, openBakery, planFor, planWith, summaryOf } from "./test-bakery";
 import { setValues } from "./test-changes";
+import { countTheNight, dispatchTheNight, pickTheNight } from "./test-steps";
 
 const { workbook } = localizationFor("pt-BR").messages.spreadsheets;
 
@@ -115,6 +117,8 @@ describe("an export that nobody edited", () => {
       "export-only history",
       "export-only history",
       "export-only history",
+      "export-only history",
+      "export-only history",
     ]);
   });
 });
@@ -141,8 +145,8 @@ describe("the sheets of the closed nights", () => {
     expect(racks.find(([, lot]) => lot === "1108-05")).toEqual([
       "2026-08-11",
       "1108-05",
-      "Pão francês",
-      "480",
+      "Pão de forma",
+      "118",
       ...[hour, degrees, hour, degrees, hour, degrees],
     ]);
   });
@@ -156,13 +160,75 @@ describe("the sheets of the closed nights", () => {
 
   it("bring the stops of the oven and the lots that are still in the stock", async () => {
     const [, ...stops] = await rowsOf("stops");
-    expect(stops.map(([night, , cause, minutes]) => [night, cause, minutes])).toEqual([
-      ["2026-07-31", "Defeito no forno", "40"],
-      ["2026-08-06", "Falta estante vazia", "15"],
+    expect(stops.map(([night, place, , , cause, minutes]) => [night, place, cause, minutes])).toEqual([
+      ["2026-07-31", "Forno", "Defeito na máquina", "55"],
+      ["2026-08-06", "Forno", "Falta estante vazia", "15"],
     ]);
     const [, ...lots] = await rowsOf("ingredient-lots");
     expect(lots.length).toBeGreaterThan(0);
     expect(lots.every(([, , expiresOn]) => /^\d{4}-\d\d-\d\d$/.test(expiresOn ?? ""))).toBe(true);
+  });
+});
+
+describe("the sheets of a night that was written down", () => {
+  const productionDate = "2027-03-10";
+  const night = { productionDate };
+
+  async function writtenNight() {
+    const { api, read } = openBakery(productionDate);
+    const rowsOf = async (sheet: ExportSheet, date: string) => {
+      const [written] = await exportedFile((await read()).exportData, "pt-BR", [sheet]);
+      const rows = (written?.rows ?? []).map(({ cells }) => Array.from(cells, cellText));
+      return rows.filter(([first]) => first === date);
+    };
+    await pickTheNight(api);
+    const dough = { productId: "french-roll", number: 1, celsius: 23.5, pieceGrams: 62, by: "Ana" };
+    const loaf = { productId: "white-loaf", number: 1, celsius: 24, pieceGrams: null, by: "" };
+    await api.saveDough({ ...night, before: null, after: { ...dough, at: "2027-03-10T17:05:00.000Z" } });
+    await api.saveDough({ ...night, before: null, after: { ...loaf, at: "2027-03-11T02:40:00.000Z" } });
+    const readings = [
+      { room: "cold-room" as const, celsius: 4.5 },
+      { room: "proofing" as const, celsius: 27 },
+    ];
+    await api.recordRooms({ ...night, readings });
+    const packing = { area: "packing" as const, oven: null, cause: "no-material" as const, minutes: 20 };
+    const oven = { area: "oven" as const, oven: 2, cause: "power" as const, minutes: null };
+    const startedAt = "2027-03-11T04:30:00.000Z";
+    await api.saveStop({ ...night, before: null, after: { id: "stop-1", ...packing, startedAt } });
+    await api.saveStop({ ...night, before: null, after: { id: "stop-2", ...oven, startedAt } });
+    const crushed = { id: "loss-1", cause: "crushed" as const, destination: "loose" as const, cartNumber: null };
+    await api.saveBreadLoss({ ...night, before: null, after: { ...crushed, productId: "white-loaf", units: 10 } });
+    const { orders } = await api.getProductionRun();
+    await countTheNight(api, { "white-loaf": unitsOf(orders, "white-loaf") + 30 });
+    return { api, rowsOf };
+  }
+
+  it("bring its doughs, rooms and stops by the clock of the bakery, only after it is closed", async () => {
+    const { api, rowsOf } = await writtenNight();
+    for (const sheet of ["doughs", "rooms", "stops"] as const) expect(await rowsOf(sheet, productionDate)).toEqual([]);
+    await dispatchTheNight(api);
+    expect(await rowsOf("doughs", productionDate)).toEqual([
+      [productionDate, "Pão francês", "1", "14:05", "23.5", "62", "Ana"],
+      [productionDate, "Pão de forma", "1", "23:40", "24"],
+    ]);
+    expect(await rowsOf("rooms", productionDate)).toEqual([
+      [productionDate, "Câmara fria", "12:00", "4.5"],
+      [productionDate, "Estufa", "12:00", "27"],
+    ]);
+    expect(await rowsOf("stops", productionDate)).toEqual([
+      [productionDate, "Embalagem", "", "01:30", "Falta embalagem", "20"],
+      [productionDate, "Forno", "2", "01:30", "Falta de energia"],
+    ]);
+  });
+
+  it("say where each lost bread went, also what was only left over", async () => {
+    const { api, rowsOf } = await writtenNight();
+    await dispatchTheNight(api, "donation");
+    const losses = await rowsOf("losses", "2027-03-11");
+    expect(losses.map((cells) => cells.slice(0, 5))).toEqual([
+      ["2027-03-11", "Pão de forma", "Amassou ou deformou", "Venda a granel", "10"],
+      ["2027-03-11", "Pão de forma", "Sobra da noite", "Doação", "30"],
+    ]);
   });
 });
 

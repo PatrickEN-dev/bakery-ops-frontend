@@ -143,6 +143,7 @@ test("a purchase that did not arrive is canceled in its panel and comes back", a
 
 test("less arrives, the rest stays on the way and the receipt is undone", async ({ page }) => {
   await page.goto("/en/inventory");
+  await buyMissingChicken(page);
   const arrival = await openArrival(page, "fresh yeast");
   await type(arrival.getByLabel(YEAST_PACKS, { exact: true }), "1");
   await expect(arrival.getByText("What is missing stays on the way.")).toBeVisible();
@@ -154,7 +155,8 @@ test("less arrives, the rest stays on the way and the receipt is undone", async 
 
   await page.getByRole("button", { name: "Undo" }).press("Enter");
   await expect(received).toHaveCount(0);
-  await expect(page.getByText("Arrives today")).toBeVisible();
+  const onTheWay = page.getByRole("region", { name: "On the way" }).getByRole("listitem");
+  await expect(onTheWay).toHaveText([/Arrives today/, /Arrives on Thursday, August 13/]);
   await expect(row(page, "Fresh yeast")).toContainText("20 kg on the way");
 });
 

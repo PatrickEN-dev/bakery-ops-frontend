@@ -17,6 +17,7 @@ export function OnTheWay({ productionDate, purchases, describe }: OnTheWayProps)
   const text = messages.inventory;
   const panel = usePanel();
   const headingId = useId();
+  const firstToArrive = purchases.toSorted((a, b) => a.expectedOn.localeCompare(b.expectedOn));
   const describeArrival = ({ expectedOn, isRest }: OpenPurchase) => {
     if (isRest) return text.missingFromDelivery;
     if (expectedOn === productionDate) return text.arrivesToday;
@@ -29,7 +30,7 @@ export function OnTheWay({ productionDate, purchases, describe }: OnTheWayProps)
         {text.onTheWay}
       </h3>
       <ul className="divide-y divide-line-soft">
-        {purchases.map((purchase) => {
+        {firstToArrive.map((purchase) => {
           const description = describe(purchase);
           return (
             <li key={purchase.id} className="flex items-center gap-4 pt-3 not-last:pb-3">

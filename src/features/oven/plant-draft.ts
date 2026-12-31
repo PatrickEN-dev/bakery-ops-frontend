@@ -1,5 +1,5 @@
-import type { PanelEntries } from "@/components/side-panel/panel-draft";
-import type { Customer, Product } from "@/domain/catalog";
+import type { PanelEntries, PanelTexts } from "@/components/side-panel/panel-draft";
+import type { Product } from "@/domain/catalog";
 import { bakingOf, nightMinutes, type Baking, type Plant, type Route } from "@/domain/plant";
 
 export type PlantNumber =
@@ -18,7 +18,7 @@ export const plantFields = {
   ovenFrom: "oven-from",
   ovenUntil: "oven-until",
   leavesAt: (routeId: string) => `leaves-at/${routeId}`,
-  routeOf: (customerId: string) => `route-of/${customerId}`,
+  stops: "stops",
   units: (productId: string) => `units/${productId}`,
   minutes: (productId: string) => `minutes/${productId}`,
 } as const;
@@ -30,18 +30,9 @@ export function bakedProducts(plant: Plant, products: readonly Product[]): Baked
   });
 }
 
-export function withEntries(
-  plant: Plant,
-  products: readonly Product[],
-  customers: readonly Customer[],
-  { changes, texts }: PanelEntries,
-): Plant {
+export function withEntries(plant: Plant, products: readonly Product[], { changes, texts }: PanelEntries): Plant {
   const numberOf = (key: PlantNumber) => changes[key] ?? plant[key];
   const timeOf = (key: string, saved: number) => nightMinutes(texts[key] ?? "") ?? saved;
-  const routes = plant.routes.map((route) => ({
-    ...route,
-    leavesAt: timeOf(plantFields.leavesAt(route.id), route.leavesAt),
-  }));
   return {
     ...plant,
     ovens: numberOf("ovens"),
@@ -54,7 +45,10 @@ export function withEntries(
     packingMinutes: numberOf("packingMinutes"),
     loadingMinutes: numberOf("loadingMinutes"),
     mixerGrams: numberOf("mixerGrams"),
-    routes: customers.reduce((current, { id }) => withLastStop(current, texts[plantFields.routeOf(id)], id), routes),
+    routes: arrangedRoutes(plant, texts).map((route) => ({
+      ...route,
+      leavesAt: timeOf(plantFields.leavesAt(route.id), route.leavesAt),
+    })),
     baking: bakedProducts(plant, products).reduce((current, { product: { id }, baking }) => {
       const unitsPerCart = changes[plantFields.units(id)] ?? baking.unitsPerCart;
       const minutes = changes[plantFields.minutes(id)] ?? baking.minutes;
@@ -64,10 +58,21 @@ export function withEntries(
   };
 }
 
-function withLastStop(routes: Route[], routeId: string | undefined, customerId: string): Route[] {
-  if (routeId === undefined) return routes;
-  return routes.map((route) => {
-    const others = route.customerIds.filter((id) => id !== customerId);
-    return { ...route, customerIds: route.id === routeId ? [...others, customerId] : others };
-  });
+export function arrangedRoutes({ routes }: Pick<Plant, "routes">, texts: PanelTexts): Route[] {
+  const arrangement = texts[plantFields.stops];
+  return arrangement === undefined ? routes : readRoutes(arrangement);
+}
+
+export function writeRoutes(routes: readonly Route[]): string {
+  return routes.map(({ id, leavesAt, customerIds }) => [id, leavesAt, ...customerIds].join(" ")).join("\n");
+}
+
+function readRoutes(arrangement: string): Route[] {
+  return arrangement
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => {
+      const [id = "", leavesAt, ...customerIds] = line.split(" ");
+      return { id, leavesAt: Number(leavesAt), customerIds };
+    });
 }

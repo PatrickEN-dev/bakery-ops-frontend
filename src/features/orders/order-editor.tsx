@@ -16,7 +16,7 @@ import { MAX_UNITS, orderKey, type Order } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
-import { customerFields, isCustomerEdited, withTexts } from "./customer-draft";
+import { isCustomerEdited, textsOf, withTexts } from "./customer-draft";
 import { CustomerRoute } from "./customer-route";
 import { CustomerSettings } from "./customer-settings";
 import {
@@ -109,7 +109,7 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
       saveLabel={isEditingCustomer ? messages.customerForm.save : text.save}
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
       savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
-      savedTexts={customer && { [customerFields.name]: customer.name, [customerFields.segment]: customer.segment }}
+      savedTexts={customer && textsOf(customer)}
       onSubmit={() => setShowsProblem(true)}
       onSave={save}
     >

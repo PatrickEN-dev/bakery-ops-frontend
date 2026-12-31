@@ -393,14 +393,62 @@ const PRODUCTS: Localized<Product>[] = [
 ];
 
 export const REGULAR_CUSTOMERS: RegularCustomer[] = [
-  { id: "arco", name: "Supermercado Arco do Vale", shortName: "Arco do Vale", segment: "supermarket" },
-  { id: "lua", name: "Mercado Lua de Quintal", shortName: "Lua de Quintal", segment: "supermarket" },
-  { id: "campo", name: "Hospital Campo Sereno", shortName: "Campo Sereno", segment: "institution" },
-  { id: "usina", name: "Refeitório Usina Andaluz", shortName: "Usina Andaluz", segment: "institution" },
-  { id: "trilho", name: "Restaurante Trilho Manso", shortName: "Trilho Manso", segment: "restaurant" },
-  { id: "cometa", name: "Hamburgueria Cometa Baixo", shortName: "Cometa Baixo", segment: "restaurant" },
-  { id: "farol", name: "Hotel Farol de Papel", shortName: "Farol de Papel", segment: "hospitality" },
-  { id: "relogio", name: "Café Relógio de Açúcar", shortName: "Relógio de Açúcar", segment: "hospitality" },
+  {
+    id: "arco",
+    name: "Supermercado Arco do Vale",
+    shortName: "Arco do Vale",
+    segment: "supermarket",
+    address: "Rua das Laranjeiras, 410",
+  },
+  {
+    id: "lua",
+    name: "Mercado Lua de Quintal",
+    shortName: "Lua de Quintal",
+    segment: "supermarket",
+    address: "Avenida do Moinho, 95",
+  },
+  {
+    id: "campo",
+    name: "Hospital Campo Sereno",
+    shortName: "Campo Sereno",
+    segment: "institution",
+    address: "Rua Doutor Serafim, 1200",
+  },
+  {
+    id: "usina",
+    name: "Refeitório Usina Andaluz",
+    shortName: "Usina Andaluz",
+    segment: "institution",
+    address: "Estrada da Usina, km 3",
+  },
+  {
+    id: "trilho",
+    name: "Restaurante Trilho Manso",
+    shortName: "Trilho Manso",
+    segment: "restaurant",
+    address: "Rua da Estação, 58",
+  },
+  {
+    id: "cometa",
+    name: "Hamburgueria Cometa Baixo",
+    shortName: "Cometa Baixo",
+    segment: "restaurant",
+    address: "Rua do Mirante, 233",
+  },
+  {
+    id: "farol",
+    name: "Hotel Farol de Papel",
+    shortName: "Farol de Papel",
+    segment: "hospitality",
+    address: "Avenida Beira-Rio, 700",
+  },
+  {
+    id: "relogio",
+    name: "Café Relógio de Açúcar",
+    shortName: "Relógio de Açúcar",
+    segment: "hospitality",
+    address: "Praça do Relógio, 12",
+  },
 ];
 
 export const INITIAL_ITEMS: CatalogItems = {

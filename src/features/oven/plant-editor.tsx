@@ -35,7 +35,7 @@ export function PlantEditor() {
 
   const { products } = catalog;
   const customers = catalog.customers.filter(isRegular);
-  const draft = withEntries(plant, products, customers, { changes, texts });
+  const draft = withEntries(plant, products, { changes, texts });
   const breads = bakedProducts(draft, products);
   const closesTooEarly = draft.ovenUntil <= draft.ovenFrom;
   const canBake =

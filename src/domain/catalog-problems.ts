@@ -2,6 +2,7 @@ import type { Customer, Ingredient, Product, Supplier } from "./catalog";
 import { normalizeText } from "./spreadsheet/words";
 
 export const MAX_ITEM_NAME_LENGTH = 40;
+export const MAX_ADDRESS_LENGTH = 80;
 
 export type NameProblem = "no-name" | "name-taken";
 

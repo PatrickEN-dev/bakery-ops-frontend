@@ -344,6 +344,16 @@ export const ptBR: Messages = {
     save: "Salvar plano",
     saved: (night) => `Plano salvo: ${night}.`,
   },
+  orderPlanning: {
+    address: "Endereço da entrega (opcional)",
+    stops: {
+      add: "Adicionar rota",
+      remove: (position) => `Excluir a rota ${position}`,
+      earlier: (customer) => `Subir ${customer}`,
+      later: (customer) => `Descer ${customer}`,
+      moved: (customer, stop) => `${customer} agora é a parada ${stop}.`,
+    },
+  },
   inventory: {
     period: (date) => `Para as entregas até ${date}`,
     nothingToBuy: "Nada para comprar",

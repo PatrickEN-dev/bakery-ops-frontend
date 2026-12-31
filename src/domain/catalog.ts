@@ -55,6 +55,7 @@ export type Customer = {
   name: string;
   shortName: string;
   segment: CustomerSegment;
+  address?: string;
 };
 
 export type Catalog = {

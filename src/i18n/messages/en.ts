@@ -363,6 +363,16 @@ export const en = {
     save: "Save plan",
     saved: (night: string) => `Plan saved: ${night}.`,
   },
+  orderPlanning: {
+    address: "Delivery address (optional)",
+    stops: {
+      add: "Add a route",
+      remove: (position: number) => `Remove route ${position}`,
+      earlier: (customer: string) => `Move ${customer} up`,
+      later: (customer: string) => `Move ${customer} down`,
+      moved: (customer: string, stop: number) => `${customer} is now stop ${stop}.`,
+    },
+  },
   inventory: {
     period: (date: string) => `For the deliveries until ${date}`,
     nothingToBuy: "Nothing to buy",

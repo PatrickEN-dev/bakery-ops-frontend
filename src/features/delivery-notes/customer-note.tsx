@@ -8,6 +8,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 
 type CustomerNoteProps = {
   name: string;
+  address?: string;
   stop: number | null;
   lines: DeliveryNote["lines"];
   products: Product[];
@@ -19,7 +20,7 @@ const cell =
   "px-1.5 py-2 align-top font-normal first:pl-2 last:pr-2 sheet:px-3 print:px-3 print:py-0.5 print:first:pl-1 print:last:pr-1";
 const onlyOnPaperOrWide = "max-sheet:hidden print:table-cell";
 
-export function CustomerNote({ name, stop, lines, products, productionDate, plant }: CustomerNoteProps) {
+export function CustomerNote({ name, address, stop, lines, products, productionDate, plant }: CustomerNoteProps) {
   const { messages, format } = useLocalization();
   const text = messages.shopFloor.routes;
   const headingId = useId();
@@ -30,6 +31,7 @@ export function CustomerNote({ name, stop, lines, products, productionDate, plan
           {name}
         </h3>
         {stop !== null && <span className="font-medium">{text.stop(stop)}</span>}
+        {address && <p className="w-full text-soft">{address}</p>}
       </div>
       <table aria-labelledby={headingId} className="item-table w-full table-fixed px-2 pb-1 sheet:px-2 print:px-0">
         <thead className="text-left text-note text-soft">

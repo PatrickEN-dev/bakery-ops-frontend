@@ -43,7 +43,7 @@ export function DeliveryNotesScreen() {
 
   return (
     <div className="max-w-200 print:max-w-none">
-      <div className="mb-4 max-sheet:[&_label]:px-1 print:hidden">
+      <div className="mb-4 max-sheet:[&_fieldset]:flex-wrap max-sheet:[&_label]:px-1 print:hidden">
         <div className="mt-1 mb-2 flex min-h-11 items-center justify-between gap-x-4 px-1 sheet:px-0">
           <GuardedLink href={`/${language}/production`} className={buttonStyles.link}>
             {text.back}
@@ -89,6 +89,7 @@ export function DeliveryNotesScreen() {
             <CustomerNote
               key={customerId}
               name={findById(catalog.customers, customerId).name}
+              address={findById(catalog.customers, customerId).address}
               stop={isPickup ? null : notes.length - index}
               lines={lines}
               products={catalog.products}

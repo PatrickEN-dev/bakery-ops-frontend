@@ -43,7 +43,7 @@ export function CartStepForm({
   const reading = format.celsius(celsius);
   const isMissing = celsius === NOT_MEASURED;
 
-  useEffect(() => measure.current?.querySelector("input")?.focus(), [step]);
+  useEffect(() => measure.current?.querySelector("input")?.focus(), [step, readings.length]);
 
   async function record() {
     const cartNumber = cart.number;

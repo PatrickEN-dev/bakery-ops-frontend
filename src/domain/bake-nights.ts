@@ -1,5 +1,5 @@
 import { addDays, coveredDeliveries, isSpecialDay, type IsoDate } from "./calendar";
-import { findById, isBread, type Product } from "./catalog";
+import { isOfBread, type Product } from "./catalog";
 import type { PlannedDelivery } from "./planning";
 import { totalUnits, type ProductionRun, type ProductQuantity } from "./production-run";
 import { isSpecial, type SpecialOrder } from "./special-order";
@@ -57,10 +57,6 @@ export function bakeNights({ run, plannedDeliveries, specialOrders, catalog }: N
 
 export function madeBesidesTheBread({ regular, booked }: BakeNight, products: readonly Product[]): ProductQuantity[] {
   return [...regular.filter((quantity) => !isOfBread(quantity, products)), ...booked];
-}
-
-function isOfBread({ productId }: ProductQuantity, products: readonly Product[]): boolean {
-  return isBread(findById(products, productId));
 }
 
 export function needsCheck({ deliveryDate, quantities }: PlannedDelivery): boolean {

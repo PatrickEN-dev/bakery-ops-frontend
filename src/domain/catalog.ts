@@ -63,6 +63,10 @@ export function isBread({ kind }: Product): boolean {
   return kind === "bread";
 }
 
+export function isOfBread({ productId }: { productId: string }, products: readonly Product[]): boolean {
+  return isBread(findById(products, productId));
+}
+
 export function isRegular({ segment }: Customer): boolean {
   return segment !== "special-order";
 }

@@ -1,5 +1,5 @@
 import type { IsoDate } from "./calendar";
-import type { Customer } from "./catalog";
+import { isOfBread, type Customer, type Product } from "./catalog";
 import { dispatchedUnits, recordsOfCustomer, type DeliveryRecord } from "./history";
 import { averageUnits, lastSalesOnSameWeekday, usualDates } from "./planning";
 import { totalUnits, type CustomerQuantity, type Order, type ProductQuantity } from "./production-run";
@@ -49,15 +49,16 @@ export function usualSale(
 
 export function ordersByCustomer(
   orders: readonly Order[],
-  customers: readonly Customer[],
+  { customers, products }: { customers: readonly Customer[]; products: readonly Product[] },
   history: readonly DeliveryRecord[],
   deliveryDates: readonly IsoDate[],
 ): CustomerOrder[] {
   return customers.map(({ id: customerId }) => {
     const quantities = orders.filter((order) => order.customerId === customerId);
     const units = totalUnits(quantities);
+    const breads = totalUnits(quantities.filter((quantity) => isOfBread(quantity, products)));
     const usual = usualUnits(recordsOfCustomer(history, customerId), deliveryDates);
-    const difference = trendBetween(usual ?? 0, units);
+    const difference = trendBetween(usual ?? 0, breads);
     return {
       customerId,
       quantities,

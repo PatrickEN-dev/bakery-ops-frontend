@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Customer } from "./catalog";
+import type { Customer, Product, ProductKind } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { ordersByCustomer, usualSale, usualUnits } from "./usual-orders";
 
@@ -23,6 +23,17 @@ const customers: Customer[] = [
   { id: "market", name: "Market", shortName: "Market", segment: "supermarket" },
   { id: "school", name: "School", shortName: "School", segment: "institution" },
 ];
+
+const product = (id: string, kind: ProductKind): Product => ({
+  id,
+  name: id,
+  kind,
+  bakedGrams: 50,
+  salePriceCents: 58,
+  orderStep: 10,
+  recipe: { yieldUnits: 1_000, waterGrams: 0, items: [] },
+});
+const catalog = { customers, products: [product("roll", "bread"), product("brigadeiro", "sweet")] };
 
 const history = THURSDAYS.flatMap((date, index) => [
   delivered(date, "roll", 100 + index * 10, 50),
@@ -90,7 +101,7 @@ describe("usualSale", () => {
 
 describe("ordersByCustomer", () => {
   const compare = (market: number, school: number) =>
-    ordersByCustomer([order("market", market), order("school", school)], customers, history, ["2026-08-13"]);
+    ordersByCustomer([order("market", market), order("school", school)], catalog, history, ["2026-08-13"]);
 
   it("compares each customer with its own usual order", () => {
     const [market, school] = compare(135, 66);
@@ -105,9 +116,15 @@ describe("ordersByCustomer", () => {
     expect(compare(135, 0)[1]).toMatchObject({ units: 0, difference: { rate: -1 }, isUnusual: true });
   });
 
+  it("compares only the breads, because the usual order has nothing else", () => {
+    const sweets = { ...order("school", 500), productId: "brigadeiro" };
+    const [, school] = ordersByCustomer([order("school", 60), sweets], catalog, history, ["2026-08-13"]);
+    expect(school).toMatchObject({ units: 560, usualUnits: 60, difference: { rate: 0 }, isUnusual: false });
+  });
+
   it("does not judge a customer without history", () => {
     const schoolOrder = order("school", 500);
-    expect(ordersByCustomer([schoolOrder], customers, [], ["2026-08-13"])[1]).toEqual({
+    expect(ordersByCustomer([schoolOrder], catalog, [], ["2026-08-13"])[1]).toEqual({
       customerId: "school",
       quantities: [schoolOrder],
       units: 500,

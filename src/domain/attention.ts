@@ -70,10 +70,13 @@ function shortStock(input: AttentionInput): AttentionItem[] {
   return mostUrgent ? [...late, { kind: "short-stock", purchases, mostUrgent }] : late;
 }
 
-function unusualOrders({ run, customers, history }: AttentionInput): AttentionItem[] {
+function unusualOrders({ run, catalog, customers, history }: AttentionInput): AttentionItem[] {
   if (run.stage !== "open") return [];
   const deliveryDates = coveredDeliveries(run.productionDate);
-  const orders = ordersByCustomer(run.orders, customers, history, deliveryDates).filter(({ isUnusual }) => isUnusual);
+  const { products } = catalog;
+  const orders = ordersByCustomer(run.orders, { customers, products }, history, deliveryDates).filter(
+    ({ isUnusual }) => isUnusual,
+  );
   const wasChanged = run.orders.some(
     (order) => order.units !== order.originalUnits && orders.some(({ customerId }) => customerId === order.customerId),
   );

@@ -1,6 +1,6 @@
 import type { BakeNight } from "@/domain/bake-nights";
 import { coveredDeliveries } from "@/domain/calendar";
-import { findById, isRegular, type Customer } from "@/domain/catalog";
+import { findById, isOfBread, isRegular, type Customer } from "@/domain/catalog";
 import { regularSales, type DeliveryRecord } from "@/domain/history";
 import {
   quantitiesBeyond,
@@ -36,9 +36,11 @@ export function describeNight(localization: Localization, { forecast, customers,
   const describeOrders = () => {
     const buyers = buyersOf(run.orders);
     const regular = buyers.filter(isRegular);
-    const regularOrders = run.orders.filter(({ customerId }) => regular.some(({ id }) => id === customerId));
+    const regularBreads = run.orders.filter(
+      (order) => regular.some(({ id }) => id === order.customerId) && isOfBread(order, products),
+    );
     const deliveryDates = coveredDeliveries(run.productionDate);
-    const difference = trendBetween(usualUnits(regularSales(history), deliveryDates) ?? 0, totalUnits(regularOrders));
+    const difference = trendBetween(usualUnits(regularSales(history), deliveryDates) ?? 0, totalUnits(regularBreads));
     const customerCount = messages.customers(buyers.length);
     const specialCount = buyers.length - regular.length;
     const whose = specialCount > 0 ? text.withSpecialOrders(customerCount, specialCount) : customerCount;

@@ -122,6 +122,13 @@ const cases: {
     pt: ["1.000 pães e 500 salgados para fazer", "Para 2 clientes."],
   },
   {
+    name: "a night with snacks for a regular customer, which do not make it busier than usual",
+    run: openWith({ customerId: "sun", productId: "coxinha", units: 500 }),
+    usualUnits: 1_000,
+    en: ["1,000 breads and 500 savory snacks to make", "For 2 customers, as usual for Thursday."],
+    pt: ["1.000 pães e 500 salgados para fazer", "Para 2 clientes, como é normal para quinta."],
+  },
+  {
     name: "a night with a special order, which does not make it busier than usual",
     run: openWith({ customerId: "party", productId: "margherita", units: 400 }),
     usualUnits: 800,

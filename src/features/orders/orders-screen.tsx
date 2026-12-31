@@ -45,7 +45,7 @@ export function OrdersScreen() {
     ...groupOrders("customer", run.orders, catalog, localization),
   ].find(({ id }) => id === item);
   const deliveryDates = coveredDeliveries(run.productionDate);
-  const customers = ordersByCustomer(run.orders, catalog.customers, history, deliveryDates);
+  const customers = ordersByCustomer(run.orders, catalog, history, deliveryDates);
   const customersWithOrders = customers.filter(({ units }) => units > 0).length;
   const describeUsualSale: DescribeUsualSale = (orders) => {
     const units = usualSale(history, orders, deliveryDates);

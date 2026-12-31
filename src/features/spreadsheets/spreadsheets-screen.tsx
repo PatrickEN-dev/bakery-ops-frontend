@@ -43,10 +43,15 @@ export function SpreadsheetsScreen() {
   const [state, setState] = useState<ImportState>({ step: "start" });
   const lastImport = useLastImport();
   const applied = lastImport?.productionDate === productionDate ? lastImport : null;
+  const undoPlan = undoOf(applied?.changes ?? [], current);
   useDropGuard();
 
   useEffect(() => {
-    if (location.hash === "#download") exportTitle.current?.focus();
+    if (location.hash !== "#download") return;
+    queueMicrotask(() => {
+      flushSync(() => setState({ step: "start" }));
+      exportTitle.current?.focus();
+    });
   }, []);
 
   function show(next: ImportState) {
@@ -75,7 +80,7 @@ export function SpreadsheetsScreen() {
 
   const undo = useMutation({
     mutationFn: async () => {
-      const { changes, keptCount } = undoOf(applied?.changes ?? [], current);
+      const { changes, keptCount } = undoPlan;
       await bakeryApi.applyChanges({ productionDate, changes });
       return { count: changes.length, keptCount };
     },
@@ -109,16 +114,20 @@ export function SpreadsheetsScreen() {
               {applied ? (
                 <>
                   <ImportSummary result={applied} titleRef={title} />
-                  <Button
-                    variant="secondary"
-                    focusableWhenDisabled
-                    disabled={undo.isPending}
-                    onClick={() => undo.mutate()}
-                    className="justify-self-start gap-2"
-                  >
-                    <Undo2 aria-hidden="true" className="size-4" />
-                    {text.undoImport}
-                  </Button>
+                  {undoPlan.lockedCount > 0 ? (
+                    <p className="max-w-160 px-1 text-soft sheet:px-0">{text.undoIsLocked}</p>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      focusableWhenDisabled
+                      disabled={undo.isPending}
+                      onClick={() => undo.mutate()}
+                      className="justify-self-start gap-2"
+                    >
+                      <Undo2 aria-hidden="true" className="size-4" />
+                      {text.undoImport}
+                    </Button>
+                  )}
                   <NotImported result={applied} catalog={catalog} />
                 </>
               ) : (

@@ -361,7 +361,7 @@
   }
 
   body {
-    @apply bg-page font-sans text-phone text-ink sheet:text-body;
+    @apply bg-page font-sans text-phone wrap-break-word text-ink sheet:text-body;
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: -0.01em;
     word-spacing: -0.04em;

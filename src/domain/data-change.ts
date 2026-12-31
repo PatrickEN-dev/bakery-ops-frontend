@@ -32,7 +32,7 @@ export type CurrentData = {
   catalog: Pick<Catalog, "products" | "ingredients">;
 };
 
-type UndoPlan = { changes: DataChange[]; keptCount: number };
+type UndoPlan = { changes: DataChange[]; keptCount: number; lockedCount: number };
 
 export function itemKindOf(kind: DataKind): "product" | "ingredient" {
   return kind === "stock" || kind === "pack-prices" ? "ingredient" : "product";
@@ -81,10 +81,13 @@ export function isLocked({ kind }: DataTarget, { stage }: Pick<ProductionRun, "s
 }
 
 export function undoOf(applied: readonly DataChange[], data: CurrentData): UndoPlan {
-  const changes = applied
-    .filter(({ target, to }) => !isLocked(target, data.run) && currentValue(data, target) === to)
-    .map(reversed);
-  return { changes, keptCount: applied.length - changes.length };
+  const unchangedSince = applied.filter(({ target, to }) => currentValue(data, target) === to);
+  const changes = unchangedSince.filter(({ target }) => !isLocked(target, data.run)).map(reversed);
+  return {
+    changes,
+    keptCount: applied.length - unchangedSince.length,
+    lockedCount: unchangedSince.length - changes.length,
+  };
 }
 
 export function reversed({ target, from, to }: DataChange): DataChange {

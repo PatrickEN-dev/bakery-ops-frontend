@@ -77,7 +77,7 @@ export function ProductsScreen() {
               <ItemRow
                 item={id}
                 action="change"
-                className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 py-2 sheet:gap-x-4 sheet:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_4.5rem]"
+                className="grid min-h-15 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 py-2 sheet:gap-x-4 sheet:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(4.5rem,auto)]"
               >
                 <span>
                   <span className="font-medium">{name}</span>

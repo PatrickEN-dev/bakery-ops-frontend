@@ -4,6 +4,7 @@ const COLUMN_MEANINGS = [
   "personal",
   "ignored",
   "total",
+  "specialOrder",
   "history",
   "packs",
   "weight",

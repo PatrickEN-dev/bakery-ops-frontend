@@ -518,7 +518,8 @@ export const en = {
     soldAt: (price: string) => `sells for ${price}`,
     costs: (price: string) => `costs ${price}`,
     margin: "Margin after the ingredients:",
-    batchOf: (units: string, grams: string) => `One batch makes ${units} units of ${grams}\u00a0g`,
+    batchOf: (count: number, units: string, grams: string) =>
+      `One batch makes ${units} ${count === 1 ? "unit" : "units"} of ${grams}\u00a0g`,
     newProduct: "New product",
     create: "Create product",
     created: (product: string) => `Product created: ${product}.`,
@@ -770,13 +771,17 @@ export const en = {
     unrelatedNote:
       "It has no product or ingredient from this bakery with a number next to it, so nothing was changed. To see the right format, download the data.",
     nothingNew: "Nothing to change",
+    valuesNotUsable: (count: number) =>
+      count === 1 ? "1 value could not be used" : `${count} values could not be used`,
+    undoIsLocked:
+      "The picking was confirmed, so tonight's orders can no longer change. To undo the import, correct the picking in Production.",
     nothingUsable: "Nothing in this file can be used",
     nothingUsableNote: "Nothing was changed. The reasons are below.",
     recognized: (known: number, total: number) => `Names from this bakery: ${known} of ${total}.`,
     ordersOfBake: (date: string) => `Orders for the night of ${date}`,
     allGood: "Does everything look right?",
     canBeUndone:
-      "Nothing has changed yet. After you apply the changes, you can undo them until you reload or close this page.",
+      "Nothing has changed yet. After you apply the changes, you can undo them until you import another file, reload or close this page.",
     unanswered: (count: number) =>
       count === 1 ? "1 unanswered question will be left out." : `${count} unanswered questions will be left out.`,
     apply: (count: number) => `Apply ${count} ${count === 1 ? "change" : "changes"}`,
@@ -891,6 +896,7 @@ export const en = {
       purchases: "purchases are not imported.",
       recipes: "recipes are not imported. You can change them in Recipes and prices.",
       history: "past production, sales, and stock movements are not imported.",
+      "special-orders": "special orders are not imported. You can change them in Orders, under Special orders.",
       amount: "the names are from this bakery, but there is no column with quantities or prices.",
       "customer-or-date": "there are products and quantities, but no customer or delivery date.",
       "known-customer": "there are products and quantities, but no customer of this bakery.",

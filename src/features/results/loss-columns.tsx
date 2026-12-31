@@ -20,11 +20,9 @@ export function LossColumns(props: LossColumnsProps) {
   const { days, averageCents, averageLabel, highlightedIndex, actionFor } = props;
   const { messages, format } = useLocalization();
   const text = messages.results;
-  const [pickedIndex, setPickedIndex] = useState(highlightedIndex);
-  const [pointedIndex, setPointedIndex] = useState<number | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState(highlightedIndex);
   const lines = axisLines(Math.max(...days.map(({ totalLossCents }) => totalLossCents)));
   const top = lines.at(-1) || 1;
-  const selectedIndex = pointedIndex ?? pickedIndex;
   const selected = days[selectedIndex];
 
   return (
@@ -62,11 +60,8 @@ export function LossColumns(props: LossColumnsProps) {
             ? `${format.fullDate(day.deliveryDate)}: ${text.lostInTheBakery} ${format.price(day.productionLossCents)}, ${text.leftWithCustomers} ${format.price(day.salesLossCents)}`
             : "";
         }}
-        onPoint={setPointedIndex}
-        onPick={(index) => {
-          setPickedIndex(index);
-          setPointedIndex(null);
-        }}
+        onPoint={(index) => index !== null && setSelectedIndex(index)}
+        onPick={setSelectedIndex}
       >
         <div className="draws-up absolute inset-0 flex">
           {days.map(({ deliveryDate, productionLossCents, salesLossCents }, index) => (

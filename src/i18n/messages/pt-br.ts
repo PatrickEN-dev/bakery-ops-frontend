@@ -500,7 +500,8 @@ export const ptBR: Messages = {
     soldAt: (price) => `vendido a ${price}`,
     costs: (price) => `custa ${price}`,
     margin: "Margem depois dos ingredientes:",
-    batchOf: (units, grams) => `Uma receita rende ${units} unidades de ${grams}\u00a0g`,
+    batchOf: (count, units, grams) =>
+      `Uma receita rende ${units} ${count === 1 ? "unidade" : "unidades"} de ${grams}\u00a0g`,
     newProduct: "Novo produto",
     create: "Criar produto",
     created: (product) => `Produto criado: ${product}.`,
@@ -744,12 +745,17 @@ export const ptBR: Messages = {
     unrelatedNote:
       "Ela não tem nenhum produto ou ingrediente daqui com um número ao lado, então nada mudou. Para ver o formato certo, baixe os dados.",
     nothingNew: "Nada para mudar",
+    valuesNotUsable: (count) =>
+      count === 1 ? "1 valor não pôde ser usado" : `${count} valores não puderam ser usados`,
+    undoIsLocked:
+      "A separação foi confirmada, e os pedidos desta noite não mudam mais. Para desfazer a importação, corrija a separação em Produção.",
     nothingUsable: "Nada neste arquivo pôde ser usado",
     nothingUsableNote: "Nada foi alterado. Os motivos estão abaixo.",
     recognized: (known, total) => `Nomes desta padaria: ${known} de ${total}.`,
     ordersOfBake: (date) => `Pedidos da noite de ${date}`,
     allGood: "Tudo certo?",
-    canBeUndone: "Nada mudou ainda. Depois de aplicar, dá para desfazer até recarregar ou fechar esta página.",
+    canBeUndone:
+      "Nada mudou ainda. Depois de aplicar, dá para desfazer até importar outro arquivo, recarregar ou fechar esta página.",
     unanswered: (count) =>
       count === 1 ? "1 pergunta sem resposta vai ficar de fora." : `${count} perguntas sem resposta vão ficar de fora.`,
     apply: (count) => `Aplicar ${count} ${count === 1 ? "mudança" : "mudanças"}`,
@@ -856,6 +862,7 @@ export const ptBR: Messages = {
       purchases: "compras não são importadas.",
       recipes: "receitas não são importadas. Você muda em Receitas e preços.",
       history: "o histórico de produção, vendas e estoque não é importado.",
+      "special-orders": "encomendas não são importadas. Você muda em Pedidos, na aba Encomendas.",
       amount: "os nomes são desta padaria, mas não há coluna com quantidade ou preço.",
       "customer-or-date": "há produtos e quantidades, mas falta o cliente ou a data de entrega.",
       "known-customer": "há produtos e quantidades, mas nenhum cliente é desta padaria.",

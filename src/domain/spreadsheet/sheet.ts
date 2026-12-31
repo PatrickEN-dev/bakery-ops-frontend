@@ -7,6 +7,8 @@ export type Cell = { mergedFrom?: number } & (
   | { kind: "unreadable" }
 );
 
+export type WrittenValue = string | number | { date: IsoDate };
+
 export type SheetRow = { number: number; cells: (Cell | undefined)[] };
 
 export type Sheet = { name: string; isHidden: boolean; hiddenCount: number; rows: readonly SheetRow[] };
@@ -35,7 +37,12 @@ export function textOf(cell: Cell | undefined): string {
   return cell?.kind === "text" ? cell.text : "";
 }
 
+export function writtenValue(cell: Cell | undefined): WrittenValue {
+  if (cell?.kind === "date") return { date: cell.date };
+  return cell?.kind === "number" ? cell.number : textOf(cell);
+}
+
 export function cellText(cell: Cell | undefined): string {
-  if (cell?.kind === "date") return cell.date;
-  return cell?.kind === "number" ? String(cell.number) : textOf(cell);
+  const written = writtenValue(cell);
+  return typeof written === "object" ? written.date : String(written);
 }

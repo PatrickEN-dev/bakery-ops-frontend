@@ -21,11 +21,15 @@ type ItemRowProps = {
 
 export function ItemRow({ item, action, layout = "row", className, children }: ItemRowProps) {
   const { messages } = useLocalization();
-  const panel = usePanel();
+  const { onClick, ...trigger } = usePanel().triggerFor(item);
   return (
     <button
       type="button"
-      {...panel.triggerFor(item)}
+      {...trigger}
+      onClick={({ detail }) => {
+        const isSecondClickOfDoubleClick = detail > 1;
+        if (!isSecondClickOfDoubleClick) onClick();
+      }}
       className={cn(
         "group/row flex w-full items-center gap-3 rounded-[inherit] text-left -outline-offset-2 data-saved:animate-saved sheet:gap-5",
         layouts[layout],

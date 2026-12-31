@@ -102,7 +102,7 @@ describe("an export that nobody edited", () => {
       "recognized stock",
       "recognized pack-prices",
       "recognized sale-prices",
-      "export-only history",
+      "export-only special-orders",
       "export-only purchases",
       "export-only recipes",
       "export-only history",

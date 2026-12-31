@@ -77,6 +77,7 @@ describe("undoOf", () => {
         { target: salePrice, from: 58, to: 60 },
       ],
       keptCount: 0,
+      lockedCount: 0,
     });
   });
 
@@ -87,11 +88,11 @@ describe("undoOf", () => {
     expect(keptCount).toBe(2);
   });
 
-  it("keeps the orders once picking is confirmed", () => {
+  it("tells the orders that are locked by the picking from what changed later", () => {
     const { productionDate, orders } = data.run;
     const picked = { ...data, run: { productionDate, orders, stage: "picked" as const, picked: [], recipes: [] } };
-    const { changes, keptCount } = undoOf(applied, picked);
+    const { changes, keptCount, lockedCount } = undoOf(applied, picked);
     expect(changes.map(({ target }) => target)).toEqual([plan, stock, salePrice]);
-    expect(keptCount).toBe(1);
+    expect({ keptCount, lockedCount }).toEqual({ keptCount: 0, lockedCount: 1 });
   });
 });

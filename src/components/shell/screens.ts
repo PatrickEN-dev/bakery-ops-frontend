@@ -38,5 +38,7 @@ export function useKnownPath() {
 
 function useCurrentPath(): string {
   const { language } = useLocalization();
-  return usePathname().slice(`/${language}`.length);
+  const path = usePathname();
+  const home = `/${language}`;
+  return path === home || path.startsWith(`${home}/`) ? path.slice(home.length) : path;
 }

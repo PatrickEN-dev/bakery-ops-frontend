@@ -24,7 +24,7 @@ export function Answer({ period, note, action, titleRef, children }: AnswerProps
   );
   if (!action) return answer;
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sheet:flex-nowrap sheet:*:last:shrink-0">
       {answer}
       {action}
     </div>

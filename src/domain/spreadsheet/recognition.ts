@@ -7,7 +7,7 @@ import { distinctTexts, headingDate, shareOfNames, type Column, type Table } fro
 import { amountText, hasAmount, isBlank, readDate } from "./values";
 import { mentions, sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
 
-export type ExportOnlyKind = "purchases" | "recipes" | "history";
+export type ExportOnlyKind = "purchases" | "recipes" | "history" | "special-orders";
 
 export type MissingColumn = "amount" | "customer-or-date" | "known-customer";
 
@@ -53,6 +53,7 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
     units: columnOf(table, "unit") ?? table.columns.find((column) => isUntitledUnit(table, column, vocabulary)),
   };
   if (!hasProduct && !names.ingredient) return { status: "unrelated" };
+  if (columnOf(table, "specialOrder")) return { status: "export-only", kind: "special-orders" };
   if (columnOf(table, "history") && (hasProduct || !columnOf(table, "balance")))
     return { status: "export-only", kind: "history" };
   if (hasProduct && names.ingredient) return { status: "export-only", kind: "recipes" };

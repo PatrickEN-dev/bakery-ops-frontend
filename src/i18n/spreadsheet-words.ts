@@ -99,9 +99,8 @@ export const spreadsheetWords: SpreadsheetWords = {
       "km",
       "%",
     ],
+    specialOrder: ["unidades da encomenda", "special order units"],
     history: [
-      "unidades da encomenda",
-      "special order units",
       "movimentacao",
       "movement",
       "producao realizada",

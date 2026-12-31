@@ -1,6 +1,6 @@
 import { isPriceKind } from "../data-change";
 import type { Layout, Meaning } from "./recognition";
-import { cellText, textOf, type SheetRow } from "./sheet";
+import { cellText, textOf, writtenValue, type SheetRow } from "./sheet";
 import type { Amount, Failure, Unit } from "./stored-value";
 import type { Column, Table } from "./tables";
 import { amountText, DECIMAL_MARKS, decimalMarkOf, readAmount, type DecimalMark } from "./values";
@@ -47,14 +47,15 @@ export function createAmountReader(
 
   return (cells, column) => {
     const cell = cells[column.index];
-    if (sharedCells.has(mergeOf(cells, column))) return { failure: "merged-number", detail: cellText(cell) };
-    if (cell?.kind === "number" && cell.number < 0) return { failure: "out-of-range", detail: cellText(cell) };
+    if (sharedCells.has(mergeOf(cells, column))) return { failure: "merged-number", detail: writtenValue(cell) };
+    if (cell?.kind === "number" && cell.number < 0) return { failure: "out-of-range", detail: writtenValue(cell) };
     if (cell?.kind === "number") return { amount: cell.number, unit: unitOf("", column, cells) };
 
-    const detail = cellText(cell);
-    const typed = amountText(detail);
+    const detail = writtenValue(cell);
+    const text = cellText(cell);
+    const typed = amountText(text);
     if (!typed) {
-      const isNegative = amountText(detail.replace(/^\s*[-–—−]/, "")) !== null;
+      const isNegative = amountText(text.replace(/^\s*[-–—−]/, "")) !== null;
       return { failure: isNegative ? "out-of-range" : "not-a-number", detail };
     }
     if (typed.isMoney && !isPriceKind(meaning.kind)) return { failure: "unknown-unit", detail };

@@ -112,7 +112,7 @@ export function ImportReview(props: ImportReviewProps) {
         {[...Map.groupBy(changes, ({ target }) => target.kind)].map(([kind, group]) => (
           <ChangeList key={kind} kind={kind} changes={group} catalog={catalog} />
         ))}
-        <LeftOutList leftOut={leftOut} catalog={catalog} />
+        <LeftOutList leftOut={leftOut} catalog={catalog} startsOpen={changes.length === 0 && unanswered.length === 0} />
         <NoteList notes={notes} />
       </div>
     </WorkArea>
@@ -121,7 +121,7 @@ export function ImportReview(props: ImportReviewProps) {
 
 function summarize(
   text: Messages["spreadsheets"],
-  { tables, changes, unchangedCount }: ImportPlan,
+  { tables, changes, leftOut, unchangedCount }: ImportPlan,
   unansweredCount: number,
 ): { title: string; note?: string } {
   const recognized = tables.filter((table) => table.status === "recognized");
@@ -132,6 +132,8 @@ function summarize(
   if (unansweredCount > 0) return { title: text.questionsFirst(unansweredCount), note: found };
   if (tables.every(({ status }) => status === "unrelated" || status === "hidden"))
     return { title: text.unrelated, note: text.unrelatedNote };
+  if (leftOut.length > 0 && unchangedCount > 0)
+    return { title: text.valuesNotUsable(leftOut.length), note: text.unchanged(unchangedCount) };
   if (unchangedCount > 0) return { title: text.nothingNew, note: text.unchanged(unchangedCount) };
   return { title: text.nothingUsable, note: text.nothingUsableNote };
 }

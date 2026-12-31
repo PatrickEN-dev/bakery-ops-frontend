@@ -101,9 +101,9 @@ describe("applyChanges", () => {
     ]);
     await setValues(api, ...enough);
     await api.confirmPicking({ productionDate, picked: needed });
-    const { changes: back, keptCount } = undoOf(applied, await read());
+    const { changes: back, keptCount, lockedCount } = undoOf(applied, await read());
     expect(back.map(({ target }) => target.kind)).toEqual(["plan", "pack-prices", "sale-prices"]);
-    expect(keptCount).toBe(2);
+    expect({ keptCount, lockedCount }).toEqual({ keptCount: 1, lockedCount: 1 });
     await api.applyChanges({ productionDate, changes: back });
     await expect(api.applyChanges({ productionDate, changes: applied.slice(0, 1) })).rejects.toBeTruthy();
   });

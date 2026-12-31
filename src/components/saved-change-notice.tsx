@@ -9,10 +9,10 @@ type SavedChangeNoticeProps = { change: SavedChange | null; onUndone: () => void
 
 export function SavedChangeNotice({ change, onUndone }: SavedChangeNoticeProps) {
   const current = useCurrentData();
-  const { changes, keptCount } = undoOf(change?.changes ?? [], current);
+  const { changes, keptCount, lockedCount } = undoOf(change?.changes ?? [], current);
   return (
     <UndoNotice
-      text={change && keptCount === 0 ? change.text : null}
+      text={change && keptCount + lockedCount === 0 ? change.text : null}
       onUndo={() => bakeryApi.applyChanges({ productionDate: current.run.productionDate, changes })}
       onUndone={onUndone}
     />

@@ -26,6 +26,10 @@ export function SegmentedControl<Value extends string | number>({
             type="radio"
             name={name}
             checked={option.value === value}
+            onClick={(event) => {
+              const isSecondClickOfDoubleClick = event.detail > 1;
+              if (isSecondClickOfDoubleClick) event.preventDefault();
+            }}
             onChange={() => onChange(option.value)}
             className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
           />

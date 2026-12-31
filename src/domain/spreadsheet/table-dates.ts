@@ -5,7 +5,7 @@ import { compareDays, daysInWeeks, expectedDays, otherPeriods, otherYears, type 
 import type { Ask } from "./questions";
 import type { Layout } from "./recognition";
 import type { Section } from "./sections";
-import { cellText, type Cell, type SheetRow } from "./sheet";
+import { cellText, writtenValue, type Cell, type SheetRow } from "./sheet";
 import { daysIn, roleOf, type StatedDay } from "./statements";
 import type { Failure } from "./stored-value";
 import { headingDate, type Column, type Table } from "./tables";
@@ -96,7 +96,7 @@ export function createDayReader(
 
     const cell = dateColumn ? cells[dateColumn.index] : heading;
     const reading = readDate(cell, words);
-    if (!reading) return { failure: "unreadable-date", detail: cellText(cell) };
+    if (!reading) return { failure: "unreadable-date", detail: writtenValue(cell) };
     let order = knownOrder ?? "dayFirst";
     if (isDoubtful && reading.kind === "date" && reading.dayFirst && reading.monthFirst) {
       const chosen = ask({
@@ -112,7 +112,7 @@ export function createDayReader(
     const inTheWeek = daysInWeeks(days, expected);
     const isNamed = reading.kind === "weekday" && hasOwnDays(layout) && inTheWeek.length > 0;
     const day = dateAmong(reading, isNamed ? inTheWeek : allowed, order);
-    if (!day) return { failure: FAILURES[kind], detail: cellText(cell) };
+    if (!day) return { failure: FAILURES[kind], detail: writtenValue(cell) };
     return { day: kind === "orders" && !hasOwnDays(layout) ? statedDay : day, isWaiting };
   };
 }

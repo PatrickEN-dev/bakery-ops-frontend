@@ -6,9 +6,9 @@ import { describeLeftOut } from "./describe-left-out";
 import { LongList } from "./long-list";
 import { TitledSection } from "./titled-section";
 
-type LeftOutListProps = { leftOut: LeftOut[]; unanswered?: string[]; catalog: Catalog };
+type LeftOutListProps = { leftOut: LeftOut[]; unanswered?: string[]; catalog: Catalog; startsOpen?: boolean };
 
-export function LeftOutList({ leftOut, unanswered = [], catalog }: LeftOutListProps) {
+export function LeftOutList({ leftOut, unanswered = [], catalog, startsOpen = false }: LeftOutListProps) {
   const localization = useLocalization();
   const text = localization.messages.spreadsheets;
   if (leftOut.length === 0 && unanswered.length === 0) return null;
@@ -24,6 +24,7 @@ export function LeftOutList({ leftOut, unanswered = [], catalog }: LeftOutListPr
             title={text.reasons[reason]}
             count={group.length}
             lines={describeLeftOut(localization, catalog, group)}
+            startsOpen={startsOpen}
           />
         ))}
       </div>
@@ -31,10 +32,12 @@ export function LeftOutList({ leftOut, unanswered = [], catalog }: LeftOutListPr
   );
 }
 
-function Reason({ title, count, lines }: { title: string; count: number; lines: string[] }) {
+type ReasonProps = { title: string; count: number; lines: string[]; startsOpen?: boolean };
+
+function Reason({ title, count, lines, startsOpen }: ReasonProps) {
   const { format } = useLocalization();
   return (
-    <details className="group">
+    <details open={startsOpen} className="group">
       <summary className="flex min-h-13 items-center gap-3 rounded-[inherit] px-4 py-2 font-medium -outline-offset-2 sheet:px-5">
         <span className="flex-1">{title}</span>
         <b>{format.units(count)}</b>

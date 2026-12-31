@@ -15,8 +15,8 @@ type OrderDetailProps = {
 export function OrderDetail({ group, run, products, describeUsualSale }: OrderDetailProps) {
   const { messages, format } = useLocalization();
   const shipped = shippedLines(run, group);
-  const lines = (shipped ?? group.lines.map((line) => ({ ...line, shippedUnits: line.order.units })))
-    .map(({ order, name, shippedUnits }) => ({
+  const allLines = (shipped ?? group.lines.map((line) => ({ ...line, shippedUnits: line.order.units }))).map(
+    ({ order, name, shippedUnits }) => ({
       key: orderKey(order),
       productId: order.productId,
       name,
@@ -28,14 +28,15 @@ export function OrderDetail({ group, run, products, describeUsualSale }: OrderDe
       ]
         .filter(Boolean)
         .join(", "),
-    }))
-    .filter(({ units, orderedUnits }) => units > 0 || orderedUnits > 0);
+    }),
+  );
+  const lines = allLines.filter(({ units, orderedUnits }) => units > 0 || orderedUnits > 0);
   return (
     <SidePanel title={group.name} description={shipped ? messages.orders.shipped : group.detail}>
       <PanelBody isReadOnly>
         <UnitsTotal
-          quantities={lines}
-          previousQuantities={shipped ? lines : originalQuantities(group)}
+          quantities={allLines}
+          previousQuantities={shipped ? allLines : originalQuantities(group)}
           products={products}
           note={describeUsualSale(group.lines.map(({ order }) => order))}
         />

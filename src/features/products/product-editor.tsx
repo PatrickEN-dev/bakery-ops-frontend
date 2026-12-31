@@ -81,7 +81,14 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
   return (
     <EditorPanel
       title={product?.name ?? text.newProduct}
-      description={product && text.batchOf(format.units(product.recipe.yieldUnits), format.units(product.bakedGrams))}
+      description={
+        product &&
+        text.batchOf(
+          product.recipe.yieldUnits,
+          format.units(product.recipe.yieldUnits),
+          format.units(product.bakedGrams),
+        )
+      }
       saveLabel={isNew ? text.create : text.save}
       warning={
         missing === null && doughGrams < bakedGrams

@@ -102,6 +102,7 @@ export function createFormat(language: Language) {
     dateRange: (first: IsoDate, last: IsoDate) =>
       withFirstAsOrdinal(dateRange.formatRange(atMidnight(first), atMidnight(last))),
     dayAndMonth: calendarDate({ day: "numeric", month: "long" }),
+    numericDate: calendarDate({ day: "2-digit", month: "2-digit", year: "numeric" }),
     shortDate: calendarDate({ day: "numeric", month: "short" }),
     weekday: (date: IsoDate) => capitalize(weekdayInSentence(date)),
     weekdayInSentence,

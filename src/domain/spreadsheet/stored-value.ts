@@ -1,6 +1,7 @@
 import { findById, isBread, type Catalog, type Ingredient, type Product } from "../catalog";
 import type { DataTarget } from "../data-change";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
+import type { WrittenValue } from "./sheet";
 import { sizeInGrams, type UnitName } from "./words";
 
 export type LeftOutReason =
@@ -25,7 +26,7 @@ export type LeftOutReason =
   | "repeated"
   | "conflict";
 
-export type Failure = { failure: LeftOutReason; detail: string };
+export type Failure = { failure: LeftOutReason; detail: WrittenValue };
 
 export type Unit = { name: UnitName | "unknown" | null; grams: number | null };
 
@@ -59,8 +60,7 @@ function plannedUnits(amount: number, unit: Unit, product: Product): number | Fa
 }
 
 function wholeUnits(amount: number, { name }: Unit, product: Product): number | Failure {
-  const detail = String(amount);
-  if (name === "pack" || name === "unknown") return { failure: "unknown-unit", detail };
+  if (name === "pack" || name === "unknown") return { failure: "unknown-unit", detail: amount };
   const factor =
     name === "kilogram"
       ? GRAMS_PER_KILOGRAM / product.bakedGrams
@@ -68,7 +68,7 @@ function wholeUnits(amount: number, { name }: Unit, product: Product): number | 
         ? 1 / product.bakedGrams
         : FACTOR_BY_UNIT[name ?? "count"];
   const units = Number((amount * factor).toFixed(FLOATING_POINT_DIGITS));
-  return Number.isInteger(units) ? units : { failure: "not-whole", detail };
+  return Number.isInteger(units) ? units : { failure: "not-whole", detail: amount };
 }
 
 function balanceGrams(
@@ -85,7 +85,7 @@ function balanceGrams(
         : name === "pack"
           ? (grams ?? sizeInGrams(nameText) ?? ingredient.packGrams)
           : null;
-  if (factor === null) return { failure: "unknown-unit", detail: String(amount) };
+  if (factor === null) return { failure: "unknown-unit", detail: amount };
   return Math.round(amount * factor);
 }
 
@@ -100,12 +100,11 @@ function packPriceCents(
   const size = grams ?? sizeInGrams(nameText);
   if (size !== null && size !== ingredient.packGrams) return { failure: "other-pack", detail: nameText };
   const isPack = name === null || name === "pack" || name === "count";
-  return isPack ? Math.round(amount * CENTS_PER_REAL) : { failure: "unknown-unit", detail: String(amount) };
+  return isPack ? Math.round(amount * CENTS_PER_REAL) : { failure: "unknown-unit", detail: amount };
 }
 
 function salePriceCents(amount: number, { name }: Unit, product: Product): number | Failure {
-  if (name === "pack" || name === "gram" || name === "unknown")
-    return { failure: "unknown-unit", detail: String(amount) };
+  if (name === "pack" || name === "gram" || name === "unknown") return { failure: "unknown-unit", detail: amount };
   const price =
     name === "kilogram" ? (amount * product.bakedGrams) / GRAMS_PER_KILOGRAM : amount / FACTOR_BY_UNIT[name ?? "count"];
   return Math.round(price * CENTS_PER_REAL);

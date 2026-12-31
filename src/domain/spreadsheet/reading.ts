@@ -6,7 +6,7 @@ import type { ReadingContext } from "./import-context";
 import type { NameKind, NameMatchers } from "./names";
 import type { Answers, Question } from "./questions";
 import type { Layout, Meaning } from "./recognition";
-import { textOf, type SheetRow } from "./sheet";
+import { textOf, type SheetRow, type WrittenValue } from "./sheet";
 import { storedValue, type Amount, type Failure, type LeftOutReason } from "./stored-value";
 import { createDayReader } from "./table-dates";
 import type { Section } from "./sections";
@@ -15,7 +15,7 @@ import { isBlank } from "./values";
 import { cleanText, normalizeText, sizeInGrams } from "./words";
 
 export type LeftOut = { reason: LeftOutReason; sheetName: string; row: number } & (
-  { detail: string } | { target: DataTarget; value: number }
+  { detail: WrittenValue } | { target: DataTarget; value: number }
 );
 
 export type Entry = {

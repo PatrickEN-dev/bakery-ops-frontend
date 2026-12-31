@@ -7,6 +7,7 @@ const COLUMNS: SpreadsheetWords["columns"] = {
   personal: ["cpf"],
   ignored: ["code"],
   total: ["total"],
+  specialOrder: ["special order units"],
   history: ["sold"],
   packs: ["packs"],
   weight: ["weight"],

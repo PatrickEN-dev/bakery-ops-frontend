@@ -68,6 +68,15 @@ export function hasSales(history: readonly ReportedDelivery[], customerId: strin
   return history.some(({ sales }) => sales.some((sale) => sale.customerId === customerId));
 }
 
+export function recordsSinceFirstSale(history: readonly ReportedDelivery[], customerId: string): ReportedDelivery[] {
+  const own = recordsOfCustomer(history, customerId);
+  const [firstDate] = own
+    .filter(({ sales }) => sales.length > 0)
+    .map(({ deliveryDate }) => deliveryDate)
+    .toSorted();
+  return firstDate === undefined ? [] : own.filter(({ deliveryDate }) => deliveryDate >= firstDate);
+}
+
 export function regularSales<Sale extends ReportedSale>(history: readonly RecordOf<Sale>[]): RecordOf<Sale>[] {
   return history
     .map((record) => ({

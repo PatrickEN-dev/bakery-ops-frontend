@@ -4,7 +4,7 @@ import { lateRoutes } from "./oven-program";
 import type { Plant, Route } from "./plant";
 import type { ProductionRun } from "./production-run";
 
-const LATE_FROM_MINUTES = 10;
+export const LATE_FROM_MINUTES = 10;
 
 export type NightDelay = {
   cart: { number: number; minutes: number } | null;

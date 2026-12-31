@@ -1,5 +1,6 @@
 import type { ProductKind } from "@/domain/catalog";
 import type { Messages } from "./en";
+import { pastNightsPtBR } from "./past-nights.pt-br";
 import { shopFloorPtBR } from "./shop-floor.pt-br";
 
 const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
@@ -19,6 +20,7 @@ const productNames: Record<ProductKind, [singular: string, plural: string]> = {
 
 export const ptBR: Messages = {
   shopFloor: shopFloorPtBR,
+  pastNights: pastNightsPtBR,
   bakeryName: "Padaria Modelo",
   description:
     "Produção, estoque e custo de uma padaria de atacado. Demonstração que roda no navegador com dados fictícios.",
@@ -113,6 +115,7 @@ export const ptBR: Messages = {
     oven: "Forno",
     nextNights: "Próximas noites",
     deliveryNotes: "Notas de entrega",
+    pastNights: "Noites anteriores",
     inventory: "Estoque",
     results: "Resultados",
     products: "Receitas e preços",
@@ -925,6 +928,9 @@ export const ptBR: Messages = {
         sales: "Vendas por cliente",
         losses: "Perdas por motivo",
         movements: "Movimentações",
+        racks: "Carros da noite",
+        "oven-stops": "Paradas do forno",
+        "ingredient-lots": "Lotes do estoque",
       },
       columns: {
         bakeDate: "Fornada",
@@ -956,6 +962,18 @@ export const ptBR: Messages = {
         quantity: "Quantidade",
         unit: "Unidade",
         value: "Valor, R$",
+        lot: "Lote",
+        mixerTime: "Hora da masseira",
+        mixerCelsius: "Temperatura da masseira",
+        ovenTime: "Hora do forno",
+        ovenCelsius: "Temperatura ao sair do forno",
+        packingTime: "Hora da embalagem",
+        packingCelsius: "Temperatura da embalagem",
+        stoppedAt: "Hora",
+        stopCause: "Motivo",
+        stoppedMinutes: "Minutos parados",
+        expiresOn: "Validade",
+        leftInLot: "Resta no lote, kg",
       },
       units: { kilogram: "kg", unit: "unidades" },
       water: "Água",

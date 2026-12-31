@@ -34,6 +34,7 @@ export function ExportCard({ data, titleRef }: ExportCardProps) {
         ...text.workbook,
         movements: messages.inventory.kinds,
         lossCauses: lossCauseNames(localization),
+        stopCauses: messages.shopFloor.stop.causes,
         pastSpecialOrders: messages.segments["special-order"],
       };
       const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));

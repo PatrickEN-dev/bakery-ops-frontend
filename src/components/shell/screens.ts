@@ -18,6 +18,7 @@ const SUB_PAGES = [
   "/production/oven",
   "/production/next-nights",
   "/production/delivery-notes",
+  "/production/past-nights",
 ] as const;
 
 export function useScreens() {

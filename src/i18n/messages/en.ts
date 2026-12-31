@@ -9,6 +9,7 @@ import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockLossReason, StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
+import { pastNightsEn } from "./past-nights.en";
 import { shopFloorEn } from "./shop-floor.en";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
@@ -60,6 +61,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
 
 export const en = {
   shopFloor: shopFloorEn,
+  pastNights: pastNightsEn,
   bakeryName: "Padaria Modelo",
   description:
     "Production, stock and cost for a wholesale bakery. A demonstration that runs in the browser with fictional data.",
@@ -130,6 +132,7 @@ export const en = {
     oven: "Oven",
     nextNights: "Next nights",
     deliveryNotes: "Delivery notes",
+    pastNights: "Past nights",
     inventory: "Inventory",
     results: "Results",
     products: "Recipes and prices",
@@ -961,6 +964,9 @@ export const en = {
         sales: "Sales by customer",
         losses: "Losses by cause",
         movements: "Movements",
+        racks: "Racks of the night",
+        "oven-stops": "Oven stops",
+        "ingredient-lots": "Stock lots",
       },
       columns: {
         bakeDate: "Bake date",
@@ -992,10 +998,22 @@ export const en = {
         quantity: "Quantity",
         unit: "Unit",
         value: "Value, R$",
+        lot: "Lot",
+        mixerTime: "Mixer time",
+        mixerCelsius: "Mixer temperature",
+        ovenTime: "Oven time",
+        ovenCelsius: "Temperature out of the oven",
+        packingTime: "Packing time",
+        packingCelsius: "Packing temperature",
+        stoppedAt: "Time",
+        stopCause: "Cause",
+        stoppedMinutes: "Minutes stopped",
+        expiresOn: "Expiry",
+        leftInLot: "Left in the lot, kg",
       },
       units: { kilogram: "kg", unit: "units" },
       water: "Water",
-    } satisfies Omit<ExportTitles, "movements" | "lossCauses" | "pastSpecialOrders">,
+    } satisfies Omit<ExportTitles, "movements" | "lossCauses" | "stopCauses" | "pastSpecialOrders">,
   },
 };
 

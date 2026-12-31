@@ -2,9 +2,10 @@ import type { IsoDate } from "../calendar";
 import { findById, isBread, isRegular, type Catalog, type Ingredient, type Product } from "../catalog";
 import { targetKey, type DataKind, type DataTarget } from "../data-change";
 import { PAST_SPECIAL_ORDERS, type ReportedDelivery } from "../history";
-import type { PastLoss } from "../night-floor";
+import type { CartStep, PastLoss, StopCause } from "../night-floor";
+import { racksOfNight, type PastNight } from "../past-night";
 import type { PlannedDelivery } from "../planning";
-import type { ProductionRun } from "../production-run";
+import { catalogOfNight, type ProductionRun } from "../production-run";
 import { salesValueCents, type SpecialOrder } from "../special-order";
 import type { Stock, StockMovement } from "../stock";
 import { CENTS_PER_REAL, GRAMS_PER_KILOGRAM } from "../units";
@@ -27,6 +28,9 @@ export const EXPORT_SHEETS = [
   "sales",
   "losses",
   "movements",
+  "racks",
+  "oven-stops",
+  "ingredient-lots",
 ] as const;
 
 export type ExportSheet = (typeof EXPORT_SHEETS)[number];
@@ -60,13 +64,26 @@ type ColumnTitle =
   | "lost"
   | "quantity"
   | "unit"
-  | "value";
+  | "value"
+  | "lot"
+  | "mixerTime"
+  | "mixerCelsius"
+  | "ovenTime"
+  | "ovenCelsius"
+  | "packingTime"
+  | "packingCelsius"
+  | "stoppedAt"
+  | "stopCause"
+  | "stoppedMinutes"
+  | "expiresOn"
+  | "leftInLot";
 
 export type ExportTitles = {
   sheets: Record<ExportSheet, string>;
   columns: Record<ColumnTitle, string>;
   movements: Record<StockMovement["kind"], string>;
   lossCauses: Record<PastLoss["cause"], string>;
+  stopCauses: Record<StopCause, string>;
   pastSpecialOrders: string;
   units: { kilogram: string; unit: string };
   water: string;
@@ -80,8 +97,10 @@ export type ExportData = {
   stock: Stock;
   history: readonly ReportedDelivery[];
   pastLosses: readonly PastLoss[];
+  pastNights: readonly PastNight[];
   describePack: (ingredient: Ingredient) => string;
   dateOf: (timestamp: string) => IsoDate;
+  timeOf: (timestamp: string) => string;
 };
 
 type ExportTable = Pick<SheetContent, "columns" | "rows">;
@@ -102,6 +121,9 @@ const TABLES: Record<ExportSheet, (data: ExportData, titles: ExportTitles) => Ex
   sales: salesTable,
   losses: lossesTable,
   movements: movementsTable,
+  racks: racksTable,
+  "oven-stops": ovenStopsTable,
+  "ingredient-lots": ingredientLotsTable,
 };
 
 export function exportSheet(sheet: ExportSheet, data: ExportData, titles: ExportTitles): SheetContent {
@@ -333,6 +355,81 @@ function movementsTable({ catalog, stock, dateOf }: ExportData, titles: ExportTi
         movement.valueCents / CENTS_PER_REAL,
       ];
     }),
+  };
+}
+
+function racksTable({ catalog, pastNights, timeOf }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.bakeDate, "date"),
+      column(columns.lot, "text"),
+      column(columns.product, "text"),
+      column(columns.produced, "whole"),
+      column(columns.mixerTime, "text"),
+      column(columns.mixerCelsius, "decimal"),
+      column(columns.ovenTime, "text"),
+      column(columns.ovenCelsius, "decimal"),
+      column(columns.packingTime, "text"),
+      column(columns.packingCelsius, "decimal"),
+    ],
+    rows: pastNights.flatMap((night) => {
+      const { products } = catalogOfNight(night.run, catalog);
+      return racksOfNight(night, products).map(({ cart, lot, readings }) => {
+        const written = (wanted: CartStep) => {
+          const reading = readings.find(({ step }) => step === wanted);
+          return reading ? [timeOf(reading.at), reading.celsius] : [null, null];
+        };
+        const product = nameIn(products, cart.productId);
+        const { productionDate } = night.run;
+        return [
+          productionDate,
+          lot,
+          product,
+          cart.units,
+          ...written("dough"),
+          ...written("baked"),
+          ...written("packed"),
+        ];
+      });
+    }),
+  };
+}
+
+function ovenStopsTable({ pastNights, timeOf }: ExportData, { columns, stopCauses }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.bakeDate, "date"),
+      column(columns.stoppedAt, "text"),
+      column(columns.stopCause, "text"),
+      column(columns.stoppedMinutes, "whole"),
+    ],
+    rows: pastNights.flatMap(({ run, floor }) =>
+      floor.stops.map(({ startedAt, cause, minutes }) => [
+        run.productionDate,
+        timeOf(startedAt),
+        stopCauses[cause],
+        minutes,
+      ]),
+    ),
+  };
+}
+
+function ingredientLotsTable({ catalog, stock }: ExportData, { columns }: ExportTitles): ExportTable {
+  return {
+    columns: [
+      column(columns.ingredient, "text"),
+      column(columns.lot, "text"),
+      column(columns.expiresOn, "date"),
+      column(columns.leftInLot, "decimal"),
+    ],
+    rows: stock.lots
+      .filter(({ grams }) => grams > 0)
+      .map(({ ingredientId, code, expiresOn, grams }) => [
+        nameIn(catalog.ingredients, ingredientId),
+        code,
+        expiresOn,
+        grams / GRAMS_PER_KILOGRAM,
+      ]),
   };
 }
 

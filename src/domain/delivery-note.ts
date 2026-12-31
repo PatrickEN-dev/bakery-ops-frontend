@@ -74,7 +74,7 @@ export function deliveryNotes(
   );
 }
 
-function cartsOfLine(
+export function cartsOfLine(
   { customerId, units }: CustomerQuantity,
   baked: readonly Cart[],
   losses: readonly BreadLoss[],

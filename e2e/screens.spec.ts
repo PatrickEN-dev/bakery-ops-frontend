@@ -9,6 +9,11 @@ const screens = [
   { path: "/en/orders/special-orders", title: "Special orders", answer: "Not enough chicken breast for Saturday" },
   { path: "/en/production", title: "Production", answer: "Pick the ingredients" },
   { path: "/en/production/next-nights", title: "Next nights", answer: "Saturday is the busiest night" },
+  {
+    path: "/en/production/past-nights",
+    title: "Past nights",
+    answer: "Someone got less bread in 3 of the last 14 nights",
+  },
   { path: "/en/inventory", title: "Inventory", answer: "Buy chicken breast" },
   { path: "/en/results", title: "Results", answer: /^Sales are \d+% below the 7 days before$/ },
   { path: "/en/products", title: "Recipes and prices", answer: "Chicken coxinha has the lowest margin" },
@@ -18,6 +23,11 @@ const screens = [
   { path: "/pt-BR/orders/special-orders", title: "Encomendas", answer: "Falta peito de frango para sábado" },
   { path: "/pt-BR/production", title: "Produção", answer: "Separar os ingredientes" },
   { path: "/pt-BR/production/next-nights", title: "Próximas noites", answer: "Sábado é a noite mais pesada" },
+  {
+    path: "/pt-BR/production/past-nights",
+    title: "Noites anteriores",
+    answer: "Faltou pão em 3 das últimas 14 noites",
+  },
   { path: "/pt-BR/inventory", title: "Estoque", answer: "Comprar peito de frango" },
   { path: "/pt-BR/results", title: "Resultados", answer: /^Vendemos \d+% a menos que nos 7 dias anteriores$/ },
   { path: "/pt-BR/products", title: "Receitas e preços", answer: "Coxinha de frango deixa a menor margem" },

@@ -9,6 +9,7 @@ import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UnitsTotal } from "@/components/side-panel/units-total";
 import type { SavedChange } from "@/components/saved-change-notice";
+import { TextField } from "@/components/text-field";
 import { reasonsOfAverage } from "@/domain/average-reasons";
 import { needsCheck, type BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, isSpecialDay, type IsoDate } from "@/domain/calendar";
@@ -16,13 +17,16 @@ import { findById, type Product } from "@/domain/catalog";
 import type { DataChange } from "@/domain/data-change";
 import type { ReportedDelivery } from "@/domain/history";
 import { missingOvenMinutes } from "@/domain/oven-program";
-import { plannedKey, type PlannedQuantity } from "@/domain/planning";
+import { MAX_PLAN_NOTE_LENGTH, plannedKey, salesExpectedOn, type PlannedQuantity } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
 import { MAX_UNITS } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
+import { ordersReplacingOn } from "@/domain/special-order";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
+
+const NOTE_FIELD = "note";
 
 type NightEditorProps = {
   night: BakeNight;
@@ -30,14 +34,15 @@ type NightEditorProps = {
   forecast: Forecast;
   history: readonly ReportedDelivery[];
   plant: Plant;
+  savedNote: string;
   onSaved: (change: SavedChange) => void;
 };
 
-export function NightEditor({ night, products, forecast, history, plant, onSaved }: NightEditorProps) {
+export function NightEditor({ night, products, forecast, history, plant, savedNote, onSaved }: NightEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.nextNights;
-  const { changes, change, valueSeen } = usePanel();
+  const { changes, texts, seen, change, changeText, valueSeen } = usePanel();
   const breads = useRef<HTMLUListElement>(null);
   const [openedDate, setOpenedDate] = useState(night.deliveryDates.find(isSpecialDay) ?? night.deliveryDates[0]);
   const delivery = night.deliveries.find(({ deliveryDate }) => deliveryDate === openedDate) ?? night.deliveries[0];
@@ -79,6 +84,8 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
       .map((quantity) => ({ deliveryDate, quantity })),
   );
 
+  const typedNote = texts[NOTE_FIELD] ?? savedNote;
+
   function goBackToTheAverage() {
     for (const { deliveryDate, quantity } of adjusted) {
       const key = plannedKey({ deliveryDate, productId: quantity.productId });
@@ -87,7 +94,11 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
   }
 
   function describeReasons({ productId }: PlannedQuantity, deliveryDate: IsoDate): string {
-    const { sales, change: trend, leftUnits } = reasonsOfAverage(history, productId, deliveryDate);
+    const {
+      sales,
+      change: trend,
+      leftUnits,
+    } = reasonsOfAverage(salesExpectedOn(deliveryDate, history, forecast.specialOrders), productId, deliveryDate);
     return [
       ...sales.map(format.units),
       trend && text.selling(describeTrend(localization, trend)),
@@ -117,13 +128,20 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
           };
         }),
     );
-    await bakeryApi.applyChanges({ productionDate: forecast.run.productionDate, changes: planChanges });
-    onSaved({ text: text.saved(format.weekdayInSentence(night.productionDate)), changes: planChanges });
+    const before = seen.texts[NOTE_FIELD] ?? savedNote;
+    const after = adjusted.length > 0 ? typedNote.trim() : "";
+    const saved = {
+      changes: planChanges,
+      planNote: before === after ? undefined : { night: night.productionDate, before, after },
+    };
+    await bakeryApi.applyChanges({ productionDate: forecast.run.productionDate, ...saved });
+    onSaved({ text: text.saved(format.weekdayInSentence(night.productionDate)), ...saved });
   }
 
   if (!delivery) return null;
   const { deliveryDate, quantities } = delivery;
   const reason = isHoliday(deliveryDate) ? text.holidayNote : isPayday(deliveryDate) && text.paydayNote;
+  const replacing = ordersReplacingOn([deliveryDate], forecast.specialOrders).map(({ customerName }) => customerName);
 
   return (
     <EditorPanel
@@ -135,6 +153,7 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
       savesUnchanged={deliveryToConfirm !== undefined}
       savedValues={savedAdjustments}
+      savedTexts={{ [NOTE_FIELD]: savedNote }}
       onSave={save}
     >
       <UnitsTotal
@@ -161,6 +180,9 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
         </div>
       )}
       {reason && <p className="mt-2 font-medium">{reason}</p>}
+      {replacing.length > 0 && (
+        <p className="mt-2 font-medium">{messages.orderPlanning.usualOrder.leftOut(format.list(replacing))}</p>
+      )}
       {adjusted.length > 1 && (
         <Button
           variant="quiet"
@@ -212,6 +234,16 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
           );
         })}
       </ul>
+      {adjusted.length > 0 && (
+        <div className="mt-4">
+          <TextField
+            label={messages.orderPlanning.planNote}
+            value={typedNote}
+            maxLength={MAX_PLAN_NOTE_LENGTH}
+            onChange={(typed) => changeText(NOTE_FIELD, typed, savedNote)}
+          />
+        </div>
+      )}
     </EditorPanel>
   );
 }

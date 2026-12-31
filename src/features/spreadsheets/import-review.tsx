@@ -4,6 +4,7 @@ import { bakeryApi } from "@/api/client";
 import { ActionCard } from "@/components/action-card";
 import { Answer } from "@/components/answer";
 import { Button } from "@/components/button";
+import { LateOrdersQuestion, useAsksAboutLateOrders } from "@/components/late-orders";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
 import type { ImportSource } from "@/domain/spreadsheet/import-context";
@@ -35,7 +36,8 @@ export function ImportReview(props: ImportReviewProps) {
   const { fileName, sheets, source, catalog, titleRef, exportCard, onOpenDialog, onDone } = props;
   const localization = useLocalization();
   const text = localization.messages.spreadsheets;
-  const { productionDate } = source.current.run;
+  const { run } = source.current;
+  const { productionDate } = run;
   const [answers, setAnswers] = useState<Answers>(new Map());
   const plan = planImport(sheets, source, answers);
   const { questions, changes, leftOut, unchangedCount } = plan;
@@ -48,14 +50,16 @@ export function ImportReview(props: ImportReviewProps) {
     ...(isUnrelated ? [] : describeNotUsed(localization, plan)),
   ];
 
-  const apply = useMutation({
-    mutationFn: async () => {
-      const applied = changes.map(({ target, from, to }) => ({ target, from, to }));
-      await bakeryApi.applyChanges({ productionDate, changes: applied });
-      rememberImport({ fileName, productionDate, changes: applied, plan, unanswered });
-    },
-    onSuccess: onDone,
-  });
+  const [asksAboutOrders, setAsksAboutOrders] = useState(false);
+  const isLate = useAsksAboutLateOrders(run) && changes.some(({ target }) => target.kind === "orders");
+
+  async function applyAll() {
+    const applied = changes.map(({ target, from, to }) => ({ target, from, to }));
+    await bakeryApi.applyChanges({ productionDate, changes: applied });
+    rememberImport({ fileName, productionDate, changes: applied, plan, unanswered });
+  }
+
+  const apply = useMutation({ mutationFn: (save: () => Promise<void>) => save(), onSuccess: onDone });
 
   return (
     <WorkArea
@@ -72,7 +76,7 @@ export function ImportReview(props: ImportReviewProps) {
                 variant="onAction"
                 focusableWhenDisabled
                 disabled={apply.isPending}
-                onClick={() => apply.mutate()}
+                onClick={() => (isLate ? setAsksAboutOrders(true) : apply.mutate(applyAll))}
               >
                 {text.apply(changes.length)}
               </Button>
@@ -115,6 +119,17 @@ export function ImportReview(props: ImportReviewProps) {
         <LeftOutList leftOut={leftOut} catalog={catalog} />
         <NoteList notes={notes} />
       </div>
+      {asksAboutOrders && (
+        <LateOrdersQuestion
+          run={run}
+          save={applyAll}
+          onConfirm={(save) => {
+            setAsksAboutOrders(false);
+            apply.mutate(save);
+          }}
+          onGoBack={() => setAsksAboutOrders(false)}
+        />
+      )}
     </WorkArea>
   );
 }

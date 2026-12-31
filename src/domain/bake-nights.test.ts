@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bakeNights,
+  breadsOfNights,
   datesWithoutProduction,
   heaviestNight,
   madeBesidesTheBread,
@@ -105,6 +106,31 @@ const night = (productionDate: string, units = 100): BakeNight => ({
   deliveryDates: [],
   deliveries: [],
   isAdjusted: false,
+});
+
+it("keeps apart what was ordered ahead in the place of the usual order", () => {
+  const instead: SpecialOrder = {
+    id: "instead",
+    customerName: "A",
+    deliveryDate: "2026-08-15",
+    items: [{ productId: "roll", units: 500 }],
+    usualOrder: { customerId: "a", isReplaced: true },
+  };
+  const orders = [{ customerId: "a", productId: "roll", units: 520, originalUnits: 70, replacedUnits: 70 }];
+  const nights = nightsOf({ ...run, orders }, [], [instead]);
+  expect(nights).toMatchObject([{ units: 20, booked: [{ productId: "roll", units: 500 }] }]);
+});
+
+it("adds up each bread of all the nights, special orders too, from the largest to the smallest", () => {
+  const loaf = product("loaf", "bread");
+  const rolls: SpecialOrder = { ...pizzasFor("2026-08-15", 30), items: [{ productId: "roll", units: 5 }] };
+  const planned = delivery("2026-08-18", "2026-08-17", 100);
+  const loaves = { productId: "loaf", units: 300, suggestedUnits: 300, isAdjusted: false };
+  const nights = nightsOf(run, [{ ...planned, quantities: [...planned.quantities, loaves] }], [rolls]);
+  expect(breadsOfNights(nights, [...products, loaf])).toEqual([
+    { productId: "loaf", units: 300 },
+    { productId: "roll", units: 175 },
+  ]);
 });
 
 it("does not call a confirmed average a change", () => {

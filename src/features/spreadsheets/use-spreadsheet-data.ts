@@ -48,6 +48,7 @@ export function useSpreadsheetData(): SpreadsheetData {
     products: catalog.products,
     history,
     adjustments: planAdjustments,
+    specialOrders,
   });
   const current = { run, planAdjustments, balances: stock.balances, catalog };
   return {

@@ -220,7 +220,7 @@ export const en = {
   },
   orders: {
     ordered: (_count: number, customers: string, units: string) => `${customers} ordered ${units}`,
-    canChange: (weekday: string) => `Only ${weekday} night. You can change them until the ingredients are picked.`,
+    canChange: (weekday: string) => `Only ${weekday} night.`,
     planOtherNights: "Plan other nights",
     locked: "The ingredients were already picked. To change an order, correct the picking in Production.",
     closed: (date: string) => `The night is closed. The next one is ${date}.`,
@@ -254,7 +254,7 @@ export const en = {
     saved: (name: string) => `Customer saved: ${name}.`,
     delete: "Delete customer",
     deleted: (name: string) => `Customer deleted: ${name}.`,
-    inUse: "This customer has an order tonight. Take the products out before you delete it.",
+    inUse: "This customer has an order tonight or a special order. Take it out before you delete the customer.",
     isNew: "new customer",
     noRoute: "No route: picks up at the bakery.",
     chooseRoute: "Choose the route",
@@ -306,6 +306,7 @@ export const en = {
     cancelled: (customer: string) => `Special order canceled: ${customer}.`,
     problems: {
       "no-name": () => "Type the customer's name.",
+      "no-answer": () => "Choose one of the two.",
       "too-early": ({ first }) => `Choose a day from ${first} on.`,
       "too-late": ({ last }) => `Choose a day until ${last}.`,
       "no-product": () => "Add at least one product.",
@@ -364,6 +365,33 @@ export const en = {
     saved: (night: string) => `Plan saved: ${night}.`,
   },
   orderPlanning: {
+    closing: {
+      until: (time: string) => `Orders until ${time}.`,
+      closed: (time: string) => `Orders closed at ${time}.`,
+      change: "Change the time",
+      title: "Closing time of the orders",
+      time: "Orders until",
+      rule: "After this time, a change to the night asks you to confirm.",
+      save: "Save time",
+      saved: (time: string) => `Time saved: ${time}.`,
+      question: (time: string) => `Orders closed at ${time}. Change them anyway?`,
+      why: "The dough for this night is already calculated.",
+      changeAnyway: "Change anyway",
+    },
+    usualOrder: {
+      question: "This special order is",
+      answers: { extra: "On top of the usual order", instead: "Instead of the usual order" },
+      insteadNote: "instead of the usual order",
+      replaced: "special order instead of the usual",
+      leftOut: (customers: string) => `Without the usual order of ${customers}: there is a special order instead.`,
+    },
+    planAgainstOrders: (planned: string, ordered: string) =>
+      `The plan was ${planned}, the orders add up to ${ordered}.`,
+    week: {
+      title: "Breads of these nights",
+      total: (units: string, nights: number) => `${units} breads in ${nights} ${nights === 1 ? "night" : "nights"}`,
+    },
+    planNote: "Why it changed (optional)",
     address: "Delivery address (optional)",
     stops: {
       add: "Add a route",

@@ -10,6 +10,7 @@ import { createInitialState } from "./initial-state";
 import { recordLeftovers, reportedHistory } from "./leftovers";
 import { withNewIds } from "./new-ids";
 import { openNextNight } from "./next-night";
+import { acceptLateOrders, saveClosingTime } from "./order-deadline";
 import { pastLosses } from "./past-losses";
 import { pastNights } from "./past-nights";
 import * as purchases from "./purchases";
@@ -80,6 +81,9 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getPastLosses: async () => pastLosses(read()),
     getPastNights: async () => pastNights(read()),
     getStoreroomLosses: async () => everyStoreroomLoss(read()),
+    getOrderDeadline: async () => read().orderDeadline,
+    getOpeningPlan: async () => read().openingPlan,
+    getPlanNotes: async () => read().planNotes,
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
@@ -107,6 +111,8 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     saveBreadLoss: async (command) => update((state) => floor.saveBreadLoss(state, command)),
     saveOvenStop: async (command) => update((state) => floor.saveOvenStop(state, command)),
     savePlant: async (command) => update((state) => floor.savePlant(state, command)),
+    saveClosingTime: async (command) => update((state) => saveClosingTime(state, command)),
+    acceptLateOrders: async (command) => update((state) => acceptLateOrders(state, command)),
   };
 }
 

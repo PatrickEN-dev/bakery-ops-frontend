@@ -21,13 +21,23 @@ import { ordersByCustomer, usualSale } from "@/domain/usual-orders";
 import { describeNightPeriod } from "@/i18n/describe-night-period";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
+import {
+  CLOSING_TIME,
+  ClosingTime,
+  ClosingTimeEditor,
+  ClosingTimeNotice,
+  type ClosingTimeChange,
+} from "./closing-time";
 import { NewCustomer } from "./new-customer";
 import { OrderDetail } from "./order-detail";
 import { OrderEditor } from "./order-editor";
 import { groupOrders, type DescribeUsualSale, type OrderGrouping } from "./order-groups";
 import { OrderList } from "./order-list";
+import { PlanAgainstOrders } from "./plan-against-orders";
 
 const GROUPING_PARAMETER = "by";
+
+type Notice = { kind: "catalog"; change: SavedCatalogChange } | { kind: "closing-time"; change: ClosingTimeChange };
 
 export function OrdersScreen() {
   const localization = useLocalization();
@@ -40,7 +50,8 @@ export function OrdersScreen() {
   const chosenGrouping = useSearchParams().get(GROUPING_PARAMETER);
   const isProductOpen = catalog.products.some(({ id }) => id === item);
   const grouping = chosenGrouping === "product" || (chosenGrouping === null && isProductOpen) ? "product" : "customer";
-  const [lastChange, setLastChange] = useState<SavedCatalogChange | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const showSaved = (change: SavedCatalogChange) => setNotice({ kind: "catalog", change });
 
   const opened = [
     ...groupOrders("product", run.orders, catalog, localization),
@@ -58,6 +69,7 @@ export function OrdersScreen() {
       return (
         <>
           {text.canChange(format.weekdayInSentence(run.productionDate))}{" "}
+          <ClosingTime productionDate={run.productionDate} />{" "}
           <GuardedLink href={`/${language}/production/next-nights`} className={cn(buttonStyles.link, "-my-3")}>
             {text.planOtherNights}
           </GuardedLink>
@@ -82,7 +94,9 @@ export function OrdersScreen() {
         )
       );
     }
-    if (item === NEW_ITEM) return <NewCustomer catalog={catalog} run={run} onSaved={setLastChange} />;
+    if (item === NEW_ITEM) return <NewCustomer catalog={catalog} run={run} onSaved={showSaved} />;
+    if (item === CLOSING_TIME)
+      return <ClosingTimeEditor onSaved={(change) => setNotice({ kind: "closing-time", change })} />;
     return (
       opened && (
         <OrderEditor
@@ -90,7 +104,7 @@ export function OrdersScreen() {
           group={opened}
           forecast={forecast}
           describeUsualSale={describeUsualSale}
-          onSaved={setLastChange}
+          onSaved={showSaved}
         />
       )
     );
@@ -114,6 +128,7 @@ export function OrdersScreen() {
       }
       panel={findPanel()}
     >
+      {run.stage === "open" && <PlanAgainstOrders run={run} products={catalog.products} />}
       <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-1">
         <SegmentedControl
           legend={text.grouping}
@@ -124,7 +139,17 @@ export function OrdersScreen() {
           value={grouping}
           onChange={changeGrouping}
         />
-        <SavedCatalogNotice saved={lastChange} use={forecast} onUndone={() => setLastChange(null)} />
+        <SavedCatalogNotice
+          saved={notice?.kind === "catalog" ? notice.change : null}
+          use={forecast}
+          isReplaced={notice !== null}
+          onUndone={() => setNotice(null)}
+        />
+        <ClosingTimeNotice
+          change={notice?.kind === "closing-time" ? notice.change : null}
+          isReplaced={notice !== null}
+          onUndone={() => setNotice(null)}
+        />
       </div>
       <Arrival key={grouping}>
         <OrderList

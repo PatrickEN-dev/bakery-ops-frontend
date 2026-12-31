@@ -1,6 +1,6 @@
 import { addDays, coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
 import { findById, type Catalog, type Ingredient } from "@/domain/catalog";
-import { planDeliveriesAfterRun } from "@/domain/planning";
+import { planDeliveriesAfterRun, planOfNight } from "@/domain/planning";
 import {
   gramsOf,
   pickingList,
@@ -17,6 +17,7 @@ import { buildDeliveryRecords, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
 import { emptyFloor } from "./floor";
 import { leftoversStillMissing, reportedHistory } from "./leftovers";
+import { USUAL_DEADLINE } from "./order-deadline";
 import { pastNights } from "./past-nights";
 import { buildPastSpecialOrders } from "./past-special-orders";
 import { PLANT } from "./plant-data";
@@ -89,6 +90,15 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
     nextItemNumber: 1,
     movements: [],
     stepMovementIds: {},
+    orderDeadline: USUAL_DEADLINE,
+    openingPlan: planOfNight({
+      productionDate,
+      products: catalog.products,
+      history: reportedHistory({ startedOn: productionDate, run, closedDeliveries: [], leftovers }),
+      adjustments: [],
+      specialOrders,
+    }),
+    planNotes: [],
   };
   const placed = placePurchase(
     opening,
@@ -157,6 +167,7 @@ function targetBalances(
     products: catalog.products,
     history,
     adjustments: [],
+    specialOrders,
   });
   const stock = { balances: [], openPurchases: [], receipts: [], movements: [], lots: [] };
   return ingredientNeeds({ catalog, run, plannedDeliveries, specialOrders, stock }).map((need) => {

@@ -2,6 +2,7 @@ import { Trash2, Undo2 } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
+import { LateOrdersQuestion, useAsksAboutLateOrders } from "@/components/late-orders";
 import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { ItemPicker } from "@/components/side-panel/item-picker";
@@ -55,6 +56,7 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
   const customer = group.grouping === "customer" ? customers.find(({ id }) => id === group.id) : undefined;
   const editedCustomer = customer && withTexts(customer, texts, customers);
   const isEditingCustomer = isCustomerEdited(texts);
+  const isLate = useAsksAboutLateOrders(run) && Object.keys(changes).length > 0;
 
   function add({ order, step }: OrderLine) {
     setAddedKeys([...addedKeys, orderKey(order)]);
@@ -110,6 +112,11 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
       savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
       savedTexts={customer && textsOf(customer)}
+      question={
+        isLate
+          ? (answers) => <LateOrdersQuestion run={run} save={save} onConfirm={answers.save} onGoBack={answers.goBack} />
+          : undefined
+      }
       onSubmit={() => setShowsProblem(true)}
       onSave={save}
     >

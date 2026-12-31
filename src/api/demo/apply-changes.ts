@@ -1,11 +1,12 @@
 import type { ApplyChanges } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
+import { previousProductionDate } from "@/domain/calendar";
 import { findById, isBread } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
-import { plannedDeliveryDates } from "@/domain/planning";
+import { MAX_PLAN_NOTE_LENGTH, noteOf, plannedDeliveryDates, type PlanNoteChange } from "@/domain/planning";
 import type { ProductQuantity } from "@/domain/production-run";
-import { isSpecial, type SpecialOrder } from "@/domain/special-order";
+import { isSpecial, linesOfSpecialOrder, type SpecialOrder } from "@/domain/special-order";
 import {
   appendMovements,
   balancesOf,
@@ -19,10 +20,19 @@ import {
 } from "./demo-state";
 
 export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt: string): DemoState {
-  const { productionDate, changes } = command;
+  const { productionDate, changes, planNote } = command;
   requireCurrentRun(state, productionDate);
   requireValidChanges(state, changes);
-  return countStock(setPrices(setPlan(setOrders(state, changes), changes), changes), changes, occurredAt);
+  const noted = planNote ? setPlanNote(state, planNote) : state;
+  return countStock(setPrices(setPlan(setOrders(noted, changes), changes), changes), changes, occurredAt);
+}
+
+function setPlanNote(state: DemoState, { night, before, after }: PlanNoteChange): DemoState {
+  const plannedNights = plannedDeliveryDates(state.run.productionDate).map(previousProductionDate);
+  if (!plannedNights.includes(night) || after.length > MAX_PLAN_NOTE_LENGTH) throw new ApiError("unknown-item");
+  if (noteOf(state.planNotes, night) !== before) throw new ApiError("stale-values");
+  const others = state.planNotes.filter((note) => note.night !== night);
+  return { ...state, planNotes: after === "" ? others : [...others, { night, text: after }] };
 }
 
 function requireValidChanges(state: DemoState, changes: readonly DataChange[]): void {
@@ -47,7 +57,8 @@ function requireValidChanges(state: DemoState, changes: readonly DataChange[]): 
 
 function setOrders(state: DemoState, changes: readonly DataChange[]): DemoState {
   const units = new Map(changes.map(({ target, to }) => [targetKey(target), to]));
-  const orders = currentRun(state).orders.map((order) => ({
+  const run = currentRun(state);
+  const orders = run.orders.map((order) => ({
     ...order,
     units: units.get(targetKey({ ...order, kind: "orders" })) ?? order.units,
   }));
@@ -55,7 +66,7 @@ function setOrders(state: DemoState, changes: readonly DataChange[]): DemoState 
     ...state,
     run: { ...state.run, orders: orders.filter((order) => !isSpecial(order, state.specialOrders)) },
     specialOrders: state.specialOrders.map((specialOrder) => {
-      const lines = orders.filter(({ customerId }) => customerId === specialOrder.id);
+      const lines = linesOfSpecialOrder(specialOrder, state.specialOrders, { ...run, orders });
       return lines.length > 0 ? withUnits(specialOrder, lines) : specialOrder;
     }),
   };

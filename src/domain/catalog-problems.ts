@@ -45,6 +45,11 @@ export function problemOfCustomer(
   return problemOfName(name, namesOfOtherCustomers(id, customers));
 }
 
+export function customerNamed(name: string, customers: readonly Customer[]): Customer | undefined {
+  const typed = normalizeText(name);
+  return customers.find((customer) => [customer.name, customer.shortName].some((own) => normalizeText(own) === typed));
+}
+
 export function namesOfOtherCustomers(customerId: string, customers: readonly Customer[]): string[] {
   return customers.filter(({ id }) => id !== customerId).flatMap(({ name, shortName }) => [name, shortName]);
 }

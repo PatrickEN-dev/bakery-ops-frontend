@@ -6,6 +6,7 @@ import type { nightsBeyondTheOven } from "@/domain/attention";
 import { madeBesidesTheBread, type BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
 import type { Product } from "@/domain/catalog";
+import { noteOf, type PlanNote } from "@/domain/planning";
 import { totalUnits } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -14,13 +15,14 @@ type NightChartProps = {
   nights: BakeNight[];
   heaviest: BakeNight | null;
   beyondTheOven: ReturnType<typeof nightsBeyondTheOven>;
+  planNotes: PlanNote[];
   products: Product[];
 };
 
 const nightLayout =
   "grid min-h-19 flex-1 max-sheet:py-3 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:row-span-2 sheet:grid-cols-[minmax(0,1fr)_auto] sheet:grid-rows-subgrid sheet:content-stretch sheet:items-stretch sheet:gap-x-0 sheet:gap-y-3";
 
-export function NightChart({ nights, heaviest, beyondTheOven, products }: NightChartProps) {
+export function NightChart({ nights, heaviest, beyondTheOven, planNotes, products }: NightChartProps) {
   const localization = useLocalization();
   const { language, messages } = localization;
   const largest = Math.max(1, ...nights.map(({ units }) => units));
@@ -38,6 +40,7 @@ export function NightChart({ nights, heaviest, beyondTheOven, products }: NightC
             share={night.units / largest}
             isHeaviest={night === heaviest}
             missingMinutes={full?.missingMinutes}
+            note={night.isAdjusted ? noteOf(planNotes, night.productionDate) : ""}
             addition={
               totalUnits(besidesBread) > 0
                 ? messages.nextNights.plus(describeQuantities(localization, besidesBread, products))
@@ -72,10 +75,11 @@ type NightProps = {
   share: number;
   isHeaviest: boolean;
   missingMinutes?: number;
+  note: string;
   addition?: string;
 };
 
-function Night({ night, share, isHeaviest, missingMinutes, addition }: NightProps) {
+function Night({ night, share, isHeaviest, missingMinutes, note, addition }: NightProps) {
   const { messages, format } = useLocalization();
   const isSheetLayout = useSheetLayout();
   const size = `${share * 100}%`;
@@ -105,6 +109,7 @@ function Night({ night, share, isHeaviest, missingMinutes, addition }: NightProp
             </span>
           )}
         </span>
+        {note && <span className="mt-0.5 block text-note whitespace-normal wrap-anywhere">{note}</span>}
         {missingMinutes && (
           <span className="block text-note font-medium whitespace-normal text-alert">
             {messages.shopFloor.nextNights.doesNotFit(format.duration(missingMinutes))}

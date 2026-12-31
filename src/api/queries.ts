@@ -39,3 +39,15 @@ export const storeroomLossesQuery = queryOptions({
 });
 
 export const pastLossesQuery = queryOptions({ queryKey: ["past-losses"], queryFn: () => bakeryApi.getPastLosses() });
+
+export const orderDeadlineQuery = queryOptions({
+  queryKey: ["order-deadline"],
+  queryFn: () => bakeryApi.getOrderDeadline(),
+});
+
+export const openingPlanQuery = queryOptions({
+  queryKey: ["opening-plan"],
+  queryFn: () => bakeryApi.getOpeningPlan(),
+});
+
+export const planNotesQuery = queryOptions({ queryKey: ["plan-notes"], queryFn: () => bakeryApi.getPlanNotes() });

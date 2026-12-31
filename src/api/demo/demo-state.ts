@@ -5,7 +5,8 @@ import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
 import type { NightFloor, PastLoss } from "@/domain/night-floor";
 import type { PastNight } from "@/domain/past-night";
-import type { PlanAdjustment } from "@/domain/planning";
+import type { OrderDeadline } from "@/domain/order-deadline";
+import type { OpeningPlan, PlanAdjustment, PlanNote } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
 import { replayLots } from "@/domain/lots";
 import {
@@ -39,6 +40,9 @@ export type DemoState = {
   nextItemNumber: number;
   movements: StockMovement[];
   stepMovementIds: Partial<Record<ConfirmedStage, string[]>>;
+  orderDeadline: OrderDeadline;
+  openingPlan: OpeningPlan;
+  planNotes: PlanNote[];
 };
 
 export type ConfirmedStage = Exclude<ProductionRun["stage"], "open">;

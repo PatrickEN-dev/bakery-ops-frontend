@@ -95,9 +95,14 @@ export function clockOf(minutes: number): string {
   return `${twoDigits(Math.floor(ofTheDay / MINUTES_PER_HOUR))}:${twoDigits(ofTheDay % MINUTES_PER_HOUR)}`;
 }
 
-export function nightMinutes(clock: string): number | null {
+export function minutesOfClock(clock: string): number | null {
   const [hour, minute] = clock.split(":").map(Number);
   if (hour === undefined || minute === undefined || Number.isNaN(hour + minute)) return null;
-  const ofTheDay = hour * MINUTES_PER_HOUR + minute;
+  return hour * MINUTES_PER_HOUR + minute;
+}
+
+export function nightMinutes(clock: string): number | null {
+  const ofTheDay = minutesOfClock(clock);
+  if (ofTheDay === null) return null;
   return ofTheDay < MINUTES_PER_DAY / 2 ? ofTheDay + MINUTES_PER_DAY : ofTheDay;
 }

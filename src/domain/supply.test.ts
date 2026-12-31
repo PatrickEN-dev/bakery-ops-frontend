@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { IsoDate } from "./calendar";
+import { addDays, type IsoDate } from "./calendar";
 import type { ProductKind } from "./catalog";
 import type { ProductionRun } from "./production-run";
-import type { Forecast } from "./purchasing";
 import type { SpecialOrder } from "./special-order";
-import { forecastWith, supplyOf } from "./supply";
+import { forecastWith, supplyOf, type PlannedForecast } from "./supply";
 
 const WEDNESDAY = "2026-08-12";
 const PACK_GRAMS = 20_000;
@@ -54,8 +53,10 @@ function forecastWhen({
   chickenGrams = 0,
   arrivals = [],
   night = (open) => ({ ...open, stage: "open" }),
-}: Situation): Forecast {
+}: Situation): PlannedForecast {
   return {
+    history: [],
+    planAdjustments: [],
     catalog,
     run: night({ productionDate: WEDNESDAY, orders: [] }),
     plannedDeliveries: [
@@ -177,5 +178,27 @@ describe("forecastWith", () => {
     const afterwards = forecastWith(smaller, forecastWith(tonight, forecast));
     expect(afterwards.specialOrders).toEqual([smaller]);
     expect(supplyOf(smaller, afterwards)).toEqual({ kind: "in-stock" });
+  });
+
+  it("takes the usual order of the customer out of the plan when the new one replaces it", () => {
+    const rolls = (isReplaced: boolean): SpecialOrder => ({
+      ...snacks,
+      items: [{ productId: "roll", units: 500 }],
+      usualOrder: { customerId: "hotel", isReplaced },
+    });
+    const history = Array.from({ length: 49 }, (_, index) => ({
+      deliveryDate: addDays(WEDNESDAY, -index),
+      productId: "roll",
+      producedUnits: 100,
+      unitCostCents: 15,
+      salePriceCents: 58,
+      sales: [{ customerId: "hotel", dispatchedUnits: 100, soldUnits: 100 }],
+    }));
+    const plannedForSaturday = (order: SpecialOrder) =>
+      forecastWith(order, { ...forecastWhen({ specialOrders: [] }), history })
+        .plannedDeliveries.filter(({ deliveryDate }) => deliveryDate === order.deliveryDate)
+        .flatMap(({ quantities }) => quantities.map(({ units }) => units));
+    expect(plannedForSaturday(rolls(false))).toEqual([100]);
+    expect(plannedForSaturday(rolls(true))).toEqual([0]);
   });
 });

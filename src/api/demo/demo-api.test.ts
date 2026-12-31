@@ -44,6 +44,7 @@ async function readNeeds(api: BakeryApi) {
     products: catalog.products,
     history,
     adjustments,
+    specialOrders,
   });
   const forecast = { catalog, run, plannedDeliveries, specialOrders, stock };
   return { ...forecast, history, needs: ingredientNeeds(forecast) };

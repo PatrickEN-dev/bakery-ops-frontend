@@ -201,7 +201,7 @@ export const ptBR: Messages = {
   },
   orders: {
     ordered: (count, customers, units) => `${customers} ${count === 1 ? "pediu" : "pediram"} ${units}`,
-    canChange: (weekday) => `Só a noite de ${weekday}. Dá para mudar até separar os ingredientes.`,
+    canChange: (weekday) => `Só a noite de ${weekday}.`,
     planOtherNights: "Planejar outras noites",
     locked: "Os ingredientes já foram separados. Para mudar um pedido, corrija a separação em Produção.",
     closed: (date) => `A noite está fechada. A próxima é ${date}.`,
@@ -235,7 +235,7 @@ export const ptBR: Messages = {
     saved: (name) => `Cliente salvo: ${name}.`,
     delete: "Excluir cliente",
     deleted: (name) => `Cliente excluído: ${name}.`,
-    inUse: "Este cliente tem pedido nesta noite. Tire os produtos antes de excluir.",
+    inUse: "Este cliente tem pedido nesta noite ou uma encomenda. Tire antes de excluir.",
     isNew: "cliente novo",
     noRoute: "Sem rota: retira na padaria.",
     chooseRoute: "Escolher a rota",
@@ -286,6 +286,7 @@ export const ptBR: Messages = {
     cancelled: (customer) => `Encomenda cancelada: ${customer}.`,
     problems: {
       "no-name": () => "Escreva o nome do cliente.",
+      "no-answer": () => "Escolha uma das duas.",
       "too-early": ({ first }) => `Escolha um dia a partir de ${first}.`,
       "too-late": ({ last }) => `Escolha um dia até ${last}.`,
       "no-product": () => "Ponha pelo menos um produto.",
@@ -345,6 +346,32 @@ export const ptBR: Messages = {
     saved: (night) => `Plano salvo: ${night}.`,
   },
   orderPlanning: {
+    closing: {
+      until: (time) => `Pedidos até as ${time}.`,
+      closed: (time) => `Os pedidos fecharam às ${time}.`,
+      change: "Mudar a hora",
+      title: "Hora de fechar os pedidos",
+      time: "Pedidos até as",
+      rule: "Depois dessa hora, uma mudança na noite pede confirmação.",
+      save: "Salvar hora",
+      saved: (time) => `Hora salva: ${time}.`,
+      question: (time) => `Os pedidos fecharam às ${time}. Mudar mesmo assim?`,
+      why: "A massa desta noite já está calculada.",
+      changeAnyway: "Mudar mesmo assim",
+    },
+    usualOrder: {
+      question: "Esta encomenda é",
+      answers: { extra: "Além do pedido normal", instead: "No lugar do pedido normal" },
+      insteadNote: "no lugar do pedido normal",
+      replaced: "encomenda no lugar do normal",
+      leftOut: (customers) => `Sem o pedido normal de ${customers}: tem encomenda no lugar.`,
+    },
+    planAgainstOrders: (planned, ordered) => `O plano era ${planned}, os pedidos somam ${ordered}.`,
+    week: {
+      title: "Pães destas noites",
+      total: (units, nights) => `${units} pães em ${nights} ${nights === 1 ? "noite" : "noites"}`,
+    },
+    planNote: "Por que mudou (opcional)",
     address: "Endereço da entrega (opcional)",
     stops: {
       add: "Adicionar rota",

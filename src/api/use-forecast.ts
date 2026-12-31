@@ -34,6 +34,7 @@ export function useForecast() {
     products: catalog.products,
     history,
     adjustments: planAdjustments,
+    specialOrders,
   });
   return { catalog, run, planAdjustments, plannedDeliveries, specialOrders, stock, history };
 }

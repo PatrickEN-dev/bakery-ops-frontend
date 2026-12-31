@@ -98,11 +98,15 @@ export function isProductUsed(
   );
 }
 
-export function isCustomerUsed({ run, history }: Pick<CatalogUse, "run" | "history">, customerId: string): boolean {
+export function isCustomerUsed(
+  { run, history, specialOrders }: Pick<CatalogUse, "run" | "history" | "specialOrders">,
+  customerId: string,
+): boolean {
   const isInTheNight = run.orders.some(
     (order) => order.customerId === customerId && (order.units > 0 || run.stage !== "open"),
   );
-  return isInTheNight || hasSales(history, customerId);
+  const isInASpecialOrder = specialOrders.some(({ usualOrder }) => usualOrder?.customerId === customerId);
+  return isInTheNight || isInASpecialOrder || hasSales(history, customerId);
 }
 
 export function isIngredientUsed({ catalog, run, stock }: CatalogUse, ingredientId: string): boolean {

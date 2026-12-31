@@ -17,14 +17,19 @@ export function SpecialOrderList({ orders, products }: SpecialOrderListProps) {
   const text = messages.specialOrders;
   return (
     <RowList aria-label={text.listLabel} className="@container">
-      {orders.map(({ order: { id, customerName, deliveryDate, items }, supply, canChange }) => (
+      {orders.map(({ order: { id, customerName, deliveryDate, items, usualOrder }, supply, canChange }) => (
         <li key={id}>
           <ItemRow
             item={id}
             action={canChange ? "change" : "see"}
             className="grid min-h-19 content-center gap-x-5 py-3 @min-[38rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
           >
-            <span className="font-medium wrap-anywhere">{customerName} </span>
+            <span className="font-medium wrap-anywhere">
+              {customerName}{" "}
+              {usualOrder?.isReplaced && (
+                <span className="font-normal text-soft">{messages.orderPlanning.usualOrder.insteadNote} </span>
+              )}
+            </span>
             <span className="@min-[38rem]:row-span-2 @min-[38rem]:self-center">
               {format.dateInSentence(deliveryDate)}{" "}
             </span>

@@ -2,8 +2,8 @@ import { coveredDeliveries, type IsoDate } from "./calendar";
 import { findById, type Catalog } from "./catalog";
 import { dispatchedUnits, PAST_SPECIAL_ORDERS, recordsOfCustomer, type ReportedDelivery } from "./history";
 import type { PastLoss } from "./night-floor";
-import { totalUnits, type CustomerQuantity, type ProducedQuantity, type RecordedLoss } from "./production-run";
-import type { SpecialOrder } from "./special-order";
+import { totalUnits, unitsOf, type CustomerQuantity, type ProducedQuantity, type RecordedLoss } from "./production-run";
+import { itemsReplacing, type SpecialOrder } from "./special-order";
 import { usualUnits } from "./usual-orders";
 
 type ClosedNight = {
@@ -29,7 +29,10 @@ export function closeNight({ run, specialOrders, history, catalog }: ClosedNight
       const usual = recordsOfCustomer(ownHistory, customerId);
       const unitsByDate = splitUnits(
         totalUnits(lines.filter((line) => line.customerId === customerId)),
-        deliveryDates.map((date) => usualUnits(usual, [date]) ?? 0),
+        deliveryDates.map((date) => {
+          const orderedAhead = itemsReplacing(customerId, date, specialOrders);
+          return orderedAhead ? unitsOf(orderedAhead, productId) : (usualUnits(usual, [date]) ?? 0);
+        }),
       );
       return { customerId, unitsByDate };
     });

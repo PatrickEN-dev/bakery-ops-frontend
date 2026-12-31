@@ -6,7 +6,7 @@ export type ProductQuantity = { productId: string; units: number };
 
 export type CustomerQuantity = ProductQuantity & { customerId: string };
 
-export type Order = CustomerQuantity & { originalUnits: number };
+export type Order = CustomerQuantity & { originalUnits: number; replacedUnits?: number };
 
 export type IngredientQuantity = { ingredientId: string; grams: number };
 

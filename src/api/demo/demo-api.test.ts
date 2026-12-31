@@ -617,6 +617,18 @@ describe("demo commands", () => {
     expect(customers.map(({ id }) => id)).not.toContain("special-2");
   });
 
+  it("keeps what each special order asked for in the night that was closed", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(0);
+    const { orders: dispatched } = await api.getProductionRun();
+    await api.confirmDispatch({ productionDate: WEDNESDAY, dispatched });
+    const asked = await ordersWith("special-1");
+    const nextDay = createDemoApi({ openStorage: () => storage, now: atNoon("2026-08-13") });
+    const night = (await nextDay.getPastNights()).at(-1);
+    expect(night?.run.orders.filter(({ customerId, units }) => customerId === "special-1" && units > 0)).toEqual(asked);
+    expect(asked).not.toEqual([]);
+  });
+
   it("changes the special order when its line in the night changes", async () => {
     const line = { kind: "orders", customerId: "special-1" } as const;
     await setValues(api, [{ ...line, productId: "mozzarella-pizza" }, 45], [{ ...line, productId: "brigadeiro" }, 100]);

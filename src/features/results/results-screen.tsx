@@ -3,7 +3,14 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { catalogQuery, historyQuery, pastLossesQuery, productionRunQuery, storeroomLossesQuery } from "@/api/queries";
+import {
+  catalogQuery,
+  historyQuery,
+  pastLossesQuery,
+  pastNightsQuery,
+  productionRunQuery,
+  storeroomLossesQuery,
+} from "@/api/queries";
 import { pushAddress, replaceAddress } from "@/components/address";
 import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
@@ -19,6 +26,7 @@ import {
   PAST_SPECIAL_ORDERS,
 } from "@/domain/history";
 import { customersWithoutAnswer } from "@/domain/leftovers";
+import { nightsIn } from "@/domain/night-results";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
 import { describeComparedPeriod } from "@/i18n/describe-compared-period";
@@ -43,13 +51,27 @@ export function ResultsScreen() {
   const address = useSearchParams();
   const topic = TOPICS.find((candidate) => candidate === address.get("topic")) ?? "sales";
   const days = PERIOD_DAYS.find((candidate) => String(candidate) === address.get("days")) ?? PERIOD_DAYS[0];
-  const [{ data: catalog }, { data: run }, { data: reported }, { data: pastLosses }, { data: storeroomLosses }] =
-    useSuspenseQueries({
-      queries: [catalogQuery(language), productionRunQuery, historyQuery, pastLossesQuery, storeroomLossesQuery],
-    });
+  const [
+    { data: catalog },
+    { data: run },
+    { data: reported },
+    { data: pastLosses },
+    { data: pastNights },
+    { data: storeroomLosses },
+  ] = useSuspenseQueries({
+    queries: [
+      catalogQuery(language),
+      productionRunQuery,
+      historyQuery,
+      pastLossesQuery,
+      pastNightsQuery,
+      storeroomLossesQuery,
+    ],
+  });
   const period = lastClosedPeriod(reported, run.productionDate, days);
   const history = comparableSales(reported, period);
   const paired = pairedSales(reported, period);
+  const nights = nightsIn(pastNights, period);
   const [firstDate = period.lastDate] = datesIn(period);
   const delivered = reported.filter(
     ({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= run.productionDate,
@@ -124,7 +146,7 @@ export function ResultsScreen() {
       </Tabs.List>
       <Tabs.Panel value="sales">
         <Arrival key={days}>
-          <SalesCharts {...chartsProps} paired={paired} />
+          <SalesCharts {...chartsProps} paired={paired} nights={nights} />
         </Arrival>
       </Tabs.Panel>
       <Tabs.Panel value="margin">
@@ -143,7 +165,13 @@ export function ResultsScreen() {
           </p>
         )}
         <Arrival key={days}>
-          <LossCharts {...chartsProps} paired={paired} pastLosses={pastLosses} storeroomLosses={storeroomLosses} />
+          <LossCharts
+            {...chartsProps}
+            paired={paired}
+            pastLosses={pastLosses}
+            storeroomLosses={storeroomLosses}
+            nights={nights}
+          />
         </Arrival>
       </Tabs.Panel>
       <div className="mt-2">

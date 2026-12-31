@@ -8,10 +8,22 @@ const PAYDAY_BUSINESS_DAY = 5;
 const DAYS_WHEN_THE_CITY_CLOSES = ["01-01", "12-25"];
 const FIXED_NATIONAL_HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
 
+const MILLISECONDS_PER_MINUTE = 60_000;
+
 const isoDateInTheBakery = new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE });
+const wallClockInTheBakery = new Intl.DateTimeFormat("sv-SE", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: BAKERY_TIME_ZONE,
+});
 
 export function bakeryDateOf(moment: Date): IsoDate {
   return isoDateInTheBakery.format(moment);
+}
+
+export function minutesSinceStartOf(date: IsoDate, isoTimestamp: string): number {
+  const wallClock = wallClockInTheBakery.format(new Date(isoTimestamp)).replace(" ", "T");
+  return (Date.parse(`${wallClock}Z`) - Date.parse(`${date}T00:00Z`)) / MILLISECONDS_PER_MINUTE;
 }
 
 export function isRealDate(text: string): boolean {

@@ -137,10 +137,10 @@ describe("sales", () => {
     ]);
   });
 
-  it("orders the ingredients by what was spent on them", () => {
+  it("orders the ingredients by what was spent on them, with how much of each was used", () => {
     expect(ingredientSpending(records, { products: [roll], ingredients: [salt, flour] })).toEqual([
-      { ingredientId: "flour", costCents: 6_400 },
-      { ingredientId: "salt", costCents: 160 },
+      { ingredientId: "flour", grams: 16_000, costCents: 6_400 },
+      { ingredientId: "salt", grams: 1_600, costCents: 160 },
     ]);
   });
 

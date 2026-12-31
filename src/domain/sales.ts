@@ -18,7 +18,7 @@ type CustomerSales = { customerId: string; salesCents: number; share: number };
 
 type SegmentSales = { segment: CustomerSegment; salesCents: number; share: number };
 
-type IngredientSpend = { ingredientId: string; costCents: number };
+type IngredientSpend = { ingredientId: string; grams: number; costCents: number };
 
 export type Trend = { direction: "up" | "down" | "level"; rate: number };
 
@@ -89,6 +89,7 @@ export function ingredientSpending(
   return recipeConsumption(produced, catalog)
     .map(({ ingredientId, grams }) => ({
       ingredientId,
+      grams,
       costCents: Math.round(ingredientCostCents(findById(catalog.ingredients, ingredientId), grams)),
     }))
     .toSorted((a, b) => b.costCents - a.costCents);

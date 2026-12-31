@@ -187,6 +187,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 1_400,
       waterGrams: 31_000,
+      mixingMinutes: 12,
       items: [
         { ingredientId: "wheat-flour", grams: 50_000 },
         { ingredientId: "fresh-yeast", grams: 1_500 },
@@ -205,6 +206,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 280,
       waterGrams: 3_100,
+      mixingMinutes: 12,
       items: [
         { ingredientId: "wheat-flour", grams: 5_000 },
         { ingredientId: "fresh-yeast", grams: 150 },
@@ -223,6 +225,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 320,
       waterGrams: 4_920,
+      mixingMinutes: 12,
       items: [
         { ingredientId: "wheat-flour", grams: 10_000 },
         { ingredientId: "margarine", grams: 1_000 },
@@ -244,6 +247,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 240,
       waterGrams: 3_200,
+      mixingMinutes: 15,
       items: [
         { ingredientId: "brioche-premix", grams: 12_000 },
         { ingredientId: "liquid-egg", grams: 2_000 },
@@ -262,6 +266,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 32,
       waterGrams: 6_000,
+      mixingMinutes: 12,
       items: [
         { ingredientId: "wheat-flour", grams: 10_000 },
         { ingredientId: "margarine", grams: 600 },
@@ -283,6 +288,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 180,
       waterGrams: 7_200,
+      mixingMinutes: 14,
       items: [
         { ingredientId: "wheat-flour", grams: 10_000 },
         { ingredientId: "soybean-oil", grams: 300 },
@@ -302,6 +308,7 @@ const PRODUCTS: Localized<Product>[] = [
     recipe: {
       yieldUnits: 340,
       waterGrams: 4_200,
+      mixingMinutes: 12,
       items: [
         { ingredientId: "wheat-flour", grams: 10_000 },
         { ingredientId: "sugar", grams: 1_800 },

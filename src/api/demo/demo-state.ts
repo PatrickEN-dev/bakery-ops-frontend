@@ -1,6 +1,6 @@
 import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
-import type { Catalog } from "@/domain/catalog";
+import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
 import type { NightFloor, PastLoss } from "@/domain/night-floor";
@@ -37,6 +37,7 @@ export type DemoState = {
   receipts: Receipt[];
   nextPurchaseNumber: number;
   nextItemNumber: number;
+  earlierPrices: ({ ingredientId: string } & Pick<Ingredient, "packPriceCents" | "pricedOn">)[];
   movements: StockMovement[];
   stepMovementIds: Partial<Record<ConfirmedStage, string[]>>;
 };

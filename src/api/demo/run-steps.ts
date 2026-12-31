@@ -47,7 +47,8 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
     const grams = gramsOf(command.picked, ingredientId);
     requireWholeNumber(grams, MAX_STOCK_GRAMS);
     if (grams > balanceGrams) throw new ApiError("insufficient-stock");
-    return { ingredientId, grams, packPriceCents: findById(ingredients, ingredientId).packPriceCents };
+    const { packGrams, packPriceCents } = findById(ingredients, ingredientId);
+    return { ingredientId, grams, packGrams, packPriceCents };
   });
   const movements = picked.map(({ ingredientId, grams }): NewMovement => ({
     kind: "picking",

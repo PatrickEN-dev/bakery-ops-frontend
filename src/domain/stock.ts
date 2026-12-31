@@ -29,6 +29,7 @@ export type IngredientMovement = {
   valueCents: number;
   lot?: LotLabel;
   reason?: StockLossReason;
+  supplierId?: string;
   productionDate?: IsoDate;
   undoes?: string;
 };
@@ -44,9 +45,9 @@ export type ProductMovement = {
 
 export type StockMovement = IngredientMovement | ProductMovement;
 
-export type PurchaseItem = { ingredientId: string; packs: number };
+export type PurchaseItem = { ingredientId: string; packs: number; packPriceCents?: number };
 
-export type PricedItem = PurchaseItem & { packPriceCents: number };
+export type PricedItem = PurchaseItem & { packPriceCents: number; usualPriceCents?: number };
 
 export type ArrivedItem = PricedItem & { expiresOn?: IsoDate; lotCode?: string };
 
@@ -65,6 +66,7 @@ export type Receipt = {
   movementIds: string[];
   balancesAfter: IngredientQuantity[];
   pricesBefore: Record<string, number>;
+  pricedOnBefore: Record<string, IsoDate | undefined>;
 };
 
 export type Arrival = { on: IsoDate; grams: number };
@@ -77,7 +79,7 @@ export type Stock = {
   lots: Lot[];
 };
 
-type CountDoubt = { packsIfCountedInPacks: number | null };
+export type CountDoubt = { packsIfCountedInPacks: number | null };
 
 export function arrivalsOf(openPurchases: readonly OpenPurchase[], { id, packGrams }: Ingredient): Arrival[] {
   return openPurchases.flatMap(({ expectedOn, items }) =>
@@ -85,6 +87,14 @@ export function arrivalsOf(openPurchases: readonly OpenPurchase[], { id, packGra
       .filter(({ ingredientId }) => ingredientId === id)
       .map(({ packs }) => ({ on: expectedOn, grams: packs * packGrams })),
   );
+}
+
+export function isOnTheWay(ingredientId: string, openPurchases: readonly OpenPurchase[]): boolean {
+  return openPurchases.some(({ items }) => items.some((item) => item.ingredientId === ingredientId));
+}
+
+export function undoneMovementIds(movements: readonly StockMovement[]): Set<string> {
+  return new Set(movements.flatMap((movement) => ("undoes" in movement && movement.undoes ? movement.undoes : [])));
 }
 
 export function doubtAboutCount(

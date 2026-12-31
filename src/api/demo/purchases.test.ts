@@ -131,3 +131,39 @@ describe("receiving a purchase", () => {
     expect(await read()).toEqual(before);
   });
 });
+
+describe("writing down another purchase", () => {
+  let api: BakeryApi;
+
+  beforeEach(() => {
+    ({ api } = openBakery(WEDNESDAY));
+  });
+
+  const saltIn = async () => findById((await api.getCatalog("en")).ingredients, "salt");
+  const buySalt = (item: { packs: number; packPriceCents?: number }) =>
+    api.placePurchase({ supplierId: "distributor", items: [{ ingredientId: "salt", ...item }] });
+
+  it("only changes the price of the ingredient when it arrives", async () => {
+    const before = await saltIn();
+    const purchaseId = await buySalt({ packs: 2, packPriceCents: 4_500 });
+    expect(await saltIn()).toEqual(before);
+    await api.receivePurchase({ purchaseId, items: [{ ingredientId: "salt", packs: 2, packPriceCents: 4_500 }] });
+    expect(await saltIn()).toEqual({ ...before, packPriceCents: 4_500, pricedOn: WEDNESDAY });
+    const [latest] = (await api.getStock()).movements;
+    expect(latest).toMatchObject({ kind: "purchase", supplierId: "distributor", grams: 50_000, valueCents: 9_000 });
+    await api.undoReceipt(purchaseId);
+    expect(await saltIn()).toEqual(before);
+  });
+
+  it("confirms the price when it arrives at the usual one", async () => {
+    const { packPriceCents } = await saltIn();
+    const purchaseId = await buySalt({ packs: 1 });
+    await api.receivePurchase({ purchaseId, items: [{ ingredientId: "salt", packs: 1, packPriceCents }] });
+    expect(await saltIn()).toMatchObject({ packPriceCents, pricedOn: WEDNESDAY });
+  });
+
+  it.each([0, 1.5, 10_000_000])("refuses %d as the price of a pack", async (packPriceCents) => {
+    await expect(buySalt({ packs: 1, packPriceCents })).rejects.toEqual(failure("invalid-number"));
+    expect((await api.getStock()).openPurchases).toHaveLength(1);
+  });
+});

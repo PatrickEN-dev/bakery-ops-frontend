@@ -5,6 +5,7 @@ import {
   catalogQuery,
   historyQuery,
   planAdjustmentsQuery,
+  plantQuery,
   productionRunQuery,
   specialOrdersQuery,
   stockQuery,
@@ -19,6 +20,7 @@ export function useForecast() {
     { data: specialOrders },
     { data: stock },
     { data: history },
+    { data: plant },
   ] = useSuspenseQueries({
     queries: [
       catalogQuery(language),
@@ -27,6 +29,7 @@ export function useForecast() {
       specialOrdersQuery,
       stockQuery,
       historyQuery,
+      plantQuery,
     ],
   });
   const plannedDeliveries = planDeliveriesAfterRun({
@@ -35,5 +38,5 @@ export function useForecast() {
     history,
     adjustments: planAdjustments,
   });
-  return { catalog, run, planAdjustments, plannedDeliveries, specialOrders, stock, history };
+  return { catalog, run, planAdjustments, plannedDeliveries, specialOrders, stock, history, plant };
 }

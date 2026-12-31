@@ -1,6 +1,8 @@
 import type { ApplyChanges } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
+import { bakeryDateOf, type IsoDate } from "@/domain/calendar";
 import { findById, isBread } from "@/domain/catalog";
+import { replaceItem } from "@/domain/catalog-change";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
 import { plannedDeliveryDates } from "@/domain/planning";
@@ -22,7 +24,7 @@ export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt
   const { productionDate, changes } = command;
   requireCurrentRun(state, productionDate);
   requireValidChanges(state, changes);
-  return countStock(setPrices(setPlan(setOrders(state, changes), changes), changes), changes, occurredAt);
+  return countStock(setPrices(setPlan(setOrders(state, changes), changes), changes, occurredAt), changes, occurredAt);
 }
 
 function requireValidChanges(state: DemoState, changes: readonly DataChange[]): void {
@@ -79,18 +81,35 @@ function setPlan(state: DemoState, changes: readonly DataChange[]): DemoState {
   return { ...state, planAdjustments: [...untouched, ...adjustments] };
 }
 
-function setPrices(state: DemoState, changes: readonly DataChange[]): DemoState {
+function setPrices(state: DemoState, changes: readonly DataChange[], occurredAt: string): DemoState {
   const prices = new Map(changes.map(({ target, to }) => [targetKey(target), to]));
   const products = state.catalogItems.products.map((product) => ({
     ...product,
     salePriceCents: prices.get(targetKey({ kind: "sale-prices", productId: product.id })) ?? product.salePriceCents,
   }));
-  const ingredients = state.catalogItems.ingredients.map((ingredient) => ({
-    ...ingredient,
-    packPriceCents:
-      prices.get(targetKey({ kind: "pack-prices", ingredientId: ingredient.id })) ?? ingredient.packPriceCents,
-  }));
-  return { ...state, catalogItems: { ...state.catalogItems, products, ingredients } };
+  const today = bakeryDateOf(new Date(occurredAt));
+  return state.catalogItems.ingredients.reduce<DemoState>(
+    (current, { id }) => {
+      const packPriceCents = prices.get(targetKey({ kind: "pack-prices", ingredientId: id }));
+      return packPriceCents ? setPackPrice(current, id, packPriceCents, today) : current;
+    },
+    { ...state, catalogItems: { ...state.catalogItems, products } },
+  );
+}
+
+function setPackPrice(state: DemoState, ingredientId: string, packPriceCents: number, today: IsoDate): DemoState {
+  const { catalogItems, earlierPrices } = state;
+  const before = findById(catalogItems.ingredients, ingredientId);
+  const earlier = earlierPrices.findLast((price) => price.ingredientId === ingredientId);
+  const isUndone = before.pricedOn === today && earlier?.packPriceCents === packPriceCents;
+  const after = { ...before, packPriceCents, pricedOn: isUndone ? earlier.pricedOn : today };
+  return {
+    ...state,
+    catalogItems: { ...catalogItems, ingredients: replaceItem(catalogItems.ingredients, ingredientId, after) },
+    earlierPrices: isUndone
+      ? earlierPrices.filter((price) => price !== earlier)
+      : [...earlierPrices, { ingredientId, packPriceCents: before.packPriceCents, pricedOn: before.pricedOn }],
+  };
 }
 
 function countStock(state: DemoState, changes: readonly DataChange[], occurredAt: string): DemoState {

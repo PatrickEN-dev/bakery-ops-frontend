@@ -10,6 +10,7 @@ import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockLossReason, StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
 import { shopFloorEn } from "./shop-floor.en";
+import { storeroomEn } from "./storeroom.en";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
   sack: ["sack", "sacks"],
@@ -49,6 +50,8 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "leftover-exceeds-delivery": "More was left than the customer received, so nothing was saved.",
   "purchase-not-found": "This purchase was already received or canceled.",
   "receipt-used": "Something changed after this delivery, so it can no longer be undone.",
+  "pack-on-the-way":
+    "A purchase of this ingredient is on the way. Receive or cancel it before changing the weight of the pack.",
   "name-taken": "Something here already has this name, so nothing was saved. Choose another name.",
   "item-in-use": "This is already in use, so it was not deleted.",
   "incomplete-item": "Something is not filled in yet, so nothing was saved.",
@@ -58,6 +61,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
 
 export const en = {
   shopFloor: shopFloorEn,
+  storeroom: storeroomEn,
   bakeryName: "Padaria Modelo",
   description:
     "Production, stock and cost for a wholesale bakery. A demonstration that runs in the browser with fictional data.",
@@ -500,7 +504,6 @@ export const en = {
     newSupplier: "New supplier",
     name: "Name of the supplier",
     days: "Delivers in how many working days?",
-    alsoFor: (count: number) => `Counts for the ${count} ingredients of this supplier`,
     problems: {
       "no-name": "Write the name of the supplier.",
       "name-taken": "There is already a supplier with this name. Choose it from the list.",

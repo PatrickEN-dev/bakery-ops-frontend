@@ -1,0 +1,66 @@
+import type { StoreroomMessages } from "./storeroom.en";
+
+export const storeroomPtBR: StoreroomMessages = {
+  stockValue: (price) => `O estoque de hoje vale ${price}.`,
+  ingredient: {
+    create: "Criar ingrediente",
+    created: (name) => `Ingrediente criado: ${name}.`,
+    delete: "Excluir ingrediente",
+    deleted: (name) => `Ingrediente excluído: ${name}.`,
+    nameAndPack: "Nome e embalagem",
+    packKind: "Tipo de embalagem",
+    waitsForPurchase: "Há uma compra a caminho. Receba ou cancele a compra para mudar o peso da embalagem.",
+    problems: {
+      "no-name": "Escreva o nome do ingrediente.",
+      "name-taken": "Já existe um ingrediente com este nome.",
+      "no-weight": "Diga quanto pesa a embalagem.",
+      "no-price": "Diga o preço da embalagem.",
+    },
+    makes: (units) => `Uma receita rende ${units} unidades`,
+  },
+  packQuestion: {
+    title: (pack) => `Quanto custa ${pack}?`,
+    description: (ingredient, before, after) => `${ingredient}: a embalagem vai de ${before} para ${after}.`,
+    samePrice: (price) => `${price}, o mesmo preço`,
+    sameKilogram: (price) => `${price}, o quilo custa o mesmo`,
+  },
+  allergens: {
+    title: "Alergênicos",
+    marked: (allergens) => `Alergênicos: ${allergens}`,
+    none: "nenhum",
+    notMarked: "ainda não marcados",
+    noneOfThese: "Nenhum destes",
+    note: "Vão na etiqueta de todo produto que leva este ingrediente.",
+  },
+  otherPurchase: {
+    open: "Anotar outra compra",
+    ingredient: "O que você comprou?",
+    choose: "Escolha o ingrediente",
+    problem: "Escolha o ingrediente.",
+    packs: "Quantas embalagens",
+    whereIsIt: "Onde está?",
+    isHere: "Já está aqui",
+    save: "Anotar compra",
+  },
+  prices: {
+    pricedOn: (date) => `Preço de ${date}`,
+    packPricedOn: (pack, date) => `${pack}, preço de ${date}`,
+    old: (count) => (count === 1 ? "1 preço tem mais de 30 dias" : `${count} preços têm mais de 30 dias`),
+    title: "Preços antigos",
+    advice: "Mude os que mudaram. Os outros ficam confirmados.",
+    confirm: "Os preços estão certos",
+    confirmed: "Preços confirmados.",
+  },
+  movements: {
+    purchases: "Compras",
+    purchaseFrom: (supplier) => `Compra de ${supplier}`,
+    pickingFor: (weekday) => `Separação da noite de ${weekday}`,
+  },
+  supplierNamesOn: (ingredients) => `Vale para ${ingredients}`,
+  recipe: {
+    keeps: "Vale por, dias",
+    mixing: "Bater por, minutos (opcional)",
+    mixFor: (minutes, formattedMinutes) => `Bater por ${formattedMinutes} ${minutes === 1 ? "minuto" : "minutos"}.`,
+    piece: (from, to) => `Cada unidade crua pesa de ${from} a ${to}\u00a0g`,
+  },
+};

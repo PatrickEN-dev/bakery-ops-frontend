@@ -19,7 +19,8 @@ export function SupplierLine({ ingredient, catalog, problem }: SupplierLineProps
   const { changes, texts, change, changeText } = usePanel();
   const [isOpen, setIsOpen] = useState(false);
   const { supplier, saved } = supplierIn({ changes, texts }, ingredient, catalog.suppliers);
-  const soldCount = catalog.ingredients.filter(({ supplierId }) => supplierId === supplier.id).length;
+  const sold = catalog.ingredients.filter(({ supplierId }) => supplierId === supplier.id);
+  const soldNames = format.list(sold.map(({ name }) => name.toLowerCase()));
 
   if (!isOpen) {
     return (
@@ -41,19 +42,19 @@ export function SupplierLine({ ingredient, catalog, problem }: SupplierLineProps
     <div className="mt-4 grid gap-3">
       <SupplierFields
         label={text.boughtFrom}
-        suppliers={catalog.suppliers}
+        suppliers={catalog.suppliers.map((one) => (one.id === supplier.id ? supplier : one))}
         newId={NEW_SUPPLIER}
         supplier={supplier}
         savedId={ingredient.supplierId}
-        savedDays={saved?.leadDays}
-        daysNote={saved && soldCount > 1 ? text.alsoFor(soldCount) : undefined}
+        saved={saved ?? undefined}
+        nameHint={saved && sold.length > 1 ? messages.storeroom.supplierNamesOn(soldNames) : undefined}
         isNaming={saved === null}
         startsFocused
         problemOf={(field) =>
           problem && (problem === "no-days") === (field === "days") ? text.problems[problem] : undefined
         }
         onChoose={(id) => changeText(supplierFields.id, id, ingredient.supplierId)}
-        onNameChange={(typed) => changeText(supplierFields.name, typed, "")}
+        onNameChange={(typed) => changeText(supplierFields.name(supplier.id), typed, saved?.name ?? "")}
         onDaysChange={(days, isRefused) =>
           change(supplierFields.days(supplier.id), days, saved?.leadDays ?? 0, isRefused)
         }

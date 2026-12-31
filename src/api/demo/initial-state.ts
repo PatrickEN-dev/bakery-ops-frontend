@@ -21,6 +21,7 @@ import { pastNights } from "./past-nights";
 import { buildPastSpecialOrders } from "./past-special-orders";
 import { PLANT } from "./plant-data";
 import { pseudoRandomBetween } from "./pseudo-random";
+import { datePrices } from "./price-dates";
 import { placePurchase, receivePurchase } from "./purchases";
 import { confirmDispatch, confirmPicking, confirmProduction } from "./run-steps";
 import { buildSpecialOrders } from "./special-orders";
@@ -35,6 +36,7 @@ const BOUGHT_FOR_EACH_ORDER = "chicken";
 const LEAST_GRAMS: Record<string, number> = { "condensed-milk": 5_000, "chocolate-powder": 1_000 };
 const NOT_USED_IN_TIME = { ingredientId: "cheese", expiresInDays: 4, grams: 3_000 };
 const USUAL_SHELF_LIFE_DAYS = 90;
+const DAYS_SINCE_A_PRICE = { least: 3, most: 24 };
 const RECEIVED_ITEMS = [
   { ingredientId: "wheat-flour", packs: 40 },
   { ingredientId: "brioche-premix", packs: 3 },
@@ -87,11 +89,15 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
     receipts: [],
     nextPurchaseNumber: FIRST_PURCHASE_NUMBER,
     nextItemNumber: 1,
+    earlierPrices: [],
     movements: [],
     stepMovementIds: {},
   };
+  const { least, most } = DAYS_SINCE_A_PRICE;
   const placed = placePurchase(
-    opening,
+    datePrices(opening, ({ id }) =>
+      addDays(productionDate, -Math.round(pseudoRandomBetween(`price/${id}`, least, most))),
+    ),
     { supplierId: RECEIVED_SUPPLIER_ID, items: RECEIVED_ITEMS },
     timestamp(previousDate, "08:10"),
   );

@@ -36,6 +36,7 @@ const receiptOf = (arrived: PricedItem[]) => ({
   movementIds: [],
   balancesAfter: [],
   pricesBefore: {},
+  pricedOnBefore: {},
 });
 
 describe("describeReceipt", () => {

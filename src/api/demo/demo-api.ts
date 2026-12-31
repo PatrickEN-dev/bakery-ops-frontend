@@ -12,6 +12,7 @@ import { withNewIds } from "./new-ids";
 import { openNextNight } from "./next-night";
 import { pastLosses } from "./past-losses";
 import { pastNights } from "./past-nights";
+import { withPriceDates } from "./price-dates";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
@@ -85,7 +86,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
     recordLeftovers: async (command) => update((state) => recordLeftovers(state, command)),
     changeCatalog: async (command) => {
-      const change = withNewIds(read(), command);
+      const change = withPriceDates(withNewIds(read(), command), bakeryDateOf(now()));
       update((state) => changeCatalog(state, change, timestamp()));
       return change;
     },

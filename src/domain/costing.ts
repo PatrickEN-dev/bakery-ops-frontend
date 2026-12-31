@@ -1,4 +1,5 @@
 import { findById, type Catalog, type Ingredient, type Product, type Recipe } from "./catalog";
+import type { IngredientQuantity } from "./production-run";
 
 export const MAX_PRICE_CENTS = 9_999_999;
 
@@ -10,6 +11,13 @@ type RawMaterialMargin = { marginCents: number; marginRate: number };
 
 export function ingredientCostCents(ingredient: Ingredient, grams: number): number {
   return (ingredient.packPriceCents * grams) / ingredient.packGrams;
+}
+
+export function stockValueCents(balances: readonly IngredientQuantity[], ingredients: readonly Ingredient[]): number {
+  return balances.reduce(
+    (total, { ingredientId, grams }) => total + ingredientCostCents(findById(ingredients, ingredientId), grams),
+    0,
+  );
 }
 
 export function recipeCost(product: Product, ingredients: readonly Ingredient[]): RecipeCost {

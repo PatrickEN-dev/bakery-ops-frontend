@@ -45,10 +45,10 @@ function closedNight(picked: IngredientQuantity[], producedUnits: number, shippe
     productionDate: "2026-08-12",
     stage: "dispatched",
     orders: [],
-    picked: picked.map((item) => ({
-      ...item,
-      packPriceCents: findById(catalog.ingredients, item.ingredientId).packPriceCents,
-    })),
+    picked: picked.map((item) => {
+      const { packGrams, packPriceCents } = findById(catalog.ingredients, item.ingredientId);
+      return { ...item, packGrams, packPriceCents };
+    }),
     recipes: [],
     produced,
     ...compareWithRecipes(picked, produced, catalog),

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient, Product } from "./catalog";
-import { doughGramsPerUnit, leastProfitableFirst, rawMaterialMargin, recipeCost, unitCostChanges } from "./costing";
+import {
+  doughGramsPerUnit,
+  leastProfitableFirst,
+  rawMaterialMargin,
+  recipeCost,
+  stockValueCents,
+  unitCostChanges,
+} from "./costing";
 
 const flour: Ingredient = {
   id: "flour",
@@ -44,6 +51,17 @@ describe("recipeCost", () => {
     expect(recipeCost({ ...roll, recipe: { ...roll.recipe, ...part } }, [flour, salt]).unitCostCents).toBeCloseTo(
       unitCostCents,
     );
+  });
+});
+
+describe("stockValueCents", () => {
+  it("is what the ingredients in stock cost at the price of today", () => {
+    const salt = { ...flour, id: "salt", packGrams: 1_000, packPriceCents: 280 };
+    const balances = [
+      { ingredientId: "flour", grams: 50_000 },
+      { ingredientId: "salt", grams: 500 },
+    ];
+    expect(stockValueCents(balances, [flour, salt])).toBe(17_640);
   });
 });
 

@@ -1,5 +1,5 @@
 import { bakeryDateOf, type IsoDate } from "./calendar";
-import type { StockLossReason, StockMovement } from "./stock";
+import { undoneMovementIds, type StockLossReason, type StockMovement } from "./stock";
 
 export type StoreroomLoss = {
   occurredOn: IsoDate;
@@ -12,7 +12,7 @@ export type StoreroomLoss = {
 type LossOfReason = Pick<StoreroomLoss, "reason" | "lossCents">;
 
 export function storeroomLosses(movements: readonly StockMovement[]): StoreroomLoss[] {
-  const undoneIds = new Set(movements.flatMap((movement) => ("undoes" in movement ? movement.undoes : undefined)));
+  const undoneIds = undoneMovementIds(movements);
   return movements.flatMap((movement): StoreroomLoss[] => {
     if (!("ingredientId" in movement) || undoneIds.has(movement.id)) return [];
     const { ingredientId, reason, grams, valueCents, occurredAt } = movement;

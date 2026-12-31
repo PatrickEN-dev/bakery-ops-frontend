@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { arrivalsOf, doubtAboutCount, type OpenPurchase } from "./stock";
+import {
+  arrivalsOf,
+  doubtAboutCount,
+  isOnTheWay,
+  undoneMovementIds,
+  type OpenPurchase,
+  type StockMovement,
+} from "./stock";
 
 const FLOUR = {
   id: "flour",
@@ -10,16 +17,39 @@ const FLOUR = {
   packPriceCents: 8_750,
 };
 
-describe("arrivalsOf", () => {
-  const purchase = (expectedOn: string, ingredientId: string, packs: number): OpenPurchase => ({
-    id: `${expectedOn}/${ingredientId}`,
-    supplierId: "mill",
-    placedAt: "2026-08-11T12:00:00Z",
-    expectedOn,
-    isRest: false,
-    items: [{ ingredientId, packs, packPriceCents: 8_750 }],
-  });
+const purchase = (expectedOn: string, ingredientId: string, packs: number): OpenPurchase => ({
+  id: `${expectedOn}/${ingredientId}`,
+  supplierId: "mill",
+  placedAt: "2026-08-11T12:00:00Z",
+  expectedOn,
+  isRest: false,
+  items: [{ ingredientId, packs, packPriceCents: 8_750 }],
+});
 
+describe("isOnTheWay", () => {
+  it("only finds what an open purchase has", () => {
+    const purchases = [purchase("2026-08-12", "flour", 2)];
+    expect(isOnTheWay("flour", purchases)).toBe(true);
+    expect(isOnTheWay("salt", purchases)).toBe(false);
+  });
+});
+
+describe("undoneMovementIds", () => {
+  it("has the movements that a later one takes back", () => {
+    const received: StockMovement = {
+      id: "movement-1",
+      occurredAt: "2026-08-12T12:00:00Z",
+      kind: "purchase",
+      ingredientId: "flour",
+      grams: 25_000,
+      valueCents: 8_750,
+    };
+    const takenBack: StockMovement = { ...received, id: "movement-2", kind: "correction", undoes: "movement-1" };
+    expect(undoneMovementIds([takenBack, received])).toEqual(new Set(["movement-1"]));
+  });
+});
+
+describe("arrivalsOf", () => {
   it("gives the grams of one ingredient and the day of each purchase", () => {
     const purchases = [
       purchase("2026-08-12", "flour", 2),

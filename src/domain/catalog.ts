@@ -1,3 +1,5 @@
+import type { IsoDate } from "./calendar";
+
 export type Supplier = { id: string; name: string; leadDays: number };
 
 export const MAX_LEAD_DAYS = 10;
@@ -13,6 +15,7 @@ export type Ingredient = {
   packKind: PackKind;
   packGrams: number;
   packPriceCents: number;
+  pricedOn?: IsoDate;
   shelfLifeDays?: number;
 };
 
@@ -21,6 +24,7 @@ type RecipeItem = { ingredientId: string; grams: number };
 export type Recipe = {
   yieldUnits: number;
   waterGrams: number;
+  mixingMinutes?: number;
   items: RecipeItem[];
 };
 

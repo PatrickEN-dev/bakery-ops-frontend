@@ -1,5 +1,5 @@
 import type { IsoDate } from "./calendar";
-import { findById, type Catalog, type Product, type Recipe } from "./catalog";
+import { findById, type Catalog, type Ingredient, type Product, type Recipe } from "./catalog";
 import type { LossCause, LossDestination } from "./night-floor";
 
 export type ProductQuantity = { productId: string; units: number };
@@ -16,7 +16,7 @@ export type ProducedQuantity = ProductQuantity & { unitCostCents: number };
 
 export type RecordedLoss = ProducedQuantity & { cause: LossCause; destination: LossDestination };
 
-type PickedQuantity = IngredientQuantity & { packPriceCents: number };
+type PickedQuantity = IngredientQuantity & Pick<Ingredient, "packGrams" | "packPriceCents">;
 
 type Picking = { picked: PickedQuantity[]; recipes: { productId: string; recipe: Recipe }[] };
 
@@ -70,11 +70,10 @@ export function catalogOfNight<Items extends Pick<Catalog, "products" | "ingredi
 ): Items {
   if (run.stage === "open") return catalog;
   const products = run.recipes.map(({ productId, recipe }) => ({ ...findById(catalog.products, productId), recipe }));
-  const prices = new Map(run.picked.map(({ ingredientId, packPriceCents }) => [ingredientId, packPriceCents]));
-  const ingredients = catalog.ingredients.map((ingredient) => ({
-    ...ingredient,
-    packPriceCents: prices.get(ingredient.id) ?? ingredient.packPriceCents,
-  }));
+  const packs = new Map(
+    run.picked.map(({ ingredientId, packGrams, packPriceCents }) => [ingredientId, { packGrams, packPriceCents }]),
+  );
+  const ingredients = catalog.ingredients.map((ingredient) => ({ ...ingredient, ...packs.get(ingredient.id) }));
   return { ...catalog, products, ingredients };
 }
 

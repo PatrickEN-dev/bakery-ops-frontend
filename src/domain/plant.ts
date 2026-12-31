@@ -10,7 +10,7 @@ export type Baking = { unitsPerCart: number; minutes: number; celsius: number; r
 
 export type Route = { id: string; leavesAt: number; customerIds: string[] };
 
-export const ALLERGENS = ["wheat", "milk", "egg", "soy"] as const;
+export const ALLERGENS = ["wheat", "milk", "egg", "soy", "peanut", "nuts", "sesame", "fish", "crustaceans"] as const;
 
 export type Allergen = (typeof ALLERGENS)[number];
 
@@ -42,17 +42,25 @@ const USUAL_BAKING: Record<ProductKind, Baking | null> = {
   sweet: null,
 };
 const USUAL_SHELF_LIFE_DAYS: Record<ProductKind, number> = { bread: 3, pizza: 4, savory: 3, sweet: 5 };
+export const MAX_SHELF_LIFE_DAYS = 365;
 
 export function bakingOf({ baking }: Pick<Plant, "baking">, { id, kind }: Pick<Product, "id" | "kind">): Baking | null {
   return baking[id] ?? USUAL_BAKING[kind];
 }
 
-export function bestBefore(
+export function shelfLifeDaysOf(
   { shelfLifeDays }: Pick<Plant, "shelfLifeDays">,
   { id, kind }: Pick<Product, "id" | "kind">,
+): number {
+  return shelfLifeDays[id] ?? USUAL_SHELF_LIFE_DAYS[kind];
+}
+
+export function bestBefore(
+  plant: Pick<Plant, "shelfLifeDays">,
+  product: Pick<Product, "id" | "kind">,
   productionDate: IsoDate,
 ): IsoDate {
-  return addDays(productionDate, shelfLifeDays[id] ?? USUAL_SHELF_LIFE_DAYS[kind]);
+  return addDays(productionDate, shelfLifeDaysOf(plant, product));
 }
 
 export function allergensOf(

@@ -302,10 +302,10 @@ describe("demo commands", () => {
     expect(await api.getProductionRun()).toMatchObject({ stage: "produced", extraUse: [extraFlour] });
     await api.reopenLastStep({ productionDate: WEDNESDAY });
     const recipes = catalog.products.map(({ id: productId, recipe }) => ({ productId, recipe }));
-    const pickedAtThePrice = picked.map((item) => ({
-      ...item,
-      packPriceCents: findById(catalog.ingredients, item.ingredientId).packPriceCents,
-    }));
+    const pickedAtThePrice = picked.map((item) => {
+      const { packGrams, packPriceCents } = findById(catalog.ingredients, item.ingredientId);
+      return { ...item, packGrams, packPriceCents };
+    });
     expect(await api.getProductionRun()).toEqual({ ...run, stage: "picked", picked: pickedAtThePrice, recipes });
   });
 

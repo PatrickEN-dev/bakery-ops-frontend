@@ -16,7 +16,7 @@ export function StoreroomLossChart({ losses, catalog }: StoreroomLossChartProps)
   if (!largest) return null;
   return (
     <ChartFigure
-      className="wait-4 wide:col-span-2"
+      className="wait-2 wide:col-span-2"
       title={text.lossTitle(format.wholePrice(totalLossCents(losses)))}
       note={text.lossNote}
       table={{

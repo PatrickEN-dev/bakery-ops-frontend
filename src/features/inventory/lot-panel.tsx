@@ -5,7 +5,7 @@ import { Button } from "@/components/button";
 import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Catalog } from "@/domain/catalog";
-import { traceLot } from "@/domain/lot-trace";
+import { receiversOf, traceLot } from "@/domain/lot-trace";
 import type { ProductionRun } from "@/domain/production-run";
 import type { Lot } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -25,6 +25,11 @@ export function LotPanel({ lot, catalog, run }: LotPanelProps) {
     customers.find((customer) => customer.id === id)?.name ?? messages.segments["special-order"];
   const { data: dispatchedNights } = useSuspenseQuery(dispatchedNightsQuery);
   const nights = traceLot(lot, { run, nights: dispatchedNights, products });
+  const receivers = receiversOf(nights);
+  const describeReceivers = () => {
+    if (nights.every(({ isDelivered }) => isDelivered)) return text.receivedBy;
+    return nights.some(({ isDelivered }) => isDelivered) ? text.receivedOrWill : text.goesTo;
+  };
   const facts = [
     { label: text.lot, value: lot.code },
     { label: text.receivedOn, value: lot.receivedOn && format.fullDate(lot.receivedOn) },
@@ -41,29 +46,36 @@ export function LotPanel({ lot, catalog, run }: LotPanelProps) {
             </div>
           ))}
         </dl>
-        <h3 className="mt-6 text-section font-semibold">{text.whereItWent}</h3>
-        {nights.length === 0 && <p className="mt-1 text-soft">{text.notUsedYet}</p>}
-        <ul className="divide-y divide-line-soft">
-          {nights.map(({ productionDate, grams, isDelivered, productIds, customers: received }) => (
-            <li key={productionDate} className="grid gap-2 py-4">
-              <p className="flex justify-between gap-4 font-semibold">
+        {nights.length === 0 && <p className="mt-4 text-soft">{text.notUsedYet}</p>}
+        {receivers.length > 0 && (
+          <>
+            <h3 className="mt-6 text-section font-semibold">{describeReceivers()}</h3>
+            <ul className="mt-1 divide-y divide-line-soft">
+              {receivers.map(({ id, name = customerName(id), productionDates }) => (
+                <li key={id} className="flex min-h-11 items-center justify-between gap-4 py-1.5">
+                  {name}
+                  {productionDates.length < nights.length && (
+                    <span className="shrink-0 text-note text-soft">
+                      {format.list(productionDates.toReversed().map(format.shortDate))}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {nights.length > 0 && <h3 className="mt-6 text-section font-semibold">{text.nights}</h3>}
+        <ul className="mb-2 divide-y divide-line-soft">
+          {nights.map(({ productionDate, grams, isDelivered, productIds }) => (
+            <li key={productionDate} className="py-3">
+              <p className="flex justify-between gap-4 font-medium">
                 <span className="first-letter:uppercase">
                   {text.night(format.weekdayInSentence(productionDate), format.dayAndMonth(productionDate))}
                 </span>
                 <span className="whitespace-nowrap">{inKilograms(grams)}</span>
               </p>
-              <p>
-                <span className="block text-note text-soft">{text.usedIn}</span>
-                {format.list(productIds.map((id) => findById(products, id).name))}
-              </p>
-              <div>
-                <p className="text-note text-soft">{isDelivered ? text.receivedBy : text.goesTo}</p>
-                <ul>
-                  {[...new Set(received.map(({ id, name = customerName(id) }) => name))].map((name) => (
-                    <li key={name}>{name}</li>
-                  ))}
-                </ul>
-              </div>
+              <p className="text-note text-soft">{format.list(productIds.map((id) => findById(products, id).name))}</p>
+              {!isDelivered && <p className="text-note font-medium">{text.notDelivered}</p>}
             </li>
           ))}
         </ul>

@@ -148,6 +148,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
       {missingGrams > 0 && (
         <div className="pb-4">
           <ChoiceRows
+            isCompact
             label={messages.ingredientLots.whatHappened(
               missingGrams / GRAMS_PER_KILOGRAM,
               kilograms(missingGrams),
@@ -159,6 +160,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
           />
         </div>
       )}
+      <LotList lots={stock.lots.filter(({ ingredientId }) => ingredientId === id)} today={run.productionDate} />
       <dl className="divide-y divide-line-soft border-y border-line-soft">
         {lines.map(({ label, grams }) => (
           <div key={label} className="flex min-h-12 items-center justify-between gap-4">
@@ -187,7 +189,6 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         catalog={catalog}
         problem={showsProblem ? problemOfSupplier(supplier, catalog.suppliers) : null}
       />
-      <LotList lots={stock.lots.filter(({ ingredientId }) => ingredientId === id)} today={run.productionDate} />
       <LatestMovements movements={stock.movements} ingredientId={id} />
     </EditorPanel>
   );

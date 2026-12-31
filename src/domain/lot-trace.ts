@@ -17,6 +17,8 @@ type TracedNight = {
   customers: { id: string; name?: string }[];
 };
 
+type Receiver = { id: string; name?: string; productionDates: IsoDate[] };
+
 type TraceSources = { run: ProductionRun; nights: readonly DispatchedNight[]; products: readonly Product[] };
 
 export function traceLot({ ingredientId, uses }: Lot, { run, nights, products }: TraceSources): TracedNight[] {
@@ -39,4 +41,15 @@ export function traceLot({ ingredientId, uses }: Lot, { run, nights, products }:
       };
     })
     .toReversed();
+}
+
+export function receiversOf(nights: readonly TracedNight[]): Receiver[] {
+  const receivers = new Map<string, Receiver>();
+  for (const { productionDate, customers } of nights) {
+    for (const { id, name } of customers) {
+      const { productionDates = [] } = receivers.get(id) ?? {};
+      receivers.set(id, { id, name, productionDates: [...productionDates, productionDate] });
+    }
+  }
+  return [...receivers.values()].toSorted((a, b) => b.productionDates.length - a.productionDates.length);
 }

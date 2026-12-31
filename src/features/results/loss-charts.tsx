@@ -59,13 +59,13 @@ export function LossCharts({ catalog, history, paired, pastLosses, storeroomLoss
         )}
         periodDays={period.days}
       />
-      <LossesByCustomer catalog={catalog} records={records} />
-      <LossesByProduct products={namedLosses(records)} />
-      <LossesByCause losses={pastLosses.filter(({ deliveryDate }) => dates.includes(deliveryDate))} />
       <StoreroomLossChart
         catalog={catalog}
         losses={storeroomLosses.filter(({ occurredOn }) => occurredOn >= (dates[0] ?? period.lastDate))}
       />
+      <LossesByCustomer catalog={catalog} records={records} />
+      <LossesByProduct products={namedLosses(records)} />
+      <LossesByCause losses={pastLosses.filter(({ deliveryDate }) => dates.includes(deliveryDate))} />
       {opened && (
         <DayLosses date={opened.deliveryDate} records={recordsOfOpened} products={namedLosses(recordsOfOpened)} />
       )}

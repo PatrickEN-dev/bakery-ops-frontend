@@ -1,14 +1,23 @@
 import { useId } from "react";
+import { cn } from "./cn";
 
 type ChoiceRowsProps<Value extends string> = {
   label: string;
   options: readonly { value: Value; label: string }[];
   value: Value | null;
   problem?: string;
+  isCompact?: boolean;
   onChange: (value: Value) => void;
 };
 
-export function ChoiceRows<Value extends string>({ label, options, value, problem, onChange }: ChoiceRowsProps<Value>) {
+export function ChoiceRows<Value extends string>({
+  label,
+  options,
+  value,
+  problem,
+  isCompact = false,
+  onChange,
+}: ChoiceRowsProps<Value>) {
   const id = useId();
   const problemId = `${id}problem`;
   return (
@@ -19,11 +28,22 @@ export function ChoiceRows<Value extends string>({ label, options, value, proble
           {problem}
         </p>
       )}
-      <div className="divide-y divide-line-soft overflow-hidden rounded-control border border-field">
+      <div
+        className={
+          isCompact
+            ? "flex flex-wrap gap-2"
+            : "divide-y divide-line-soft overflow-hidden rounded-control border border-field"
+        }
+      >
         {options.map((option, index) => (
           <label
             key={option.value}
-            className="flex min-h-12 cursor-pointer items-center gap-3 px-3 -outline-offset-2 outline-accent hover:bg-tint has-checked:bg-band has-checked:font-semibold has-focus-visible:outline-2"
+            className={cn(
+              "relative flex cursor-pointer items-center px-3 -outline-offset-2 outline-accent hover:bg-tint has-checked:bg-band has-checked:font-semibold has-focus-visible:outline-2",
+              isCompact
+                ? "min-h-11 rounded-control border border-field has-checked:border-accent forced-colors:has-checked:border-4"
+                : "min-h-12 gap-3",
+            )}
           >
             <input
               type="radio"
@@ -31,7 +51,7 @@ export function ChoiceRows<Value extends string>({ label, options, value, proble
               checked={option.value === value}
               data-refused={problem && index === 0 ? "" : undefined}
               onChange={() => onChange(option.value)}
-              className="size-4.5 shrink-0 accent-accent outline-none"
+              className={isCompact ? "sr-only" : "size-4.5 shrink-0 accent-accent outline-none"}
             />
             {option.label}
           </label>

@@ -82,7 +82,10 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 
 ## Business rules worth knowing
 
-- A **run** is one production day and every delivery it covers. Nothing is baked on Sundays, on January 1st or on December 25th, so a Saturday run covers Sunday and Monday.
+- A **run** is one production day and every delivery it covers: the next day, and the days without production after it.
+- The bakery chooses which nights have production, in _Next nights_. It starts without Sundays, so a Saturday run covers Sunday and Monday. Other dates can be written down as closed or as a holiday of the city, and nothing is baked on December 25th and January 1st.
+- New production days count from the next night on. The open night keeps the deliveries it was opened with, and the night right after it cannot be closed, because the bread of the open night only lasts until that day.
+- The plan covers at least 7 delivery days and always ends with a whole night.
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
 - The need is added night by night, and a Saturday night uses the ingredients of two deliveries. Each night counts in steps of 100 g, rounded up, so the plan never asks for less than the picking will weigh. The days that an ingredient lasts count only what is on the shelf, because what is on the way cannot be picked yet.
@@ -94,7 +97,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - An ingredient costs the last price paid for it. An invoice with the ordered price changes nothing, so a price corrected after the order stays.
 - A delivery can be undone until its ingredients are used or counted, or their price changes again.
 - A count at least 3 times away from the balance, and by at least one pack, is asked about before it is saved.
-- Averages skip the national holidays, and also Carnival, Good Friday and Corpus Christi, which are worked out from the date of Easter. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
+- Averages skip the holidays of the city, the national ones, and also Carnival, Good Friday and Corpus Christi, which are worked out from the date of Easter. In the fictional sales, a holiday sells like a Sunday, and on December 25th and January 1st the supermarkets are closed.
 - Orders close at an hour, 13:00 at first, which can be changed at the top of Orders. After it, a change to the night asks once, because the dough is already calculated.
 - When a night opens, the site keeps its plan. Orders says when the orders are 15% or more away from it, or when the plan was made by hand. A changed plan can have a short reason.
 - Only bread has a plan. What is sold as a special order stays out of the averages, because it does not come back every week.
@@ -165,6 +168,7 @@ The screens and the queries stay as they are. What to know before starting:
 - **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, the balance of a dispatch with its losses, the division of a Saturday dispatch between its two deliveries, and the program of the oven, which gives each rack its number.
 - **Two reads join the special orders to the night.** `getProductionRun` returns one line for each customer and product, also with 0 units, and includes the special orders made that night, with the id of the order as `customerId`. `getCatalog` includes their customers, with that same id and the segment `special-order`. Without the lines, the ingredients of those orders are not counted; without the customers, the orders of the night cannot be shown.
 - **`getPastNights` keeps each night whole**: its run, its floor, the ovens and routes of that day and its special orders, so an old delivery note and an old label never change.
+- **Each night keeps its delivery days.** `deliveryDates` is written in the run when the night opens and never worked out again, so a change in `getWorkDays` cannot move a night that is open or closed. Weekdays count from 0, Sunday.
 - **Three reads are about the plan of the night.** `getOrderDeadline` brings the hour when orders close and the night whose late changes were already accepted. `getOpeningPlan` brings the plan as it was when the night opened, and `getPlanNotes` the reason of each changed plan.
 - **Three reads are the floor.** `getPlant` brings the ovens, the times, the program of each bread and the routes, with the customers in the order of the stops. `getNightFloor` brings the temperatures, the lost bread, the stops, the departures, the names of who confirmed and the cleaning of the night, and starts empty on each one. `getPastLosses` brings the losses of the past by cause, and what was only left over has a cause of its own.
 - **`getHistory` says what is not known yet.** It includes the deliveries of a night as soon as its dispatch is confirmed. While a customer has not answered, its `soldUnits` of that delivery is `null`, never the units that it received.
@@ -201,7 +205,7 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 | ----------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Next.js 16 with Cache Components, every page static                     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                                      |
 | TanStack Query over a typed interface                                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                                    |
-| Invalidate everything after a change                                    | Invalidating query by query  | Fourteen small reads. A forgotten key would show a wrong total, which is worse than a repeated read                            |
+| Invalidate everything after a change                                    | Invalidating query by query  | Fifteen small reads. A forgotten key would show a wrong total, which is worse than a repeated read                             |
 | Base UI for the button, tabs, notifications and the dialogs of the menu | A styled component library   | Keyboard and focus behavior come tested; the look stays ours. The editors and their questions use the browser's own `<dialog>` |
 | Charts in HTML, CSS and SVG                                             | A chart library              | Four simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency                     |
 | Movement in CSS, with one component that knows when a screen opens      | An animation library         | Everything can be read and clicked from the first frame, and no inline style breaks the security policy                        |
@@ -245,6 +249,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The warning about missing racks is only for tonight, and counts each rack once, although a real one can be used again.
 - A special order on top of the usual one leaves as pickup at the bakery, even when the customer has a route. One instead of the usual counts in the averages of the next weeks, like any other order of that customer.
 - The last 14 nights always exist: the ones that nobody closed are worked out from the same fictional history. The nights that you close stay in the browser, up to 90 of them.
+- Suppliers follow the usual business days, whatever the bakery chooses for itself. The other dates are single days and do not repeat every year.
 - A blocked lot of a night that was never closed is forgotten together with that night.
 - A stop of the oven counts for all the ovens, so with two of them it is written down only when both stop.
 - The stops of a route follow the order in which its customers were added to it, not a map.

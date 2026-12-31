@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@/domain/catalog";
-import type { SuggestedPurchase } from "@/domain/purchasing";
+import type { IngredientNeed, SuggestedPurchase } from "@/domain/purchasing";
 import type { Supply } from "@/domain/supply";
 import { needToBuy } from "@/domain/test-need";
 import { localizationFor } from "@/i18n/localization";
@@ -75,6 +75,30 @@ describe("describeWhatToBuy", () => {
     expect(describeWhatToBuy(localizationFor("pt-BR"), [purchase(["Cheese"]), purchase(["Ham"])])).toBe(
       "Faltam cheese e ham: 1 saco de 25 kg e 1 saco de 25 kg. Compre até quinta, 13 de agosto.",
     );
+  });
+
+  it("names each pack when there are too many ingredients to name first", () => {
+    const three = [purchase(["Cheese", "Ham"]), purchase(["Sauce"])];
+    expect(describeWhatToBuy(localizationFor("en"), three)).toBe(
+      "3 ingredients are missing: 1 sack of cheese, 1 sack of ham, and 1 sack of sauce. Buy by Thursday, August 13.",
+    );
+    expect(describeWhatToBuy(localizationFor("pt-BR"), three)).toBe(
+      "Faltam 3 ingredientes: 1 saco de cheese, 1 saco de ham e 1 saco de sauce. Compre até quinta, 13 de agosto.",
+    );
+  });
+
+  it("says for how many orders the packs are, when nothing else uses them", () => {
+    const orders = ["party", "fair"].map((id) => ({ id, customerName: id, deliveryDate: "2026-08-15", items: [] }));
+    const shared = { bookedGrams: 25_000, bookedBy: orders };
+    const of = (part: Partial<IngredientNeed>) =>
+      describeWhatToBuy(localizationFor("pt-BR"), [
+        { ...purchase([]), needs: ["Cheese", "Ham"].map((name) => ({ ...needToBuy(name, 1), ...shared, ...part })) },
+      ]);
+    expect(of({})).toBe(
+      "Faltam cheese e ham: 1 saco de 25 kg e 1 saco de 25 kg, para 2 encomendas. Compre até quinta, 13 de agosto.",
+    );
+    expect(of({ bookedBy: orders.slice(1) })).not.toContain("encomenda");
+    expect(of({ minimumGrams: 100 })).not.toContain("encomenda");
   });
 
   it("says that it no longer arrives in time", () => {

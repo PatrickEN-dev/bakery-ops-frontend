@@ -1,11 +1,13 @@
 import type { Product } from "@/domain/catalog";
-import type { SuggestedPurchase } from "@/domain/purchasing";
+import { isOnlyForSpecialOrders, type IngredientNeed, type SuggestedPurchase } from "@/domain/purchasing";
 import type { Supply } from "@/domain/supply";
 import { describeDeadline } from "@/i18n/describe-deadline";
 import { describePacks } from "@/i18n/describe-packs";
-import { describeMissingIngredients } from "@/i18n/describe-purchase";
+import { describeMissingIngredients, packsInSentence } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import type { Localization } from "@/i18n/localization";
+
+const MOST_INGREDIENTS_NAMED = 2;
 
 export function needsAttention(supply: Supply): boolean {
   return supply.kind === "to-buy" || (supply.kind === "on-the-way" && supply.isLate);
@@ -40,13 +42,29 @@ export function describeWhatToBuy(localization: Localization, purchases: readonl
   const missing = describeMissingIngredients(localization, purchases);
   const [first] = purchases;
   if (!first) return missing;
-  const packs = purchases.flatMap(({ needs }) =>
-    needs.map(({ ingredient, packsToBuy }) => describePacks(localization, ingredient, packsToBuy)),
+  const packs = describePacksToBuy(
+    localization,
+    purchases.flatMap(({ needs }) => needs),
   );
   const sentences = [
-    messages.specialOrders.packsToBuy(missing, format.list(packs)),
+    messages.specialOrders.packsToBuy(missing, packs),
     messages.buy(describeDeadline(localization, first)),
   ];
   if (first.isLate) sentences.push(messages.tooLateFor(format.weekdayInSentence(first.neededOn)));
   return sentences.join(" ");
+}
+
+function describePacksToBuy(localization: Localization, needs: readonly IngredientNeed[]): string {
+  const { messages, format } = localization;
+  const packs =
+    needs.length > MOST_INGREDIENTS_NAMED
+      ? packsInSentence(
+          localization,
+          needs.map(({ ingredient, packsToBuy }) => ({ ingredient, packs: packsToBuy })),
+        )
+      : format.list(needs.map(({ ingredient, packsToBuy }) => describePacks(localization, ingredient, packsToBuy)));
+  const [order, ...otherOrders] = new Set(needs.flatMap(({ bookedBy }) => bookedBy));
+  return order && otherOrders.length > 0 && needs.every(isOnlyForSpecialOrders)
+    ? messages.inventory.packsForSpecialOrders(packs, otherOrders.length + 1, order.customerName)
+    : packs;
 }

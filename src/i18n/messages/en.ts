@@ -769,7 +769,7 @@ export const en = {
   spreadsheets: {
     start: "Import a spreadsheet",
     formats: "Excel (.xlsx) or CSV, up to 5 MB",
-    understands: "You can import orders, the week plan, a stock count, and prices.",
+    understands: "You can import orders, the week plan, a stock count, prices, and the sales still missing.",
     choose: "Choose a file",
     drop: "or drop it here",
     release: "Drop it to open it",
@@ -899,6 +899,10 @@ export const en = {
       "other-count": "Stock is only taken from the latest count",
       "partial-run":
         "This night has more than one delivery day, and one is missing. Write 0 if nothing goes out that day",
+      "not-delivered": "This delivery is not in the history of this bakery",
+      "already-answered": "This sale already has an answer. To change it, use Leftovers",
+      "more-than-delivered": "More sold than delivered",
+      "incomplete-answer": "The sales of another product of this delivery are missing. Fill in every product",
       locked: "Orders can no longer change: picking was confirmed",
       "refused-value": "You did not confirm this value",
       "kept-value": "You kept the current value",
@@ -916,7 +920,8 @@ export const en = {
       refused: "left out by you.",
       purchases: "purchases are not imported.",
       recipes: "recipes are not imported. You can change them in Recipes and prices.",
-      history: "past production, sales, and stock movements are not imported.",
+      history:
+        "from the past, only the sales still missing are taken, with the delivery date, customer, product, and units sold.",
       amount: "the names are from this bakery, but there is no column with quantities or prices.",
       "customer-or-date": "there are products and quantities, but no customer or delivery date.",
       "known-customer": "there are products and quantities, but no customer of this bakery.",
@@ -929,7 +934,7 @@ export const en = {
         : `${count} hidden or filtered rows or columns were not read.`,
     exportTitle: "Download the data",
     exportHint:
-      "Change orders, the plan, stock, or prices in the file and import it again. Only what you changed is applied.",
+      "Change orders, the plan, stock, or prices, or fill in the sales still missing, and import the file again. Only what you changed is applied.",
     shareHint: "Sending it to someone? Download only the part they need. The full file shows every price.",
     downloadAll: "Download everything",
     download: "Download",

@@ -49,7 +49,7 @@ export function useSpreadsheetData(): SpreadsheetData {
     history,
     adjustments: planAdjustments,
   });
-  const current = { run, planAdjustments, balances: stock.balances, catalog };
+  const current = { run, planAdjustments, balances: stock.balances, history, catalog };
   return {
     catalog,
     current,

@@ -9,10 +9,19 @@ import { cellText, type Cell, type SheetRow } from "./sheet";
 import { daysIn, roleOf, type StatedDay } from "./statements";
 import type { Failure } from "./stored-value";
 import { headingDate, type Column, type Table } from "./tables";
-import { dateAmong, dateOrderOf, isOneOf, mayBeOneOf, readDate, type DateOrder, type DateReading } from "./values";
+import {
+  dateAmong,
+  dateOrderOf,
+  isOneOf,
+  mayBeOneOf,
+  readDate,
+  type DateOrder,
+  type DateReading,
+  type MonthAndDay,
+} from "./values";
 import { mentions } from "./words";
 
-type DayReader = (
+export type DayReader = (
   cells: SheetRow["cells"],
   column: Column,
   section: Section,
@@ -99,13 +108,7 @@ export function createDayReader(
     if (!reading) return { failure: "unreadable-date", detail: cellText(cell) };
     let order = knownOrder ?? "dayFirst";
     if (isDoubtful && reading.kind === "date" && reading.dayFirst && reading.monthFirst) {
-      const chosen = ask({
-        id: `dates/${table.id}`,
-        type: "date-order",
-        sheetName: table.sheetName,
-        dayFirst: reading.dayFirst.monthAndDay,
-        monthFirst: reading.monthFirst.monthAndDay,
-      });
+      const chosen = askDateOrder(table, reading.dayFirst.monthAndDay, reading.monthFirst.monthAndDay, ask);
       if (chosen === undefined) return null;
       if (chosen === "monthFirst") order = chosen;
     }
@@ -115,6 +118,15 @@ export function createDayReader(
     if (!day) return { failure: FAILURES[kind], detail: cellText(cell) };
     return { day: kind === "orders" && !hasOwnDays(layout) ? statedDay : day, isWaiting };
   };
+}
+
+export function askDateOrder(
+  { id, sheetName }: Table,
+  dayFirst: MonthAndDay,
+  monthFirst: MonthAndDay,
+  ask: Ask,
+): string | undefined {
+  return ask({ id: `dates/${id}`, type: "date-order", sheetName, dayFirst, monthFirst });
 }
 
 export function withBakeDay(table: Table, layout: Layout, kind: DataKind, { words, current }: ImportContext): Layout {

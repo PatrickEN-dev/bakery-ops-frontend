@@ -743,7 +743,7 @@ export const ptBR: Messages = {
   spreadsheets: {
     start: "Importar planilha",
     formats: "Excel (.xlsx) ou CSV, até 5 MB",
-    understands: "Dá para importar pedidos, plano da semana, contagem de estoque e preços.",
+    understands: "Dá para importar pedidos, plano da semana, contagem de estoque, preços e as vendas que faltam.",
     choose: "Escolher arquivo",
     drop: "ou solte aqui",
     release: "Solte para abrir",
@@ -864,6 +864,10 @@ export const ptBR: Messages = {
       "other-week": "O plano só vale para as entregas depois das que estão em Pedidos, até 7 dias à frente",
       "other-count": "O estoque só é lido da contagem mais recente",
       "partial-run": "Esta noite faz mais de um dia de entrega, e falta um. Escreva 0 se não sai nada nesse dia",
+      "not-delivered": "Esta entrega não está no histórico desta padaria",
+      "already-answered": "Esta venda já tem resposta. Para mudar, use Sobras",
+      "more-than-delivered": "Vendeu mais do que foi entregue",
+      "incomplete-answer": "Falta a venda de outro produto desta entrega. Preencha todos",
       locked: "Os pedidos não mudam mais: a separação foi confirmada",
       "refused-value": "Você não confirmou este valor",
       "kept-value": "Você manteve o valor atual",
@@ -880,7 +884,7 @@ export const ptBR: Messages = {
       refused: "você deixou de fora.",
       purchases: "compras não são importadas.",
       recipes: "receitas não são importadas. Você muda em Receitas e preços.",
-      history: "o histórico de produção, vendas e estoque não é importado.",
+      history: "do histórico só entram as vendas que faltam, com entrega, cliente, produto e vendido.",
       amount: "os nomes são desta padaria, mas não há coluna com quantidade ou preço.",
       "customer-or-date": "há produtos e quantidades, mas falta o cliente ou a data de entrega.",
       "known-customer": "há produtos e quantidades, mas nenhum cliente é desta padaria.",
@@ -892,7 +896,8 @@ export const ptBR: Messages = {
         ? "1 linha ou coluna oculta ou filtrada não foi lida."
         : `${count} linhas ou colunas ocultas ou filtradas não foram lidas.`,
     exportTitle: "Baixar os dados",
-    exportHint: "Mude pedidos, plano, estoque ou preços no arquivo e importe de novo. Só o que você mudou é aplicado.",
+    exportHint:
+      "Mude pedidos, plano, estoque ou preços, ou preencha as vendas que faltam, e importe de novo. Só o que você mudou é aplicado.",
     shareHint: "Vai enviar para alguém? Baixe só a parte que interessa. O arquivo completo mostra todos os preços.",
     downloadAll: "Baixar tudo",
     download: "Baixar",

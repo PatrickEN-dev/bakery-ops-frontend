@@ -5,7 +5,7 @@ import { textOf } from "./sheet";
 import { labelIn } from "./statements";
 import { distinctTexts, headingDate, shareOfNames, type Column, type Table } from "./tables";
 import { amountText, hasAmount, isBlank, readDate } from "./values";
-import { mentions, sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
+import { mentions, normalizeText, sizeInGrams, unitIn, withoutSize, type UnitName } from "./words";
 
 export type ExportOnlyKind = "purchases" | "recipes" | "history";
 
@@ -53,8 +53,10 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
     units: columnOf(table, "unit") ?? table.columns.find((column) => isUntitledUnit(table, column, vocabulary)),
   };
   if (!hasProduct && !names.ingredient) return { status: "unrelated" };
-  if (columnOf(table, "history") && (hasProduct || !columnOf(table, "balance")))
-    return { status: "export-only", kind: "history" };
+  if (columnOf(table, "history") && (hasProduct || !columnOf(table, "balance"))) {
+    const [sold] = isOfDeliveries(layout) ? only(soldColumns(table, vocabulary)) : [];
+    return sold ? choose(layout, each("sales", [sold])) : { status: "export-only", kind: "history" };
+  }
   if (hasProduct && names.ingredient) return { status: "export-only", kind: "recipes" };
 
   const nameIndexes = Object.values(names).map(({ index }) => index);
@@ -64,6 +66,14 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
   const isLabelled = table.titles.texts.some((title) => labelIn(title, vocabulary) === "customer");
   const mayBeATitle = layout.hasCustomerAbove && !above.includes("certain") && !isLabelled;
   return mayBeATitle ? orPlan(recognizeProducts(facts)) : recognizeProducts(facts);
+}
+
+function isOfDeliveries({ names, across, dates }: Layout): boolean {
+  return Boolean(names.customer && names.product) && across === null && dates?.meaning === "deliveryDate";
+}
+
+function soldColumns({ columns }: Table, { words }: Vocabulary): Column[] {
+  return columns.filter(({ title, amounts }) => amounts > 0 && words.soldTitles.includes(normalizeText(title)));
 }
 
 function recognizeProducts(facts: Facts): Recognition {

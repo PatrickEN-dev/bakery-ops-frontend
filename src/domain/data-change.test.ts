@@ -27,6 +27,19 @@ const data: CurrentData = {
   },
   planAdjustments: [{ deliveryDate: "2027-03-12", productId: "roll", units: 0 }],
   balances: [{ ingredientId: "flour", grams: 12_345 }],
+  history: [
+    {
+      deliveryDate: "2027-03-09",
+      productId: "roll",
+      producedUnits: 180,
+      unitCostCents: 20,
+      salePriceCents: 58,
+      sales: [
+        { customerId: "moon", dispatchedUnits: 100, soldUnits: 90 },
+        { customerId: "sun", dispatchedUnits: 80, soldUnits: null },
+      ],
+    },
+  ],
   catalog: { products: [roll], ingredients: [flour] },
 };
 
@@ -35,6 +48,7 @@ const plan: DataTarget = { kind: "plan", deliveryDate: "2027-03-12", productId: 
 const stock: DataTarget = { kind: "stock", ingredientId: "flour" };
 const packPrice: DataTarget = { kind: "pack-prices", ingredientId: "flour" };
 const salePrice: DataTarget = { kind: "sale-prices", productId: "roll" };
+const sale: DataTarget = { kind: "sales", deliveryDate: "2027-03-09", customerId: "moon", productId: "roll" };
 
 describe("currentValue", () => {
   it.each<[DataTarget, number, string]>([
@@ -43,20 +57,23 @@ describe("currentValue", () => {
     [stock, 12_345, "stock/flour"],
     [packPrice, 8_750, "pack-prices/flour"],
     [salePrice, 58, "sale-prices/roll"],
+    [sale, 90, "sales/2027-03-09/moon/roll"],
   ])("finds the number of %o", (target, value, key) => {
     expect(currentValue(data, target)).toBe(value);
     expect(targetKey(target)).toBe(key);
   });
 
-  it("has no number for an item that does not exist, and null for a day without a typed plan", () => {
+  it("has no number for an item that does not exist, and null for a day without a typed plan or a sale without an answer", () => {
     const missing: DataTarget[] = [
       { ...order, customerId: "sun" },
       { ...stock, ingredientId: "sugar" },
       { ...packPrice, ingredientId: "sugar" },
       { ...salePrice, productId: "loaf" },
+      { ...sale, deliveryDate: "2027-03-08" },
     ];
     expect(missing.map((target) => currentValue(data, target))).toEqual(missing.map(() => undefined));
     expect(currentValue(data, { ...plan, deliveryDate: "2027-03-13" })).toBeNull();
+    expect(currentValue(data, { ...sale, customerId: "sun" })).toBeNull();
   });
 });
 

@@ -64,7 +64,8 @@ export function createAmountReader(
     const unit = unitOf(typed.unitText, column, cells);
     if (amount !== "unclear") return { amount, unit };
 
-    const isCount = (meaning.kind === "orders" || meaning.kind === "plan") && (unit.name ?? "count") === "count";
+    const isInUnits = meaning.kind === "orders" || meaning.kind === "plan" || meaning.kind === "sales";
+    const isCount = isInUnits && (unit.name ?? "count") === "count";
     if (isCount) return { amount: Number(typed.digits.replaceAll(/[.,]/g, "")), unit };
     const readings = DECIMAL_MARKS.flatMap((mark) => {
       const reading = readAmount(typed.digits, mark);

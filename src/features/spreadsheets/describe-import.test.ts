@@ -5,6 +5,7 @@ import type { Question } from "@/domain/spreadsheet/questions";
 import type { LeftOut } from "@/domain/spreadsheet/reading";
 import { columnLetters } from "@/domain/spreadsheet/sheet";
 import { testCatalog } from "@/domain/spreadsheet/test-vocabulary";
+import { PAST_SPECIAL_ORDERS } from "@/domain/history";
 import type { Language } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
 import { describeLeftOut } from "./describe-left-out";
@@ -232,6 +233,15 @@ describe("what stayed out", () => {
     expect(lines([refused], "pt-BR")).toEqual(["“Preços”, linha 2: Wheat flour (R$ 9.050,00)"]);
   });
 
+  it("names the customer, the product and the day of a sale, also when it was a special order", () => {
+    const place = { sheetName: "Vendas", row: 2, reason: "already-answered" as const, value: 90 };
+    const sale = { kind: "sales" as const, deliveryDate: "2027-03-09", customerId: "moon", productId: "roll" };
+    expect(lines([{ ...place, target: sale }])).toEqual(["“Vendas”, row 2: Moon, French roll, Tue, Mar 9 (90)"]);
+    expect(lines([{ ...place, target: { ...sale, customerId: PAST_SPECIAL_ORDERS } }], "pt-BR")).toEqual([
+      "“Vendas”, linha 2: Encomendas, French roll, ter., 9 de mar. (90)",
+    ]);
+  });
+
   it("shows the first rows and texts of each sheet and counts the others", () => {
     const names = Array.from({ length: 12 }, (_, index) => unknown(index + 2, `Broa ${index % 7}`));
     expect(lines([...names, { ...unknown(3, "Sonho"), sheetName: "Outra" }])).toEqual([
@@ -265,12 +275,12 @@ describe("sheets and columns that were not used", () => {
     expect(notes([orders(["Código", "Obs."]), ...exported], 1)).toEqual([
       "Columns not used in “Pedidos”: Código, Obs.",
       "“Receitas” was not used: recipes are not imported. You can change them in Recipes and prices.",
-      "“Vendas” and “Perdas” were not used: past production, sales, and stock movements are not imported.",
+      "“Vendas” and “Perdas” were not used: from the past, only the sales still missing are taken, with the delivery date, customer, product, and units sold.",
       "1 hidden or filtered row or column was not read.",
     ]);
     expect(notes(exported, 0, "pt-BR")).toEqual([
       "“Receitas” não foi usada: receitas não são importadas. Você muda em Receitas e preços.",
-      "“Vendas” e “Perdas” não foram usadas: o histórico de produção, vendas e estoque não é importado.",
+      "“Vendas” e “Perdas” não foram usadas: do histórico só entram as vendas que faltam, com entrega, cliente, produto e vendido.",
     ]);
   });
 

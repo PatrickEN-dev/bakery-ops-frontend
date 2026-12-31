@@ -77,7 +77,7 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
     coveredDeliveries(productionDate),
   );
   const { compared, leftOut: notAccepted } = compareWithSite(merged, sheets, context);
-  const different = compared.filter(({ value, shownFrom }) => value !== shownFrom);
+  const different = compared.filter(({ isEqual }) => !isEqual);
   const doubts = doubtsAbout(compared);
   const { changes, leftOut: notConfirmed } = confirm(different, doubts, answers);
   const found = [...tables.flatMap(({ questions }) => questions), ...doubts.values()];

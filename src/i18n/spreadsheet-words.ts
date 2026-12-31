@@ -479,6 +479,18 @@ export const spreadsheetWords: SpreadsheetWords = {
     ],
     today: ["hoje", "today"],
   },
+  soldTitles: [
+    "vendido",
+    "vendida",
+    "vendidos",
+    "vendidas",
+    "unidades vendidas",
+    "quantidade vendida",
+    "sold",
+    "units sold",
+    "quantity sold",
+  ],
+  specialOrders: ["encomendas", "special orders"],
   orderTitles: ["pedido", "pedidos", "encomenda", "encomendas", "order", "orders"],
   planTitles: [
     "plano",

@@ -17,19 +17,21 @@ import {
   type DemoState,
   type NewMovement,
 } from "./demo-state";
+import { recordSales, reportedHistory } from "./leftovers";
 
 export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt: string): DemoState {
   const { productionDate, changes } = command;
   requireCurrentRun(state, productionDate);
   requireValidChanges(state, changes);
-  return countStock(setPrices(setPlan(setOrders(state, changes), changes), changes), changes, occurredAt);
+  const withSales = recordSales(state, changes);
+  return countStock(setPrices(setPlan(setOrders(withSales, changes), changes), changes), changes, occurredAt);
 }
 
 function requireValidChanges(state: DemoState, changes: readonly DataChange[]): void {
   const catalog = currentCatalog(state);
   const { planAdjustments } = state;
   const run = currentRun(state);
-  const data = { run, planAdjustments, balances: balancesOf(state), catalog };
+  const data = { run, planAdjustments, balances: balancesOf(state), history: reportedHistory(state), catalog };
   const planDates = plannedDeliveryDates(run.productionDate);
   if (new Set(changes.map(({ target }) => targetKey(target))).size < changes.length) throw new ApiError("unknown-item");
   for (const { target, from, to } of changes) {
@@ -37,10 +39,12 @@ function requireValidChanges(state: DemoState, changes: readonly DataChange[]): 
     const isKnownPlan =
       target.kind !== "plan" ||
       (planDates.includes(target.deliveryDate) && idsOf(catalog.products.filter(isBread)).includes(target.productId));
-    if (value === undefined || !isKnownPlan) throw new ApiError("unknown-item");
+    const isStillAhead = target.kind === "sales" && target.deliveryDate > run.productionDate;
+    if (value === undefined || !isKnownPlan || isStillAhead) throw new ApiError("unknown-item");
     if (target.kind === "orders" && run.stage !== "open") throw new ApiError("run-locked");
     if (value !== from) throw new ApiError("stale-values");
-    const isAccepted = to === null ? target.kind === "plan" : Number.isInteger(to) && isAcceptedValue(target.kind, to);
+    const canBeEmpty = target.kind === "plan" || target.kind === "sales";
+    const isAccepted = to === null ? canBeEmpty : Number.isInteger(to) && isAcceptedValue(target.kind, to);
     if (!isAccepted) throw new ApiError("invalid-number");
   }
 }

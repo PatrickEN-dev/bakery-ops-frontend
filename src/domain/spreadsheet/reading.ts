@@ -1,12 +1,14 @@
 import type { IsoDate } from "../calendar";
 import { findById } from "../catalog";
 import { itemKindOf, type DataTarget } from "../data-change";
+import { PAST_SPECIAL_ORDERS } from "../history";
 import { createAmountReader, type UnclearAmount } from "./amount-reader";
 import type { ReadingContext } from "./import-context";
 import type { NameKind, NameMatchers } from "./names";
 import type { Answers, Question } from "./questions";
 import type { Layout, Meaning } from "./recognition";
 import { textOf, type SheetRow } from "./sheet";
+import { createDeliveryReader } from "./sales-answers";
 import { storedValue, type Amount, type Failure, type LeftOutReason } from "./stored-value";
 import { createDayReader } from "./table-dates";
 import type { Section } from "./sections";
@@ -59,7 +61,9 @@ export function readTable(
   const readDay =
     kind === "pack-prices" || kind === "sale-prices"
       ? null
-      : createDayReader(table, layout, meaning.amounts, kind, context, ask);
+      : kind === "sales"
+        ? createDeliveryReader(table, layout, context, ask)
+        : createDayReader(table, layout, meaning.amounts, kind, context, ask);
   const unknownNamesBelow = new Map(
     [...Map.groupBy(table.sections, ({ customer }) => customer)].map(([customer, sections]) => {
       const used = sections.filter(({ rows }) => rows.length > 0);
@@ -90,7 +94,11 @@ export function readTable(
   }
 
   function readCustomer(row: SheetRow, column: Column, { customer, unknownName }: Section): string | Failure | null {
-    if (!layout.hasCustomerAbove) return readName("customer", nameText("customer", row, column));
+    if (!layout.hasCustomerAbove) {
+      const text = nameText("customer", row, column);
+      const isSpecialOrder = kind === "sales" && context.words.specialOrders.includes(normalizeText(text));
+      return isSpecialOrder ? PAST_SPECIAL_ORDERS : readName("customer", text);
+    }
     const customerId = readName("customer", customer ?? "");
     if (typeof customerId !== "string" || unknownName === null) return customerId;
     const id = `one-customer/${table.id}/${customerId}`;
@@ -112,7 +120,10 @@ export function readTable(
         : { target: { kind, deliveryDate, productId: itemId }, deliveryDate, isWaiting };
     const customerId = readCustomer(row, column, section);
     if (typeof customerId !== "string") return customerId;
-    return { target: { kind, customerId, productId: itemId }, deliveryDate, isWaiting };
+    if (kind === "orders") return { target: { kind, customerId, productId: itemId }, deliveryDate, isWaiting };
+    return deliveryDate === null
+      ? null
+      : { target: { kind, deliveryDate, customerId, productId: itemId }, deliveryDate };
   }
 
   function readValue(
@@ -177,7 +188,8 @@ export function readTable(
 
 function scoreOf(table: Table, layout: Layout, meaning: Meaning, names: NameMatchers, readShare: number): Score {
   const itemKind = itemKindOf(meaning.kind);
-  const kinds: NameKind[] = meaning.kind === "orders" && !layout.hasCustomerAbove ? [itemKind, "customer"] : [itemKind];
+  const isByCustomer = meaning.kind === "orders" || meaning.kind === "sales";
+  const kinds: NameKind[] = isByCustomer && !layout.hasCustomerAbove ? [itemKind, "customer"] : [itemKind];
   const texts = kinds.map((kind) => {
     const column = layout.names[kind];
     return { kind, own: column ? distinctTexts(table, column) : meaning.amounts.map(({ title }) => title) };

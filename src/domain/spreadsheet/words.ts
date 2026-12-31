@@ -44,6 +44,8 @@ export type SpreadsheetWords = {
   months: readonly (readonly string[])[];
   otherPeriods: readonly string[];
   dayRoles: Record<DayRole, readonly string[]>;
+  soldTitles: readonly string[];
+  specialOrders: readonly string[];
   orderTitles: readonly string[];
   planTitles: readonly string[];
   otherTitles: readonly string[];

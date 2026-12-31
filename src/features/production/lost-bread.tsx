@@ -5,7 +5,7 @@ import { RowList } from "@/components/row-list";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { findById, type Product } from "@/domain/catalog";
 import type { BreadLoss } from "@/domain/night-floor";
-import { describeLoss } from "@/i18n/describe-loss";
+import { describeDestination, describeLoss } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type LostBreadProps = {
@@ -52,7 +52,7 @@ export function LostBread({ losses, products, lastChange, onUndone }: LostBreadP
                   </span>
                   <span className="text-right text-note text-soft">
                     {loss.cartNumber !== null && <span className="block">{oven.cart(loss.cartNumber)} </span>}
-                    {text.destinations[loss.destination]}
+                    {describeDestination(localization, loss)}
                   </span>
                 </ItemRow>
               </li>

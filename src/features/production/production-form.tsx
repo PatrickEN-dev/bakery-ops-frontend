@@ -1,18 +1,23 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ConfirmProduction } from "@/api/bakery-api";
 import { bakeryApi } from "@/api/client";
+import { usePanel } from "@/components/side-panel/use-panel";
 import type { Catalog } from "@/domain/catalog";
-import type { BreadLoss } from "@/domain/night-floor";
+import { heldCarts, openStop, type NightFloor } from "@/domain/night-floor";
+import type { Cart } from "@/domain/oven-program";
 import { MAX_PRODUCED_UNITS, type ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CountList } from "./count-list";
 import { unitsToCount, withCounts } from "./counted-numbers";
+import { panelItems } from "./panel-items";
 import { StepForm } from "./step-form";
+import { StoppedQuestion } from "./stopped-question";
 
 type ProductionFormProps = {
   run: ProductionRun;
   catalog: Catalog;
-  losses: BreadLoss[];
+  floor: NightFloor;
+  carts: Cart[];
   counted: Record<string, number>;
   onCounted: (counted: Record<string, number>) => void;
   isNewStep: boolean;
@@ -22,7 +27,8 @@ type ProductionFormProps = {
 export function ProductionForm({
   run,
   catalog,
-  losses,
+  floor,
+  carts,
   counted,
   isNewStep,
   onCounted,
@@ -30,13 +36,16 @@ export function ProductionForm({
 }: ProductionFormProps) {
   const { messages, format } = useLocalization();
   const text = messages.production;
+  const panel = usePanel();
+  const held = heldCarts(carts, floor);
+  const stop = openStop(floor);
   const confirmProduction = useMutation({
     mutationFn: (command: ConfirmProduction) => bakeryApi.confirmProduction(command),
     onSuccess: onConfirmed,
   });
 
   const rows = catalog.products.map(({ id, name }) => {
-    const expectedUnits = unitsToCount(run.orders, losses, id);
+    const expectedUnits = unitsToCount(run.orders, floor.losses, id);
     return { id, name, expectedUnits, units: counted[id] ?? expectedUnits };
   });
 
@@ -45,6 +54,22 @@ export function ProductionForm({
       label={text.tasks.picked}
       confirmLabel={text.confirmProduction}
       effect={text.productionEffect}
+      question={
+        held.length === 0 && !stop
+          ? undefined
+          : ({ goOn, goBack }) => (
+              <StoppedQuestion
+                carts={held}
+                stop={stop}
+                onLost={(cartNumber) => {
+                  goBack();
+                  panel.open(panelItems.lossOfCart(cartNumber));
+                }}
+                onConfirm={goOn}
+                onGoBack={goBack}
+              />
+            )
+      }
       differences={rows
         .filter(({ units, expectedUnits }) => units !== expectedUnits)
         .map(({ name, units, expectedUnits }) => ({
@@ -53,9 +78,10 @@ export function ProductionForm({
           expected: format.units(expectedUnits),
         }))}
       isWaiting={isNewStep || confirmProduction.isPending}
-      onConfirm={() =>
+      onConfirm={(signedBy) =>
         confirmProduction.mutate({
           productionDate: run.productionDate,
+          signedBy,
           produced: rows.map(({ id: productId, units }) => ({ productId, units })),
         })
       }

@@ -35,6 +35,7 @@ export function DeliveryNotesScreen() {
   if (!route) return null;
 
   const isPickup = route.id === PICKUP;
+  const departure = floor.departures.find(({ routeId }) => routeId === route.id) ?? null;
   const shipped = shipment(run, dispatched);
   const notes = deliveryNotes(run, catalog.products, plant, route, shipped, floor.losses);
   const missing = run.stage === "produced" ? quantitiesBeyond(shipped, run.produced) : [];
@@ -90,6 +91,7 @@ export function DeliveryNotesScreen() {
               key={customerId}
               name={findById(catalog.customers, customerId).name}
               stop={isPickup ? null : notes.length - index}
+              departure={departure}
               lines={lines}
               products={catalog.products}
               productionDate={run.productionDate}

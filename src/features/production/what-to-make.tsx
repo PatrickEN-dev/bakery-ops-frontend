@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import { useId } from "react";
 import { Panel } from "@/components/panel";
 import { ItemRow } from "@/components/side-panel/item-row";
@@ -9,7 +8,9 @@ import type { Plant } from "@/domain/plant";
 import { unitsOf, type Order } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
+import { ClosedSection } from "./closed-section";
 import { panelItems } from "./panel-items";
+import { PrintButton } from "./print-button";
 
 type WhatToMakeProps = { orders: Order[]; products: Product[]; plant: Plant };
 
@@ -47,13 +48,10 @@ export function WhatToMake({ orders, products, plant }: WhatToMakeProps) {
 
   if (!isSheetLayout) {
     return (
-      <details className="card lands group overflow-hidden bg-white">
-        <summary className="flex min-h-12 items-center justify-between gap-4 rounded-panel px-4 font-medium -outline-offset-2">
-          {text.whatToMakeTotal(total)}
-          <ChevronDown aria-hidden="true" className="size-4.5 text-soft transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="p-2 pt-0">{list}</div>
-      </details>
+      <ClosedSection title={text.whatToMakeTotal(total)}>
+        {list}
+        <PrintButton className="mt-1 px-2" />
+      </ClosedSection>
     );
   }
   return (
@@ -65,6 +63,7 @@ export function WhatToMake({ orders, products, plant }: WhatToMakeProps) {
         <span className="text-soft">{total}</span>
       </div>
       {list}
+      <PrintButton className="mt-2 px-2" />
     </Panel>
   );
 }

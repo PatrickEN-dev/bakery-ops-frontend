@@ -4,13 +4,15 @@ import { currentRun, type DemoState } from "./demo-state";
 import { fictionalNights } from "./fictional-nights";
 
 const NIGHTS_ALWAYS_KNOWN = 14;
+const NIGHTS_KEPT = 90;
 
 export function closedNights(state: DemoState): PastNight[] {
   const { floor, plant, specialOrders } = state;
   const run = currentRun(state);
   if (run.stage !== "dispatched") return state.pastNights;
   const booked = specialOrders.map(({ id, customerName }) => ({ id, customerName }));
-  return [...state.pastNights, { run: withProductsOfTheNight(run), floor, plant, specialOrders: booked }];
+  const tonight = { run: withProductsOfTheNight(run), floor, plant, specialOrders: booked };
+  return [...state.pastNights, tonight].slice(-NIGHTS_KEPT);
 }
 
 export function pastNights(state: DemoState): PastNight[] {

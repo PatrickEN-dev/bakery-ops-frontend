@@ -10,6 +10,7 @@ import { isBread, type Product } from "./catalog";
 import { hasAnswer, regularSales, type ReportedDelivery } from "./history";
 import type { ProductQuantity } from "./production-run";
 import { shareOf } from "./share";
+import { ordersReplacingOn, replacedCustomer, type SpecialOrder } from "./special-order";
 
 export const PLANNED_DELIVERY_DAYS = 7;
 const HISTORY_WEEKS = 7;
@@ -33,7 +34,20 @@ type PlanInput = {
   products: readonly Product[];
   history: readonly ReportedDelivery[];
   adjustments: readonly PlanAdjustment[];
+  specialOrders: readonly SpecialOrder[];
 };
+
+export type OpeningPlan = { quantities: ProductQuantity[]; isByHand: boolean };
+
+export type PlanNote = { night: IsoDate; text: string };
+
+export type PlanNoteChange = { night: IsoDate; before: string; after: string };
+
+export const MAX_PLAN_NOTE_LENGTH = 60;
+
+export function noteOf(notes: readonly PlanNote[], night: IsoDate): string {
+  return notes.find((note) => note.night === night)?.text ?? "";
+}
 
 export function plannedKey({ deliveryDate, productId }: Pick<PlanAdjustment, "deliveryDate" | "productId">): string {
   return `${deliveryDate}/${productId}`;
@@ -89,10 +103,43 @@ export function plannedDeliveryDates(productionDate: IsoDate): IsoDate[] {
   );
 }
 
+export function salesExpectedOn(
+  deliveryDate: IsoDate,
+  history: readonly ReportedDelivery[],
+  specialOrders: readonly SpecialOrder[],
+): ReportedDelivery[] {
+  const replaced = ordersReplacingOn([deliveryDate], specialOrders).map(replacedCustomer);
+  return history.map((record) => ({
+    ...record,
+    sales: record.sales.filter(({ customerId }) => !replaced.includes(customerId)),
+  }));
+}
+
 export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
-  const { productionDate, products, adjustments } = input;
-  const history = regularSales(input.history);
-  return plannedDeliveryDates(productionDate).map((deliveryDate) => ({
+  const regular = { ...input, history: regularSales(input.history) };
+  return plannedDeliveryDates(input.productionDate).map((deliveryDate) => planDelivery(deliveryDate, regular));
+}
+
+export function planOfNight(input: PlanInput): OpeningPlan {
+  const regular = { ...input, history: regularSales(input.history) };
+  const deliveryDates = coveredDeliveries(input.productionDate);
+  const planned = deliveryDates.flatMap((date) => planDelivery(date, regular).quantities);
+  const booked = input.specialOrders.filter(({ deliveryDate }) => deliveryDates.includes(deliveryDate));
+  return {
+    quantities: [
+      ...planned.map(({ productId, units }) => ({ productId, units })),
+      ...booked.flatMap(({ items }) => items),
+    ],
+    isByHand: planned.some(({ units, suggestedUnits }) => units !== suggestedUnits),
+  };
+}
+
+function planDelivery(
+  deliveryDate: IsoDate,
+  { products, adjustments, specialOrders, ...input }: PlanInput,
+): PlannedDelivery {
+  const history = salesExpectedOn(deliveryDate, input.history, specialOrders);
+  return {
     deliveryDate,
     productionDate: previousProductionDate(deliveryDate),
     quantities: products.filter(isBread).map(({ id: productId }) => {
@@ -107,5 +154,5 @@ export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
         isAdjusted: adjustment !== undefined,
       };
     }),
-  }));
+  };
 }

@@ -88,6 +88,7 @@ describe("an export that nobody edited", () => {
       customerName: regular?.name ?? "",
       deliveryDate: addDays(productionDate, 1),
       items: [{ productId: "brigadeiro", units: 200 }],
+      usualOrder: { customerId: regular?.id ?? "", isReplaced: false },
     };
     await api.saveSpecialOrder({ productionDate, before: null, after });
     const { exportData, source } = await read();

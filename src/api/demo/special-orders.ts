@@ -3,7 +3,15 @@ import { ApiError } from "@/api/api-error";
 import { addDays, firstProductionDateFrom, isRealDate, type IsoDate } from "@/domain/calendar";
 import type { Customer } from "@/domain/catalog";
 import { MAX_UNITS } from "@/domain/production-run";
-import { isOpenToChanges, isSameSpecialOrder, nightOf, problemsOf, type SpecialOrder } from "@/domain/special-order";
+import {
+  isOpenToChanges,
+  isSameSpecialOrder,
+  nightOf,
+  problemsOf,
+  replacedCustomer,
+  withUsualOrdersReplaced,
+  type SpecialOrder,
+} from "@/domain/special-order";
 import {
   currentCatalog,
   idsOf,
@@ -45,7 +53,7 @@ export function buildSpecialOrders(productionDate: IsoDate): SpecialOrder[] {
 
 export function customersOfTheNight({ run, specialOrders }: DemoState): Customer[] {
   return specialOrders
-    .filter((order) => nightOf(order) === run.productionDate)
+    .filter((order) => nightOf(order) === run.productionDate && replacedCustomer(order) === null)
     .map(({ id, customerName }) => ({ id, name: customerName, shortName: customerName, segment: "special-order" }));
 }
 
@@ -60,17 +68,15 @@ export function saveSpecialOrder(state: DemoState, command: SaveSpecialOrder): D
   if (!versions.every((order) => isOpenToChanges(order, state.run))) throw new ApiError("run-locked");
   if (after) requireComplete(state, after);
   const isKept = stored !== null && after !== null;
-  return {
-    ...state,
-    specialOrders: isKept
-      ? state.specialOrders.map((order) => (order.id === id ? after : order))
-      : [...state.specialOrders.filter((order) => order.id !== id), ...(after ? [after] : [])],
-  };
+  const specialOrders = isKept
+    ? state.specialOrders.map((order) => (order.id === id ? after : order))
+    : [...state.specialOrders.filter((order) => order.id !== id), ...(after ? [after] : [])];
+  return { ...state, specialOrders, run: withUsualOrdersReplaced(state.run, specialOrders, versions) };
 }
 
 function requireComplete(state: DemoState, order: SpecialOrder): void {
   if (!isRealDate(order.deliveryDate)) throw new ApiError("unknown-item");
-  const [problem] = problemsOf(order, state.run);
+  const [problem] = problemsOf(order, state.run, state.catalogItems.customers);
   if (problem === "too-early" || problem === "too-late") throw new ApiError("unknown-item");
   if (problem) throw new ApiError("incomplete-item");
   requireKnown(
@@ -78,4 +84,5 @@ function requireComplete(state: DemoState, order: SpecialOrder): void {
     idsOf(currentCatalog(state).products),
   );
   for (const { units } of order.items) requireWholeNumber(units, MAX_UNITS);
+  if (order.usualOrder) requireKnown([order.usualOrder.customerId], idsOf(state.catalogItems.customers));
 }

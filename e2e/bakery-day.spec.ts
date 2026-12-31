@@ -201,7 +201,7 @@ test("what the night does not use waits behind a button and stays once it is typ
 
 test("a planned night keeps a typed number, goes back to the average and undoes a save", async ({ page }) => {
   await page.goto("/en/orders");
-  await expect(page.getByText(/^Only Wednesday night\. You can change them until/)).toBeVisible();
+  await expect(page.getByText(/^Only Wednesday night\. Orders until 1:00 PM\./)).toBeVisible();
   await page.getByRole("link", { name: "Plan other nights" }).click();
   const loaf = page.getByLabel("White loaf for Sunday", { exact: true });
   let editor = await openEditor(page, "Saturday");
@@ -409,7 +409,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
   await openOrdersByProduct(page);
   await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
-    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":13}');
+    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":14}');
     const state = { run: { productionDate: "2026-08-12" } };
     localStorage.setItem("bakery-ops-demo", JSON.stringify({ version, state }));
   });

@@ -20,9 +20,24 @@ import {
   type NightFloor,
 } from "@/domain/night-floor";
 import { ovenProgram, type Cart } from "@/domain/oven-program";
-import { isPlantLocked, MAX_COLD_REST_HOURS, MAX_OVEN_CELSIUS, SMALLEST_MIXER_GRAMS } from "@/domain/plant";
+import {
+  isPlantLocked,
+  MAX_COLD_REST_HOURS,
+  MAX_OVEN_CELSIUS,
+  MINUTES_PER_DAY,
+  SMALLEST_MIXER_GRAMS,
+  type Plant,
+} from "@/domain/plant";
 import { catalogOfNight, MAX_UNITS, unitsOf } from "@/domain/production-run";
-import { currentCatalog, currentRun, requireCurrentRun, requireWholeNumber, type DemoState } from "./demo-state";
+import {
+  currentCatalog,
+  currentRun,
+  idsOf,
+  requireCurrentRun,
+  requireKnown,
+  requireWholeNumber,
+  type DemoState,
+} from "./demo-state";
 
 const MAX_IN_THE_PLANT = 1_000;
 
@@ -117,7 +132,15 @@ export function savePlant(state: DemoState, { before, after }: SavePlant): DemoS
     requireWholeNumber(coolingMinutes, MAX_IN_THE_PLANT);
     if (unitsPerCart < 1 || minutes < 1 || celsius < 1) throw new ApiError("incomplete-item");
   }
+  requireValidRoutes(state, after);
   return { ...state, plant: after };
+}
+
+function requireValidRoutes({ plant, catalogItems }: DemoState, { routes }: Plant): void {
+  const stopsOf = (all: Plant["routes"]) => all.flatMap(({ customerIds }) => customerIds);
+  requireKnown(idsOf(routes), idsOf(routes));
+  requireKnown(stopsOf(routes), [...idsOf(catalogItems.customers), ...stopsOf(plant.routes)]);
+  for (const { leavesAt } of routes) requireWholeNumber(leavesAt, 2 * MINUTES_PER_DAY);
 }
 
 function requireLossOfTheNight(state: DemoState, loss: BreadLoss, others: readonly BreadLoss[]): void {

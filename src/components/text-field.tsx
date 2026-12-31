@@ -11,13 +11,24 @@ type TextFieldProps = Pick<ComponentProps<"input">, "type" | "min" | "max" | "ma
   hint?: string;
   problem?: string;
   isEdited?: boolean;
+  suggestions?: readonly string[];
   onChange: (value: string) => void;
 };
 
-export function TextField({ label, name, hint, problem, isEdited = false, onChange, ...input }: TextFieldProps) {
+export function TextField({
+  label,
+  name,
+  hint,
+  problem,
+  isEdited = false,
+  suggestions,
+  onChange,
+  ...input
+}: TextFieldProps) {
   const inputId = useId();
   const problemId = useId();
   const hintId = useId();
+  const suggestionsId = useId();
   const descriptionIds = [problem && problemId, hint && hintId].filter(Boolean).join(" ");
   return (
     <div>
@@ -27,6 +38,7 @@ export function TextField({ label, name, hint, problem, isEdited = false, onChan
       <input
         id={inputId}
         autoComplete="off"
+        list={suggestions && suggestionsId}
         aria-label={name}
         aria-invalid={problem !== undefined}
         aria-describedby={descriptionIds || undefined}
@@ -41,6 +53,13 @@ export function TextField({ label, name, hint, problem, isEdited = false, onChan
         )}
         {...input}
       />
+      {suggestions && (
+        <datalist id={suggestionsId}>
+          {suggestions.map((suggestion) => (
+            <option key={suggestion} value={suggestion} />
+          ))}
+        </datalist>
+      )}
       {problem && (
         <p id={problemId} role="alert" className="mt-1 font-medium text-alert">
           {problem}

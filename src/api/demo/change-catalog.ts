@@ -19,7 +19,13 @@ import {
   type Replacement,
   type ShelfLifeChange,
 } from "@/domain/catalog-change";
-import { problemOfCustomer, problemOfIngredient, problemOfProduct, problemOfSupplier } from "@/domain/catalog-problems";
+import {
+  MAX_ADDRESS_LENGTH,
+  problemOfCustomer,
+  problemOfIngredient,
+  problemOfProduct,
+  problemOfSupplier,
+} from "@/domain/catalog-problems";
 import { MAX_PRICE_CENTS } from "@/domain/costing";
 import { MAX_MIXING_MINUTES } from "@/domain/dough";
 import { ALLERGENS, MAX_SHELF_LIFE_DAYS } from "@/domain/plant";
@@ -195,9 +201,10 @@ function requireCompleteSupplier({ catalogItems: { suppliers } }: DemoState, sup
 }
 
 function requireCompleteCustomer({ catalogItems: { customers } }: DemoState, customer: Customer): void {
-  const { id, shortName, segment } = customer;
+  const { id, shortName, segment, address = "" } = customer;
   requireNoProblem(problemOfCustomer(customer, customers) ?? problemOfCustomer({ id, name: shortName }, customers));
   requireKnown([segment], [...REGULAR_SEGMENTS]);
+  if (address.length > MAX_ADDRESS_LENGTH) throw new ApiError("incomplete-item");
 }
 
 function requireNoProblem(problem: string | null): void {

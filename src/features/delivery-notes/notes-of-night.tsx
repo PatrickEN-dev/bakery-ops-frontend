@@ -56,7 +56,7 @@ export function NotesOfNight<Path extends string>({
 
   return (
     <div className="max-w-200 print:max-w-none">
-      <div className="mb-4 max-sheet:[&_label]:px-1 print:hidden">
+      <div className="mb-4 max-sheet:[&_fieldset]:flex-wrap max-sheet:[&_label]:px-1 print:hidden">
         <div className="mt-1 mb-2 flex min-h-11 items-center justify-between gap-x-4 px-1 sheet:px-0">
           <GuardedLink href={backHref} className={buttonStyles.link}>
             {text.back}
@@ -102,6 +102,7 @@ export function NotesOfNight<Path extends string>({
             <CustomerNote
               key={customerId}
               name={nameOfReceiver(localization, customerId, catalog.customers, specialOrders)}
+              address={catalog.customers.find(({ id }) => id === customerId)?.address}
               stop={isPickup ? null : notes.length - index}
               departure={departure}
               lines={lines}

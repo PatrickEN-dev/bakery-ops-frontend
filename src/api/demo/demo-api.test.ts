@@ -44,6 +44,7 @@ async function readNeeds(api: BakeryApi) {
     products: catalog.products,
     history,
     adjustments,
+    specialOrders,
   });
   const forecast = { catalog, run, plannedDeliveries, specialOrders, stock };
   return { ...forecast, history, needs: ingredientNeeds(forecast) };
@@ -684,7 +685,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":13}', '{"version":11,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":14}', '{"version":11,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

@@ -1,5 +1,6 @@
 import { addDays, coveredDeliveries, previousProductionDate, type IsoDate } from "./calendar";
-import { findById, type Product } from "./catalog";
+import { findById, type Customer, type Product } from "./catalog";
+import { customerNamed } from "./catalog-problems";
 import { unitsOf, type Order, type ProductionRun, type ProductQuantity } from "./production-run";
 
 const MAX_DAYS_AHEAD = 60;
@@ -9,14 +10,32 @@ export type SpecialOrder = {
   customerName: string;
   deliveryDate: IsoDate;
   items: ProductQuantity[];
+  usualOrder?: { customerId: string; isReplaced: boolean };
 };
 
-export type SpecialOrderProblem = "no-name" | "too-early" | "too-late" | "no-product";
+export type SpecialOrderProblem = "no-name" | "no-answer" | "too-early" | "too-late" | "no-product";
 
 type RunStage = Pick<ProductionRun, "productionDate" | "stage">;
 
 export function nightOf({ deliveryDate }: Pick<SpecialOrder, "deliveryDate">): IsoDate {
   return previousProductionDate(deliveryDate);
+}
+
+export function replacedCustomer({ usualOrder }: SpecialOrder): string | null {
+  return usualOrder?.isReplaced ? usualOrder.customerId : null;
+}
+
+export function customerInTheNight(order: SpecialOrder): string {
+  return replacedCustomer(order) ?? order.id;
+}
+
+export function ordersReplacingOn(
+  deliveryDates: readonly IsoDate[],
+  specialOrders: readonly SpecialOrder[],
+): SpecialOrder[] {
+  return specialOrders.filter(
+    (order) => deliveryDates.includes(order.deliveryDate) && replacedCustomer(order) !== null,
+  );
 }
 
 export function isOpenToChanges(order: SpecialOrder, { productionDate, stage }: RunStage): boolean {
@@ -31,10 +50,15 @@ export function deliveryDatesToChoose({ productionDate, stage }: RunStage): { fi
   };
 }
 
-export function problemsOf({ customerName, deliveryDate, items }: SpecialOrder, run: RunStage): SpecialOrderProblem[] {
+export function problemsOf(
+  { customerName, deliveryDate, items, usualOrder }: SpecialOrder,
+  run: RunStage,
+  regularCustomers: readonly Customer[],
+): SpecialOrderProblem[] {
   const { first, last } = deliveryDatesToChoose(run);
   const problems: SpecialOrderProblem[] = [];
   if (customerName.trim() === "") problems.push("no-name");
+  if (!usualOrder && customerNamed(customerName, regularCustomers)) problems.push("no-answer");
   if (deliveryDate < first) problems.push("too-early");
   if (deliveryDate > last) problems.push("too-late");
   if (items.every(({ units }) => units === 0)) problems.push("no-product");
@@ -47,6 +71,8 @@ export function isSameSpecialOrder(one: SpecialOrder | null, other: SpecialOrder
     one.id === other.id &&
     one.customerName === other.customerName &&
     one.deliveryDate === other.deliveryDate &&
+    one.usualOrder?.customerId === other.usualOrder?.customerId &&
+    one.usualOrder?.isReplaced === other.usualOrder?.isReplaced &&
     one.items.length === other.items.length &&
     one.items.every(({ productId, units }) => unitsOf(other.items, productId) === units)
   );
@@ -65,7 +91,9 @@ export function withSpecialOrders(
   specialOrders: readonly SpecialOrder[],
   products: readonly Product[],
 ): ProductionRun {
-  const ofTheNight = specialOrders.filter((order) => nightOf(order) === run.productionDate);
+  const ofTheNight = specialOrders.filter(
+    (order) => nightOf(order) === run.productionDate && replacedCustomer(order) === null,
+  );
   return {
     ...run,
     orders: [
@@ -78,4 +106,63 @@ export function withSpecialOrders(
       ),
     ],
   };
+}
+
+export function withUsualOrdersReplaced(
+  run: ProductionRun,
+  specialOrders: readonly SpecialOrder[],
+  changed: readonly SpecialOrder[] = specialOrders,
+): ProductionRun {
+  const deliveryDates = coveredDeliveries(run.productionDate);
+  const customerIds = ordersReplacingOn(deliveryDates, changed).map(replacedCustomer);
+  const replaceUnits = ({ replacedUnits, ...order }: Order): Order => {
+    const usual = replacedUnits ?? order.units;
+    const replaced = deliveryDates.flatMap((date) => {
+      const items = itemsReplacing(order.customerId, date, specialOrders);
+      return items ? [unitsOf(items, order.productId)] : [];
+    });
+    if (replaced.length === 0) return { ...order, units: usual };
+    const kept = Math.round((usual * (deliveryDates.length - replaced.length)) / deliveryDates.length);
+    return { ...order, units: replaced.reduce((total, units) => total + units, kept), replacedUnits: usual };
+  };
+  return {
+    ...run,
+    orders: run.orders.map((order) => (customerIds.includes(order.customerId) ? replaceUnits(order) : order)),
+  };
+}
+
+export function itemsReplacing(
+  customerId: string,
+  deliveryDate: IsoDate,
+  specialOrders: readonly SpecialOrder[],
+): ProductQuantity[] | null {
+  const ahead = ordersReplacingOn([deliveryDate], specialOrders).filter((one) => replacedCustomer(one) === customerId);
+  return ahead.length > 0 ? ahead.flatMap(({ items }) => items) : null;
+}
+
+export function unitsOrderedAhead(
+  order: Order,
+  deliveryDates: readonly IsoDate[],
+  specialOrders: readonly SpecialOrder[],
+): number {
+  const items = deliveryDates.flatMap((date) => itemsReplacing(order.customerId, date, specialOrders) ?? []);
+  return Math.min(order.units, unitsOf(items, order.productId));
+}
+
+export function linesOfSpecialOrder(
+  order: SpecialOrder,
+  specialOrders: readonly SpecialOrder[],
+  { productionDate, orders }: Pick<ProductionRun, "productionDate" | "orders">,
+): Order[] {
+  if (nightOf(order) !== productionDate) return [];
+  const linesOf = (customerId: string) => orders.filter((line) => line.customerId === customerId);
+  const replaced = replacedCustomer(order);
+  if (replaced === null) return linesOf(order.id);
+  const isMixedWithOthers =
+    coveredDeliveries(productionDate).length > 1 ||
+    specialOrders.some(
+      (other) =>
+        other.id !== order.id && other.deliveryDate === order.deliveryDate && replacedCustomer(other) === replaced,
+    );
+  return isMixedWithOthers ? [] : linesOf(replaced);
 }

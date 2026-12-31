@@ -14,8 +14,9 @@ import type {
   OvenStop,
   PastLoss,
 } from "@/domain/night-floor";
+import type { OrderDeadline } from "@/domain/order-deadline";
 import type { PastNight } from "@/domain/past-night";
-import type { PlanAdjustment } from "@/domain/planning";
+import type { OpeningPlan, PlanAdjustment, PlanNote, PlanNoteChange } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
 import type { CustomerQuantity, IngredientQuantity, ProductionRun, ProductQuantity } from "@/domain/production-run";
 import type { SpecialOrder } from "@/domain/special-order";
@@ -26,7 +27,7 @@ import type { Language } from "@/i18n/languages";
 type RunCommand = { productionDate: IsoDate };
 type StepCommand = RunCommand & { signedBy?: string };
 
-export type ApplyChanges = RunCommand & { changes: DataChange[] };
+export type ApplyChanges = RunCommand & { changes: DataChange[]; planNote?: PlanNoteChange };
 export type SaveSpecialOrder = RunCommand & { before: SpecialOrder | null; after: SpecialOrder | null };
 export type RecordLeftovers = RunCommand & LeftoversChange;
 export type ChangeCatalog = RunCommand & CatalogChange & { language: Language };
@@ -50,6 +51,8 @@ export type DecideHeldBread = RunCommand & {
 export type SaveDeparture = RunCommand & { before: Departure | null; after: Departure | null };
 export type RecordCleaning = RunCommand & { area: CleaningArea; isDone: boolean };
 export type SavePlant = { before: Plant; after: Plant };
+export type SaveClosingTime = { before: number; after: number };
+export type AcceptLateOrders = RunCommand;
 
 export interface BakeryApi {
   onChangeElsewhere(listener: () => void): () => void;
@@ -65,6 +68,9 @@ export interface BakeryApi {
   getPastLosses(): Promise<PastLoss[]>;
   getPastNights(): Promise<PastNight[]>;
   getStoreroomLosses(): Promise<StoreroomLoss[]>;
+  getOrderDeadline(): Promise<OrderDeadline>;
+  getOpeningPlan(): Promise<OpeningPlan>;
+  getPlanNotes(): Promise<PlanNote[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;
@@ -89,4 +95,6 @@ export interface BakeryApi {
   saveDeparture(command: SaveDeparture): Promise<void>;
   recordCleaning(command: RecordCleaning): Promise<void>;
   savePlant(command: SavePlant): Promise<void>;
+  saveClosingTime(command: SaveClosingTime): Promise<void>;
+  acceptLateOrders(command: AcceptLateOrders): Promise<void>;
 }

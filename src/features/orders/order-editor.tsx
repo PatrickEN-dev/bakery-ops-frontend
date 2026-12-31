@@ -2,6 +2,7 @@ import { Trash2, Undo2 } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
+import { LateOrdersQuestion, useAsksAboutLateOrders } from "@/components/late-orders";
 import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { ItemPicker } from "@/components/side-panel/item-picker";
@@ -16,7 +17,7 @@ import { MAX_UNITS, orderKey, type Order } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
-import { customerFields, isCustomerEdited, withTexts } from "./customer-draft";
+import { isCustomerEdited, textsOf, withTexts } from "./customer-draft";
 import { CustomerRoute } from "./customer-route";
 import { CustomerSettings } from "./customer-settings";
 import {
@@ -55,6 +56,7 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
   const customer = group.grouping === "customer" ? customers.find(({ id }) => id === group.id) : undefined;
   const editedCustomer = customer && withTexts(customer, texts, customers);
   const isEditingCustomer = isCustomerEdited(texts);
+  const isLate = useAsksAboutLateOrders(run) && Object.keys(changes).length > 0;
 
   function add({ order, step }: OrderLine) {
     setAddedKeys([...addedKeys, orderKey(order)]);
@@ -109,7 +111,12 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
       saveLabel={isEditingCustomer ? messages.customerForm.save : text.save}
       warning={describeCausedPurchases(localization, purchasesCausedBy(forecast, forecastAfter))}
       savedValues={Object.fromEntries(run.orders.map((order) => [orderKey(order), order.units]))}
-      savedTexts={customer && { [customerFields.name]: customer.name, [customerFields.segment]: customer.segment }}
+      savedTexts={customer && textsOf(customer)}
+      question={
+        isLate
+          ? (answers) => <LateOrdersQuestion run={run} save={save} onConfirm={answers.save} onGoBack={answers.goBack} />
+          : undefined
+      }
       onSubmit={() => setShowsProblem(true)}
       onSave={save}
     >

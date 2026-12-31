@@ -49,7 +49,11 @@ export function OrderList({ label, groups, customers, specialOrders, run }: Orde
                   <span className="font-medium text-ink">{shippedChange}</span>
                 ) : (
                   ((customer && (
-                    <UsualOrder customer={customer} isSpecialOrder={isSpecial({ customerId: id }, specialOrders)} />
+                    <UsualOrder
+                      customer={customer}
+                      isSpecialOrder={isSpecial({ customerId: id }, specialOrders)}
+                      isReplaced={group.lines.some(({ order }) => order.replacedUnits !== undefined)}
+                    />
                   )) ??
                   detail)
                 )}
@@ -65,11 +69,14 @@ export function OrderList({ label, groups, customers, specialOrders, run }: Orde
   );
 }
 
-function UsualOrder({ customer, isSpecialOrder }: { customer: CustomerOrder; isSpecialOrder: boolean }) {
+type UsualOrderProps = { customer: CustomerOrder; isSpecialOrder: boolean; isReplaced: boolean };
+
+function UsualOrder({ customer, isSpecialOrder, isReplaced }: UsualOrderProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const { usualUnits, difference, isUnusual } = customer;
   if (isSpecialOrder) return messages.orders.specialOrder;
+  if (isReplaced) return messages.orderPlanning.usualOrder.replaced;
   if (usualUnits === null) return messages.customerForm.isNew;
   const usual = messages.orders.usual(format.units(usualUnits));
   if (!difference || !isUnusual) return usual;

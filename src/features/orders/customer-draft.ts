@@ -4,12 +4,16 @@ import { namesOfOtherCustomers } from "@/domain/catalog-problems";
 import { shortNameOf } from "@/domain/short-name";
 import { WORDS_OF_PLACES } from "@/i18n/words-of-places";
 
-export const customerFields = { name: "name", segment: "segment" } as const;
+export const customerFields = { name: "name", segment: "segment", address: "address" } as const;
 
 export const BLANK_CUSTOMER: Customer = { id: "new", name: "", shortName: "", segment: REGULAR_SEGMENTS[0] };
 
 export function isCustomerEdited(texts: PanelTexts): boolean {
-  return customerFields.name in texts || customerFields.segment in texts;
+  return Object.values(customerFields).some((field) => field in texts);
+}
+
+export function textsOf({ name, segment, address = "" }: Customer): PanelTexts {
+  return { [customerFields.name]: name, [customerFields.segment]: segment, [customerFields.address]: address };
 }
 
 export function withTexts(saved: Customer, texts: PanelTexts, customers: readonly Customer[]): Customer {
@@ -19,5 +23,7 @@ export function withTexts(saved: Customer, texts: PanelTexts, customers: readonl
     name === saved.name
       ? saved.shortName
       : shortNameOf(name, WORDS_OF_PLACES, namesOfOtherCustomers(saved.id, customers));
-  return { ...saved, name, shortName, segment };
+  const { address: savedAddress = "", ...customer } = saved;
+  const address = (texts[customerFields.address] ?? savedAddress).trim();
+  return { ...customer, name, shortName, segment, ...(address && { address }) };
 }

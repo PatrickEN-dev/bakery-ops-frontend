@@ -11,7 +11,7 @@ import { averageUnits, lastSalesOnSameWeekday, usualDates } from "./planning";
 import { totalUnits, type CustomerQuantity, type Order, type ProductQuantity } from "./production-run";
 import { trendBetween, type Trend } from "./sales";
 
-const UNUSUAL_RATE = 0.15;
+export const UNUSUAL_RATE = 0.15;
 
 type UsualComparison = { usualUnits: number | null; difference: Trend | null };
 
@@ -77,12 +77,13 @@ export function ordersByCustomer(
     const ownHistory = recordsSinceFirstSale(history, customerId);
     const comparison = compareWithUsual(quantities, products, ownHistory, deliveryDates);
     const { difference } = comparison;
+    const wasAgreedAhead = quantities.some(({ replacedUnits }) => replacedUnits !== undefined);
     return {
       ...comparison,
       customerId,
       quantities,
       units: totalUnits(quantities),
-      isUnusual: difference !== null && Math.abs(difference.rate) >= UNUSUAL_RATE,
+      isUnusual: !wasAgreedAhead && difference !== null && Math.abs(difference.rate) >= UNUSUAL_RATE,
     };
   });
 }

@@ -122,7 +122,7 @@ function attentionWhen({
     },
     nights: [],
     run: night({ productionDate, orders }),
-    plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
+    plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments, specialOrders: [] }),
     specialOrders: [],
     now: new Date(clock),
     stock: {

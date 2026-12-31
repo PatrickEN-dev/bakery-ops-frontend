@@ -2,6 +2,7 @@ import type { Customer, Ingredient, Product, Supplier } from "./catalog";
 import { normalizeText } from "./spreadsheet/words";
 
 export const MAX_ITEM_NAME_LENGTH = 40;
+export const MAX_ADDRESS_LENGTH = 80;
 
 export type NameProblem = "no-name" | "name-taken";
 
@@ -42,6 +43,11 @@ export function problemOfCustomer(
   customers: readonly Customer[],
 ): NameProblem | null {
   return problemOfName(name, namesOfOtherCustomers(id, customers));
+}
+
+export function customerNamed(name: string, customers: readonly Customer[]): Customer | undefined {
+  const typed = normalizeText(name);
+  return customers.find((customer) => [customer.name, customer.shortName].some((own) => normalizeText(own) === typed));
 }
 
 export function namesOfOtherCustomers(customerId: string, customers: readonly Customer[]): string[] {

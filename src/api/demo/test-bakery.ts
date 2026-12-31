@@ -55,6 +55,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
       products,
       history,
       adjustments: planAdjustments,
+      specialOrders,
     });
     const describePack: ExportData["describePack"] = (ingredient) => describePacks(localization, ingredient, 1);
     return {

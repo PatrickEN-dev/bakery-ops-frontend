@@ -20,7 +20,7 @@ It is a complete, interactive template with fictional data. There is no login an
 3. **Special orders.** In the second tab of Orders, 1,000 coxinhas for a party wait for chicken. Write down another order for next week and see from which day its ingredients are bought.
 4. **Inventory.** It says what to buy, for whom and until which day. Copy an order, press _I bought it_ on each purchase, and the warning leaves Home. Receive one at another price, and the cost of what uses it follows. Then type 40 as the count of flour, as if counting sacks: it asks before it believes you.
 5. **Production.** Type 30 kg of flour more than asked and confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less, and then it says how far the flour went beyond the recipes and what that cost.
-6. **Results.** Under _Losses_, follow the ingredients from what was produced to what was sold, then pick a day and see which products were lost.
+6. **Results.** Under _Losses_, follow the ingredients from what was produced to what was sold, then pick a day and see which products were lost. Two customers have not said yet what they did not sell on the last delivery: write it down in _Leftovers_, the third tab of Orders, and the numbers of Results follow.
 7. **Recipes and prices.** Create a product with an ingredient that the bakery does not have yet, see what is left per unit before you save it, and put it in a special order. Inventory then says how much of the new ingredient to buy.
 8. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
@@ -33,6 +33,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days |
 | Orders                  | Who ordered what?        | Change the orders by customer or by product, next to what each customer usually orders and sells     |
 | Orders, special orders  | Is anything missing?     | Write down an order for a date, see at once what it still needs, change it or cancel it              |
+| Orders, leftovers       | What was not sold?       | Write down, for each delivery of the last 7 days, what every customer received and did not sell      |
 | Production              | What is the next step?   | Pick the ingredients, count what was made, check what ships, and see where the night lost value      |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
 | Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived and its price, correct a count or a price  |
@@ -89,6 +90,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A special order is made on the night before its delivery, and reserves its ingredients on that night from 7 days before the delivery. It never raises the reserve of one day.
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
 - What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
+- A customer that has not said what was left stays out of that day in Results, together with what was baked for it, and Results says how many are missing. In the plan and in its usual sale, the average comes from its other days. Nothing is taken as sold before the customer says so.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Only the breads are compared, because everything else is made to order. Sales that fall, or losses that rise, are marked from 10%.
 - Confirming picking locks the orders and keeps the recipes and the prices of the night, so what changes later never rewrites what was already weighed. Confirming production freezes the cost per unit, at those prices, and the ingredients used above or below those recipes, so a past loss keeps its value.
 - A product can be deleted only while no order, special order, plan or movement uses it, and an ingredient only while no recipe, stock or purchase does. What was already sold keeps its name.
@@ -114,7 +116,7 @@ flowchart LR
 
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
-- **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, and `changeCatalog` for a product with its recipe and its new ingredients. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
+- **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, `recordLeftovers` for what a customer did not sell, and `changeCatalog` for a product with its recipe and its new ingredients. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
@@ -128,10 +130,11 @@ ESLint enforces the main directions, so a wrong import fails lint, and the CI, i
 2. Return it from [`src/api/client.ts`](src/api/client.ts), the only place that names the demo implementation for the screens. If the API has another address, add it to `connect-src` in [`next.config.ts`](next.config.ts), or the browser will refuse the requests.
 3. Remove what only a demonstration needs: _Restore initial data_ in [`shell/restore-demo.tsx`](src/components/shell/restore-demo.tsx) and in the error page, and the query options for offline data in [`app-providers.tsx`](src/components/app-providers.tsx), where retries should be turned on.
 
-The screens and the queries stay as they are. Four things to know before starting:
+The screens and the queries stay as they are. Five things to know before starting:
 
 - **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, and the balance of a dispatch with its losses.
 - **Two reads join the special orders to the night.** `getProductionRun` returns one line for each customer and product, also with 0 units, and includes the special orders made that night, with the id of the order as `customerId`. `getCatalog` includes their customers, with that same id and the segment `special-order`. Without the lines, the ingredients of those orders are not counted; without the customers, the orders of the night cannot be shown.
+- **`getHistory` says what is not known yet.** While a customer has not answered, its `soldUnits` of that delivery is `null`, never the units that it received.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
 - **`onChangeElsewhere`** can return an empty function until the server can push changes.
 

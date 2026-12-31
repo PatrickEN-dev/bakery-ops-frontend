@@ -1,9 +1,12 @@
-import { needsCheck } from "./bake-nights";
+import { bakeNights, needsCheck, type NightPlan } from "./bake-nights";
 import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
-import type { Customer } from "./catalog";
+import type { Catalog, Customer } from "./catalog";
 import type { ReportedDelivery } from "./history";
+import { cartStatus, openStop, stoppedMinutes, type NightFloor, type OvenStop, type Reading } from "./night-floor";
 import { nightPath, type RecipeDifference } from "./night-path";
-import { quantitiesBeyond, type ProductQuantity } from "./production-run";
+import { missingOvenMinutes, ovenProgram } from "./oven-program";
+import type { Plant } from "./plant";
+import { catalogOfNight, quantitiesBeyond, type ProductQuantity } from "./production-run";
 import {
   ingredientNeeds,
   lateArrivals,
@@ -17,7 +20,14 @@ import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
 
 type ShortDelivery = { customerId: string; missing: ProductQuantity[] };
 
+type HeldCart = { cartNumber: number; reading: Reading };
+
+type FullNight = { productionDate: IsoDate; missingMinutes: number };
+
 type AttentionItem =
+  | { kind: "oven-stopped"; stop: OvenStop }
+  | { kind: "carts-held"; carts: HeldCart[] }
+  | { kind: "full-oven"; nights: FullNight[]; isTonight: boolean }
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
   | { kind: "above-recipe"; difference: RecipeDifference }
   | ({ kind: "late-arrival" } & LateArrival)
@@ -31,16 +41,65 @@ type AttentionItem =
       quantities: readonly ProductQuantity[];
     };
 
-type AttentionInput = Forecast & { customers: readonly Customer[]; history: readonly ReportedDelivery[] };
+type OvenInput = NightPlan & { catalog: Pick<Catalog, "products" | "ingredients">; plant: Plant; floor: NightFloor };
+
+type AttentionInput = Forecast & OvenInput & { customers: readonly Customer[]; history: readonly ReportedDelivery[] };
 
 export function findAttention(input: AttentionInput): AttentionItem[] {
   return [
+    ...stoppedOven(input),
+    ...heldCarts(input),
+    ...fullOven(input),
     ...shortDeliveries(input),
     ...ingredientsAboveRecipe(input),
     ...shortStock(input),
     ...unusualOrders(input),
     ...specialDay(input),
   ];
+}
+
+export function nightsBeyondTheOven(input: OvenInput): FullNight[] {
+  const { run, catalog, plant } = input;
+  return bakeNights(input)
+    .map(({ productionDate, regular, booked }) => ({
+      productionDate,
+      missingMinutes:
+        productionDate === run.productionDate
+          ? missingMinutesTonight(input)
+          : missingOvenMinutes([...regular, ...booked], catalog.products, plant),
+    }))
+    .filter(({ missingMinutes }) => missingMinutes > 0);
+}
+
+function missingMinutesTonight(input: OvenInput): number {
+  const { stage } = input.run;
+  return stage === "open" || stage === "picked" ? programOfTonight(input).missingMinutes : 0;
+}
+
+function programOfTonight({ run, catalog, plant, floor }: OvenInput) {
+  return ovenProgram(run, catalogOfNight(run, catalog).products, plant, stoppedMinutes(floor));
+}
+
+function stoppedOven({ run, floor }: AttentionInput): AttentionItem[] {
+  const stop = run.stage === "dispatched" ? null : openStop(floor);
+  return stop ? [{ kind: "oven-stopped", stop }] : [];
+}
+
+function heldCarts(input: AttentionInput): AttentionItem[] {
+  if (input.run.stage === "dispatched") return [];
+  const carts = programOfTonight(input).carts.flatMap(({ number, baking }): HeldCart[] => {
+    const record = input.floor.carts.find(({ cartNumber }) => cartNumber === number);
+    const { heldAt } = cartStatus(record, baking);
+    return heldAt ? [{ cartNumber: number, reading: heldAt }] : [];
+  });
+  return carts.length > 0 ? [{ kind: "carts-held", carts }] : [];
+}
+
+function fullOven(input: AttentionInput): AttentionItem[] {
+  const nights = nightsBeyondTheOven(input);
+  const [first] = nights;
+  if (!first) return [];
+  return [{ kind: "full-oven", nights, isTonight: first.productionDate === input.run.productionDate }];
 }
 
 function shortDeliveries({ run, customers }: AttentionInput): AttentionItem[] {

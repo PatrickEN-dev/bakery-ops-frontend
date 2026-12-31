@@ -4,6 +4,7 @@ import { addDays } from "./calendar";
 import type { Catalog } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
+import type { Plant } from "./plant";
 import type { Order, ProductionRun } from "./production-run";
 import type { OpenPurchase } from "./stock";
 
@@ -45,6 +46,25 @@ const order = (customerId: string, units: number): Order => ({
 });
 const usualOrders = [order("market", 600), order("school", 400)];
 
+const plant: Plant = {
+  ovens: 2,
+  changeMinutes: 8,
+  ovenFrom: 1_200,
+  ovenUntil: 1_680,
+  carts: 40,
+  warmUpMinutes: 90,
+  coolingMinutes: 60,
+  packingMinutes: 30,
+  loadingMinutes: 20,
+  mixerGrams: 90_000,
+  mixerFriction: 12,
+  pickupAt: 1_860,
+  routes: [],
+  baking: {},
+  shelfLifeDays: {},
+  allergens: {},
+};
+
 type Situation = {
   catalog?: Pick<Catalog, "suppliers" | "products" | "ingredients">;
   sugarGrams?: number;
@@ -78,6 +98,8 @@ function attentionWhen({
     catalog,
     customers,
     history,
+    plant,
+    floor: { productionDate, carts: [], losses: [], stops: [] },
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
     specialOrders: [],

@@ -14,7 +14,7 @@ type AttentionItem = ReturnType<typeof findAttention>[number];
 type AttentionRow = {
   fact: string;
   reason: string;
-  page: "/orders" | "/production" | "/inventory" | "/production/next-nights";
+  page: "/orders" | "/production" | "/production/oven" | "/inventory" | "/production/next-nights";
   item?: string;
   isUrgent?: boolean;
 };
@@ -27,6 +27,7 @@ export function describeAttention(
 ): AttentionRow {
   const { messages, format } = localization;
   const text = messages.home;
+  const { oven, stop: stopText, attention: ovenText } = messages.shopFloor;
   const describe = (quantities: readonly ProductQuantity[]) =>
     describeQuantities(localization, quantities, catalog.products);
   const customerName = (id: string) => findById(catalog.customers, id).name;
@@ -34,6 +35,52 @@ export function describeAttention(
     text.names(format.list(customers.map(({ customerId }) => findById(catalog.customers, customerId).shortName)));
 
   switch (attention.kind) {
+    case "oven-stopped": {
+      const { startedAt, cause } = attention.stop;
+      return {
+        fact: ovenText.ovenStopped(format.timeOf(startedAt), stopText.causes[cause]),
+        reason: ovenText.see,
+        page: "/production/oven",
+        isUrgent: true,
+      };
+    }
+    case "carts-held": {
+      const { carts } = attention;
+      const [first, ...others] = carts;
+      const link = { page: "/production/oven", isUrgent: true } as const;
+      if (!first || others.length > 0) {
+        const names = carts.map(({ cartNumber }) => oven.cart(cartNumber));
+        return { fact: ovenText.cartsHeld(carts.length), reason: text.names(format.list(names)), ...link };
+      }
+      const { cartNumber, reading } = first;
+      return {
+        fact: ovenText.cartHeld(oven.cart(cartNumber), format.celsius(reading.celsius)),
+        reason: oven.refused[reading.step].advice,
+        item: `cart-${cartNumber}`,
+        ...link,
+      };
+    }
+    case "full-oven": {
+      const { nights, isTonight } = attention;
+      const [first, ...others] = nights;
+      const weekdays = nights.map(({ productionDate }) => format.weekdayInSentence(productionDate));
+      if (!first || others.length > 0) {
+        return {
+          fact: ovenText.nightsDoNotFit(nights.length),
+          reason: text.names(format.list(weekdays)),
+          page: "/production/next-nights",
+          isUrgent: isTonight,
+        };
+      }
+      const night = messages.nightOf(format.weekdayInSentence(first.productionDate));
+      return {
+        fact: ovenText.nightDoesNotFit(night, format.duration(first.missingMinutes)),
+        reason: oven.fewerOrStart,
+        page: isTonight ? "/production/oven" : "/production/next-nights",
+        item: isTonight ? undefined : first.productionDate,
+        isUrgent: isTonight,
+      };
+    }
     case "short-delivery": {
       const { deliveries } = attention;
       const [first, ...others] = deliveries;

@@ -1,5 +1,7 @@
 "use client";
 
+import { useSuspenseQueries } from "@tanstack/react-query";
+import { nightFloorQuery, plantQuery } from "@/api/queries";
 import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
 import { AboutDemo } from "@/components/shell/about-demo";
@@ -14,6 +16,7 @@ import { NightProgress } from "./night-progress";
 export function HomeScreen() {
   const localization = useLocalization();
   const { catalog, history, ...plan } = useForecast();
+  const [{ data: plant }, { data: floor }] = useSuspenseQueries({ queries: [plantQuery, nightFloorQuery] });
   const forecast = { catalog, ...plan };
   const { run } = forecast;
   const [, nextNight] = bakeNights(forecast);
@@ -27,7 +30,7 @@ export function HomeScreen() {
         </Answer>
         <NightProgress forecast={forecast} />
       </div>
-      <AttentionList forecast={forecast} catalog={catalog} history={history} />
+      <AttentionList forecast={forecast} catalog={catalog} history={history} plant={plant} floor={floor} />
       <LastDays productionDate={run.productionDate} history={history} />
       <AboutDemo className="min-h-11 justify-self-start px-1 text-small text-soft sheet:hidden" />
     </div>

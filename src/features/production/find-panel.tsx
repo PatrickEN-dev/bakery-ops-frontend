@@ -6,7 +6,7 @@ import type { BlockedBread } from "@/domain/blocked-bread";
 import type { Catalog } from "@/domain/catalog";
 import type { NightFloor } from "@/domain/night-floor";
 import type { Cart } from "@/domain/oven-program";
-import { routesOfTheNight, type Plant } from "@/domain/plant";
+import type { Plant } from "@/domain/plant";
 import { unitsOf, type ProductionRun, type ProductQuantity } from "@/domain/production-run";
 import { describeTrip } from "@/i18n/describe-departure";
 import type { Localization } from "@/i18n/localization";
@@ -30,7 +30,7 @@ type OpenedPanel = {
   carts: Cart[];
   lines: DispatchLine[];
   blocked: BlockedBread[];
-  log: DepartureLog;
+  logs: DepartureLog[];
   onDispatched: (rows: CountedRow[]) => void;
   onLossSaved: (change: BreadLossChange) => void;
   onDecided: (notice: Notice) => void;
@@ -39,33 +39,36 @@ type OpenedPanel = {
 export function findPanel(opened: OpenedPanel): ReactNode {
   const { item, run } = opened;
   if (item === null) return null;
-  const record = findRecordPanel(opened);
+  const record = findBlockedBreadPanel(opened) ?? findDeparturePanel(opened);
   if (record) return record;
   if (run.stage === "produced") return findDispatchPanel(opened, run.produced);
   if (run.stage === "dispatched") return null;
   return findDoughPanel(opened) ?? (run.stage === "picked" ? findLossPanel(opened) : null);
 }
 
-function findRecordPanel({ item, localization, run, catalog, plant, floor, blocked, log, onDecided }: OpenedPanel) {
+function findBlockedBreadPanel({ item, run, catalog, blocked, onDecided }: OpenedPanel) {
   const bread = blocked.find(({ loss }) => panelItems.blockedBread(loss.id) === item);
-  if (bread) {
-    return (
-      <BlockedBreadPanel
-        key={item}
-        bread={bread}
-        products={catalog.products}
-        isBeingCounted={run.stage === "picked" && bread.productionDate === run.productionDate}
-        onDecided={onDecided}
-      />
-    );
-  }
-  if (run.stage !== "produced" && run.stage !== "dispatched") return null;
-  const departure = floor.departures.find((one) => panelItems.departure(one) === item);
-  const route = routesOfTheNight(plant).find(({ id }) => id === departure?.routeId);
-  if (!route || !departure) return null;
-  const { deliveryDate } = departure;
-  const { deliveryDates } = run;
-  const title = describeTrip(localization, { route, routes: plant.routes, deliveryDate, deliveryDates });
+  if (!bread) return null;
+  return (
+    <BlockedBreadPanel
+      key={item}
+      bread={bread}
+      products={catalog.products}
+      isBeingCounted={run.stage === "picked" && bread.productionDate === run.productionDate}
+      onDecided={onDecided}
+    />
+  );
+}
+
+function findDeparturePanel({ item, localization, run, logs }: OpenedPanel) {
+  const written = logs.flatMap((log) => log.departures.map((departure) => ({ log, departure })));
+  const opened = written.find(({ departure }) => panelItems.departure(departure) === item);
+  const route = opened?.log.routes.find(({ id }) => id === opened.departure.routeId);
+  if (!opened || !route) return null;
+  const { log, departure } = opened;
+  if (log.productionDate === run.productionDate && run.stage === "picked") return null;
+  const { routes, deliveryDates } = log;
+  const title = describeTrip(localization, { route, routes, deliveryDate: departure.deliveryDate, deliveryDates });
   return <DepartureEditor key={item} title={title} departure={departure} log={log} />;
 }
 

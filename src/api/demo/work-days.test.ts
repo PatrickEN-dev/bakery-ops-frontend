@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError, type ApiErrorCode } from "@/api/api-error";
 import type { BakeryApi } from "@/api/bakery-api";
 import { USUAL_WORK_DAYS, type IsoDate, type WorkDays } from "@/domain/calendar";
+import { deliveryTo } from "@/domain/leftovers";
 import { pickingList, unitsOf } from "@/domain/production-run";
 import { createDemoApi } from "./demo-api";
 import { setValues } from "./test-changes";
@@ -12,6 +13,8 @@ const SATURDAY = "2026-08-15";
 const SUNDAY = "2026-08-16";
 const MONDAY = "2026-08-17";
 const TUESDAY = "2026-08-18";
+
+const truck = { routeId: "route-1", driver: "Bento" };
 
 const everyNight: WorkDays = { restWeekdays: [], otherDates: [] };
 const closedOnMondays: WorkDays = { restWeekdays: [0, 1], otherDates: [] };
@@ -76,6 +79,64 @@ describe("the production days", () => {
     await api.saveWorkDays({ before: USUAL_WORK_DAYS, after: everyNight });
     expect(await readAll()).toEqual(before);
     expect(before[0].deliveryDates).toEqual([SUNDAY, MONDAY]);
+  });
+});
+
+describe("the later delivery of a night", () => {
+  async function closeSaturday() {
+    const bakery = openBakery(SATURDAY);
+    await closeTheNight(bakery.api);
+    return bakery;
+  }
+
+  it("leaves when its day comes, also after the next night has opened", async () => {
+    const { api, visitAt } = await closeSaturday();
+    const monday = { ...truck, deliveryDate: MONDAY, at: "2026-08-17T07:35:00.000Z" };
+    const early = api.saveDeparture({ productionDate: SATURDAY, before: null, after: monday });
+    await expect(early).rejects.toEqual(failure("unknown-item"));
+    const later = visitAt(`${MONDAY}T04:35`);
+    expect((await later.getProductionRun()).productionDate).toBe(MONDAY);
+    await later.saveDeparture({ productionDate: SATURDAY, before: null, after: monday });
+    expect((await later.getPastNights()).at(-1)?.floor.departures).toEqual([monday]);
+    expect((await later.getNightFloor()).departures).toEqual([]);
+    const unknown = later.saveDeparture({ productionDate: "2026-08-01", before: null, after: monday });
+    await expect(unknown).rejects.toEqual(failure("stale-run"));
+  });
+
+  it("has nothing left over before its day comes", async () => {
+    const { visitAt, visitOn } = await closeSaturday();
+    const answer = async (api: BakeryApi, deliveryDate: IsoDate) => {
+      const delivery = { deliveryDate, customerId: "arco" };
+      const received = deliveryTo(await api.getHistory(), delivery)?.received ?? [];
+      const after = received.map(({ productId }) => ({ productId, units: 0 }));
+      await api.recordLeftovers({ ...delivery, productionDate: MONDAY, before: null, after });
+    };
+    const sunday = visitAt(`${SUNDAY}T13:00`);
+    await expect(answer(sunday, MONDAY)).rejects.toEqual(failure("unknown-item"));
+    const sold = { kind: "sales", deliveryDate: MONDAY, customerId: "arco", productId: "french-roll" } as const;
+    const changes = [{ target: sold, from: null, to: 1 }];
+    await expect(sunday.applyChanges({ productionDate: MONDAY, changes })).rejects.toEqual(failure("unknown-item"));
+    await answer(sunday, SUNDAY);
+    await answer(visitOn(MONDAY), MONDAY);
+  });
+});
+
+describe("the reason of a changed plan", () => {
+  it("follows its plan to the night that bakes it, and comes back with the undo", async () => {
+    const { api } = openBakery(WEDNESDAY);
+    const target = { kind: "plan", deliveryDate: MONDAY, productId: "french-roll" } as const;
+    await api.applyChanges({
+      productionDate: WEDNESDAY,
+      changes: [{ target, from: null, to: 5_000 }],
+      planNote: { night: SATURDAY, before: "", after: "Fair on Monday" },
+    });
+    const noteOn = (night: IsoDate) => [{ night, text: "Fair on Monday" }];
+    await api.saveWorkDays({ before: USUAL_WORK_DAYS, after: everyNight });
+    expect(await api.getPlanNotes()).toEqual(noteOn(SUNDAY));
+    await api.saveWorkDays({ before: everyNight, after: USUAL_WORK_DAYS });
+    expect(await api.getPlanNotes()).toEqual(noteOn(SATURDAY));
+    await api.saveWorkDays({ before: USUAL_WORK_DAYS, after: closedOn(SATURDAY) });
+    expect(await api.getPlanNotes()).toEqual(noteOn("2026-08-14"));
   });
 });
 

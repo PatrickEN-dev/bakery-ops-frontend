@@ -5,6 +5,7 @@ import { findById, isBread, type Ingredient } from "@/domain/catalog";
 import { replaceItem } from "@/domain/catalog-change";
 import { ingredientCostCents } from "@/domain/costing";
 import { currentValue, isAcceptedValue, targetKey, type DataChange } from "@/domain/data-change";
+import { lastDeliveryDay } from "@/domain/history";
 import { MAX_PLAN_NOTE_LENGTH, noteOf, plannedDeliveryDates, type PlanNoteChange } from "@/domain/planning";
 import type { ProductQuantity } from "@/domain/production-run";
 import { isSpecial, linesOfSpecialOrder, type SpecialOrder } from "@/domain/special-order";
@@ -29,7 +30,7 @@ export function applyChanges(
 ): DemoState {
   const { productionDate, changes, planNote } = command;
   requireCurrentRun(state, productionDate);
-  requireValidChanges(state, changes);
+  requireValidChanges(state, changes, occurredAt);
   const noted = planNote ? setPlanNote(state, planNote) : state;
   const withSales = recordSales(noted, changes);
   const withPlan = setPlan(setOrders(withSales, changes), changes);
@@ -46,19 +47,20 @@ function setPlanNote(state: DemoState, { night, before, after }: PlanNoteChange)
   return { ...state, planNotes: after === "" ? others : [...others, { night, text: after }] };
 }
 
-function requireValidChanges(state: DemoState, changes: readonly DataChange[]): void {
+function requireValidChanges(state: DemoState, changes: readonly DataChange[], occurredAt: string): void {
   const catalog = currentCatalog(state);
   const { planAdjustments } = state;
   const run = currentRun(state);
   const data = { run, planAdjustments, balances: balancesOf(state), history: reportedHistory(state), catalog };
   const planDates = plannedDeliveryDates(run, state.workDays);
+  const deliveredUntil = lastDeliveryDay(run.productionDate, new Date(occurredAt));
   if (new Set(changes.map(({ target }) => targetKey(target))).size < changes.length) throw new ApiError("unknown-item");
   for (const { target, from, to } of changes) {
     const value = currentValue(data, target);
     const isKnownPlan =
       target.kind !== "plan" ||
       (planDates.includes(target.deliveryDate) && idsOf(catalog.products.filter(isBread)).includes(target.productId));
-    const isStillAhead = target.kind === "sales" && target.deliveryDate > run.productionDate;
+    const isStillAhead = target.kind === "sales" && target.deliveryDate > deliveredUntil;
     if (value === undefined || !isKnownPlan || isStillAhead) throw new ApiError("unknown-item");
     if (target.kind === "orders" && run.stage !== "open") throw new ApiError("run-locked");
     if (value !== from) throw new ApiError("stale-values");

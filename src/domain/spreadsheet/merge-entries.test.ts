@@ -88,6 +88,14 @@ describe("a bake with two deliveries", () => {
     expect(merge(entries, covered)).toEqual({ kept: [60], leftOut: ["partial-run 2", "partial-run 3"] });
   });
 
+  it("waits for the three days when the night bakes for three", () => {
+    const ofEachDay = ["2027-03-14", "2027-03-15", "2027-03-16"];
+    const entries = ofEachDay.map((day, index) => entry(order, 1_000, index + 2, on(day)));
+    expect(merge(entries.slice(0, 1), ofEachDay)).toEqual({ kept: [], leftOut: ["partial-run 2"] });
+    expect(merge(entries.slice(0, 2), ofEachDay)).toEqual({ kept: [], leftOut: ["partial-run 2", "partial-run 3"] });
+    expect(merge(entries, ofEachDay)).toEqual({ kept: [3_000], leftOut: [] });
+  });
+
   it("does not choose between a number for the bake and one for a delivery", () => {
     const entries = [
       entry(order, 3_000, 2),

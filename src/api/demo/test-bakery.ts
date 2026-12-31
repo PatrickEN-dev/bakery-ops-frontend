@@ -1,5 +1,6 @@
 import type { IsoDate } from "@/domain/calendar";
 import { targetKey } from "@/domain/data-change";
+import { lastDeliveryDay } from "@/domain/history";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import {
   EDITABLE_SHEETS,
@@ -28,9 +29,10 @@ export type GivenAnswers = Readonly<Record<string, string>>;
 
 export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
   const saved: string[] = [];
+  const now = () => new Date(`${date}T12:00:00-03:00`);
   const api = createDemoApi({
     openStorage: () => ({ getItem: () => saved.at(-1) ?? null, setItem: (_, text) => void saved.push(text) }),
-    now: () => new Date(`${date}T12:00:00-03:00`),
+    now,
   });
 
   async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
@@ -78,6 +80,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         current: { run, planAdjustments, balances: stock.balances, history, catalog },
         workDays,
         plannedDeliveries,
+        deliveredUntil: lastDeliveryDay(run.productionDate, now()),
       },
       exportData: {
         catalog,

@@ -44,7 +44,8 @@ export const ptBR: Messages = {
       "Esta alteração tem um item ou uma data que não existe, está faltando ou se repete, então nada mudou.",
     "run-locked": "A separação já foi confirmada. Para mudar um pedido, corrija a separação em Produção.",
     "stage-out-of-order": "Esta etapa já foi confirmada ou ainda não está aberta.",
-    "night-started": "Já há temperatura ou perda anotada nesta noite. Desfaça para corrigir a separação.",
+    "night-started":
+      "Já há temperatura, perda ou saída de rota (etapa 3) anotada nesta noite. Desfaça para corrigir a separação.",
     "stale-run": "O dia de produção mudou em outra aba. A tela agora mostra o atual.",
     "stale-values": "Algo mudou nesse meio-tempo, então nada foi salvo. Confira os números de novo.",
     "insufficient-stock": "Falta ingrediente no estoque para esta separação.",
@@ -927,7 +928,8 @@ export const ptBR: Messages = {
       "other-bake": "Os pedidos só valem para a noite que está em Pedidos. Para outros dias, use o plano da semana",
       "other-week": "O plano só vale para as entregas depois das que estão em Pedidos, até 7 dias à frente",
       "other-count": "O estoque só é lido da contagem mais recente",
-      "partial-run": "Esta noite faz mais de um dia de entrega, e falta um. Escreva 0 se não sai nada nesse dia",
+      "partial-run":
+        "Esta noite faz mais de um dia de entrega, e o arquivo não traz todos. Escreva 0 no dia em que não sai nada",
       "not-delivered": "Esta entrega não está no histórico desta padaria",
       "already-answered": "Esta venda já tem resposta. Para mudar, use Sobras",
       "more-than-delivered": "Vendeu mais do que foi entregue",

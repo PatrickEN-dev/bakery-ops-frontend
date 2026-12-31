@@ -6,6 +6,7 @@ export const storeroomPtBR: StoreroomMessages = {
     create: "Criar ingrediente",
     created: (name) => `Ingrediente criado: ${name}.`,
     delete: "Excluir ingrediente",
+    inUse: "Este ingrediente está em uma receita, em uma compra ou no histórico do estoque, então não dá para excluir.",
     deleted: (name) => `Ingrediente excluído: ${name}.`,
     nameAndPack: "Nome e embalagem",
     packKind: "Tipo de embalagem",

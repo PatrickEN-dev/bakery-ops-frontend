@@ -6,6 +6,7 @@ export const storeroomEn = {
     create: "Create ingredient",
     created: (name: string) => `Ingredient created: ${name}.`,
     delete: "Delete ingredient",
+    inUse: "This ingredient is in a recipe, in a purchase or in the stock history, so it cannot be deleted.",
     deleted: (name: string) => `Ingredient deleted: ${name}.`,
     nameAndPack: "Name and pack",
     packKind: "Kind of pack",

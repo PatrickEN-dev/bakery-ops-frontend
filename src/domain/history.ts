@@ -1,4 +1,4 @@
-import { addDays, previousProductionDate, type IsoDate } from "./calendar";
+import { addDays, bakeryDateOf, previousProductionDate, type IsoDate } from "./calendar";
 
 export const PAST_SPECIAL_ORDERS = "special-orders";
 
@@ -29,12 +29,17 @@ export function lastClosedPeriod(history: readonly ReportedDelivery[], productio
   return { lastDate, days };
 }
 
-export function deliveredDates(history: readonly ReportedDelivery[], productionDate: IsoDate): IsoDate[] {
+export function deliveredDates(history: readonly ReportedDelivery[], lastDate: IsoDate): IsoDate[] {
   const dates = new Set(history.map(({ deliveryDate }) => deliveryDate));
   return [...dates]
-    .filter((date) => date <= productionDate)
+    .filter((date) => date <= lastDate)
     .toSorted()
     .toReversed();
+}
+
+export function lastDeliveryDay(productionDate: IsoDate, now: Date): IsoDate {
+  const today = bakeryDateOf(now);
+  return today < productionDate ? today : productionDate;
 }
 
 export function saleOf(

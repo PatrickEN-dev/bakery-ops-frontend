@@ -19,10 +19,10 @@ type AnswerEntry = Pick<FoundEntry, "target"> & { from: number | null };
 export function createDeliveryReader(
   table: Table,
   { dates }: Layout,
-  { words, current }: ImportContext,
+  { words, current, deliveredUntil }: ImportContext,
   ask: Ask,
 ): DayReader {
-  const delivered = deliveredDates(current.history, current.run.productionDate);
+  const delivered = deliveredDates(current.history, deliveredUntil);
   const cellIn = (cells: Table["rows"][number]["cells"]) => (dates ? cells[dates.index] : undefined);
   const readings = table.rows.map(({ cells }) => readDate(cellIn(cells), words));
   const knownOrder = dateOrderOf(readings);

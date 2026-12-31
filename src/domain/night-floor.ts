@@ -153,8 +153,8 @@ export function stoppedMinutesAfter(
   }, 0);
 }
 
-export function hasWorkRecorded({ carts, losses }: NightFloor): boolean {
-  return losses.length > 0 || carts.some(({ readings }) => readings.length > 0);
+export function hasWorkRecorded({ carts, losses, departures }: NightFloor): boolean {
+  return losses.length > 0 || departures.length > 0 || carts.some(({ readings }) => readings.length > 0);
 }
 
 export function lossesByCause(

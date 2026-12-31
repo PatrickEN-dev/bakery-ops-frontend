@@ -18,6 +18,7 @@ export type DepartureChange = { before: Departure | null; after: Departure | nul
 export type DepartureLog = {
   productionDate: IsoDate;
   deliveryDates: IsoDate[];
+  underWay: IsoDate[];
   routes: Route[];
   departures: Departure[];
   lastChange: DepartureChange | null;
@@ -32,14 +33,13 @@ export function RouteDeparture({ route, log, children }: RouteDepartureProps) {
   const localization = useLocalization();
   const { format } = localization;
   const headingId = headingOfRoute(route);
-  const { deliveryDates } = log;
   const heading = (
     <h3 id={headingId} className="font-semibold first-letter:uppercase">
       {describeRoute(localization, route, log.routes)}
     </h3>
   );
-  const [onlyDate, ...laterDates] = route.id === PICKUP ? [] : deliveryDates;
-  if (onlyDate && laterDates.length === 0) {
+  const [onlyDate, ...laterDates] = log.deliveryDates;
+  if (route.id !== PICKUP && onlyDate && laterDates.length === 0) {
     return (
       <Trip route={route} deliveryDate={onlyDate} log={log} name={heading} nameIds={headingId}>
         {children}
@@ -52,8 +52,8 @@ export function RouteDeparture({ route, log, children }: RouteDepartureProps) {
         {heading}
         {children}
       </div>
-      {onlyDate &&
-        deliveryDates.map((deliveryDate) => {
+      {route.id !== PICKUP &&
+        log.underWay.map((deliveryDate) => {
           const dayId = `${headingId}-${deliveryDate}`;
           return (
             <Trip

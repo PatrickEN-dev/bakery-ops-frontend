@@ -11,8 +11,10 @@ import {
   workDaysQuery,
   storeroomLossesQuery,
 } from "@/api/queries";
+import { useNow } from "@/components/use-now";
 import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { CurrentData } from "@/domain/data-change";
+import { lastDeliveryDay } from "@/domain/history";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import type { ExportData } from "@/domain/spreadsheet/export-sheets";
 import type { ImportSource } from "@/domain/spreadsheet/import-context";
@@ -24,6 +26,7 @@ type SpreadsheetData = { catalog: Catalog; current: CurrentData; exportData: Exp
 
 export function useSpreadsheetData(): SpreadsheetData {
   const localization = useLocalization();
+  const now = useNow();
   const [
     english,
     portuguese,
@@ -84,6 +87,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       current,
       workDays,
       plannedDeliveries,
+      deliveredUntil: lastDeliveryDay(run.productionDate, now),
     },
   };
 }

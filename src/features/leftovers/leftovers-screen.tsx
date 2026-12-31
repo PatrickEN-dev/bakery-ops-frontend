@@ -12,6 +12,7 @@ import { ChoiceField } from "@/components/choice-field";
 import { usePanelState } from "@/components/side-panel/panel-provider";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
+import { useNow } from "@/components/use-now";
 import { WorkArea } from "@/components/work-area";
 import type { IsoDate } from "@/domain/calendar";
 import {
@@ -42,7 +43,7 @@ export function LeftoversScreen() {
   const [lastChange, setLastChange] = useState<LeftoversChange | null>(null);
 
   const { productionDate } = run;
-  const dates = leftoverDates(history, productionDate);
+  const dates = leftoverDates(history, productionDate, useNow());
   const [lastDate = productionDate] = dates;
   const deliveryDate = dates.find((date) => date === chosenDate) ?? lastDate;
   const onDay = messages.onDay(format.weekdayInSentence(deliveryDate));

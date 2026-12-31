@@ -16,7 +16,7 @@ const held: BreadLoss = {
   units: 480,
   cause: "suspect",
   destination: "held",
-  cartNumber: 1,
+  cartNumber: 2,
 };
 const departure: Departure = {
   routeId: "route-1",
@@ -152,6 +152,20 @@ describe("the departure of a route", () => {
     await expect(leave(departure, null)).rejects.toEqual(failure("stale-values"));
     await leave(withDriver, null);
     expect((await api.getNightFloor()).departures).toEqual([]);
+  });
+
+  it("keeps the picking and the routes as they are until it is removed", async () => {
+    await pick();
+    await produce();
+    await leave(null, departure);
+    await api.reopenLastStep({ productionDate: WEDNESDAY });
+    const plant = await api.getPlant();
+    const withoutRoutes = { ...plant, routes: [] };
+    await expect(api.reopenLastStep({ productionDate: WEDNESDAY })).rejects.toEqual(failure("night-started"));
+    await expect(api.savePlant({ before: plant, after: withoutRoutes })).rejects.toEqual(failure("night-started"));
+    await leave(departure, null);
+    await api.reopenLastStep({ productionDate: WEDNESDAY });
+    expect((await api.getProductionRun()).stage).toBe("open");
   });
 
   it("is refused before the picking, for an unknown route and for a name that is too long", async () => {

@@ -37,12 +37,13 @@ export function reportedHistory({
   }));
 }
 
-export function recordLeftovers(state: DemoState, command: RecordLeftovers): DemoState {
+export function recordLeftovers(state: DemoState, command: RecordLeftovers, now: Date): DemoState {
   const { productionDate, deliveryDate, customerId, before, after } = command;
   requireCurrentRun(state, productionDate);
   const history = reportedHistory(state);
   const customer = deliveryTo(history, { deliveryDate, customerId });
-  if (!customer || !leftoverDates(history, productionDate).includes(deliveryDate)) throw new ApiError("unknown-item");
+  const canAnswer = leftoverDates(history, productionDate, now).includes(deliveryDate);
+  if (!customer || !canAnswer) throw new ApiError("unknown-item");
   if (!isSameAnswer(customer.items, before)) throw new ApiError("stale-values");
   if (after) {
     requireEachOnce(

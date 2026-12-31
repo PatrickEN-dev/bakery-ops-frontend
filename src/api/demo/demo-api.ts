@@ -92,7 +92,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
-    recordLeftovers: async (command) => update((state) => recordLeftovers(state, command)),
+    recordLeftovers: async (command) => update((state) => recordLeftovers(state, command, now())),
     changeCatalog: async (command) => {
       const change = withPriceDates(withNewIds(read(), command), bakeryDateOf(now()));
       update((state) => changeCatalog(state, change, timestamp()));
@@ -118,7 +118,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     saveBreadLoss: async (command) => update((state) => floor.saveBreadLoss(state, command)),
     saveOvenStop: async (command) => update((state) => floor.saveOvenStop(state, command)),
     decideHeldBread: async (command) => update((state) => nightRecords.decideHeldBread(state, command, timestamp())),
-    saveDeparture: async (command) => update((state) => nightRecords.saveDeparture(state, command)),
+    saveDeparture: async (command) => update((state) => nightRecords.saveDeparture(state, command, now())),
     recordCleaning: async (command) => update((state) => nightRecords.recordCleaning(state, command, timestamp())),
     savePlant: async (command) => update((state) => floor.savePlant(state, command)),
     saveClosingTime: async (command) => update((state) => saveClosingTime(state, command)),

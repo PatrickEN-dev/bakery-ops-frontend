@@ -25,7 +25,7 @@ export function ClosedNight({ parts, routes, log, cleaning, isReopening, onReope
   const text = messages.production;
   const { nightRecords } = messages.shopFloor;
   const trips = routes.flatMap(({ id }) =>
-    log.deliveryDates.map((deliveryDate) => departureOf(log.departures, id, deliveryDate)),
+    log.underWay.map((deliveryDate) => departureOf(log.departures, id, deliveryDate)),
   );
   const gone = trips.filter((departure) => departure !== null);
   return (

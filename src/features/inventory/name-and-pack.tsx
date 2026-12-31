@@ -65,7 +65,11 @@ export function NameAndPack({ saved, edited, problem, use, onDeleted }: NameAndP
               onChange={(typed, isRefused) => change(ingredientFields.packWeight, typed, saved.packGrams, isRefused)}
             />
           )}
-          {!isIngredientUsed(use, saved.id) && <DeleteIngredient ingredient={saved} use={use} onDeleted={onDeleted} />}
+          {isIngredientUsed(use, saved.id) ? (
+            <p className="text-soft">{text.inUse}</p>
+          ) : (
+            <DeleteIngredient ingredient={saved} use={use} onDeleted={onDeleted} />
+          )}
         </div>
       )}
     </div>

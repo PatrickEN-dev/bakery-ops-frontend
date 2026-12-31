@@ -1,6 +1,6 @@
 import { ApiError } from "@/api/api-error";
 import type { DecideHeldBread, RecordCleaning, SaveDeparture } from "@/api/bakery-api";
-import { departureOf } from "@/domain/departure";
+import { deliveriesUnderWay, departureOf } from "@/domain/departure";
 import type { NightFloor } from "@/domain/night-floor";
 import { idsOf, requireCurrentRun, requireKnown, requirePersonName, type DemoState } from "./demo-state";
 
@@ -19,23 +19,26 @@ export function decideHeldBread(state: DemoState, command: DecideHeldBread, at: 
   return withFloor(state, { ...floor, losses });
 }
 
-export function saveDeparture(state: DemoState, { productionDate, before, after }: SaveDeparture): DemoState {
-  requireCurrentRun(state, productionDate);
-  if (state.run.stage === "open") throw new ApiError("stage-out-of-order");
+export function saveDeparture(state: DemoState, command: SaveDeparture, now: Date): DemoState {
+  const { productionDate, before, after } = command;
+  const night = [state, ...state.pastNights].find(({ run }) => run.productionDate === productionDate);
+  if (!night) throw new ApiError("stale-run");
+  const { run, floor, plant } = night;
+  if (run.stage === "open") throw new ApiError("stage-out-of-order");
   const written = before ?? after;
   if (!written) throw new ApiError("unknown-item");
   const { routeId, deliveryDate } = written;
-  const stored = departureOf(state.floor.departures, routeId, deliveryDate);
+  const stored = departureOf(floor.departures, routeId, deliveryDate);
   if (JSON.stringify(stored) !== JSON.stringify(before)) throw new ApiError("stale-values");
   if (after) {
-    requireKnown([after.routeId], idsOf(state.plant.routes));
-    requireKnown([after.deliveryDate], state.run.deliveryDates);
+    requireKnown([after.routeId], idsOf(plant.routes));
+    requireKnown([after.deliveryDate], deliveriesUnderWay(run.deliveryDates, now));
     requirePersonName(after.driver);
     const isAnother = after.routeId !== routeId || after.deliveryDate !== deliveryDate;
     if (isAnother || Number.isNaN(Date.parse(after.at))) throw new ApiError("unknown-item");
   }
-  const others = state.floor.departures.filter((departure) => departure !== stored);
-  return { ...state, floor: { ...state.floor, departures: after ? [...others, after] : others } };
+  const others = floor.departures.filter((departure) => departure !== stored);
+  return withFloor(state, { ...floor, departures: after ? [...others, after] : others });
 }
 
 export function recordCleaning(state: DemoState, command: RecordCleaning, at: string): DemoState {

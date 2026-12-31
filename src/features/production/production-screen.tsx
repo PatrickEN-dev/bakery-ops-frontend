@@ -20,10 +20,12 @@ import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
 import { markUnsaved } from "@/components/unsaved-work";
+import { useNow } from "@/components/use-now";
 import { WorkArea } from "@/components/work-area";
 import { blockedBread, nightsOnRecord } from "@/domain/blocked-bread";
 import type { Catalog } from "@/domain/catalog";
 import { routesWithStops } from "@/domain/delivery-note";
+import { deliveriesUnderWay } from "@/domain/departure";
 import type { NightFloor } from "@/domain/night-floor";
 import { NIGHT_STEPS, signerOf } from "@/domain/night-steps";
 import { ovenProgram } from "@/domain/oven-program";
@@ -39,12 +41,13 @@ import { DispatchForm } from "./dispatch-form";
 import { dispatchLines } from "./dispatch-lines";
 import { findPanel } from "./find-panel";
 import { keepCounts, useCountedNumbers } from "./kept-counts";
+import { LaterDepartures } from "./later-departures";
 import { LostBread } from "./lost-bread";
 import { NightSheet } from "./night-sheet";
 import type { Notice } from "@/components/notice";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
-import type { DepartureChange } from "./route-departure";
+import type { DepartureChange, DepartureLog } from "./route-departure";
 import { StepList } from "./step-list";
 import { WhatToMake } from "./what-to-make";
 
@@ -94,6 +97,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
   const { language, messages, format } = localization;
   const text = messages.production;
   const panel = usePanel();
+  const now = useNow();
   const title = useRef<HTMLHeadingElement>(null);
   const { productionDate } = run;
   const counted = useCountedNumbers(productionDate);
@@ -135,14 +139,18 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
   const date = format.fullDate(productionDate);
   const lines = dispatchLines(run.orders, catalog, counted.dispatched);
   const { carts } = ovenProgram(run, catalog.products, plant);
-  const log = {
-    productionDate,
-    deliveryDates: run.deliveryDates,
-    routes: plant.routes,
-    departures: floor.departures,
+  const logOf = (night: Pick<PastNight, "floor" | "plant"> & { run: ProductionRun }): DepartureLog => ({
+    productionDate: night.run.productionDate,
+    deliveryDates: night.run.deliveryDates,
+    underWay: deliveriesUnderWay(night.run.deliveryDates, now),
+    routes: night.plant.routes,
+    departures: night.floor.departures,
     lastChange: lastDeparture,
     onChanged: setLastDeparture,
-  };
+  });
+  const log = logOf({ run, floor, plant });
+  const nightBefore = nights.findLast((night) => night.run.productionDate < productionDate);
+  const logBefore = nightBefore && logOf(nightBefore);
   const openedPanel = findPanel({
     item: panel.item,
     localization,
@@ -153,7 +161,7 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
     carts,
     lines,
     blocked: blockedBread(nightsOnRecord({ run, floor, plant }, nights), catalog.products),
-    log,
+    logs: logBefore ? [log, logBefore] : [log],
     onDispatched: (rows) => keepCounts(productionDate, { dispatched: withCounts(counted.dispatched, rows) }),
     onLossSaved: setLastLossChange,
     onDecided: setNotice,
@@ -271,6 +279,12 @@ function NightWork({ catalog, run, stock, plant, floor, nights }: NightWorkProps
           />
         )}
       </Arrival>
+      {isBeingMade(run) && nightBefore && logBefore && (
+        <LaterDepartures
+          routes={routesWithStops(nightBefore.plant, nightBefore.run.dispatched)}
+          log={{ ...logBefore, underWay: logBefore.underWay.slice(1) }}
+        />
+      )}
     </WorkArea>
   );
 }

@@ -44,7 +44,8 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "unknown-item": "This change has an item or a date that is unknown, missing or repeated, so nothing changed.",
   "run-locked": "Picking was already confirmed. To change an order, correct the picking in Production.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
-  "night-started": "A temperature or a loss is already written for this night. Undo it to fix the picking.",
+  "night-started":
+    "A temperature, a loss or a departure (step 3) is already written for this night. Undo it to fix the picking.",
   "stale-run": "The production day changed in another tab. The screen now shows the current one.",
   "stale-values": "Something changed in the meantime, so nothing was saved. Check the numbers again.",
   "insufficient-stock": "There is not enough of an ingredient in stock for this picking.",
@@ -962,7 +963,7 @@ export const en = {
       "other-week": "The plan is only taken for the deliveries after the ones in Orders, up to 7 days ahead",
       "other-count": "Stock is only taken from the latest count",
       "partial-run":
-        "This night has more than one delivery day, and one is missing. Write 0 if nothing goes out that day",
+        "This night has more than one delivery day, and the file does not have all of them. Write 0 on a day when nothing goes out",
       "not-delivered": "This delivery is not in the history of this bakery",
       "already-answered": "This sale already has an answer. To change it, use Leftovers",
       "more-than-delivered": "More sold than delivered",

@@ -17,12 +17,14 @@ import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
+import { useNow } from "@/components/use-now";
 import { isRegular, type Customer } from "@/domain/catalog";
 import {
   comparableSales,
   datesIn,
   hasSales,
   lastClosedPeriod,
+  lastDeliveryDay,
   pairedSales,
   PAST_SPECIAL_ORDERS,
 } from "@/domain/history";
@@ -76,9 +78,8 @@ export function ResultsScreen() {
   const paired = pairedSales(reported, period);
   const nights = nightsIn(pastNights, period);
   const [firstDate = period.lastDate] = datesIn(period);
-  const delivered = reported.filter(
-    ({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= run.productionDate,
-  );
+  const deliveredUntil = lastDeliveryDay(run.productionDate, useNow());
+  const delivered = reported.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= deliveredUntil);
   const missingCount = customersWithoutAnswer(delivered).length;
   const results = summarizeResults(history, period, paired);
   const { salesTrend, lossTrend } = results;

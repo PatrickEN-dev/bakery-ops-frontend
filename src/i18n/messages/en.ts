@@ -9,6 +9,7 @@ import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockLossReason, StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
+import { pastNightsEn } from "./past-nights.en";
 import { shopFloorEn } from "./shop-floor.en";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
@@ -58,6 +59,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
 
 export const en = {
   shopFloor: shopFloorEn,
+  pastNights: pastNightsEn,
   bakeryName: "Padaria Modelo",
   description:
     "Production, stock and cost for a wholesale bakery. A demonstration that runs in the browser with fictional data.",
@@ -128,6 +130,7 @@ export const en = {
     oven: "Oven",
     nextNights: "Next nights",
     deliveryNotes: "Delivery notes",
+    pastNights: "Past nights",
     inventory: "Inventory",
     results: "Results",
     products: "Recipes and prices",

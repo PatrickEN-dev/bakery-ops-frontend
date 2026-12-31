@@ -11,6 +11,7 @@ const features = [
   "oven",
   "next-nights",
   "delivery-notes",
+  "past-nights",
   "inventory",
   "results",
   "products",

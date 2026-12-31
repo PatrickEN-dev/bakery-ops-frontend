@@ -52,7 +52,10 @@ export function recognize(table: Table, vocabulary: Vocabulary): Recognition {
     bakeDates: columnOf(table, "bakeDate"),
     units: columnOf(table, "unit") ?? table.columns.find((column) => isUntitledUnit(table, column, vocabulary)),
   };
-  if (!hasProduct && !names.ingredient) return { status: "unrelated" };
+  if (!hasProduct && !names.ingredient) {
+    const isFromClosedNights = layout.bakeDates !== undefined && columnOf(table, "history") !== undefined;
+    return isFromClosedNights ? { status: "export-only", kind: "history" } : { status: "unrelated" };
+  }
   if (columnOf(table, "history") && (hasProduct || !columnOf(table, "balance")))
     return { status: "export-only", kind: "history" };
   if (hasProduct && names.ingredient) return { status: "export-only", kind: "recipes" };

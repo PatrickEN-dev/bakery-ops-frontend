@@ -35,16 +35,18 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
 
   async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
     const localization = localizationFor(language);
-    const [english, portuguese, run, planAdjustments, specialOrders, stock, history, pastLosses] = await Promise.all([
-      api.getCatalog("en"),
-      api.getCatalog("pt-BR"),
-      api.getProductionRun(),
-      api.getPlanAdjustments(),
-      api.getSpecialOrders(),
-      api.getStock(),
-      api.getHistory(),
-      api.getPastLosses(),
-    ]);
+    const [english, portuguese, run, planAdjustments, specialOrders, stock, history, pastLosses, pastNights] =
+      await Promise.all([
+        api.getCatalog("en"),
+        api.getCatalog("pt-BR"),
+        api.getProductionRun(),
+        api.getPlanAdjustments(),
+        api.getSpecialOrders(),
+        api.getStock(),
+        api.getHistory(),
+        api.getPastLosses(),
+        api.getPastNights(),
+      ]);
     const catalog = language === "en" ? english : portuguese;
     const { productionDate } = run;
     const { products } = catalog;
@@ -70,8 +72,10 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         stock,
         history,
         pastLosses,
+        pastNights,
         describePack,
         dateOf: localization.format.bakeryDate,
+        timeOf: localization.format.timeOf,
       },
     };
   }
@@ -85,11 +89,12 @@ export async function exportedFile(
   sheets: readonly ExportSheet[] = EXPORT_SHEETS,
 ): Promise<Sheet[]> {
   const localization = localizationFor(language);
-  const { spreadsheets, inventory, segments } = localization.messages;
+  const { spreadsheets, inventory, segments, shopFloor } = localization.messages;
   const titles = {
     ...spreadsheets.workbook,
     movements: inventory.kinds,
     lossCauses: lossCauseNames(localization),
+    stopCauses: shopFloor.stop.causes,
     pastSpecialOrders: segments["special-order"],
   };
   const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));

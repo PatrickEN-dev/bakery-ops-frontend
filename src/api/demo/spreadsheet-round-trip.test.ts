@@ -4,9 +4,9 @@ import { isBread, isRegular } from "@/domain/catalog";
 import { targetKey, type DataTarget } from "@/domain/data-change";
 import { answeredSales } from "@/domain/history";
 import { summarizeEarnings } from "@/domain/sales";
-import { EDITABLE_SHEETS } from "@/domain/spreadsheet/export-sheets";
+import { EDITABLE_SHEETS, type ExportSheet } from "@/domain/spreadsheet/export-sheets";
 import type { ImportSource } from "@/domain/spreadsheet/import-context";
-import { EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
+import { cellText, EXPORTED_VALUES_SHEET, textOf, type Cell, type Sheet } from "@/domain/spreadsheet/sheet";
 import { LANGUAGES } from "@/i18n/languages";
 import { localizationFor } from "@/i18n/localization";
 import { exportedFile, newValues, openBakery, planFor, planWith, summaryOf } from "./test-bakery";
@@ -109,7 +109,50 @@ describe("an export that nobody edited", () => {
       "export-only history",
       "export-only history",
       "export-only history",
+      "export-only history",
+      "export-only history",
+      "export-only history",
     ]);
+  });
+});
+
+describe("the sheets of the closed nights", () => {
+  async function rowsOf(sheet: ExportSheet) {
+    const { exportData } = await openBakery("2026-08-12").read();
+    const [written] = await exportedFile(exportData, "pt-BR", [sheet]);
+    return (written?.rows ?? []).map(({ cells }) => cells.map(cellText));
+  }
+
+  it("bring every rack with its lot, hours and temperatures", async () => {
+    const [titles, ...racks] = await rowsOf("racks");
+    const { columns } = workbook;
+    expect(titles?.slice(0, 5)).toEqual([
+      columns.bakeDate,
+      columns.lot,
+      columns.product,
+      columns.produced,
+      columns.mixerTime,
+    ]);
+    const hour = expect.stringMatching(/^\d\d:\d\d$/);
+    const degrees = expect.stringMatching(/^\d\d$/);
+    expect(racks.find(([, lot]) => lot === "1108-05")).toEqual([
+      "2026-08-11",
+      "1108-05",
+      "Pão de hot dog",
+      "420",
+      ...[hour, degrees, hour, degrees, hour, degrees],
+    ]);
+  });
+
+  it("bring the stops of the oven and the lots that are still in the stock", async () => {
+    const [, ...stops] = await rowsOf("oven-stops");
+    expect(stops.map(([night, , cause, minutes]) => [night, cause, minutes])).toEqual([
+      ["2026-07-31", "Defeito no forno", "40"],
+      ["2026-08-06", "Falta estante vazia", "15"],
+    ]);
+    const [, ...lots] = await rowsOf("ingredient-lots");
+    expect(lots.length).toBeGreaterThan(0);
+    expect(lots.every(([, , expiresOn]) => /^\d{4}-\d\d-\d\d$/.test(expiresOn ?? ""))).toBe(true);
   });
 });
 

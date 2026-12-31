@@ -108,7 +108,7 @@ describe("the path of a closed night", () => {
     expect(describeIn("pt-BR", rightNight).path).toEqual([
       "Saiu do estoque | R$ 350 | 100,0 kg",
       "A produção rendeu o que as receitas pedem.",
-      "Ficou pronto | R$ 350 | 1.000 pães",
+      "Produzido | R$ 350 | 1.000 pães",
       "Nada ficou na padaria.",
       "Saiu para clientes | R$ 350 | 1.000 pães",
     ]);

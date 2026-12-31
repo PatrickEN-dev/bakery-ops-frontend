@@ -16,7 +16,7 @@ export function StepList({ run, products, isReopening, onReopen }: StepListProps
   const text = messages.production;
   const steps = nightSteps(run.stage);
   const lastFinished = steps.findLast(({ state }) => state === "done");
-  const ratio = "produced" in run ? nightYield(run) : null;
+  const ratio = "produced" in run && !run.losses?.length ? nightYield(run) : null;
 
   const resultOf = (step: NightStep) => {
     const result = describeFinishedStep(localization, run, step, products);

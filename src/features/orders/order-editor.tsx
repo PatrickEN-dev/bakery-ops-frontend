@@ -1,5 +1,5 @@
 import { Trash2, Undo2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { Button } from "@/components/button";
 import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
@@ -17,6 +17,7 @@ import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
 import { useLocalization } from "@/i18n/localization-provider";
 import { customerFields, isCustomerEdited, withTexts } from "./customer-draft";
+import { CustomerRoute } from "./customer-route";
 import { CustomerSettings } from "./customer-settings";
 import {
   describeOrders,
@@ -166,6 +167,11 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
         keyOf={({ order }) => orderKey(order)}
         onPick={add}
       />
+      {customer && (
+        <Suspense>
+          <CustomerRoute customerId={customer.id} />
+        </Suspense>
+      )}
       {customer && editedCustomer && (
         <CustomerSettings
           saved={customer}

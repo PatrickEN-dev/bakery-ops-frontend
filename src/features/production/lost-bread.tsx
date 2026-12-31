@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { BreadLossNotice, type BreadLossChange } from "@/components/bread-loss-notice";
 import { NewItemButton } from "@/components/new-item-button";
 import { RowList } from "@/components/row-list";
@@ -19,6 +19,15 @@ export function LostBread({ losses, products, lastChange, onUndone }: LostBreadP
   const localization = useLocalization();
   const { loss: text, oven } = localization.messages.shopFloor;
   const titleId = useId();
+  const report = useRef<HTMLDivElement>(null);
+  const lossesSeen = useRef(losses.length);
+
+  useEffect(() => {
+    const isShorter = losses.length < lossesSeen.current;
+    lossesSeen.current = losses.length;
+    if (isShorter && document.activeElement === document.body) report.current?.querySelector("button")?.focus();
+  }, [losses.length]);
+
   return (
     <div className="mb-3 grid max-w-180 gap-3 sheet:mb-5">
       <div className="empty:hidden has-[>:empty]:hidden">
@@ -52,7 +61,7 @@ export function LostBread({ losses, products, lastChange, onUndone }: LostBreadP
           <p className="mt-1.5 px-1 text-soft sheet:px-0">{text.countStartsLower}</p>
         </section>
       )}
-      <div>
+      <div ref={report}>
         <NewItemButton label={text.report} />
       </div>
     </div>

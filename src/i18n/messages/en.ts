@@ -71,8 +71,7 @@ export const en = {
   },
   undo: "Undo",
   undone: "Change undone.",
-  savedUntil: (weekday: string) =>
-    `Saved only in this browser. To carry on from here, close the night until ${weekday} at noon.`,
+  savedUntil: (weekday: string) => `Saved only in this browser. Close the night by ${weekday} at noon to keep it.`,
   rowActions: { change: "Change", see: "See" },
   decrease: (step: string, label: string) => `Decrease ${step}, ${label}`,
   increase: (step: string, label: string) => `Increase ${step}, ${label}`,
@@ -179,6 +178,8 @@ export const en = {
     missingForOrders: (count: number, units: string) =>
       `${units} ${count === 1 ? "is" : "are"} missing for the orders.`,
     stayed: (_count: number, units: string, loss: string) => `${units} stayed in the bakery, a loss of ${loss}.`,
+    lost: (count: number, units: string, loss: string) =>
+      `${units} ${count === 1 ? "was" : "were"} lost, at a cost of ${loss}.`,
     nextNight: (weekday: string, units: string) => `The next night is ${weekday}, with ${units}.`,
     stepNotes: {
       open: "After this, tonight's orders can no longer change.",
@@ -254,6 +255,8 @@ export const en = {
     deleted: (name: string) => `Customer deleted: ${name}.`,
     inUse: "This customer has an order tonight. Take the products out before you delete it.",
     isNew: "new customer",
+    noRoute: "No route: picks up at the bakery.",
+    chooseRoute: "Choose the route",
     nameAndKind: "Name and kind",
     name: "Name",
     kind: "Kind",
@@ -609,7 +612,7 @@ export const en = {
     fewerThanOrders: (units: string) => `${units} fewer than ordered`,
     nothingStayed: "Nothing stayed in the bakery.",
     toCustomers: "Shipped to customers",
-    unsoldGoesToResults: "What customers do not sell appears in Results.",
+    writeLeftovers: "After the delivery, write down what was left",
   },
   results: {
     periodLabel: "Period",
@@ -669,7 +672,7 @@ export const en = {
     part: "Part",
     value: "Value",
     currentRun: (weekday: string, date: string, value: string) =>
-      `On ${weekday} night, ${date}, products worth ${value} stayed in the bakery. They count here after the delivery.`,
+      `On ${weekday} night, ${date}, the bakery lost ${value} in products. It counts here once you write down what was left with the customers.`,
     downloadData: "Download the data as a spreadsheet",
     path: "Path of the period",
     soldOfEachHundred: (hundred: string, sold: string) => `Of every ${hundred} in ingredients, ${sold} was sold`,

@@ -41,7 +41,7 @@ export function Sidebar() {
             >
               <Icon
                 aria-hidden="true"
-                className="size-4.5 shrink-0 stroke-[1.75] group-aria-[current]:fill-honey group-aria-[current]:text-accent"
+                className="size-4.5 shrink-0 stroke-[1.75] group-aria-[current]:lit-icon group-aria-[current]:text-accent forced-colors:group-aria-[current]:text-[LinkText]"
               />
               {title}
             </GuardedLink>

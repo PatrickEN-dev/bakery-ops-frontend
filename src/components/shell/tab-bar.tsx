@@ -34,7 +34,7 @@ export function TabBar() {
         >
           <Icon
             aria-hidden="true"
-            className="size-5.5 stroke-[1.75] [[aria-current]>&]:fill-honey [[aria-current]>&]:stroke-2"
+            className="size-5.5 stroke-[1.75] [[aria-current]>&]:lit-icon [[aria-current]>&]:stroke-2"
           />
           {title}
         </GuardedLink>

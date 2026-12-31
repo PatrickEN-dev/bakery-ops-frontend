@@ -31,7 +31,7 @@ export function SupplierLine({ ingredient, catalog, problem }: SupplierLineProps
             {text.deliversIn(supplier.leadDays, format.units(supplier.leadDays))}
           </span>
         </p>
-        <Button variant="quiet" aria-label={text.changeSupplier(supplier.name)} onClick={() => setIsOpen(true)}>
+        <Button variant="link" aria-label={text.changeSupplier(supplier.name)} onClick={() => setIsOpen(true)}>
           {messages.rowActions.change}
         </Button>
       </div>

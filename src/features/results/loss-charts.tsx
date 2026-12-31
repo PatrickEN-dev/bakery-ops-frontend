@@ -111,7 +111,7 @@ function DailyLosses({ days, change, periodDays }: DailyLossesProps) {
         averageCents={averageCents}
         highlightedIndex={openedIndex >= 0 ? openedIndex : Math.max(0, indexOf(worst?.deliveryDate))}
         actionFor={(date) => (
-          <Button variant="quiet" {...panel.triggerFor(date)}>
+          <Button variant="link" {...panel.triggerFor(date)}>
             {text.seeProductsOfTheDay}
           </Button>
         )}

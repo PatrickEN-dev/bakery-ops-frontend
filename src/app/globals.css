@@ -26,8 +26,8 @@
   --color-alert: #ae2218;
   --color-alert-pale: #fbebe6;
   --color-chart-brown: #8a4b1e;
-  --color-chart-gold: #d08f10;
-  --color-chart-context: #857f7a;
+  --color-chart-gold: #c8870f;
+  --color-chart-context: #8d8278;
   --color-chart-pointed: #faf1dd;
   --color-disabled: #ebe3d8;
   --color-disabled-ink: #6b5c4f;
@@ -176,6 +176,19 @@
   );
 }
 
+@utility lit-icon {
+  fill: var(--color-honey);
+
+  &.lucide-chart-column,
+  &.lucide-house > path:last-child {
+    fill: none;
+  }
+
+  @media (forced-colors: active) {
+    fill: none;
+  }
+}
+
 @utility arrival {
   &:not([data-seen]) {
     --land: land;
@@ -300,6 +313,11 @@
   ::selection {
     background-color: var(--color-honey);
     color: var(--color-ink);
+  }
+
+  input::selection {
+    background-color: var(--color-accent);
+    color: var(--color-white);
   }
 
   b,

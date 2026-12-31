@@ -201,7 +201,7 @@ test("what the night does not use waits behind a button and stays once it is typ
 
 test("a planned night keeps a typed number, goes back to the average and undoes a save", async ({ page }) => {
   await page.goto("/en/orders");
-  await expect(page.getByText(/^Only Wednesday night\. You can change them until/)).toBeVisible();
+  await expect(page.getByText(/^Only Wednesday night\. Orders until 1:00 PM\./)).toBeVisible();
   await page.getByRole("link", { name: "Plan other nights" }).click();
   const loaf = page.getByLabel("White loaf for Sunday", { exact: true });
   let editor = await openEditor(page, "Saturday");

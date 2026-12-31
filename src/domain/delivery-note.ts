@@ -1,8 +1,10 @@
 import type { Product } from "./catalog";
-import { lotOf, ovenProgram } from "./oven-program";
+import { isLostWhole, type BreadLoss } from "./night-floor";
+import { lotOf, ovenProgram, type Cart } from "./oven-program";
 import { loadingOrder, routeOf, type Plant, type Route } from "./plant";
 import {
   orderKey,
+  totalUnits,
   type CustomerQuantity,
   type Order,
   type ProductionRun,
@@ -37,6 +39,7 @@ export function deliveryNotes(
   plant: Plant,
   route: Route,
   shipped: readonly CustomerQuantity[],
+  losses: readonly BreadLoss[],
 ): DeliveryNote[] {
   const { carts } = ovenProgram(run, products, plant);
   const leaving = shipped.filter(({ units }) => units > 0);
@@ -48,13 +51,28 @@ export function deliveryNotes(
       customerId,
       lines: leaving
         .filter((line) => line.customerId === customerId)
-        .map(({ productId, units }) => {
-          const own = carts.filter(({ lines }) =>
-            lines.some((line) => line.customerId === customerId && line.productId === productId),
-          );
-          const lots = own.map(({ number }) => lotOf(run.productionDate, number));
-          return { productId, units, lots: lots.length > 0 ? lots : [lotOf(run.productionDate)] };
+        .map((line) => {
+          const baked = carts.filter(({ productId }) => productId === line.productId);
+          const lots = cartsOfLine(line, baked, losses).map(({ number }) => lotOf(run.productionDate, number));
+          return {
+            productId: line.productId,
+            units: line.units,
+            lots: baked.length > 0 ? lots : [lotOf(run.productionDate)],
+          };
         }),
     })),
   );
+}
+
+function cartsOfLine(
+  { customerId, units }: CustomerQuantity,
+  baked: readonly Cart[],
+  losses: readonly BreadLoss[],
+): Cart[] {
+  const ofTheCustomer = (line: CustomerQuantity) => line.customerId === customerId;
+  const good = baked.filter((cart) => !isLostWhole(losses, cart));
+  const own = good.filter(({ lines }) => lines.some(ofTheCustomer));
+  const placed = totalUnits(own.flatMap(({ lines }) => lines.filter(ofTheCustomer)));
+  const hasLostOne = baked.some((cart) => !good.includes(cart) && cart.lines.some(ofTheCustomer));
+  return hasLostOne && placed < units ? good : own;
 }

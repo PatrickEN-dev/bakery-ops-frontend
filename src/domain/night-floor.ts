@@ -1,5 +1,5 @@
 import type { IsoDate } from "./calendar";
-import type { ProductQuantity } from "./production-run";
+import type { ProductionRun, ProductQuantity } from "./production-run";
 
 export const LOSS_CAUSES = ["overproofed", "burned", "crushed", "dough", "suspect", "other"] as const;
 export const LOSS_DESTINATIONS = ["discard", "crumbs", "loose", "donation", "held"] as const;
@@ -60,6 +60,21 @@ export function cartStatus(record: CartRecord | undefined, baking: { restsInTheC
 
 export function lostUnitsOf(losses: readonly BreadLoss[], productId: string): number {
   return losses.reduce((total, loss) => (loss.productId === productId ? total + loss.units : total), 0);
+}
+
+export function lostUnitsOfCart(losses: readonly BreadLoss[], cartNumber: number): number {
+  return losses.reduce((total, loss) => (loss.cartNumber === cartNumber ? total + loss.units : total), 0);
+}
+
+export function isLostWhole(
+  losses: readonly BreadLoss[],
+  { number, units }: { number: number; units: number },
+): boolean {
+  return lostUnitsOfCart(losses, number) >= units;
+}
+
+export function isNightWorking({ stage }: Pick<ProductionRun, "stage">): boolean {
+  return stage === "picked" || stage === "produced";
 }
 
 export function openStop({ stops }: Pick<NightFloor, "stops">): OvenStop | null {

@@ -156,7 +156,6 @@ export const shopFloorEn = {
   routes: {
     name: (time: string) => `${time} route`,
     pickup: "pickup at the bakery",
-    leavesAt: (time: string) => `leaves at ${time}`,
     pickupAt: (time: string) => `from ${time}`,
     note: "Delivery note",
     notes: "Delivery notes",

@@ -46,7 +46,12 @@ export function ovenProgram(
   const deliveries = coveredDeliveries(productionDate).length;
   const loads = products
     .flatMap((product) => loadsOf(product, needsOf(orders, product.id, deliveries, plant), plant))
-    .toSorted((a, b) => a.neededAt - b.neededAt || b.baking.celsius - a.baking.celsius);
+    .toSorted(
+      (a, b) =>
+        a.neededAt - b.neededAt ||
+        Number(a.isForNextDelivery) - Number(b.isForNextDelivery) ||
+        b.baking.celsius - a.baking.celsius,
+    );
   const earliest = schedule(loads, plant, plant.ovenFrom);
   const spare = Math.min(...earliest.map(({ neededAt, outAt }) => neededAt - outAt));
   const missingMinutes = loads.length === 0 ? 0 : Math.max(0, stoppedMinutes - spare);

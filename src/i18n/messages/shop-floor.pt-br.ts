@@ -154,7 +154,6 @@ export const shopFloorPtBR: ShopFloorMessages = {
   routes: {
     name: (time) => `rota das ${time}`,
     pickup: "retirada na padaria",
-    leavesAt: (time) => `sai às ${time}`,
     pickupAt: (time) => `a partir das ${time}`,
     note: "Nota de entrega",
     notes: "Notas de entrega",

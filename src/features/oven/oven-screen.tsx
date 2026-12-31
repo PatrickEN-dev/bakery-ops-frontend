@@ -17,7 +17,7 @@ import { findById } from "@/domain/catalog";
 import { openStop, stoppedMinutes, type BreadLoss } from "@/domain/night-floor";
 import { ovenProgram } from "@/domain/oven-program";
 import { catalogOfNight } from "@/domain/production-run";
-import { describeQuantities } from "@/i18n/describe-quantities";
+import { describeLoss } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CartFacts } from "./cart-facts";
 import { CartList } from "./cart-list";
@@ -56,8 +56,9 @@ export function OvenScreen() {
   function showLoss(before: BreadLoss | null, after: BreadLoss | null) {
     const loss = after ?? before;
     if (!loss) return;
+    const described = describeLoss(localization, loss.cause, [loss], products);
     setNotice({
-      text: lossText.row(describeQuantities(localization, [loss], products), lossText.causes[loss.cause]),
+      text: after ? lossText.saved(described) : lossText.removed(described),
       undo: () => bakeryApi.saveBreadLoss({ productionDate, before: after, after: before }),
     });
   }

@@ -56,7 +56,7 @@ export function LineChart({ days, name, nameBefore }: LineChartProps) {
           preserveAspectRatio="none"
           className="draws-along absolute inset-0 size-full overflow-visible"
         >
-          <path d={`${path}V${top}H0.5Z`} className="fill-chart-gold/10" />
+          <path d={`${path}V${top}H0.5Z`} className="fill-chart-context/10" />
           <path
             d={pathOf(days.map(({ salesCentsBefore }) => salesCentsBefore))}
             vectorEffect="non-scaling-stroke"

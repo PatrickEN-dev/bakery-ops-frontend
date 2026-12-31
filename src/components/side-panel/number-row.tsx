@@ -19,7 +19,7 @@ export function NumberRow({ name, note, hint, savedValue, savedText, ...field }:
   const isEdited = savedValue !== undefined && field.value !== savedValue;
   return (
     <div className="makes-room-for-problem flex items-start justify-between gap-4 py-3">
-      <p className="pt-0.5 text-balance">
+      <p className="flex min-h-11 flex-col justify-center text-balance">
         <span className="font-medium">{name}</span>
         {note && (
           <span id={noteId} className="block text-note text-soft">

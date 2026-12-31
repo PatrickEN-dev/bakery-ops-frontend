@@ -62,7 +62,7 @@ test("a count typed in sacks is asked about and saved in kilograms", async ({ pa
   await type(count, "40");
   await expect(editor.getByText("40 kg = 1 sack and 15 kg")).toBeVisible();
   await editor.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText(/^Wheat flour goes from [\d,.]+ kg to 40 kg\.$/)).toBeVisible();
+  await expect(page.getByText(/^Wheat flour goes from [\d,.]+\skg to 40\skg\.$/)).toBeVisible();
   await answerCountQuestion(page, "Go back");
   await expect(count).toHaveValue("40.00");
   await editor.getByRole("button", { name: "Save", exact: true }).press("Enter");

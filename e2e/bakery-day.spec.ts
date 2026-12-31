@@ -136,7 +136,7 @@ test("flour weighed above the recipes is told when the night closes, and the nig
   ).toBeVisible();
   const path = page.getByRole("list", { name: "Path of the night" }).getByRole("listitem");
   await expect(path).toHaveCount(5);
-  await expect(path.nth(1)).toHaveText(/^Above the recipesR\$14338 kg of wheat flour0\.4 kg of fresh yeast$/);
+  await expect(path.nth(1)).toHaveText(/^Above the recipesR\$14338\skg of wheat flour0\.4\skg of fresh yeast$/);
   await expect(path.nth(3)).toHaveText("Nothing stayed in the bakery.");
 
   await page.getByRole("link", { name: "Home", exact: true }).click();

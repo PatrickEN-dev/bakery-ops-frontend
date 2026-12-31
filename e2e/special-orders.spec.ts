@@ -58,7 +58,7 @@ test("an order that grows says what else to buy before it is saved", async ({ pa
   ).toBeVisible();
   await type(editor.getByLabel("Units of Chicken coxinha", { exact: true }), "1500");
   await expect(editor.getByText("was 1,000")).toBeVisible();
-  await expect(editor.getByText(/^Not enough chicken breast: 2 boxes of 20 kg\./)).toBeVisible();
+  await expect(editor.getByText(/^Not enough chicken breast: 2 boxes of 20\skg\./)).toBeVisible();
 });
 
 test("a canceled order gives its ingredients back, and comes back", async ({ page }) => {

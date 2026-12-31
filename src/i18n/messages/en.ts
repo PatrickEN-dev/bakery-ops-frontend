@@ -100,9 +100,10 @@ export const en = {
   packs: (kind: PackKind, count: number, formattedCount: string) =>
     `${formattedCount} ${packNames[kind][count === 1 ? 0 : 1]}`,
   packsOf: (packs: string, ingredient: string) => `${packs} of ${ingredient}`,
-  kilograms: (amount: string) => `${amount} kg`,
+  kilograms: (amount: string) => `${amount}\u00a0kg`,
   days: (count: number): string => (count === 1 ? "day" : "days"),
-  packSize: (formattedPacks: string, formattedKilograms: string) => `${formattedPacks} of ${formattedKilograms} kg`,
+  packSize: (formattedPacks: string, formattedKilograms: string) =>
+    `${formattedPacks} of ${formattedKilograms}\u00a0kg`,
   nightOf: (weekday: string) => `${weekday} night`,
   nightPeriod: (weekday: string, date: string, deliveryDays: string) =>
     `${weekday} night, ${date}. Delivery ${deliveryDays}.`,
@@ -484,7 +485,7 @@ export const en = {
     toDo: "To do",
     whatToMake: "What to make",
     whatToMakeTotal: (quantities: string) => `What to make: ${quantities}`,
-    pickingDone: (kilograms: string) => `${kilograms} kg picked`,
+    pickingDone: (kilograms: string) => `${kilograms}\u00a0kg picked`,
     withYield: (step: string, rate: string) => `${step}, ${rate} yield`,
     dispatchDone: (units: string) => `${units} to the customers`,
     reopen: "Fix",

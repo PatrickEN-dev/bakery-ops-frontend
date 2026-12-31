@@ -70,17 +70,17 @@ describe("describeSupply", () => {
 describe("describeWhatToBuy", () => {
   it("says how much to buy and until when", () => {
     expect(describeWhatToBuy(localizationFor("en"), [purchase(["Cheese"])])).toBe(
-      "Not enough cheese: 1 sack of 25 kg. Buy by Thursday, August 13.",
+      "Not enough cheese: 1 sack of 25\u00a0kg. Buy by Thursday, August 13.",
     );
     expect(describeWhatToBuy(localizationFor("pt-BR"), [purchase(["Cheese"]), purchase(["Ham"])])).toBe(
-      "Faltam cheese e ham: 1 saco de 25 kg e 1 saco de 25 kg. Compre até quinta, 13 de agosto.",
+      "Faltam cheese e ham: 1 saco de 25\u00a0kg e 1 saco de 25\u00a0kg. Compre até quinta, 13 de agosto.",
     );
   });
 
   it("says that it no longer arrives in time", () => {
     const late = purchase(["Cheese"], { orderBy: "2026-08-12", isDueToday: true, isLate: true });
     expect(describeWhatToBuy(localizationFor("pt-BR"), [late])).toBe(
-      "Falta cheese: 1 saco de 25 kg. Compre hoje. Já não chega antes da noite de sexta.",
+      "Falta cheese: 1 saco de 25\u00a0kg. Compre hoje. Já não chega antes da noite de sexta.",
     );
   });
 });

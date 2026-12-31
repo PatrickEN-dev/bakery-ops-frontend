@@ -223,7 +223,7 @@ describe.each(cases)("$name", ({ item, en, pt, link }) => {
     ["pt-BR", "quinta", pt],
   ] as const)("is told in %s and leads to the right place", (language, deliveryDays, [fact, reason]) => {
     const row = describeAttention(localizationFor(language), item, catalog, deliveryDays);
-    expect([row.fact, row.reason.replaceAll("\u00a0", " ")]).toEqual([fact, reason]);
+    expect([row.fact, row.reason].map((text) => text.replaceAll("\u00a0", " "))).toEqual([fact, reason]);
     expect(row.item ? `${row.page}?item=${row.item}` : row.page).toBe(link);
   });
 });

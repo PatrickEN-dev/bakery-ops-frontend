@@ -40,7 +40,7 @@ async function bookMeatPies(page: Page) {
   await editor.getByLabel("Delivery", { exact: true }).fill("2026-08-18");
   await editor.getByRole("button", { name: "Add a product" }).press("Enter");
   await editor.getByRole("button", { name: "Meat pie" }).press("Enter");
-  await expect(editor.getByText(/^Not enough ground beef: 1 sack of 5 kg\./)).toBeVisible();
+  await expect(editor.getByText(/^Not enough ground beef: 1 sack of 5\skg\./)).toBeVisible();
   await editor.getByRole("button", { name: "Save special order" }).press("Enter");
   await expect(page.getByText("Special order saved: Vento Sul Club.")).toBeVisible();
 }
@@ -81,14 +81,14 @@ test("an ingredient leaves a recipe, comes back, and another one joins", async (
   await expect(salt).toBeFocused();
   await editor.getByRole("button", { name: "Save recipe" }).press("Enter");
   await expect(salt).toBeFocused();
+  await expect(salt).toHaveAttribute("aria-invalid", "true");
+  await expect(salt).toHaveAccessibleDescription("Say the amount of Salt.");
   await type(salt, "0.005");
   await editor.getByRole("button", { name: "Save recipe" }).press("Enter");
   await expect(page.getByText("Recipe saved: Brigadeiro.")).toBeVisible();
 });
 
 test("a new product with a new ingredient joins a special order, and the ingredient has to be bought", async ({
-  await expect(salt).toHaveAttribute("aria-invalid", "true");
-  await expect(salt).toHaveAccessibleDescription("Say the amount of Salt.");
   page,
 }) => {
   await createMeatPie(page);
@@ -107,12 +107,14 @@ test("a new product says what is still missing, one thing at a time", async ({ p
   const name = editor.getByLabel("Name", { exact: true });
   await create.press("Enter");
   await expect(name).toBeFocused();
-  await name.fill("french  ROLL");
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(name).toHaveAccessibleDescription("Give it a name.");
+  await name.fill("french  ROLL");
   await create.press("Enter");
   await expect(name).toHaveAccessibleDescription("There is already a product with this name.");
   await name.fill("Rye loaf");
+  await expect(name).toHaveAttribute("aria-invalid", "false");
+  await expect(editor.getByText("Add at least one ingredient.")).toHaveCount(0);
   await create.press("Enter");
   await expect(editor.getByText("Add at least one ingredient.")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Add an ingredient" })).toBeFocused();

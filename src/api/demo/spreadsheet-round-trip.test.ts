@@ -140,8 +140,8 @@ describe("the sheets of the closed nights", () => {
     expect(racks.find(([, lot]) => lot === "1108-05")).toEqual([
       "2026-08-11",
       "1108-05",
-      "Pão de hot dog",
-      "420",
+      "Pão francês",
+      "480",
       ...[hour, degrees, hour, degrees, hour, degrees],
     ]);
   });

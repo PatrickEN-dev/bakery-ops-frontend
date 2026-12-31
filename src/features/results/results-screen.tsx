@@ -4,6 +4,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { catalogQuery, historyQuery, pastLossesQuery, productionRunQuery, storeroomLossesQuery } from "@/api/queries";
+import { pushAddress, replaceAddress } from "@/components/address";
 import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -33,7 +34,7 @@ const TOPICS = ["sales", "margin", "losses"] as const;
 type Topic = (typeof TOPICS)[number];
 type PeriodDays = (typeof PERIOD_DAYS)[number];
 
-const addressOf = (topic: Topic, days: PeriodDays) => `?topic=${topic}&days=${days}`;
+const addressOf = (topic: Topic, days: PeriodDays) => ({ topic, days: String(days), item: null });
 
 export function ResultsScreen() {
   const localization = useLocalization();
@@ -86,10 +87,7 @@ export function ResultsScreen() {
   };
 
   return (
-    <Tabs.Root
-      value={topic}
-      onValueChange={(chosen: Topic) => window.history.pushState(null, "", addressOf(chosen, days))}
-    >
+    <Tabs.Root value={topic} onValueChange={(chosen: Topic) => pushAddress(addressOf(chosen, days))}>
       <div className="mb-3 flex items-start justify-between gap-x-6 gap-y-3 max-sheet:flex-wrap sheet:mb-4">
         <div className="px-1 text-soft sheet:min-h-11 sheet:content-center sheet:px-0">
           <p>{describeComparedPeriod(localization, period)}</p>
@@ -99,7 +97,7 @@ export function ResultsScreen() {
           legend={text.periodLabel}
           options={PERIOD_DAYS.map((value) => ({ value, label: text.days(value) }))}
           value={days}
-          onChange={(chosen) => window.history.replaceState(null, "", addressOf(topic, chosen))}
+          onChange={(chosen) => replaceAddress(addressOf(topic, chosen))}
         />
       </div>
       <Tabs.List

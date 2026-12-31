@@ -3,6 +3,7 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { catalogQuery, nightFloorQuery, plantQuery, productionRunQuery } from "@/api/queries";
+import { replaceAddress } from "@/components/address";
 import { Answer } from "@/components/answer";
 import { Arrival } from "@/components/arrival";
 import { Button, buttonStyles } from "@/components/button";
@@ -56,7 +57,7 @@ export function DeliveryNotesScreen() {
             label: id === PICKUP ? text.pickupShort : format.time(leavesAt),
           }))}
           value={route.id}
-          onChange={(id) => window.history.replaceState(null, "", `?route=${id}`)}
+          onChange={(id) => replaceAddress({ route: id })}
         />
       </div>
       <p className="hidden px-1 font-semibold print:block">{messages.bakeryName}</p>

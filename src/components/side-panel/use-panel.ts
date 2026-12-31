@@ -1,5 +1,5 @@
 import { useSearchParams } from "next/navigation";
-import { addressWith, replaceAddress } from "../address";
+import { pushAddress, replaceAddress } from "../address";
 import { NO_ENTRIES, valueSeen, withChange, withEntriesSeen, withText, type PanelEntries } from "./panel-draft";
 import { usePanelState } from "./panel-provider";
 
@@ -64,7 +64,7 @@ export function panelTriggerId(item: string): string {
 function showItem(item: string): void {
   const isAnotherItemOpen = new URLSearchParams(location.search).has(ITEM_PARAMETER);
   if (isAnotherItemOpen) replaceAddress({ [ITEM_PARAMETER]: item });
-  else history.pushState({ isPanelOnTopOfScreen: true }, "", addressWith({ [ITEM_PARAMETER]: item }));
+  else pushAddress({ [ITEM_PARAMETER]: item }, { isPanelOnTopOfScreen: true });
 }
 
 function hideItem(): void {

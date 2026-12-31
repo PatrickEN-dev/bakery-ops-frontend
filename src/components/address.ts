@@ -1,4 +1,5 @@
 type Parameters = Record<string, string | null>;
+type EntryMarks = { isPanelOnTopOfScreen: boolean };
 
 export function addressWith(changes: Parameters): string {
   const parameters = new URLSearchParams(location.search);
@@ -10,6 +11,16 @@ export function addressWith(changes: Parameters): string {
   return `${location.pathname}${search}`;
 }
 
+export function pushAddress(changes: Parameters, marks: EntryMarks = { isPanelOnTopOfScreen: false }): void {
+  history.pushState({ ...history.state, ...marks }, "", addressWith(changes));
+  announceAddress();
+}
+
 export function replaceAddress(changes: Parameters): void {
-  history.replaceState({ isPanelOnTopOfScreen: history.state?.isPanelOnTopOfScreen }, "", addressWith(changes));
+  history.replaceState(history.state, "", addressWith(changes));
+  announceAddress();
+}
+
+function announceAddress(): void {
+  dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
 }

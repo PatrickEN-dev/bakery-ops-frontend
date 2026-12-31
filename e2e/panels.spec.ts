@@ -50,6 +50,30 @@ for (const [path, first, second] of [
   });
 }
 
+test("the site still works when a browser extension replaces the functions that change the address", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const { pushState, replaceState } = history;
+    addEventListener("load", () => {
+      history.pushState = (...entry) => pushState.apply(history, entry);
+      history.replaceState = (...entry) => replaceState.apply(history, entry);
+    });
+  });
+  await page.goto("/en/orders");
+  await page.getByRole("button", { name: "New customer" }).click();
+  await expect(page.getByRole("dialog", { name: "New customer" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await openEditor(page, "Mercado Lua de Quintal");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await showOrdersByProduct(page);
+  await page.goto("/en/results");
+  await page.getByRole("tab", { name: "Losses" }).click();
+  await expect(page.getByRole("tab", { name: "Losses" })).toHaveAttribute("aria-selected", "true");
+});
+
 test("another row asks about the numbers that were not saved", async ({ page }) => {
   test.skip(isPhone(page), "the panel covers the list on phones");
   await openOrdersByProduct(page);

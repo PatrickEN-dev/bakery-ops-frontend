@@ -95,6 +95,23 @@ test("only the special orders of tonight ask after the closing time", async ({ p
   await expect(page.getByText("Special order canceled: Escola Pé de Amora.")).toBeVisible();
 });
 
+test("a spreadsheet with orders of the night asks too after the closing time", async ({ page }) => {
+  await page.clock.setFixedTime(AFTER_THE_CLOSING_TIME);
+  await page.goto("/en/spreadsheets");
+  const orders = ["Cliente;Produto;Entrega;Quantidade", "Arco do Vale;Pão francês;13/08/2026;2.100"].join("\n");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ name: "orders.csv", mimeType: "text/csv", buffer: Buffer.from(orders) });
+  const apply = page.getByRole("button", { name: "Apply 1 change" });
+  const question = page.getByRole("dialog", { name: "Orders closed at 1:00 PM. Change them anyway?" });
+  await apply.press("Enter");
+  await question.getByRole("button", { name: "Go back" }).press("Enter");
+  await expect(question).toHaveCount(0);
+  await apply.press("Enter");
+  await question.getByRole("button", { name: "Change anyway" }).press("Enter");
+  await expect(page.getByRole("heading", { name: "1 change applied" })).toBeFocused();
+});
+
 test("an order instead of the usual one is counted once in the plan and in the night", async ({ page }) => {
   await orderAhead(page, "2026-08-14", "Instead of the usual order");
   await expect(row(page, "Hotel Farol de Papel")).toContainText("instead of the usual order");

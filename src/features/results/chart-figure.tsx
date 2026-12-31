@@ -50,7 +50,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
               <tr key={id} className="h-10 sheet:h-9">
                 <th
                   scope="row"
-                  className="pr-1.5 pl-4 text-left font-medium first-letter:uppercase max-sheet:hyphens-auto max-[22.5rem]:pr-1 sheet:pl-6"
+                  className="pr-1.5 pl-4 text-left font-medium first-letter:uppercase max-sheet:w-1/2 max-sheet:hyphens-auto max-[22.5rem]:pr-1 sheet:pl-6"
                 >
                   {name}
                 </th>

@@ -144,6 +144,15 @@ test("the list starts with the lowest margin again after a price changes in the 
   await expect(firstProduct(page)).toContainText("Cheese bread");
 });
 
+test("a product created today is not in the margin of the days before it", async ({ page }) => {
+  await createMeatPie(page);
+  await page.goto("/en/results?topic=margin");
+  const products = page.getByRole("region", { name: /^French roll brings in/ });
+  await products.getByText("See as a table").click();
+  await expect(products.getByRole("row", { name: /^Cheese bread/ })).toBeVisible();
+  await expect(products.getByRole("row", { name: /^Meat pie/ })).toHaveCount(0);
+});
+
 test("a product nobody ordered can be deleted and brought back, and one in an order cannot", async ({ page }) => {
   await createMeatPie(page);
   await openEditor(page, "Meat pie");

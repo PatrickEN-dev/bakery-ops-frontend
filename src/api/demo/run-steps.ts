@@ -5,7 +5,8 @@ import { findById } from "@/domain/catalog";
 import { closeNight } from "@/domain/closed-night";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
 import { hasWorkRecorded } from "@/domain/night-floor";
-import { compareWithRecipes } from "@/domain/night-path";
+import { compareWithRecipes, type ClosedRun } from "@/domain/night-path";
+import { withoutSignature, withSignature, type NightStep } from "@/domain/night-steps";
 import {
   catalogOfNight,
   dispatchBalance,
@@ -27,6 +28,7 @@ import {
   idsOf,
   requireCurrentRun,
   requireEachOnce,
+  requirePersonName,
   requireWholeNumber,
   withEveryOrder,
   type ConfirmedStage,
@@ -57,7 +59,8 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
     productionDate: command.productionDate,
   }));
   const recipes = products.map(({ id: productId, recipe }) => ({ productId, recipe }));
-  return confirmStep(state, { ...state.run, stage: "picked", picked, recipes }, movements, occurredAt);
+  const signed = signedState(state, "open", command.signedBy);
+  return confirmStep(signed, { ...state.run, stage: "picked", picked, recipes }, movements, occurredAt);
 }
 
 export function confirmProduction(state: DemoState, command: ConfirmProduction, occurredAt: string): DemoState {
@@ -90,7 +93,7 @@ export function confirmProduction(state: DemoState, command: ConfirmProduction, 
   }));
   const comparison = compareWithRecipes(state.run.picked, [...produced, ...losses], catalog);
   return confirmStep(
-    state,
+    signedState(state, "picked", command.signedBy),
     { ...state.run, stage: "produced", produced, losses, ...comparison },
     [...baked, ...lost],
     occurredAt,
@@ -125,7 +128,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     catalog: currentCatalog(state),
   });
   return {
-    ...confirmStep(state, run, [...dispatches, ...losses], occurredAt),
+    ...confirmStep(signedState(state, "produced", command.signedBy), run, [...dispatches, ...losses], occurredAt),
     closedDeliveries: [...state.closedDeliveries, ...deliveries],
     closedLosses: [...state.closedLosses, ...closedLosses],
   };
@@ -139,21 +142,28 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   const undoneIds = state.stepMovementIds[stage] ?? [];
   const deliveryDates = coveredDeliveries(command.productionDate);
   const isOfAnotherNight = ({ deliveryDate }: { deliveryDate: IsoDate }) => !deliveryDates.includes(deliveryDate);
+  const run = withoutLastStep(state.run);
   return {
     ...state,
     closedDeliveries: state.closedDeliveries.filter(isOfAnotherNight),
     closedLosses: state.closedLosses.filter(isOfAnotherNight),
-    run: withEveryOrder(withoutLastStep(state.run), currentCatalog(state)),
+    floor: withoutSignature(state.floor, run.stage),
+    run: withEveryOrder(run, currentCatalog(state)),
     movements: appendMovements(state, correctionsOf(state, undoneIds), occurredAt),
   };
 }
 
-function withoutLastStep(run: ProductionRun): ProductionRun {
+function withoutLastStep(run: ProductionRun): Exclude<ProductionRun, ClosedRun> {
   const { productionDate, orders } = run;
   if (run.stage === "open" || run.stage === "picked") return { productionDate, orders, stage: "open" };
   const { picked, recipes, produced, losses, pickedCostCents, extraUse } = run;
   if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked, recipes };
   return { productionDate, orders, stage: "produced", picked, recipes, produced, losses, pickedCostCents, extraUse };
+}
+
+function signedState(state: DemoState, step: NightStep, signedBy = ""): DemoState {
+  requirePersonName(signedBy);
+  return { ...state, floor: withSignature(state.floor, step, signedBy) };
 }
 
 function confirmStep(

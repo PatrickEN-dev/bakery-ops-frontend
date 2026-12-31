@@ -4,7 +4,16 @@ import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
 import type { ReportedDelivery } from "@/domain/history";
 import type { LeftoversChange } from "@/domain/leftovers";
-import type { BreadLoss, CartStep, NightFloor, OvenStop, PastLoss } from "@/domain/night-floor";
+import type {
+  BreadLoss,
+  CartStep,
+  CleaningArea,
+  Departure,
+  HeldOutcome,
+  NightFloor,
+  OvenStop,
+  PastLoss,
+} from "@/domain/night-floor";
 import type { PastNight } from "@/domain/past-night";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
@@ -15,6 +24,7 @@ import type { StoreroomLoss } from "@/domain/storeroom-losses";
 import type { Language } from "@/i18n/languages";
 
 type RunCommand = { productionDate: IsoDate };
+type StepCommand = RunCommand & { signedBy?: string };
 
 export type ApplyChanges = RunCommand & { changes: DataChange[] };
 export type SaveSpecialOrder = RunCommand & { before: SpecialOrder | null; after: SpecialOrder | null };
@@ -22,14 +32,21 @@ export type RecordLeftovers = RunCommand & LeftoversChange;
 export type ChangeCatalog = RunCommand & CatalogChange & { language: Language };
 export type PlacePurchase = { supplierId: string; items: PurchaseItem[] };
 export type ReceivePurchase = { purchaseId: string; items: ArrivedItem[] };
-export type ConfirmPicking = RunCommand & { picked: IngredientQuantity[] };
-export type ConfirmProduction = RunCommand & { produced: ProductQuantity[] };
-export type ConfirmDispatch = RunCommand & { dispatched: CustomerQuantity[] };
+export type ConfirmPicking = StepCommand & { picked: IngredientQuantity[] };
+export type ConfirmProduction = StepCommand & { produced: ProductQuantity[] };
+export type ConfirmDispatch = StepCommand & { dispatched: CustomerQuantity[] };
 export type ReopenLastStep = RunCommand;
 export type RecordReading = RunCommand & { cartNumber: number; step: CartStep; celsius: number };
 export type UndoReading = RunCommand & { cartNumber: number; readings: number };
 export type SaveBreadLoss = RunCommand & { before: BreadLoss | null; after: BreadLoss | null };
 export type SaveOvenStop = RunCommand & { before: OvenStop | null; after: OvenStop | null };
+export type DecideHeldBread = RunCommand & {
+  lossId: string;
+  before: HeldOutcome | null;
+  after: HeldOutcome | null;
+};
+export type SaveDeparture = RunCommand & { before: Departure | null; after: Departure | null };
+export type RecordCleaning = RunCommand & { area: CleaningArea; isDone: boolean };
 export type SavePlant = { before: Plant; after: Plant };
 
 export interface BakeryApi {
@@ -64,5 +81,8 @@ export interface BakeryApi {
   undoReading(command: UndoReading): Promise<void>;
   saveBreadLoss(command: SaveBreadLoss): Promise<void>;
   saveOvenStop(command: SaveOvenStop): Promise<void>;
+  decideHeldBread(command: DecideHeldBread): Promise<void>;
+  saveDeparture(command: SaveDeparture): Promise<void>;
+  recordCleaning(command: RecordCleaning): Promise<void>;
   savePlant(command: SavePlant): Promise<void>;
 }

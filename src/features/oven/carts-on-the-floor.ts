@@ -1,6 +1,7 @@
 import {
   CART_STEPS,
   cartStatus,
+  isBlocked,
   isLostWhole,
   lostUnitsOfCart,
   stoppedMinutes,
@@ -29,6 +30,7 @@ export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): Cart
     const wasBaked = status.done.some(({ step }) => step === "baked");
     const losses = floor.losses.filter(({ cartNumber }) => cartNumber === cart.number);
     const isLost = isLostWhole(losses, cart);
+    const lastLoss = losses.at(-1);
     return {
       cart: wasBaked ? cart : delayed(cart, delay),
       status: isLost ? { ...status, next: null, heldAt: null } : status,
@@ -36,7 +38,7 @@ export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): Cart
       losses,
       remainingUnits: isLost ? cart.units : cart.units - lostUnitsOfCart(losses, cart.number),
       isLost,
-      isBlocked: isLost && losses.at(-1)?.destination === "held",
+      isBlocked: isLost && lastLoss !== undefined && isBlocked(lastLoss),
     };
   });
 }

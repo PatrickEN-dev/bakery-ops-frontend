@@ -10,6 +10,7 @@ import { createInitialState } from "./initial-state";
 import { recordLeftovers, reportedHistory } from "./leftovers";
 import { withNewIds } from "./new-ids";
 import { openNextNight } from "./next-night";
+import * as nightRecords from "./night-records";
 import { pastLosses } from "./past-losses";
 import { pastNights } from "./past-nights";
 import * as purchases from "./purchases";
@@ -106,6 +107,9 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     undoReading: async (command) => update((state) => floor.undoReading(state, command)),
     saveBreadLoss: async (command) => update((state) => floor.saveBreadLoss(state, command)),
     saveOvenStop: async (command) => update((state) => floor.saveOvenStop(state, command)),
+    decideHeldBread: async (command) => update((state) => nightRecords.decideHeldBread(state, command, timestamp())),
+    saveDeparture: async (command) => update((state) => nightRecords.saveDeparture(state, command)),
+    recordCleaning: async (command) => update((state) => nightRecords.recordCleaning(state, command, timestamp())),
     savePlant: async (command) => update((state) => floor.savePlant(state, command)),
   };
 }

@@ -8,6 +8,7 @@ import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { NightFloor } from "@/domain/night-floor";
+import type { PastNight } from "@/domain/past-night";
 import type { Plant } from "@/domain/plant";
 import { quantitiesBeyond } from "@/domain/production-run";
 import { missingToPick, type Forecast } from "@/domain/purchasing";
@@ -20,16 +21,17 @@ type AttentionListProps = {
   history: ReportedDelivery[];
   plant: Plant;
   floor: NightFloor;
+  nights: PastNight[];
 };
 
-export function AttentionList({ forecast, catalog, history, plant, floor }: AttentionListProps) {
+export function AttentionList({ forecast, catalog, history, plant, floor, nights }: AttentionListProps) {
   const localization = useLocalization();
   const { language, messages, format } = localization;
   const text = messages.home;
   const headingId = useId();
   const deliveryDays = format.list(coveredDeliveries(forecast.run.productionDate).map(format.weekdayInSentence));
-  const rows = findAttention({ ...forecast, customers: catalog.customers, history, plant, floor }).map((attention) =>
-    describeAttention(localization, attention, catalog, deliveryDays),
+  const rows = findAttention({ ...forecast, customers: catalog.customers, history, plant, floor, nights }).map(
+    (attention) => describeAttention(localization, attention, catalog, deliveryDays),
   );
 
   const { run } = forecast;
@@ -53,7 +55,7 @@ export function AttentionList({ forecast, catalog, history, plant, floor }: Atte
       </h2>
       <RowList className="wait-1">
         {rows.map(({ fact, reason, page, item, isUrgent }) => (
-          <li key={fact}>
+          <li key={`${fact} ${item}`}>
             <GuardedLink
               href={item ? `/${language}${page}?item=${item}` : `/${language}${page}`}
               className="group/row flex min-h-15 items-center gap-3 rounded-[inherit] px-4 py-2.5 -outline-offset-2 sheet:gap-5 sheet:px-5"

@@ -29,7 +29,7 @@ export function SubTabs<Section extends keyof typeof SECTIONS>({ section, curren
   return (
     <nav
       aria-label={messages.screens[section]}
-      className="mt-2 mb-4 flex gap-4 border-b border-line px-1 sheet:gap-6 sheet:px-0"
+      className="mt-2 mb-4 flex gap-4 border-b border-line px-1 sheet:gap-6 sheet:px-0 print:hidden"
     >
       {SECTIONS[section].map(({ id, path }) => (
         <GuardedLink

@@ -29,7 +29,7 @@ export function describeAttention(
 ): AttentionRow {
   const { messages, format } = localization;
   const text = messages.home;
-  const { oven, stop: stopText, attention: ovenText } = messages.shopFloor;
+  const { oven, stop: stopText, attention: ovenText, loss: lossText, nightRecords } = messages.shopFloor;
   const describe = (quantities: readonly ProductQuantity[]) =>
     describeQuantities(localization, quantities, catalog.products);
   const customerName = (id: string) => findById(catalog.customers, id).name;
@@ -60,6 +60,17 @@ export function describeAttention(
         reason: oven.refused[reading.step].advice,
         item: `cart-${cartNumber}`,
         ...link,
+      };
+    }
+    case "blocked-bread": {
+      const { loss, lot } = attention;
+      const { name } = findById(catalog.products, loss.productId);
+      return {
+        fact: nightRecords.blocked.fact(lot, describe([loss])),
+        reason: nightRecords.blocked.reason(name, lossText.causes[loss.cause]),
+        page: "/production",
+        item: `blocked-${loss.id}`,
+        isUrgent: true,
       };
     }
     case "full-oven": {

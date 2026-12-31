@@ -1,8 +1,9 @@
 import type { PastNight } from "@/domain/past-night";
-import type { DemoState } from "./demo-state";
+import { currentRun, type DemoState } from "./demo-state";
 
 export function pastNights(state: DemoState): PastNight[] {
-  const { run, floor, plant, specialOrders } = state;
+  const { floor, plant, specialOrders } = state;
+  const run = currentRun(state);
   if (run.stage !== "dispatched") return state.pastNights;
   const booked = specialOrders.map(({ id, customerName }) => ({ id, customerName }));
   return [...state.pastNights, { run, floor, plant, specialOrders: booked }];

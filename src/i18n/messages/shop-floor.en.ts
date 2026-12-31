@@ -1,4 +1,4 @@
-import type { CartStep, LossCause, LossDestination, StopCause } from "@/domain/night-floor";
+import type { CartStep, CleaningArea, HeldOutcome, LossCause, LossDestination, StopCause } from "@/domain/night-floor";
 import type { Allergen } from "@/domain/plant";
 
 export const shopFloorEn = {
@@ -171,6 +171,71 @@ export const shopFloorEn = {
     pickupShort: "Pickup",
     lot: "Lot",
     bestBefore: "Best before",
+  },
+  nightRecords: {
+    progress: (done: number, total: number) => `${done} of ${total}`,
+    stopped: {
+      cart: {
+        dough: (cart: string, reading: string) =>
+          `${cart} stopped with the dough at ${reading}. Is it right now, or was it lost?`,
+        baked: (cart: string, reading: string) => `${cart} stopped at ${reading}. Has it baked enough, or was it lost?`,
+        packed: (cart: string, reading: string) => `${cart} stopped at ${reading}. Has it cooled, or was it lost?`,
+      } satisfies Record<CartStep, (cart: string, reading: string) => string>,
+      oven: (since: string) => `${since}. Is it back?`,
+      several: "Look at what is stopped before you confirm",
+      advice: "Nothing that stopped should leave before someone looks at it.",
+      ovenAdvice: "Mark that it is back, so the hours of the racks are right.",
+      seeCart: (cart: string) => `See ${cart.toLowerCase()}`,
+      wasLost: "It was lost",
+      confirmAnyway: "Confirm anyway",
+    },
+    blocked: {
+      fact: (lot: string, units: string) => `Lot ${lot} blocked: ${units}`,
+      reason: (product: string, cause: string) => `${product}, ${cause.toLowerCase()}. Release it or throw it away.`,
+      ofNight: (product: string, units: string, date: string) => `${product}, ${units}, from the night of ${date}.`,
+      question: "What was decided?",
+      outcomes: { released: "Released", discarded: "Thrown away" } satisfies Record<HeldOutcome, string>,
+      noOutcome: "Choose what was decided.",
+      save: "Save decision",
+      saved: (lot: string, outcome: string) => `Lot ${lot}: ${outcome.toLowerCase()}.`,
+      backToTheCount: "Once released, the bread goes back to tonight's count.",
+      sameNumbers: "The numbers of that night stay the same.",
+      alsoLookAt: (count: number, carts: string) =>
+        `Look also at ${count === 1 ? "rack" : "racks"} ${carts}, with the same bread of that night.`,
+    },
+    departure: {
+      list: "Departure of the routes",
+      left: "It left",
+      driver: "Driver",
+      leftAt: "Left at",
+      at: (time: string) => `left at ${time}`,
+      atWith: (time: string, driver: string) => `left at ${time}, with ${driver}`,
+      save: "Save departure",
+      saved: "Departure saved.",
+      remove: "Remove this departure",
+      removed: "Departure removed.",
+    },
+    signature: {
+      label: "Confirmed by",
+      optional: "optional",
+      by: (name: string) => `Confirmed by ${name}`,
+      closedBy: (date: string, name: string) => `${date}. Closed by ${name}.`,
+    },
+    sheet: {
+      doughs: "Doughs",
+      inEach: (items: string) => `In each one: ${items}.`,
+      ofItem: (name: string, amount: string) => `${name.toLowerCase()} ${amount}`,
+    },
+    cleaning: {
+      title: "Cleaning",
+      areas: {
+        dough: "Dough area",
+        oven: "Oven",
+        packing: "Packing",
+        "cold-room": "Cold room",
+      } satisfies Record<CleaningArea, string>,
+      doneAt: (time: string) => `done at ${time}`,
+    },
   },
   plant: {
     title: "Ovens and routes",

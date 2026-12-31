@@ -1,19 +1,20 @@
 import { bakeNights, needsCheck, type NightPlan } from "./bake-nights";
+import { blockedBread, nightsOnRecord, type BlockedBread } from "./blocked-bread";
 import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
 import type { Catalog, Customer } from "./catalog";
 import type { ReportedDelivery } from "./history";
 import {
-  cartStatus,
-  isLostWhole,
+  heldCarts,
   isNightWorking,
   openStop,
   stoppedMinutes,
+  type HeldCart,
   type NightFloor,
   type OvenStop,
-  type Reading,
 } from "./night-floor";
 import { nightPath, type RecipeDifference } from "./night-path";
 import { missingOvenMinutes, ovenProgram } from "./oven-program";
+import type { PastNight } from "./past-night";
 import type { Plant } from "./plant";
 import { catalogOfNight, quantitiesBeyond, type ProductQuantity } from "./production-run";
 import {
@@ -30,13 +31,12 @@ import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
 
 type ShortDelivery = { customerId: string; missing: ProductQuantity[] };
 
-type HeldCart = { cartNumber: number; reading: Reading };
-
 type FullNight = { productionDate: IsoDate; missingMinutes: number };
 
 type AttentionItem =
   | { kind: "oven-stopped"; stop: OvenStop }
   | { kind: "carts-held"; carts: HeldCart[] }
+  | ({ kind: "blocked-bread" } & BlockedBread)
   | { kind: "full-oven"; nights: FullNight[]; isTonight: boolean }
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
   | { kind: "above-recipe"; difference: RecipeDifference }
@@ -54,12 +54,18 @@ type AttentionItem =
 
 type OvenInput = NightPlan & { catalog: Pick<Catalog, "products" | "ingredients">; plant: Plant; floor: NightFloor };
 
-type AttentionInput = Forecast & OvenInput & { customers: readonly Customer[]; history: readonly ReportedDelivery[] };
+type AttentionInput = Forecast &
+  OvenInput & {
+    customers: readonly Customer[];
+    history: readonly ReportedDelivery[];
+    nights: readonly PastNight[];
+  };
 
 export function findAttention(input: AttentionInput): AttentionItem[] {
   return [
     ...stoppedOven(input),
-    ...heldCarts(input),
+    ...stoppedCarts(input),
+    ...breadToDecide(input),
     ...fullOven(input),
     ...shortDeliveries(input),
     ...ingredientsAboveRecipe(input),
@@ -97,15 +103,17 @@ function stoppedOven({ run, floor }: AttentionInput): AttentionItem[] {
   return stop ? [{ kind: "oven-stopped", stop }] : [];
 }
 
-function heldCarts(input: AttentionInput): AttentionItem[] {
-  const { run, floor } = input;
-  if (!isNightWorking(run)) return [];
-  const carts = programOfTonight(input).carts.flatMap((cart): HeldCart[] => {
-    const record = floor.carts.find(({ cartNumber }) => cartNumber === cart.number);
-    const { heldAt } = cartStatus(record, cart.baking);
-    return heldAt && !isLostWhole(floor.losses, cart) ? [{ cartNumber: cart.number, reading: heldAt }] : [];
-  });
+function stoppedCarts(input: AttentionInput): AttentionItem[] {
+  if (!isNightWorking(input.run)) return [];
+  const carts = heldCarts(programOfTonight(input).carts, input.floor);
   return carts.length > 0 ? [{ kind: "carts-held", carts }] : [];
+}
+
+function breadToDecide({ run, floor, plant, nights, catalog }: AttentionInput): AttentionItem[] {
+  return blockedBread(nightsOnRecord({ run, floor, plant }, nights), catalog.products).map((bread) => ({
+    kind: "blocked-bread",
+    ...bread,
+  }));
 }
 
 function fullOven(input: AttentionInput): AttentionItem[] {

@@ -49,6 +49,8 @@ export const ptBR: Messages = {
     "name-taken": "Já existe algo aqui com este nome, então nada foi salvo. Escolha outro nome.",
     "item-in-use": "Isto já está em uso, então não foi excluído.",
     "incomplete-item": "Ainda falta preencher alguma coisa, então nada foi salvo.",
+    "wrong-destination": "Pão perdido por esse motivo não pode ir para lá, então nada foi salvo.",
+    "name-too-long": "Este nome é longo demais, então nada foi salvo.",
     "storage-unavailable": "Este navegador não permite salvar, então a alteração se perdeu.",
     unexpected: "Algo deu errado e a alteração não foi salva. Tente de novo.",
   },

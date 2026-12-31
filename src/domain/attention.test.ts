@@ -3,6 +3,7 @@ import { findAttention } from "./attention";
 import { addDays } from "./calendar";
 import type { Catalog } from "./catalog";
 import type { DeliveryRecord } from "./history";
+import type { BreadLoss } from "./night-floor";
 import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
 import type { Plant } from "./plant";
 import type { Order, ProductionRun } from "./production-run";
@@ -74,6 +75,7 @@ type Situation = {
   flourGrams?: number;
   openPurchases?: OpenPurchase[];
   adjustments?: PlanAdjustment[];
+  blockedLosses?: BreadLoss[];
 };
 
 function attentionWhen({
@@ -85,6 +87,7 @@ function attentionWhen({
   flourGrams = ORDINARY_WEEK_GRAMS,
   openPurchases = [],
   adjustments = [],
+  blockedLosses = [],
 }: Situation) {
   const history = Array.from({ length: 56 }, (_, index): DeliveryRecord => ({
     deliveryDate: addDays(productionDate, -index),
@@ -99,7 +102,17 @@ function attentionWhen({
     customers,
     history,
     plant,
-    floor: { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures: [], signatures: [] },
+    floor: {
+      productionDate,
+      carts: [],
+      losses: blockedLosses,
+      stops: [],
+      coldRoom: [],
+      departures: [],
+      signatures: [],
+      cleaning: [],
+    },
+    nights: [],
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
     specialOrders: [],
@@ -166,6 +179,21 @@ describe("findAttention", () => {
       { kind: "short-stock", purchases: [{ needs: [{ ingredient: { id: "flour" } }] }] },
     ]);
     expect(attentionWhen({ flourGrams: 30_000 })).toEqual([]);
+  });
+
+  it("follows blocked bread until somebody decides, with its lot", () => {
+    const loss: BreadLoss = {
+      id: "loss",
+      productId: "roll",
+      units: 400,
+      cause: "suspect",
+      destination: "held",
+      cartNumber: 1,
+    };
+    const lot = { kind: "blocked-bread", lot: "1208-01", loss };
+    expect(attentionWhen({ blockedLosses: [loss], night: closedWith(600, 400) })).toMatchObject([lot]);
+    const decided: BreadLoss = { ...loss, decision: { outcome: "released", at: "2026-08-14T12:00:00Z" } };
+    expect(attentionWhen({ blockedLosses: [decided], night: closedWith(600, 400) })).toEqual([]);
   });
 
   it("keeps warning when what was bought arrives after the night that needs it", () => {

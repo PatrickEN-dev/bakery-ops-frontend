@@ -9,9 +9,18 @@ const DAYS_WHEN_THE_CITY_CLOSES = ["01-01", "12-25"];
 const FIXED_NATIONAL_HOLIDAYS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
 
 const isoDateInTheBakery = new Intl.DateTimeFormat("en-CA", { timeZone: BAKERY_TIME_ZONE });
+const clockInTheBakery = new Intl.DateTimeFormat("en-GB", {
+  timeZone: BAKERY_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 export function bakeryDateOf(moment: Date): IsoDate {
   return isoDateInTheBakery.format(moment);
+}
+
+export function bakeryClockOf(moment: Date): string {
+  return clockInTheBakery.format(moment);
 }
 
 export function isRealDate(text: string): boolean {

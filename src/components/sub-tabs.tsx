@@ -13,6 +13,7 @@ const SECTIONS = {
   ],
   production: [
     { id: "night", path: "/production" },
+    { id: "oven", path: "/production/oven" },
     { id: "nextNights", path: "/production/next-nights" },
   ],
 } as const;

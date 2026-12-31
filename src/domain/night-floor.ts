@@ -1,0 +1,91 @@
+import type { IsoDate } from "./calendar";
+import type { ProductQuantity } from "./production-run";
+
+export const LOSS_CAUSES = ["overproofed", "burned", "crushed", "dough", "suspect", "other"] as const;
+export const LOSS_DESTINATIONS = ["discard", "crumbs", "loose", "donation", "held"] as const;
+export const STOP_CAUSES = ["no-dough", "no-rack", "oven", "power", "other"] as const;
+export const CART_STEPS = ["dough", "baked", "packed"] as const;
+
+export type LossCause = (typeof LOSS_CAUSES)[number];
+export type LossDestination = (typeof LOSS_DESTINATIONS)[number];
+export type StopCause = (typeof STOP_CAUSES)[number];
+export type CartStep = (typeof CART_STEPS)[number];
+
+export type Reading = { step: CartStep; celsius: number; at: string };
+export type CartRecord = { cartNumber: number; readings: Reading[] };
+export type BreadLoss = ProductQuantity & {
+  id: string;
+  cause: LossCause;
+  destination: LossDestination;
+  cartNumber: number | null;
+};
+export type OvenStop = { id: string; cause: StopCause; startedAt: string; minutes: number | null };
+export type NightFloor = { productionDate: IsoDate; carts: CartRecord[]; losses: BreadLoss[]; stops: OvenStop[] };
+export type PastLoss = ProductQuantity & { deliveryDate: IsoDate; cause: LossCause | "left-over"; lossCents: number };
+
+export const ACCEPTED_CELSIUS: Record<CartStep, { from: number; to: number }> = {
+  dough: { from: 22, to: 24 },
+  baked: { from: 96, to: 100 },
+  packed: { from: 0, to: 35 },
+};
+export const MAX_CELSIUS = 120;
+export const MAX_STOP_MINUTES = 600;
+export const USUAL_DESTINATION: Record<LossCause, LossDestination> = {
+  overproofed: "discard",
+  burned: "discard",
+  crushed: "loose",
+  dough: "discard",
+  suspect: "held",
+  other: "discard",
+};
+
+export type CartStatus = { next: CartStep | null; heldAt: Reading | null; done: Reading[] };
+
+export function isAccepted({ step, celsius }: Pick<Reading, "step" | "celsius">): boolean {
+  const { from, to } = ACCEPTED_CELSIUS[step];
+  return celsius >= from && celsius <= to;
+}
+
+export function cartSteps({ restsInTheCold }: { restsInTheCold: boolean }): CartStep[] {
+  return restsInTheCold ? [...CART_STEPS] : ["baked", "packed"];
+}
+
+export function cartStatus(record: CartRecord | undefined, baking: { restsInTheCold: boolean }): CartStatus {
+  const readings = record?.readings ?? [];
+  const done = readings.filter(isAccepted);
+  const next = cartSteps(baking).find((step) => !done.some((reading) => reading.step === step)) ?? null;
+  const last = readings.at(-1);
+  return { next, done, heldAt: last && !isAccepted(last) ? last : null };
+}
+
+export function lostUnitsOf(losses: readonly BreadLoss[], productId: string): number {
+  return losses.reduce((total, loss) => (loss.productId === productId ? total + loss.units : total), 0);
+}
+
+export function openStop({ stops }: Pick<NightFloor, "stops">): OvenStop | null {
+  return stops.find(({ minutes }) => minutes === null) ?? null;
+}
+
+export function stoppedMinutes({ stops }: Pick<NightFloor, "stops">): number {
+  return stops.reduce((total, { minutes }) => total + (minutes ?? 0), 0);
+}
+
+export function hasWorkRecorded({ carts, losses }: NightFloor): boolean {
+  return losses.length > 0 || carts.some(({ readings }) => readings.length > 0);
+}
+
+export function lossesByCause(
+  losses: readonly PastLoss[],
+): { cause: PastLoss["cause"]; units: number; lossCents: number }[] {
+  const causes = [...new Set(losses.map(({ cause }) => cause))];
+  return causes
+    .map((cause) => {
+      const own = losses.filter((loss) => loss.cause === cause);
+      return {
+        cause,
+        units: own.reduce((total, { units }) => total + units, 0),
+        lossCents: Math.round(own.reduce((total, { lossCents }) => total + lossCents, 0)),
+      };
+    })
+    .toSorted((a, b) => b.lossCents - a.lossCents);
+}

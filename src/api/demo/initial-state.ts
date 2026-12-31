@@ -1,4 +1,4 @@
-import { coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
+import { addDays, coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import {
@@ -13,8 +13,10 @@ import { withSpecialOrders } from "@/domain/special-order";
 import { buildCatalog, INITIAL_ITEMS } from "./catalog-data";
 import { buildDeliveryRecords, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
+import { emptyFloor } from "./floor";
 import { leftoversStillMissing, reportedHistory } from "./leftovers";
 import { buildPastSpecialOrders } from "./past-special-orders";
+import { PLANT } from "./plant-data";
 import { pseudoRandomBetween } from "./pseudo-random";
 import { placePurchase, receivePurchase } from "./purchases";
 import { confirmDispatch, confirmPicking, confirmProduction } from "./run-steps";
@@ -33,9 +35,10 @@ const RECEIVED_ITEMS = [
   { ingredientId: "brioche-premix", packs: 3 },
 ];
 
-export function createInitialState(productionDate: IsoDate): DemoState {
+export function createInitialState(productionDate: IsoDate, latest?: Date): DemoState {
   const catalog = buildCatalog("en");
   const previousDate = previousProductionDate(productionDate);
+  const beforeDelivery = (time: string) => earlierOf(timestamp(addDays(previousDate, 1), time), latest);
   const records = coveredDeliveries(previousDate).flatMap((date) => buildDeliveryRecords(date, catalog));
   const produced = catalog.products.map(({ id: productId }) => ({
     productId,
@@ -61,9 +64,12 @@ export function createInitialState(productionDate: IsoDate): DemoState {
       orders: [...buildRunOrders(previousDate, catalog), ...buildPastSpecialOrders(previousDate)],
     },
     closedDeliveries: [],
+    closedLosses: [],
     planAdjustments: [],
     specialOrders: [],
     leftovers,
+    plant: PLANT,
+    floor: emptyFloor(previousDate),
     catalogItems: INITIAL_ITEMS,
     openingBalances: openingBalances(
       targetBalances({ startedOn: productionDate, run, closedDeliveries: [], specialOrders, leftovers }, catalog),
@@ -96,19 +102,28 @@ export function createInitialState(productionDate: IsoDate): DemoState {
   const producedState = confirmProduction(
     pickedState,
     { productionDate: previousDate, produced },
-    timestamp(previousDate, "21:40"),
+    beforeDelivery("04:20"),
   );
   const closed = confirmDispatch(
     producedState,
     { productionDate: previousDate, dispatched: producedState.run.orders },
-    timestamp(previousDate, "23:15"),
+    beforeDelivery("05:55"),
   );
   const ordered = placePurchase(
     closed,
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );
-  return { ...ordered, run, closedDeliveries: [], specialOrders, receipts: [], stepMovementIds: {} };
+  return {
+    ...ordered,
+    run,
+    closedDeliveries: [],
+    closedLosses: [],
+    specialOrders,
+    floor: emptyFloor(productionDate),
+    receipts: [],
+    stepMovementIds: {},
+  };
 }
 
 function targetBalances(
@@ -155,6 +170,10 @@ function openingBalances(
       grams: gramsOf(targets, ingredientId) + gramsOf(picked, ingredientId) - receivedPacks * packGrams,
     };
   });
+}
+
+function earlierOf(planned: string, latest?: Date): string {
+  return latest && latest < new Date(planned) ? latest.toISOString() : planned;
 }
 
 function timestamp(date: IsoDate, time: string): string {

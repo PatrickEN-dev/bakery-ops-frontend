@@ -5,6 +5,7 @@ export type ApiErrorCode =
   | "unknown-item"
   | "run-locked"
   | "stage-out-of-order"
+  | "night-started"
   | "stale-run"
   | "stale-values"
   | "insufficient-stock"

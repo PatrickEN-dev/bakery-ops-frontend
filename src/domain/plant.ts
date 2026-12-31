@@ -1,0 +1,97 @@
+import { addDays, type IsoDate } from "./calendar";
+import type { Product, ProductKind } from "./catalog";
+
+export const MINUTES_PER_HOUR = 60;
+export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+
+export type Baking = { unitsPerCart: number; minutes: number; celsius: number; restsInTheCold: boolean };
+
+export type Route = { id: string; leavesAt: number; customerIds: string[] };
+
+export const ALLERGENS = ["wheat", "milk", "egg", "soy"] as const;
+
+export type Allergen = (typeof ALLERGENS)[number];
+
+export type Plant = {
+  ovens: number;
+  changeMinutes: number;
+  ovenFrom: number;
+  ovenUntil: number;
+  carts: number;
+  warmUpMinutes: number;
+  coolingMinutes: number;
+  packingMinutes: number;
+  loadingMinutes: number;
+  mixerGrams: number;
+  mixerFriction: number;
+  pickupAt: number;
+  routes: Route[];
+  baking: Record<string, Baking>;
+  shelfLifeDays: Record<string, number>;
+  allergens: Record<string, Allergen[]>;
+};
+
+export const PICKUP = "pickup";
+
+const USUAL_BAKING: Record<ProductKind, Baking | null> = {
+  bread: { unitsPerCart: 400, minutes: 20, celsius: 200, restsInTheCold: true },
+  pizza: { unitsPerCart: 60, minutes: 10, celsius: 240, restsInTheCold: false },
+  savory: null,
+  sweet: null,
+};
+const USUAL_SHELF_LIFE_DAYS: Record<ProductKind, number> = { bread: 3, pizza: 4, savory: 3, sweet: 5 };
+
+export function bakingOf({ baking }: Pick<Plant, "baking">, { id, kind }: Pick<Product, "id" | "kind">): Baking | null {
+  return baking[id] ?? USUAL_BAKING[kind];
+}
+
+export function bestBefore(
+  { shelfLifeDays }: Pick<Plant, "shelfLifeDays">,
+  { id, kind }: Pick<Product, "id" | "kind">,
+  productionDate: IsoDate,
+): IsoDate {
+  return addDays(productionDate, shelfLifeDays[id] ?? USUAL_SHELF_LIFE_DAYS[kind]);
+}
+
+export function allergensOf(
+  { allergens }: Pick<Plant, "allergens">,
+  { recipe }: Pick<Product, "recipe">,
+): { contains: Allergen[]; unknownIngredientIds: string[] } {
+  const ids = recipe.items.map(({ ingredientId }) => ingredientId);
+  return {
+    contains: ALLERGENS.filter((allergen) => ids.some((id) => allergens[id]?.includes(allergen))),
+    unknownIngredientIds: ids.filter((id) => !(id in allergens)),
+  };
+}
+
+export function routesOfTheNight({ routes, pickupAt }: Pick<Plant, "routes" | "pickupAt">): Route[] {
+  return [...routes.toSorted((a, b) => a.leavesAt - b.leavesAt), { id: PICKUP, leavesAt: pickupAt, customerIds: [] }];
+}
+
+export function routeOf(plant: Pick<Plant, "routes" | "pickupAt">, customerId: string): Route {
+  const all = routesOfTheNight(plant);
+  const route = all.find(({ customerIds }) => customerIds.includes(customerId)) ?? all.at(-1);
+  if (!route) throw new Error("A night always has the pickup");
+  return route;
+}
+
+export function loadingOrder<Item extends { customerId: string }>(
+  { customerIds }: Route,
+  items: readonly Item[],
+): Item[] {
+  const stopOf = ({ customerId }: Item) => customerIds.indexOf(customerId);
+  return items.toSorted((a, b) => stopOf(b) - stopOf(a));
+}
+
+export function clockOf(minutes: number): string {
+  const ofTheDay = minutes % MINUTES_PER_DAY;
+  const twoDigits = (value: number) => String(value).padStart(2, "0");
+  return `${twoDigits(Math.floor(ofTheDay / MINUTES_PER_HOUR))}:${twoDigits(ofTheDay % MINUTES_PER_HOUR)}`;
+}
+
+export function nightMinutes(clock: string): number | null {
+  const [hour, minute] = clock.split(":").map(Number);
+  if (hour === undefined || minute === undefined || Number.isNaN(hour + minute)) return null;
+  const ofTheDay = hour * MINUTES_PER_HOUR + minute;
+  return ofTheDay < MINUTES_PER_DAY / 2 ? ofTheDay + MINUTES_PER_DAY : ofTheDay;
+}

@@ -23,3 +23,9 @@ export const specialOrdersQuery = queryOptions({
 export const stockQuery = queryOptions({ queryKey: ["stock"], queryFn: () => bakeryApi.getStock() });
 
 export const historyQuery = queryOptions({ queryKey: ["history"], queryFn: () => bakeryApi.getHistory() });
+
+export const plantQuery = queryOptions({ queryKey: ["plant"], queryFn: () => bakeryApi.getPlant() });
+
+export const nightFloorQuery = queryOptions({ queryKey: ["night-floor"], queryFn: () => bakeryApi.getNightFloor() });
+
+export const pastLossesQuery = queryOptions({ queryKey: ["past-losses"], queryFn: () => bakeryApi.getPastLosses() });

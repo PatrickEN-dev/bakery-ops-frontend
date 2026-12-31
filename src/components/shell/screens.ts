@@ -12,7 +12,13 @@ const SCREENS = [
   { path: "/products", name: "products", icon: Tag, isTab: false, isDaily: false },
   { path: "/spreadsheets", name: "spreadsheets", icon: FileSpreadsheet, isTab: false, isDaily: false },
 ] as const;
-const SUB_PAGES = ["/orders/special-orders", "/orders/leftovers", "/production/next-nights"] as const;
+const SUB_PAGES = [
+  "/orders/special-orders",
+  "/orders/leftovers",
+  "/production/oven",
+  "/production/next-nights",
+  "/production/delivery-notes",
+] as const;
 
 export function useScreens() {
   const { messages } = useLocalization();

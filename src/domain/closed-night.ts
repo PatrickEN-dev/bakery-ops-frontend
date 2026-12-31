@@ -1,20 +1,28 @@
 import { coveredDeliveries, type IsoDate } from "./calendar";
 import { findById, type Catalog } from "./catalog";
 import { dispatchedUnits, PAST_SPECIAL_ORDERS, recordsOfCustomer, type ReportedDelivery } from "./history";
-import { totalUnits, type CustomerQuantity, type ProducedQuantity } from "./production-run";
+import type { PastLoss } from "./night-floor";
+import { totalUnits, type CustomerQuantity, type ProducedQuantity, type RecordedLoss } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import { usualUnits } from "./usual-orders";
 
 type ClosedNight = {
-  run: { productionDate: IsoDate; produced: readonly ProducedQuantity[]; dispatched: readonly CustomerQuantity[] };
+  run: {
+    productionDate: IsoDate;
+    produced: readonly ProducedQuantity[];
+    losses?: readonly RecordedLoss[];
+    dispatched: readonly CustomerQuantity[];
+  };
   specialOrders: readonly SpecialOrder[];
   history: readonly ReportedDelivery[];
   catalog: Pick<Catalog, "products" | "customers">;
 };
 
-export function deliveriesOfNight({ run, specialOrders, history, catalog }: ClosedNight): ReportedDelivery[] {
+type ClosedFacts = { deliveries: ReportedDelivery[]; losses: PastLoss[] };
+
+export function closeNight({ run, specialOrders, history, catalog }: ClosedNight): ClosedFacts {
   const deliveryDates = coveredDeliveries(run.productionDate);
-  return run.produced.flatMap(({ productId, units, unitCostCents }) => {
+  const ofEachProduct = run.produced.map(({ productId, units, unitCostCents }): ClosedFacts => {
     const lines = run.dispatched.filter((line) => line.productId === productId);
     const ownHistory = history.filter((record) => record.productId === productId);
     const received = catalog.customers.map(({ id: customerId }) => {
@@ -39,18 +47,34 @@ export function deliveriesOfNight({ run, specialOrders, history, catalog }: Clos
       ].filter((sale) => sale.dispatchedUnits > 0);
     });
     const shippedByDate = salesByDate.map((sales) => dispatchedUnits({ sales }));
-    const keptByDate = splitUnits(units - totalUnits(lines), shippedByDate);
-    return deliveryDates
+    const lost: Pick<PastLoss, "cause" | "units">[] = [
+      ...(run.losses ?? []).filter((loss) => loss.productId === productId),
+      { cause: "left-over", units: units - totalUnits(lines) },
+    ];
+    const losses = lost.flatMap(({ cause, units: lostUnits }) =>
+      splitUnits(lostUnits, shippedByDate).flatMap((share, index): PastLoss[] => {
+        const deliveryDate = deliveryDates[index];
+        if (!deliveryDate || share === 0) return [];
+        return [{ deliveryDate, productId, cause, units: share, lossCents: share * unitCostCents }];
+      }),
+    );
+    const deliveries = deliveryDates
       .map((deliveryDate, index) => ({
         deliveryDate,
         productId,
-        producedUnits: (shippedByDate[index] ?? 0) + (keptByDate[index] ?? 0),
+        producedUnits:
+          (shippedByDate[index] ?? 0) + totalUnits(losses.filter((loss) => loss.deliveryDate === deliveryDate)),
         unitCostCents,
         salePriceCents: findById(catalog.products, productId).salePriceCents,
         sales: salesByDate[index] ?? [],
       }))
       .filter(({ producedUnits }) => producedUnits > 0);
+    return { deliveries, losses };
   });
+  return {
+    deliveries: ofEachProduct.flatMap(({ deliveries }) => deliveries),
+    losses: ofEachProduct.flatMap(({ losses }) => losses),
+  };
 }
 
 function splitUnits(units: number, weights: readonly number[]): number[] {

@@ -1,9 +1,10 @@
 import type { ConfirmDispatch, ConfirmPicking, ConfirmProduction, ReopenLastStep } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { coveredDeliveries } from "@/domain/calendar";
+import { coveredDeliveries, type IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
-import { deliveriesOfNight } from "@/domain/closed-night";
+import { closeNight } from "@/domain/closed-night";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
+import { hasWorkRecorded } from "@/domain/night-floor";
 import { compareWithRecipes } from "@/domain/night-path";
 import {
   catalogOfNight,
@@ -72,14 +73,27 @@ export function confirmProduction(state: DemoState, command: ConfirmProduction, 
     requireWholeNumber(units, MAX_PRODUCED_UNITS);
     return { productId: product.id, units, unitCostCents: recipeCost(product, ingredients).unitCostCents };
   });
-  const movements = produced.map(({ productId, units, unitCostCents }): NewMovement => ({
-    kind: "production",
+  const losses = state.floor.losses.map(({ productId, units, cause, destination }) => {
+    const { unitCostCents } = recipeCost(findById(products, productId), ingredients);
+    return { productId, units, unitCostCents, cause, destination };
+  });
+  const baked = produced.map(({ productId, units, unitCostCents }): NewMovement => {
+    const bakedUnits = units + unitsOf(losses, productId);
+    return { kind: "production", productId, units: bakedUnits, valueCents: bakedUnits * unitCostCents };
+  });
+  const lost = losses.map(({ productId, units, unitCostCents }): NewMovement => ({
+    kind: "loss",
     productId,
-    units,
-    valueCents: units * unitCostCents,
+    units: -units,
+    valueCents: -units * unitCostCents,
   }));
-  const comparison = compareWithRecipes(state.run.picked, produced, catalog);
-  return confirmStep(state, { ...state.run, stage: "produced", produced, ...comparison }, movements, occurredAt);
+  const comparison = compareWithRecipes(state.run.picked, [...produced, ...losses], catalog);
+  return confirmStep(
+    state,
+    { ...state.run, stage: "produced", produced, losses, ...comparison },
+    [...baked, ...lost],
+    occurredAt,
+  );
 }
 
 export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occurredAt: string): DemoState {
@@ -103,7 +117,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     valueCents: -lossCents,
   }));
   const run = { ...state.run, stage: "dispatched" as const, dispatched };
-  const closedDeliveries = deliveriesOfNight({
+  const { deliveries, losses: closedLosses } = closeNight({
     run,
     specialOrders: state.specialOrders,
     history: reportedHistory(state),
@@ -111,7 +125,8 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
   });
   return {
     ...confirmStep(state, run, [...dispatches, ...losses], occurredAt),
-    closedDeliveries: [...state.closedDeliveries, ...closedDeliveries],
+    closedDeliveries: [...state.closedDeliveries, ...deliveries],
+    closedLosses: [...state.closedLosses, ...closedLosses],
   };
 }
 
@@ -119,11 +134,14 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   requireCurrentRun(state, command.productionDate);
   const { stage } = state.run;
   if (stage === "open") throw new ApiError("stage-out-of-order");
+  if (stage === "picked" && hasWorkRecorded(state.floor)) throw new ApiError("night-started");
   const undoneIds = state.stepMovementIds[stage] ?? [];
   const deliveryDates = coveredDeliveries(command.productionDate);
+  const isOfAnotherNight = ({ deliveryDate }: { deliveryDate: IsoDate }) => !deliveryDates.includes(deliveryDate);
   return {
     ...state,
-    closedDeliveries: state.closedDeliveries.filter(({ deliveryDate }) => !deliveryDates.includes(deliveryDate)),
+    closedDeliveries: state.closedDeliveries.filter(isOfAnotherNight),
+    closedLosses: state.closedLosses.filter(isOfAnotherNight),
     run: withEveryOrder(withoutLastStep(state.run), currentCatalog(state)),
     movements: appendMovements(state, correctionsOf(state, undoneIds), occurredAt),
   };
@@ -132,9 +150,9 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
 function withoutLastStep(run: ProductionRun): ProductionRun {
   const { productionDate, orders } = run;
   if (run.stage === "open" || run.stage === "picked") return { productionDate, orders, stage: "open" };
-  const { picked, recipes, produced, pickedCostCents, extraUse } = run;
+  const { picked, recipes, produced, losses, pickedCostCents, extraUse } = run;
   if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked, recipes };
-  return { productionDate, orders, stage: "produced", picked, recipes, produced, pickedCostCents, extraUse };
+  return { productionDate, orders, stage: "produced", picked, recipes, produced, losses, pickedCostCents, extraUse };
 }
 
 function confirmStep(

@@ -1,14 +1,16 @@
-import { Fragment, useId } from "react";
+import { Fragment, useId, type ReactNode } from "react";
 import { cn } from "@/components/cn";
 import type { IsoDate } from "@/domain/calendar";
 import { findById, type Product } from "@/domain/catalog";
 import type { DeliveryNote } from "@/domain/delivery-note";
+import type { Departure } from "@/domain/night-floor";
 import { bestBefore, type Plant } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type CustomerNoteProps = {
   name: string;
   stop: number | null;
+  departure: Departure | null;
   lines: DeliveryNote["lines"];
   products: Product[];
   productionDate: IsoDate;
@@ -19,9 +21,9 @@ const cell =
   "px-1.5 py-2 align-top font-normal first:pl-2 last:pr-2 sheet:px-3 print:px-3 print:py-0.5 print:first:pl-1 print:last:pr-1";
 const onlyOnPaperOrWide = "max-sheet:hidden print:table-cell";
 
-export function CustomerNote({ name, stop, lines, products, productionDate, plant }: CustomerNoteProps) {
+export function CustomerNote({ name, stop, departure, lines, products, productionDate, plant }: CustomerNoteProps) {
   const { messages, format } = useLocalization();
-  const text = messages.shopFloor.routes;
+  const { routes: text, nightRecords } = messages.shopFloor;
   const headingId = useId();
   return (
     <li className="card lands break-inside-avoid overflow-hidden bg-white">
@@ -73,10 +75,28 @@ export function CustomerNote({ name, stop, lines, products, productionDate, plan
           })}
         </tbody>
       </table>
-      <p className="hidden items-end gap-2 px-4 pt-8 pb-4 text-soft sheet:flex sheet:px-5 print:flex print:px-1 print:pb-1">
-        {text.signature}
-        <span aria-hidden="true" className="flex-1 border-b border-ink" />
-      </p>
+      <div className="hidden gap-6 px-4 pt-6 pb-4 text-soft sheet:flex sheet:px-5 print:flex print:px-1 print:pt-8 print:pb-1">
+        {stop !== null && (
+          <>
+            <WrittenLine label={nightRecords.departure.driver}>{departure?.driver}</WrittenLine>
+            <WrittenLine label={nightRecords.departure.leftAt} className="flex-[0_0_8.5rem]">
+              {departure && format.timeOf(departure.at)}
+            </WrittenLine>
+          </>
+        )}
+        <WrittenLine label={text.signature} />
+      </div>
     </li>
+  );
+}
+
+type WrittenLineProps = { label: string; className?: string; children?: ReactNode };
+
+function WrittenLine({ label, className, children }: WrittenLineProps) {
+  return (
+    <p className={cn("flex min-w-0 flex-1 items-baseline gap-2 whitespace-nowrap", className)}>
+      {label}
+      <span className="min-w-0 flex-1 truncate border-b border-ink text-ink">{children}</span>
+    </p>
   );
 }

@@ -58,9 +58,10 @@ export function PickingForm({ run, catalog, balances, counted, isNewStep, onCoun
           expected: kilograms(expectedGrams),
         }))}
       isWaiting={isNewStep || confirmPicking.isPending}
-      onConfirm={() =>
+      onConfirm={(signedBy) =>
         confirmPicking.mutate({
           productionDate: run.productionDate,
+          signedBy,
           picked: rows.map(({ id: ingredientId, grams }) => ({ ingredientId, grams })),
         })
       }

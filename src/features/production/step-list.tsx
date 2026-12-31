@@ -1,16 +1,23 @@
 import { cn } from "@/components/cn";
 import { StepMarker } from "@/components/step-marker";
 import type { Product } from "@/domain/catalog";
+import type { NightFloor } from "@/domain/night-floor";
 import { nightYield } from "@/domain/night-path";
-import { nightSteps, type NightStep } from "@/domain/night-steps";
+import { nightSteps, signerOf, type NightStep } from "@/domain/night-steps";
 import type { ProductionRun } from "@/domain/production-run";
 import { describeFinishedStep } from "@/i18n/describe-finished-step";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ReopenButton } from "./reopen-button";
 
-type StepListProps = { run: ProductionRun; products: Product[]; isReopening: boolean; onReopen: () => void };
+type StepListProps = {
+  run: ProductionRun;
+  floor: NightFloor;
+  products: Product[];
+  isReopening: boolean;
+  onReopen: () => void;
+};
 
-export function StepList({ run, products, isReopening, onReopen }: StepListProps) {
+export function StepList({ run, floor, products, isReopening, onReopen }: StepListProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
@@ -28,6 +35,7 @@ export function StepList({ run, products, isReopening, onReopen }: StepListProps
       {steps.map((entry, index) => {
         const { step, state } = entry;
         const isDone = state === "done";
+        const signer = isDone ? signerOf(floor, step) : null;
         return (
           <li
             key={step}
@@ -45,6 +53,11 @@ export function StepList({ run, products, isReopening, onReopen }: StepListProps
               </span>
               {state !== "current" && (
                 <span className="block text-note text-soft">{isDone ? resultOf(step) : text.toDo}</span>
+              )}
+              {signer && (
+                <span className="block text-note text-soft">
+                  {messages.shopFloor.nightRecords.signature.by(signer)}
+                </span>
               )}
             </span>
             {entry === lastFinished && <ReopenButton isReopening={isReopening} onReopen={onReopen} className="-my-2" />}

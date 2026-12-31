@@ -7,19 +7,18 @@ import { buttonStyles } from "@/components/button";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { IsoDate } from "@/domain/calendar";
 import { findById, type Catalog, type Customer } from "@/domain/catalog";
 import { stopsOfRoute } from "@/domain/delivery-note";
 import { routesOfTheNight } from "@/domain/plant";
 import { quantitiesBeyond, totalUnits, type ProducedQuantity } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
-import { describeRoute } from "@/i18n/describe-route";
 import { useLocalization } from "@/i18n/localization-provider";
 import type { DispatchLine } from "./dispatch-lines";
+import { headingOfRoute, RouteDeparture, type DepartureLog } from "./route-departure";
 import { StepForm } from "./step-form";
 
 type DispatchFormProps = {
-  productionDate: IsoDate;
+  log: DepartureLog;
   produced: ProducedQuantity[];
   catalog: Catalog;
   lines: DispatchLine[];
@@ -27,7 +26,7 @@ type DispatchFormProps = {
   onConfirmed: () => void;
 };
 
-export function DispatchForm({ productionDate, produced, catalog, lines, isNewStep, onConfirmed }: DispatchFormProps) {
+export function DispatchForm({ log, produced, catalog, lines, isNewStep, onConfirmed }: DispatchFormProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.production;
@@ -68,7 +67,7 @@ export function DispatchForm({ productionDate, produced, catalog, lines, isNewSt
           expected: format.units(order.units),
         }))}
       isWaiting={isNewStep || confirmDispatch.isPending}
-      onConfirm={() => confirmDispatch.mutate({ productionDate, dispatched })}
+      onConfirm={(signedBy) => confirmDispatch.mutate({ productionDate: log.productionDate, dispatched, signedBy })}
     >
       <div className="grid gap-4 p-2 sheet:p-3">
         {missing.length > 0 && (
@@ -89,29 +88,27 @@ export function DispatchForm({ productionDate, produced, catalog, lines, isNewSt
           </ul>
         )}
         <Suspense>
-          <CustomersByRoute customers={catalog.customers} lines={lines} />
+          <CustomersByRoute customers={catalog.customers} lines={lines} log={log} />
         </Suspense>
       </div>
     </StepForm>
   );
 }
 
-function CustomersByRoute({ customers, lines }: { customers: Customer[]; lines: DispatchLine[] }) {
-  const localization = useLocalization();
-  const { language, messages, format } = localization;
+type CustomersByRouteProps = { customers: Customer[]; lines: DispatchLine[]; log: DepartureLog };
+
+function CustomersByRoute({ customers, lines, log }: CustomersByRouteProps) {
+  const { language, messages, format } = useLocalization();
   const text = messages.production;
   const { data: plant } = useSuspenseQuery(plantQuery);
   const items = customers.map(({ id, shortName }) => ({ customerId: id, shortName }));
   return routesOfTheNight(plant).map((route) => {
     const stops = stopsOfRoute(plant, route, items);
     if (stops.length === 0) return null;
-    const headingId = `route-${route.id}`;
+    const headingId = headingOfRoute(route);
     return (
       <section key={route.id} aria-labelledby={headingId}>
-        <div className="flex min-h-11 items-center justify-between gap-x-4 px-2">
-          <h3 id={headingId} className="font-semibold first-letter:uppercase">
-            {describeRoute(localization, route)}
-          </h3>
+        <RouteDeparture route={route} log={log}>
           <GuardedLink
             href={`/${language}/production/delivery-notes?route=${route.id}`}
             aria-describedby={headingId}
@@ -119,7 +116,7 @@ function CustomersByRoute({ customers, lines }: { customers: Customer[]; lines: 
           >
             {messages.shopFloor.routes.note}
           </GuardedLink>
-        </div>
+        </RouteDeparture>
         <ul className="item-cards">
           {stops.map(({ customerId, shortName }) => {
             const ownLines = lines.filter(({ order }) => order.customerId === customerId);

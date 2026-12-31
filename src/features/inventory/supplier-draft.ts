@@ -5,11 +5,11 @@ export const NEW_SUPPLIER = "new";
 
 export const supplierFields = {
   id: "supplier",
-  name: "supplier-name",
+  name: (supplierId: string) => `supplier-name/${supplierId}`,
   days: (supplierId: string) => `lead-days/${supplierId}`,
 } as const;
 
-type SupplierDraft = { supplier: Supplier; saved: Supplier | null };
+export type SupplierDraft = { supplier: Supplier; saved: Supplier | null };
 
 export function supplierIn(
   { changes, texts }: PanelEntries,
@@ -18,6 +18,6 @@ export function supplierIn(
 ): SupplierDraft {
   const id = texts[supplierFields.id] ?? ingredient.supplierId;
   const saved = suppliers.find((supplier) => supplier.id === id) ?? null;
-  const name = saved?.name ?? texts[supplierFields.name] ?? "";
+  const name = texts[supplierFields.name(id)] ?? saved?.name ?? "";
   return { supplier: { id, name, leadDays: changes[supplierFields.days(id)] ?? saved?.leadDays ?? 0 }, saved };
 }

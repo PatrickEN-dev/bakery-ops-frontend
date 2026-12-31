@@ -2,8 +2,9 @@ import { Trash2, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { ItemPicker } from "@/components/side-panel/item-picker";
+import { blankIngredient, type NewIngredient } from "@/components/side-panel/new-ingredient";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { findById, PACK_KINDS, type Catalog, type Ingredient, type Product, type Supplier } from "@/domain/catalog";
+import { findById, type Catalog, type Product, type Supplier } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ADD_INGREDIENT } from "./describe-missing-field";
@@ -16,8 +17,8 @@ type RecipeListProps = {
   edited: Product;
   isNew: boolean;
   catalog: Catalog;
-  newIngredients: Ingredient[];
-  onNewIngredientsChange: (ingredients: Ingredient[]) => void;
+  newIngredients: NewIngredient[];
+  onNewIngredientsChange: (ingredients: NewIngredient[]) => void;
   newSuppliers: Supplier[];
   onNewSupplierChange: (supplier: Supplier) => void;
   problemOf: (field: string) => string | undefined;
@@ -52,11 +53,9 @@ export function RecipeList({
   }
 
   function addNew() {
-    const id = crypto.randomUUID();
-    const supplierId = catalog.suppliers[0]?.id ?? "";
-    const ingredient = { id, name: "", supplierId, packKind: PACK_KINDS[0], packGrams: 0, packPriceCents: 0 };
+    const ingredient = blankIngredient(catalog.suppliers);
     onNewIngredientsChange([...newIngredients, ingredient]);
-    add(id);
+    add(ingredient.id);
   }
 
   function takeOut(id: string) {

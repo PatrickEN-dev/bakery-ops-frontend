@@ -5,13 +5,15 @@ import { roundUpToScale, type IngredientQuantity } from "./production-run";
 
 const DOUGH_CELSIUS = 23;
 const COLDEST_TAP_WATER = 4;
+const PIECE_TOLERANCE = 0.03;
+export const MAX_MIXING_MINUTES = 120;
 
 export type DoughSheet = {
   doughs: number;
   unitsPerDough: number;
   waterGrams: number;
   items: IngredientQuantity[];
-  pieceGrams: number;
+  pieceGrams: { from: number; to: number };
 };
 
 export function doughSheet(
@@ -27,7 +29,10 @@ export function doughSheet(
     unitsPerDough: Math.round(units / doughs),
     waterGrams: roundUpToScale(recipe.waterGrams * share),
     items: recipe.items.map(({ ingredientId, grams }) => ({ ingredientId, grams: roundUpToScale(grams * share) })),
-    pieceGrams: Math.round(pieceGrams),
+    pieceGrams: {
+      from: Math.round(pieceGrams * (1 - PIECE_TOLERANCE)),
+      to: Math.round(pieceGrams * (1 + PIECE_TOLERANCE)),
+    },
   };
 }
 

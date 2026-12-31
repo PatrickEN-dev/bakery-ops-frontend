@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ApiErrorCode } from "@/api/api-error";
 import type { BakeryApi } from "@/api/bakery-api";
+import { addDays } from "@/domain/calendar";
 import { findById, type Ingredient, type Product } from "@/domain/catalog";
-import { undoOfCatalogChange, type CatalogChange } from "@/domain/catalog-change";
+import {
+  undoOfCatalogChange,
+  type AllergenChange,
+  type CatalogChange,
+  type ShelfLifeChange,
+} from "@/domain/catalog-change";
 import { recipeCost } from "@/domain/costing";
 import { catalogOfNight, gramsOf, pickingList, unitsOf } from "@/domain/production-run";
 import type { SpecialOrder } from "@/domain/special-order";
@@ -19,6 +25,7 @@ const beef: Ingredient = {
   packKind: "box",
   packGrams: 5_000,
   packPriceCents: 16_000,
+  pricedOn: productionDate,
 };
 
 const pie: Product = {
@@ -294,5 +301,121 @@ describe("removing a product", () => {
     await api.cancelPurchase(purchaseId);
     await change(removal);
     await expect(api.restorePurchase(purchaseId)).rejects.toEqual(failure("unknown-item"));
+  });
+});
+
+describe("correcting an ingredient", () => {
+  const ingredientIn = async (id: string, language: Language = "en") =>
+    findById((await api.getCatalog(language)).ingredients, id);
+
+  async function changeIngredient(id: string, edit: Partial<Ingredient>, language: Language = "en") {
+    const before = await ingredientIn(id, language);
+    return change({ ingredients: [{ before, after: { ...before, ...edit } }] }, language);
+  }
+
+  it("creates one that no recipe has yet", async () => {
+    await change({ ingredients: creation.ingredients });
+    expect((await api.getCatalog("en")).ingredients.at(-1)).toEqual(beef);
+  });
+
+  it("corrects the name and the pack in the two languages, and undo brings both back", async () => {
+    const before = await read();
+    const renamed = await changeIngredient("salt", { name: "Sal marinho", packKind: "box" }, "pt-BR");
+    expect(await ingredientIn("salt")).toMatchObject({ name: "Sal marinho", packKind: "box" });
+    await change(undoOfCatalogChange(renamed), "pt-BR");
+    expect(await read()).toEqual(before);
+  });
+
+  it("refuses another weight for the pack while a purchase is on the way, and accepts it without the purchase", async () => {
+    const [onTheWay] = (await api.getStock()).openPurchases;
+    await expect(changeIngredient("fresh-yeast", { packGrams: 5_000 })).rejects.toEqual(failure("pack-on-the-way"));
+    await changeIngredient("fresh-yeast", { name: "Yeast" });
+    await api.cancelPurchase(onTheWay?.id ?? "");
+    await changeIngredient("fresh-yeast", { packGrams: 5_000 });
+    await expect(api.restorePurchase(onTheWay?.id ?? "")).rejects.toEqual(failure("purchase-not-found"));
+  });
+
+  it("no longer undoes a delivery that came in packs of another weight", async () => {
+    const purchaseId = await api.placePurchase({
+      supplierId: "butcher",
+      items: [{ ingredientId: "chicken", packs: 1 }],
+    });
+    await api.receivePurchase({ purchaseId, items: [{ ingredientId: "chicken", packs: 1, packPriceCents: 36_000 }] });
+    await changeIngredient("chicken", { packGrams: 10_000 });
+    expect(gramsOf((await api.getStock()).balances, "chicken")).toBe(20_000);
+    await expect(api.undoReceipt(purchaseId)).rejects.toEqual(failure("receipt-used"));
+  });
+
+  it("keeps the cost of a night that was picked with the pack of before", async () => {
+    await pickWhatTheRecipesAsk();
+    const { products, ingredients } = await api.getCatalog("en");
+    const { unitCostCents } = recipeCost(findById(products, "french-roll"), ingredients);
+    await changeIngredient("wheat-flour", { packGrams: 5_000 });
+    await makeWhatWasOrdered();
+    const run = await api.getProductionRun();
+    const rolls = "produced" in run && run.produced.find(({ productId }) => productId === "french-roll");
+    expect(rolls).toMatchObject({ unitCostCents });
+  });
+
+  it("dates a new price or a confirmed one, and undo brings the date back", async () => {
+    const { pricedOn } = await ingredientIn("salt");
+    expect(pricedOn && pricedOn < productionDate).toBe(true);
+    await changeIngredient("salt", { name: "Fine salt" });
+    expect(await ingredientIn("salt")).toMatchObject({ pricedOn });
+    const confirmed = await changeIngredient("salt", { pricedOn: undefined });
+    expect(await ingredientIn("salt")).toMatchObject({ pricedOn: productionDate });
+    await change(undoOfCatalogChange(confirmed), "en");
+    expect(await ingredientIn("salt")).toMatchObject({ pricedOn });
+    await setValues(api, [{ kind: "pack-prices", ingredientId: "salt" }, 4_100]);
+    expect(await ingredientIn("salt")).toMatchObject({ pricedOn: productionDate });
+  });
+
+  it.each<[string, Partial<Ingredient>, ApiErrorCode]>([
+    ["no weight", { packGrams: 0 }, "incomplete-item"],
+    ["the name of another one", { name: "açucar cristal" }, "name-taken"],
+    ["a price of tomorrow", { pricedOn: addDays(productionDate, 1) }, "invalid-number"],
+  ])("is refused with %s", async (_, edit, code) => {
+    const before = await read();
+    await expect(changeIngredient("salt", edit)).rejects.toEqual(failure(code));
+    expect(await read()).toEqual(before);
+  });
+});
+
+describe("what goes on the label", () => {
+  const marked = { ingredientId: "salt", before: [], after: ["fish"] } satisfies AllergenChange;
+  const longer = { productId: "brigadeiro", before: 7, after: 10 } satisfies ShelfLifeChange;
+
+  it("changes the allergens of an ingredient and the days of a product, and undoes both", async () => {
+    const before = await api.getPlant();
+    const stored = await change({ allergens: [marked], shelfLives: [longer] });
+    const { allergens, shelfLifeDays } = await api.getPlant();
+    expect(allergens).toEqual({ ...before.allergens, salt: ["fish"] });
+    expect(shelfLifeDays).toEqual({ ...before.shelfLifeDays, brigadeiro: 10 });
+    await change(undoOfCatalogChange(stored));
+    expect(await api.getPlant()).toEqual(before);
+  });
+
+  it("marks a new ingredient, and undo leaves nothing behind", async () => {
+    const before = await api.getPlant();
+    const stored = await change({
+      ingredients: creation.ingredients,
+      allergens: [{ ingredientId: "beef", before: null, after: [] }],
+    });
+    expect((await api.getPlant()).allergens).toMatchObject({ beef: [] });
+    await change(undoOfCatalogChange(stored));
+    expect(await api.getPlant()).toEqual(before);
+  });
+
+  it.each<[string, CatalogChange, ApiErrorCode]>([
+    ["what somebody else changed", { allergens: [{ ...marked, before: ["egg"] }] }, "stale-values"],
+    ["an ingredient nobody knows", { allergens: [{ ingredientId: "beef", before: null, after: [] }] }, "unknown-item"],
+    ["the same allergen twice", { allergens: [{ ...marked, after: ["fish", "fish"] }] }, "unknown-item"],
+    ["a product nobody knows", { shelfLives: [{ productId: "pie", before: null, after: 3 }] }, "unknown-item"],
+    ["no day at all", { shelfLives: [{ ...longer, after: 0 }] }, "invalid-number"],
+    ["more than a year", { shelfLives: [{ ...longer, after: 366 }] }, "invalid-number"],
+  ])("refuses %s", async (_, command, code) => {
+    const before = await api.getPlant();
+    await expect(change(command)).rejects.toEqual(failure(code));
+    expect(await api.getPlant()).toEqual(before);
   });
 });

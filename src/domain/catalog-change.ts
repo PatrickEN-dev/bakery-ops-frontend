@@ -2,17 +2,24 @@ import { usesIngredient, type Catalog, type Customer, type Ingredient, type Prod
 import { currentValue, isLocked, reversed, type DataChange } from "./data-change";
 import { hasSales, type ReportedDelivery } from "./history";
 import type { PlanAdjustment } from "./planning";
+import type { Allergen, Plant } from "./plant";
 import { gramsOf, type ProductionRun } from "./production-run";
 import type { SpecialOrder } from "./special-order";
-import type { Stock } from "./stock";
+import { isOnTheWay, type Stock } from "./stock";
 
 export type Replacement<Item> = { before: Item | null; after: Item | null };
+
+export type AllergenChange = Replacement<Allergen[]> & { ingredientId: string };
+
+export type ShelfLifeChange = Replacement<number> & { productId: string };
 
 export type CatalogChange = {
   product?: Replacement<Product>;
   customer?: Replacement<Customer>;
   ingredients?: Replacement<Ingredient>[];
   suppliers?: Replacement<Supplier>[];
+  allergens?: AllergenChange[];
+  shelfLives?: ShelfLifeChange[];
   numbers?: DataChange[];
 };
 
@@ -25,6 +32,7 @@ export type CatalogUse = {
   specialOrders: readonly SpecialOrder[];
   stock: Pick<Stock, "balances" | "openPurchases" | "receipts" | "movements">;
   history: readonly ReportedDelivery[];
+  plant: Pick<Plant, "allergens" | "shelfLifeDays">;
 };
 
 export function undoOfCatalogChange({
@@ -32,6 +40,8 @@ export function undoOfCatalogChange({
   customer,
   ingredients,
   suppliers,
+  allergens,
+  shelfLives,
   numbers,
 }: CatalogChange): CatalogChange {
   return {
@@ -39,6 +49,8 @@ export function undoOfCatalogChange({
     customer: customer && swapped(customer),
     ingredients: ingredients?.map(swapped),
     suppliers: suppliers?.map(swapped),
+    allergens: allergens?.map((change) => ({ ...change, ...swapped(change) })),
+    shelfLives: shelfLives?.map((change) => ({ ...change, ...swapped(change) })),
     numbers: numbers?.map(reversed),
   };
 }
@@ -49,11 +61,13 @@ export function refusalOf(
     customer = NOTHING_REPLACED,
     ingredients = [],
     suppliers = [],
+    allergens = [],
+    shelfLives = [],
     numbers = [],
   }: CatalogChange,
   use: CatalogUse,
-): "run-locked" | "stale-values" | "item-in-use" | null {
-  const { catalog, run, planAdjustments, stock, history } = use;
+): "run-locked" | "stale-values" | "item-in-use" | "pack-on-the-way" | null {
+  const { catalog, run, planAdjustments, stock, history, plant } = use;
   if (numbers.some(({ target }) => isLocked(target, run))) return "run-locked";
   const data = { catalog, run, planAdjustments, balances: stock.balances, history };
   const isCurrent =
@@ -61,8 +75,11 @@ export function refusalOf(
     isStillThere(customer, catalog.customers) &&
     ingredients.every((one) => isStillThere(one, catalog.ingredients)) &&
     suppliers.every((one) => isStillThere(one, catalog.suppliers)) &&
+    allergens.every(({ ingredientId, before }) => isSameValue(plant.allergens[ingredientId] ?? null, before)) &&
+    shelfLives.every(({ productId, before }) => (plant.shelfLifeDays[productId] ?? null) === before) &&
     numbers.every(({ target, from }) => currentValue(data, target) === from);
   if (!isCurrent) return "stale-values";
+  if (reweighedIds(ingredients).some((id) => isOnTheWay(id, stock.openPurchases))) return "pack-on-the-way";
   if (customer.before && !customer.after && isCustomerUsed(use, customer.before.id)) return "item-in-use";
   if (product.before && !product.after && isProductUsed(use, product.before.id)) return "item-in-use";
   const products = replaceItem(catalog.products, product.before?.id, product.after);
@@ -77,6 +94,12 @@ export function refusalOf(
     ({ before, after }) => before && !after && isSupplierUsed(useAfter, before.id),
   );
   return isAnyIngredientUsed || isAnySupplierUsed ? "item-in-use" : null;
+}
+
+export function reweighedIds(ingredients: readonly Replacement<Ingredient>[]): string[] {
+  return ingredients.flatMap(({ before, after }) =>
+    before && after && before.packGrams !== after.packGrams ? [before.id] : [],
+  );
 }
 
 export function specialOrdersOf(productId: string, specialOrders: readonly SpecialOrder[]): SpecialOrder[] {
@@ -111,7 +134,7 @@ export function isIngredientUsed({ catalog, run, stock }: CatalogUse, ingredient
     catalog.products.some((product) => usesIngredient(product, ingredientId)) ||
     ("recipes" in run && run.recipes.some((product) => usesIngredient(product, ingredientId))) ||
     gramsOf(stock.balances, ingredientId) !== 0 ||
-    stock.openPurchases.some(({ items }) => items.some(isIt)) ||
+    isOnTheWay(ingredientId, stock.openPurchases) ||
     stock.movements.some((movement) => "ingredientId" in movement && isIt(movement))
   );
 }
@@ -121,7 +144,8 @@ function isSupplierUsed({ catalog, stock }: CatalogUse, supplierId: string): boo
   return (
     catalog.ingredients.some(isIt) ||
     stock.openPurchases.some(isIt) ||
-    stock.receipts.some(({ purchase }) => isIt(purchase))
+    stock.receipts.some(({ purchase }) => isIt(purchase)) ||
+    stock.movements.some((movement) => "supplierId" in movement && movement.supplierId === supplierId)
   );
 }
 

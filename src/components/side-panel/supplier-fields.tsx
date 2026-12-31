@@ -11,8 +11,8 @@ type SupplierFieldsProps = {
   newId: string;
   supplier: Supplier;
   savedId?: string;
-  savedDays?: number;
-  daysNote?: string;
+  saved?: Supplier;
+  nameHint?: string;
   isNaming: boolean;
   startsFocused?: boolean;
   problemOf: (field: "name" | "days") => string | undefined;
@@ -27,8 +27,8 @@ export function SupplierFields({
   newId,
   supplier,
   savedId,
-  savedDays,
-  daysNote,
+  saved,
+  nameHint,
   isNaming,
   startsFocused,
   problemOf,
@@ -51,25 +51,26 @@ export function SupplierFields({
         isEdited={savedId !== undefined && supplier.id !== savedId}
         onChange={onChoose}
       />
-      {isNaming && (
+      {(isNaming || saved) && (
         <TextField
           label={text.name}
           value={supplier.name}
           maxLength={MAX_ITEM_NAME_LENGTH}
-          autoFocus
+          autoFocus={isNaming}
+          isEdited={saved && supplier.name !== saved.name}
+          hint={nameHint}
           problem={problemOf("name")}
           onChange={onNameChange}
         />
       )}
-      {(isNaming || savedDays !== undefined) && (
+      {(isNaming || saved) && (
         <NumberRow
           kind="days"
           name={text.days}
-          note={daysNote}
           label={text.days}
           value={supplier.leadDays}
-          savedValue={savedDays}
-          savedText={savedDays === undefined ? undefined : format.units(savedDays)}
+          savedValue={saved?.leadDays}
+          savedText={saved && format.units(saved.leadDays)}
           maximum={MAX_LEAD_DAYS}
           problem={problemOf("days")}
           onChange={onDaysChange}

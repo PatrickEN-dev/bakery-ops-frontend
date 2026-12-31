@@ -46,6 +46,7 @@ const use: CatalogUse = {
   specialOrders: [],
   stock: { balances: [{ ingredientId: "beef", grams: 0 }], openPurchases: [], receipts: [], movements: [] },
   history: [],
+  plant: { allergens: { beef: [] }, shelfLifeDays: { roll: 3 } },
 };
 const party: SpecialOrder = {
   id: "party",
@@ -109,6 +110,41 @@ describe("refusalOf", () => {
     ["the new ingredient already exists", { ...creation, product: { before: null, after: productOf("cake", "beef") } }],
   ])("refuses an old value when %s", (_, change) => {
     expect(refusalOf(change, use)).toBe("stale-values");
+  });
+
+  const onTheWay = {
+    id: "purchase-1",
+    supplierId: "mill",
+    placedAt: "2027-03-10T12:00:00Z",
+    expectedOn: "2027-03-11",
+    isRest: false,
+    items: [{ ingredientId: "beef", packs: 1, packPriceCents: 100 }],
+  };
+
+  it("refuses another weight for a pack that is on the way, but not another name", () => {
+    const waiting = { ...use, stock: { ...use.stock, openPurchases: [onTheWay] } };
+    const corrected = (edit: Partial<Ingredient>) => ({ ingredients: [{ before: beef, after: { ...beef, ...edit } }] });
+    expect(refusalOf(corrected({ packGrams: 500 }), waiting)).toBe("pack-on-the-way");
+    expect(refusalOf(corrected({ name: "Ground beef" }), waiting)).toBeNull();
+    expect(refusalOf(corrected({ packGrams: 500 }), use)).toBeNull();
+  });
+
+  it("compares what goes on the label with what is stored", () => {
+    expect(refusalOf({ allergens: [{ ingredientId: "beef", before: [], after: ["fish"] }] }, use)).toBeNull();
+    expect(refusalOf({ allergens: [{ ingredientId: "beef", before: null, after: ["fish"] }] }, use)).toBe(
+      "stale-values",
+    );
+    expect(refusalOf({ shelfLives: [{ productId: "roll", before: 3, after: 4 }] }, use)).toBeNull();
+    expect(refusalOf({ shelfLives: [{ productId: "pie", before: 3, after: 4 }] }, use)).toBe("stale-values");
+  });
+
+  it("refuses to remove a supplier that a purchase in the stock history names", () => {
+    const supplier = { id: "butcher", name: "Butcher", leadDays: 1 };
+    const known = { ...use, catalog: { ...use.catalog, suppliers: [supplier] } };
+    const withoutIt = { suppliers: [{ before: supplier, after: null }] };
+    const bought: StockMovement = { ...counted, kind: "purchase", supplierId: "butcher" };
+    expect(refusalOf(withoutIt, known)).toBeNull();
+    expect(refusalOf(withoutIt, { ...known, stock: { ...use.stock, movements: [bought] } })).toBe("item-in-use");
   });
 
   it("refuses to remove a product in use, or an ingredient that something else still uses", () => {

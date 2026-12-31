@@ -14,6 +14,7 @@ export type ApiErrorCode =
   | "leftover-exceeds-delivery"
   | "purchase-not-found"
   | "receipt-used"
+  | "pack-on-the-way"
   | "name-taken"
   | "item-in-use"
   | "incomplete-item"

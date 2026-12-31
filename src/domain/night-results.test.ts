@@ -51,7 +51,7 @@ function night({
       productionDate,
       stage: "dispatched",
       orders: ordered.map((order) => ({ ...order, originalUnits: order.units })),
-      picked: [{ ingredientId: "flour", grams: 100_000, packPriceCents: 400 }],
+      picked: [{ ingredientId: "flour", grams: 100_000, packGrams: 1_000, packPriceCents: 400 }],
       recipes: [],
       produced: [],
       pickedCostCents: 40_000,

@@ -10,6 +10,8 @@ export const productFields = {
   yieldUnits: "yield",
   bakedGrams: "unit-weight",
   water: "water",
+  mixing: "mixing",
+  shelfLife: "shelf-life",
   amount: (ingredientId: string) => `${AMOUNT}${ingredientId}`,
 } as const;
 
@@ -31,14 +33,17 @@ export function entriesOf({ name, kind, salePriceCents, bakedGrams, recipe }: Pr
       [productFields.yieldUnits]: recipe.yieldUnits,
       [productFields.bakedGrams]: bakedGrams,
       [productFields.water]: recipe.waterGrams,
+      [productFields.mixing]: recipe.mixingMinutes ?? 0,
       ...Object.fromEntries(recipe.items.map(({ ingredientId, grams }) => [productFields.amount(ingredientId), grams])),
     },
   };
 }
 
 export function changesRecipe(changes: PanelValues): boolean {
-  const { yieldUnits, water } = productFields;
-  return Object.keys(changes).some((key) => key === yieldUnits || key === water || key.startsWith(AMOUNT));
+  const { yieldUnits, water, mixing } = productFields;
+  return Object.keys(changes).some(
+    (key) => [yieldUnits, water, mixing].some((one) => one === key) || key.startsWith(AMOUNT),
+  );
 }
 
 export function withEntries(product: Product, { changes, texts }: PanelEntries): Product {
@@ -47,6 +52,7 @@ export function withEntries(product: Product, { changes, texts }: PanelEntries):
     ...recipe.items.map(({ ingredientId, grams }) => [productFields.amount(ingredientId), grams] as const),
     ...Object.entries(changes).filter(([key]) => key.startsWith(AMOUNT)),
   ]);
+  const mixingMinutes = changes[productFields.mixing] ?? recipe.mixingMinutes ?? 0;
   const kind = PRODUCT_KINDS.find((one) => one === texts[productFields.kind]) ?? product.kind;
   return {
     ...product,
@@ -58,6 +64,7 @@ export function withEntries(product: Product, { changes, texts }: PanelEntries):
     recipe: {
       yieldUnits: changes[productFields.yieldUnits] ?? recipe.yieldUnits,
       waterGrams: changes[productFields.water] ?? recipe.waterGrams,
+      ...(mixingMinutes > 0 && { mixingMinutes }),
       items: Array.from(amounts).flatMap(([key, grams]) =>
         grams === null ? [] : { ingredientId: key.slice(AMOUNT.length), grams },
       ),

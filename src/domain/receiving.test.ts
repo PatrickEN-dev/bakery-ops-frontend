@@ -46,6 +46,15 @@ describe("newPackPrices", () => {
     expect(newPackPrices(purchase, [FLOUR, dearerPremix])).toEqual({ premix: 17_000 });
     expect(newPackPrices(purchase, [FLOUR, { ...dearerPremix, packs: 0 }])).toEqual({});
   });
+
+  it("has the price of a purchase that was written down with another one, until its first part arrives", () => {
+    const agreed = { ...PREMIX, packPriceCents: 17_000, usualPriceCents: 16_250 };
+    const written = { ...purchase, items: [agreed] };
+    const firstPart = [{ ...PREMIX, packs: 1, packPriceCents: 17_000 }];
+    expect(newPackPrices(written, firstPart)).toEqual({ premix: 17_000 });
+    const rest = restOf(written, firstPart);
+    expect(rest && newPackPrices(rest, firstPart)).toEqual({});
+  });
 });
 
 describe("doubtsAboutArrival", () => {

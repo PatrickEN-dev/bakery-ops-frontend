@@ -11,21 +11,26 @@ export function arrivedCostCents(arrived: readonly PricedItem[]): number {
 
 export function restOf(purchase: OpenPurchase, arrived: readonly PricedItem[]): OpenPurchase | null {
   const items = purchase.items.flatMap((ordered) => {
-    const { packs, packPriceCents } = arrivedItem(arrived, ordered.ingredientId) ?? { ...ordered, packs: 0 };
-    return packs < ordered.packs ? [{ ...ordered, packs: ordered.packs - packs, packPriceCents }] : [];
+    const item = arrivedItem(arrived, ordered.ingredientId);
+    if (!item) return [ordered];
+    const { ingredientId, packPriceCents } = item;
+    return item.packs < ordered.packs ? [{ ingredientId, packs: ordered.packs - item.packs, packPriceCents }] : [];
   });
   return items.length > 0 ? { ...purchase, items, isRest: true } : null;
 }
 
 export function newPackPrices({ items }: OpenPurchase, arrived: readonly PricedItem[]): Record<string, number> {
-  const paid = items.flatMap(({ ingredientId, packPriceCents: orderedPriceCents }) => {
+  const paid = items.flatMap(({ ingredientId, packPriceCents, usualPriceCents = packPriceCents }) => {
     const item = arrivedItem(arrived, ingredientId);
-    return item && item.packPriceCents !== orderedPriceCents ? [[ingredientId, item.packPriceCents]] : [];
+    return item && item.packPriceCents !== usualPriceCents ? [[ingredientId, item.packPriceCents]] : [];
   });
   return Object.fromEntries(paid);
 }
 
-export function doubtsAboutArrival({ items }: OpenPurchase, arrived: readonly PricedItem[]): ArrivalDoubt[] {
+export function doubtsAboutArrival(
+  { items }: Pick<OpenPurchase, "items">,
+  arrived: readonly PricedItem[],
+): ArrivalDoubt[] {
   return items.flatMap(({ ingredientId, packs, packPriceCents }) => {
     const item = arrivedItem(arrived, ingredientId);
     if (!item) return [];

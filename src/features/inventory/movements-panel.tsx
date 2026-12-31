@@ -2,9 +2,11 @@ import { useState } from "react";
 import { SegmentedControl } from "@/components/segmented-control";
 import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import { findById, type Catalog } from "@/domain/catalog";
-import type { StockMovement } from "@/domain/stock";
+import { undoneMovementIds, type StockMovement } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
-import { describeMovementKind } from "./describe-lot";
+import { describeMovement } from "./describe-lot";
+
+type Subject = "ingredients" | "purchases" | "products";
 
 type MovementsPanelProps = { catalog: Catalog; movements: StockMovement[] };
 
@@ -12,23 +14,26 @@ export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.inventory;
-  const [subject, setSubject] = useState<"ingredients" | "products">("ingredients");
+  const [subject, setSubject] = useState<Subject>("ingredients");
+  const undoneIds = undoneMovementIds(movements);
+  const isOfSubject = (movement: StockMovement) => {
+    if (subject === "purchases") return movement.kind === "purchase" && !undoneIds.has(movement.id);
+    return "ingredientId" in movement === (subject === "ingredients");
+  };
 
-  const rows = movements
-    .filter((movement) => ("ingredientId" in movement ? "ingredients" : "products") === subject)
-    .map((movement) => ({
-      ...movement,
-      description: describeMovementKind(localization, movement),
-      ...("ingredientId" in movement
-        ? {
-            name: findById(catalog.ingredients, movement.ingredientId).name,
-            quantity: messages.kilograms(format.kilograms(movement.grams)),
-          }
-        : {
-            name: findById(catalog.products, movement.productId).name,
-            quantity: messages.unitCount(Math.abs(movement.units), format.units(movement.units)),
-          }),
-    }));
+  const rows = movements.filter(isOfSubject).map((movement) => ({
+    ...movement,
+    description: describeMovement(localization, movement, catalog.suppliers),
+    ...("ingredientId" in movement
+      ? {
+          name: findById(catalog.ingredients, movement.ingredientId).name,
+          quantity: messages.kilograms(format.kilograms(movement.grams)),
+        }
+      : {
+          name: findById(catalog.products, movement.productId).name,
+          quantity: messages.unitCount(Math.abs(movement.units), format.units(movement.units)),
+        }),
+  }));
 
   return (
     <SidePanel title={text.movementsTitle} description={text.movementsNote}>
@@ -37,6 +42,7 @@ export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
           legend={text.movementsTitle}
           options={[
             { value: "ingredients", label: text.ingredients },
+            { value: "purchases", label: messages.storeroom.movements.purchases },
             { value: "products", label: text.products },
           ]}
           value={subject}

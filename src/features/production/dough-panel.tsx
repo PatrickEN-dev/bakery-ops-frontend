@@ -17,6 +17,8 @@ export function DoughPanel({ product, units, ingredients, plant }: DoughPanelPro
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.shopFloor.dough;
+  const { recipe: recipeText } = messages.storeroom;
+  const { mixingMinutes = 0 } = product.recipe;
   const { doughs, unitsPerDough, waterGrams, items, pieceGrams } = doughSheet(product, units, plant);
   const unitsText = describeQuantities(localization, [{ productId: product.id, units: unitsPerDough }], [product]);
   const water = { id: "water", name: text.water, grams: waterGrams };
@@ -29,6 +31,9 @@ export function DoughPanel({ product, units, ingredients, plant }: DoughPanelPro
     <SidePanel title={text.open(product.name)}>
       <PanelBody isReadOnly>
         <p className="text-title text-balance">{text.doughs(doughs, unitsText)}</p>
+        {mixingMinutes > 0 && (
+          <p className="mt-1 text-section">{recipeText.mixFor(mixingMinutes, format.units(mixingMinutes))}</p>
+        )}
         <h3 className="mt-4 text-soft">{text.inEach}</h3>
         <ul className="item-cards mt-2 *:px-3.5">
           {[...(waterGrams > 0 ? [water] : []), ...weighed].map(({ id, name, grams }) => (
@@ -38,7 +43,7 @@ export function DoughPanel({ product, units, ingredients, plant }: DoughPanelPro
             </li>
           ))}
         </ul>
-        <p className="pt-3 text-soft">{text.piece(format.units(pieceGrams))}</p>
+        <p className="pt-3 text-soft">{recipeText.piece(format.units(pieceGrams.from), format.units(pieceGrams.to))}</p>
         {bakingOf(plant, product)?.restsInTheCold && <WaterTemperature plant={plant} />}
       </PanelBody>
     </SidePanel>

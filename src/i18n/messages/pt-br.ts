@@ -2,6 +2,7 @@ import type { ProductKind } from "@/domain/catalog";
 import type { Messages } from "./en";
 import { pastNightsPtBR } from "./past-nights.pt-br";
 import { shopFloorPtBR } from "./shop-floor.pt-br";
+import { storeroomPtBR } from "./storeroom.pt-br";
 
 const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
 
@@ -21,6 +22,7 @@ const productNames: Record<ProductKind, [singular: string, plural: string]> = {
 export const ptBR: Messages = {
   shopFloor: shopFloorPtBR,
   pastNights: pastNightsPtBR,
+  storeroom: storeroomPtBR,
   bakeryName: "Padaria Modelo",
   description:
     "Produção, estoque e custo de uma padaria de atacado. Demonstração que roda no navegador com dados fictícios.",
@@ -48,6 +50,8 @@ export const ptBR: Messages = {
     "leftover-exceeds-delivery": "Sobrou mais do que o cliente recebeu, então nada foi salvo.",
     "purchase-not-found": "Esta compra já foi recebida ou cancelada.",
     "receipt-used": "Algo mudou depois desta entrega, então ela não pode mais ser desfeita.",
+    "pack-on-the-way":
+      "Há uma compra deste ingrediente a caminho. Receba ou cancele antes de mudar o peso da embalagem.",
     "name-taken": "Já existe algo aqui com este nome, então nada foi salvo. Escolha outro nome.",
     "item-in-use": "Isto já está em uso, então não foi excluído.",
     "incomplete-item": "Ainda falta preencher alguma coisa, então nada foi salvo.",
@@ -487,7 +491,6 @@ export const ptBR: Messages = {
     newSupplier: "Novo fornecedor",
     name: "Nome do fornecedor",
     days: "Entrega em quantos dias de trabalho?",
-    alsoFor: (count) => `Vale para os ${count} ingredientes deste fornecedor`,
     problems: {
       "no-name": "Escreva o nome do fornecedor.",
       "name-taken": "Já existe um fornecedor com este nome. Escolha na lista.",

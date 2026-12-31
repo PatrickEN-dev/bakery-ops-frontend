@@ -72,9 +72,10 @@ function fictionalNight(
       productionDate,
       stage: "dispatched",
       orders,
-      picked: ingredients.map(({ id: ingredientId, packPriceCents }) => ({
+      picked: ingredients.map(({ id: ingredientId, packGrams, packPriceCents }) => ({
         ingredientId,
         grams: gramsOf(picked, ingredientId),
+        packGrams,
         packPriceCents,
       })),
       recipes: products.map(({ id: productId, recipe }) => ({ productId, recipe })),

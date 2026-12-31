@@ -2,7 +2,8 @@ import { addDays } from "@/domain/calendar";
 import { ingredientCostCents } from "@/domain/costing";
 import { storeroomLosses, type StoreroomLoss } from "@/domain/storeroom-losses";
 import type { StockLossReason } from "@/domain/stock";
-import { currentCatalog, type DemoState } from "./demo-state";
+import { buildCatalog } from "./catalog-data";
+import type { DemoState } from "./demo-state";
 
 const BEFORE_THE_START: { days: number; ingredientId: string; grams: number; reason: StockLossReason }[] = [
   { days: 4, ingredientId: "wheat-flour", grams: 12_000, reason: "damaged" },
@@ -12,7 +13,7 @@ const BEFORE_THE_START: { days: number; ingredientId: string; grams: number; rea
 ];
 
 export function everyStoreroomLoss(state: DemoState): StoreroomLoss[] {
-  const { ingredients } = currentCatalog(state);
+  const { ingredients } = buildCatalog("en");
   const fictional = BEFORE_THE_START.flatMap(({ days, ingredientId, grams, reason }): StoreroomLoss[] => {
     const ingredient = ingredients.find(({ id }) => id === ingredientId);
     if (!ingredient) return [];

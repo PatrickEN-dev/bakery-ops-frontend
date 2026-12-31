@@ -57,16 +57,16 @@ describe("catalogOfNight", () => {
     expect(catalogOfNight(open, catalog)).toBe(catalog);
   });
 
-  it("keeps the recipes and the prices that were picked, without what was created later, with the current names", () => {
+  it("keeps the recipes, the packs and the prices that were picked, without what was created later, with the current names", () => {
     const recipe = { yieldUnits: 900, waterGrams: 0, items: [{ ingredientId: "flour", grams: 40_000 }] };
-    const flour = { ingredientId: "flour", grams: 40_000, packPriceCents: 7_000 };
+    const flour = { ingredientId: "flour", grams: 40_000, packGrams: 20_000, packPriceCents: 7_000 };
     const night = catalogOfNight(
       { ...open, stage: "picked", picked: [flour], recipes: [{ productId: "roll", recipe }] },
       catalog,
     );
     expect(night.ingredients).toEqual(
       catalog.ingredients.map((ingredient) =>
-        ingredient.id === "flour" ? { ...ingredient, packPriceCents: 7_000 } : ingredient,
+        ingredient.id === "flour" ? { ...ingredient, packGrams: 20_000, packPriceCents: 7_000 } : ingredient,
       ),
     );
     expect(night.products).toEqual([expect.objectContaining({ id: "roll", name: "Roll", recipe })]);

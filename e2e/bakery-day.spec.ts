@@ -37,7 +37,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await page.getByRole("button", { name: /^Receive .* of wheat flour$/i }).press("Enter");
   await page.getByRole("button", { name: "Confirm arrival" }).press("Enter");
   await page.getByRole("button", { name: "Stock history" }).press("Enter");
-  await expect(page.getByRole("dialog").getByText(/^Purchase received, Aug 12/)).toHaveCount(1);
+  await expect(page.getByRole("dialog").getByText(/^Purchase from Moinho Espiga de Vidro, Aug 12/)).toHaveCount(1);
   await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "Production", exact: true }).press("Enter");

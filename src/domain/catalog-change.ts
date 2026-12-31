@@ -1,5 +1,5 @@
 import { usesIngredient, type Catalog, type Ingredient, type Product } from "./catalog";
-import type { DeliveryRecord } from "./history";
+import type { ReportedDelivery } from "./history";
 import type { PlanAdjustment } from "./planning";
 import { gramsOf, type ProductionRun } from "./production-run";
 import type { SpecialOrder } from "./special-order";
@@ -15,7 +15,7 @@ export type CatalogUse = {
   planAdjustments: readonly PlanAdjustment[];
   specialOrders: readonly SpecialOrder[];
   stock: Pick<Stock, "balances" | "openPurchases" | "movements">;
-  history: readonly DeliveryRecord[];
+  history: readonly ReportedDelivery[];
 };
 
 export function undoOfCatalogChange({ product, ingredients }: CatalogChange): CatalogChange {

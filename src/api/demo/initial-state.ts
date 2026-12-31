@@ -9,10 +9,11 @@ import {
   type ProductionRun,
 } from "@/domain/production-run";
 import { ingredientNeeds } from "@/domain/purchasing";
-import { withSpecialOrders, type SpecialOrder } from "@/domain/special-order";
+import { withSpecialOrders } from "@/domain/special-order";
 import { buildCatalog, INITIAL_ITEMS } from "./catalog-data";
-import { buildDeliveryRecords, buildHistory, buildRunOrders } from "./demand";
+import { buildDeliveryRecords, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
+import { leftoversStillMissing, reportedHistory } from "./leftovers";
 import { buildPastSpecialOrders } from "./past-special-orders";
 import { pseudoRandomBetween } from "./pseudo-random";
 import { placePurchase, receivePurchase } from "./purchases";
@@ -50,6 +51,7 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     orders: buildRunOrders(productionDate, catalog),
   };
   const specialOrders = buildSpecialOrders(productionDate);
+  const leftovers = leftoversStillMissing(productionDate);
 
   const opening: DemoState = {
     run: {
@@ -59,8 +61,9 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     },
     planAdjustments: [],
     specialOrders: [],
+    leftovers,
     catalogItems: INITIAL_ITEMS,
-    openingBalances: openingBalances(targetBalances(run, specialOrders, catalog), picked, catalog),
+    openingBalances: openingBalances(targetBalances({ run, specialOrders, leftovers }, catalog), picked, catalog),
     openPurchases: [],
     cancelledPurchases: [],
     receipts: [],
@@ -102,13 +105,13 @@ export function createInitialState(productionDate: IsoDate): DemoState {
 }
 
 function targetBalances(
-  regularRun: ProductionRun,
-  specialOrders: SpecialOrder[],
+  start: Pick<DemoState, "run" | "specialOrders" | "leftovers">,
   catalog: Catalog,
 ): IngredientQuantity[] {
-  const { productionDate } = regularRun;
-  const run = withSpecialOrders(regularRun, specialOrders, catalog.products);
-  const history = buildHistory(productionDate, catalog);
+  const { specialOrders } = start;
+  const { productionDate } = start.run;
+  const run = withSpecialOrders(start.run, specialOrders, catalog.products);
+  const history = reportedHistory(start);
   const plannedDeliveries = planDeliveriesAfterRun({
     productionDate,
     products: catalog.products,

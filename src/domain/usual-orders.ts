@@ -1,6 +1,6 @@
 import type { IsoDate } from "./calendar";
 import { isOfBread, type Customer, type Product } from "./catalog";
-import { dispatchedUnits, recordsOfCustomer, type DeliveryRecord } from "./history";
+import { answeredSales, dispatchedUnits, recordsOfCustomer, type ReportedDelivery } from "./history";
 import { averageUnits, lastSalesOnSameWeekday, usualDates } from "./planning";
 import { totalUnits, type CustomerQuantity, type Order, type ProductQuantity } from "./production-run";
 import { trendBetween, type Trend } from "./sales";
@@ -19,7 +19,7 @@ export type CustomerOrder = UsualComparison & {
 export function compareWithUsual(
   quantities: readonly ProductQuantity[],
   products: readonly Product[],
-  history: readonly DeliveryRecord[],
+  history: readonly ReportedDelivery[],
   deliveryDates: readonly IsoDate[],
 ): UsualComparison {
   const onlyBreads = <Line extends { productId: string }>(lines: readonly Line[]) =>
@@ -28,7 +28,7 @@ export function compareWithUsual(
   return { usualUnits: usual, difference: trendBetween(usual ?? 0, totalUnits(onlyBreads(quantities))) };
 }
 
-function usualUnits(history: readonly DeliveryRecord[], deliveryDates: readonly IsoDate[]): number | null {
+function usualUnits(history: readonly ReportedDelivery[], deliveryDates: readonly IsoDate[]): number | null {
   let units = 0;
   for (const deliveryDate of deliveryDates) {
     const dates = usualDates(history, deliveryDate);
@@ -45,12 +45,13 @@ function usualUnits(history: readonly DeliveryRecord[], deliveryDates: readonly 
 }
 
 export function usualSale(
-  history: readonly DeliveryRecord[],
+  history: readonly ReportedDelivery[],
   lines: readonly Pick<CustomerQuantity, "customerId" | "productId">[],
   deliveryDates: readonly IsoDate[],
 ): number | null {
+  const answered = answeredSales(history);
   const averages = lines.flatMap(({ customerId, productId }) => {
-    const ownRecords = recordsOfCustomer(history, customerId).filter(({ sales }) => sales.length > 0);
+    const ownRecords = recordsOfCustomer(answered, customerId).filter(({ sales }) => sales.length > 0);
     return deliveryDates
       .map((deliveryDate) => lastSalesOnSameWeekday(ownRecords, productId, deliveryDate))
       .filter((sales) => sales.length > 0)
@@ -62,7 +63,7 @@ export function usualSale(
 export function ordersByCustomer(
   orders: readonly Order[],
   { customers, products }: { customers: readonly Customer[]; products: readonly Product[] },
-  history: readonly DeliveryRecord[],
+  history: readonly ReportedDelivery[],
   deliveryDates: readonly IsoDate[],
 ): CustomerOrder[] {
   return customers.map(({ id: customerId }) => {

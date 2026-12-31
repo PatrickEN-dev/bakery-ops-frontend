@@ -1,7 +1,7 @@
 import type { BakeNight } from "@/domain/bake-nights";
 import { coveredDeliveries } from "@/domain/calendar";
 import { findById, isRegular, type Customer } from "@/domain/catalog";
-import { regularSales, type DeliveryRecord } from "@/domain/history";
+import { regularSales, type ReportedDelivery } from "@/domain/history";
 import {
   quantitiesBeyond,
   summarizeRunLosses,
@@ -19,7 +19,7 @@ import type { Localization } from "@/i18n/localization";
 type NightInput = {
   forecast: Forecast;
   customers: readonly Customer[];
-  history: readonly DeliveryRecord[];
+  history: readonly ReportedDelivery[];
   nextNight: BakeNight | undefined;
 };
 

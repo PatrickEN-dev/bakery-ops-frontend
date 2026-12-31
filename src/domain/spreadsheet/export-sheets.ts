@@ -1,7 +1,7 @@
 import type { IsoDate } from "../calendar";
 import { findById, isBread, isRegular, type Catalog, type Ingredient, type Product } from "../catalog";
 import { targetKey, type DataKind, type DataTarget } from "../data-change";
-import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "../history";
+import { PAST_SPECIAL_ORDERS, type ReportedDelivery } from "../history";
 import type { PlannedDelivery } from "../planning";
 import type { ProductionRun } from "../production-run";
 import { salesValueCents, type SpecialOrder } from "../special-order";
@@ -73,7 +73,7 @@ export type ExportData = {
   plannedDeliveries: readonly PlannedDelivery[];
   specialOrders: readonly SpecialOrder[];
   stock: Stock;
-  history: readonly DeliveryRecord[];
+  history: readonly ReportedDelivery[];
   describePack: (ingredient: Ingredient) => string;
   dateOf: (timestamp: string) => IsoDate;
 };
@@ -276,7 +276,7 @@ function salesTable({ catalog, history }: ExportData, { columns, pastSpecialOrde
         nameIn(catalog.products, productId),
         dispatchedUnits,
         soldUnits,
-        (soldUnits * salePriceCents) / CENTS_PER_REAL,
+        soldUnits === null ? null : (soldUnits * salePriceCents) / CENTS_PER_REAL,
       ]),
     ),
   };

@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | "stale-values"
   | "insufficient-stock"
   | "dispatch-exceeds-production"
+  | "leftover-exceeds-delivery"
   | "purchase-not-found"
   | "receipt-used"
   | "name-taken"

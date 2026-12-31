@@ -6,13 +6,13 @@ import { RowIcon } from "@/components/side-panel/item-row";
 import { findAttention } from "@/domain/attention";
 import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
-import type { DeliveryRecord } from "@/domain/history";
+import type { ReportedDelivery } from "@/domain/history";
 import { quantitiesBeyond } from "@/domain/production-run";
 import { missingToPick, type Forecast } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { describeAttention } from "./describe-attention";
 
-type AttentionListProps = { forecast: Forecast; catalog: Catalog; history: DeliveryRecord[] };
+type AttentionListProps = { forecast: Forecast; catalog: Catalog; history: ReportedDelivery[] };
 
 export function AttentionList({ forecast, catalog, history }: AttentionListProps) {
   const localization = useLocalization();

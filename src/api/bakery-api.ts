@@ -2,7 +2,8 @@ import type { IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
-import type { DeliveryRecord } from "@/domain/history";
+import type { ReportedDelivery } from "@/domain/history";
+import type { LeftoversChange } from "@/domain/leftovers";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { CustomerQuantity, IngredientQuantity, ProductionRun, ProductQuantity } from "@/domain/production-run";
 import type { SpecialOrder } from "@/domain/special-order";
@@ -13,6 +14,7 @@ type RunCommand = { productionDate: IsoDate };
 
 export type ApplyChanges = RunCommand & { changes: DataChange[] };
 export type SaveSpecialOrder = RunCommand & { before: SpecialOrder | null; after: SpecialOrder | null };
+export type RecordLeftovers = RunCommand & LeftoversChange;
 export type ChangeCatalog = RunCommand & CatalogChange & { language: Language };
 export type PlacePurchase = { supplierId: string; items: PurchaseItem[] };
 export type ReceivePurchase = { purchaseId: string; items: PricedItem[] };
@@ -29,10 +31,11 @@ export interface BakeryApi {
   getPlanAdjustments(): Promise<PlanAdjustment[]>;
   getSpecialOrders(): Promise<SpecialOrder[]>;
   getStock(): Promise<Stock>;
-  getHistory(): Promise<DeliveryRecord[]>;
+  getHistory(): Promise<ReportedDelivery[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;
+  recordLeftovers(command: RecordLeftovers): Promise<void>;
   changeCatalog(command: ChangeCatalog): Promise<void>;
   placePurchase(command: PlacePurchase): Promise<string>;
   receivePurchase(command: ReceivePurchase): Promise<void>;

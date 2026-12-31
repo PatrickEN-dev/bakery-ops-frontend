@@ -43,6 +43,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "stale-values": "Something changed in the meantime, so nothing was saved. Check the numbers again.",
   "insufficient-stock": "There is not enough of an ingredient in stock for this picking.",
   "dispatch-exceeds-production": "More units are being dispatched than were produced.",
+  "leftover-exceeds-delivery": "More was left than the customer received, so nothing was saved.",
   "purchase-not-found": "This purchase was already received or canceled.",
   "receipt-used": "Something changed after this delivery, so it can no longer be undone.",
   "name-taken": "Something here already has this name, so nothing was saved. Choose another name.",
@@ -544,6 +545,9 @@ export const en = {
   results: {
     periodLabel: "Period",
     days: (days: number) => `${days} days`,
+    withoutAnswer: (count: number, customers: string) =>
+      `${customers} ${count === 1 ? "has" : "have"} not said yet what was left. Those sales are not counted here.`,
+    recordLeftovers: "Write down what was left",
     topics: { sales: "Sales", margin: "Margin", losses: "Losses" },
     shareOfSales: (share: string) => `${share} of sales`,
     showTable: "See as a table",

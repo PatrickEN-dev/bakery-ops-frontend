@@ -4,14 +4,20 @@ export const PAST_SPECIAL_ORDERS = "special-orders";
 
 export type CustomerSale = { customerId: string; dispatchedUnits: number; soldUnits: number };
 
-export type DeliveryRecord = {
+type ReportedSale = Omit<CustomerSale, "soldUnits"> & { soldUnits: number | null };
+
+type RecordOf<Sale> = {
   deliveryDate: IsoDate;
   productId: string;
   producedUnits: number;
   unitCostCents: number;
   salePriceCents: number;
-  sales: CustomerSale[];
+  sales: Sale[];
 };
+
+export type DeliveryRecord = RecordOf<CustomerSale>;
+
+export type ReportedDelivery = RecordOf<ReportedSale>;
 
 export type Period = { lastDate: IsoDate; days: number };
 
@@ -27,19 +33,22 @@ export function datesIn({ lastDate, days }: Period): IsoDate[] {
   return Array.from({ length: days }, (_, index) => addDays(lastDate, index + 1 - days));
 }
 
-export function recordsIn(history: readonly DeliveryRecord[], { lastDate, days }: Period): DeliveryRecord[] {
+export function recordsIn<Sale>(history: readonly RecordOf<Sale>[], { lastDate, days }: Period): RecordOf<Sale>[] {
   const firstDate = addDays(lastDate, 1 - days);
   return history.filter(({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= lastDate);
 }
 
-export function recordsOfCustomer(history: readonly DeliveryRecord[], customerId: string): DeliveryRecord[] {
+export function recordsOfCustomer<Sale extends ReportedSale>(
+  history: readonly RecordOf<Sale>[],
+  customerId: string,
+): RecordOf<Sale>[] {
   return history.map((record) => ({
     ...record,
     sales: record.sales.filter((sale) => sale.customerId === customerId),
   }));
 }
 
-export function regularSales(history: readonly DeliveryRecord[]): DeliveryRecord[] {
+export function regularSales<Sale extends ReportedSale>(history: readonly RecordOf<Sale>[]): RecordOf<Sale>[] {
   return history
     .map((record) => ({
       ...record,
@@ -48,7 +57,15 @@ export function regularSales(history: readonly DeliveryRecord[]): DeliveryRecord
     .filter(({ sales }) => sales.length > 0);
 }
 
-export function dispatchedUnits(record: DeliveryRecord): number {
+export function answeredSales(history: readonly ReportedDelivery[]): DeliveryRecord[] {
+  return history.map((record) => {
+    const sales = record.sales.flatMap(({ soldUnits, ...sale }) => (soldUnits === null ? [] : { ...sale, soldUnits }));
+    const withoutAnswer = dispatchedUnits(record) - dispatchedUnits({ sales });
+    return { ...record, producedUnits: record.producedUnits - withoutAnswer, sales };
+  });
+}
+
+export function dispatchedUnits(record: Pick<ReportedDelivery, "sales">): number {
   return record.sales.reduce((total, sale) => total + sale.dispatchedUnits, 0);
 }
 

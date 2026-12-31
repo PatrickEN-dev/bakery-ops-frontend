@@ -8,7 +8,6 @@ import { gramsOf, MAX_UNITS } from "@/domain/production-run";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import type { Language } from "@/i18n/languages";
 import { buildCatalog, INITIAL_ITEMS, type LocalizedName } from "./catalog-data";
-import { buildHistory } from "./demand";
 import {
   balancesOf,
   currentCatalog,
@@ -19,6 +18,7 @@ import {
   withEveryOrder,
   type DemoState,
 } from "./demo-state";
+import { reportedHistory } from "./leftovers";
 
 type NamedItem = { id: string; name: LocalizedName };
 
@@ -70,7 +70,7 @@ function requireAllowed(state: DemoState, { language, product, ingredients }: Ch
       planAdjustments,
       specialOrders,
       stock: { balances: balancesOf(state), openPurchases, movements },
-      history: buildHistory(run.productionDate, buildCatalog("en")),
+      history: reportedHistory(state),
     },
   );
   if (refusal) throw new ApiError(refusal);

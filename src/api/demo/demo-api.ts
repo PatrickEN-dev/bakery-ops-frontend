@@ -4,15 +4,15 @@ import { bakeryDateOf, firstProductionDateFrom, type IsoDate } from "@/domain/ca
 import { applyChanges } from "./apply-changes";
 import { buildCatalog } from "./catalog-data";
 import { changeCatalog } from "./change-catalog";
-import { buildHistory } from "./demand";
 import { balancesOf, currentRun, type DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
+import { recordLeftovers, reportedHistory } from "./leftovers";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 7;
+const STATE_VERSION = 8;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -64,10 +64,11 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
         movements: state.movements.toReversed(),
       };
     },
-    getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
+    getHistory: async () => reportedHistory(read()),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
+    recordLeftovers: async (command) => update((state) => recordLeftovers(state, command)),
     changeCatalog: async (command) => update((state) => changeCatalog(state, command)),
     placePurchase: async (command) => {
       const purchaseId = purchases.nextPurchaseId(read());

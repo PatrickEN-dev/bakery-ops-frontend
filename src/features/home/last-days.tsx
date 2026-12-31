@@ -6,14 +6,14 @@ import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
 import { DAYS_PER_WEEK, type IsoDate } from "@/domain/calendar";
-import { lastClosedPeriod, type DeliveryRecord } from "@/domain/history";
+import { answeredSales, lastClosedPeriod, type ReportedDelivery } from "@/domain/history";
 import { summarizeResults } from "@/domain/results";
 import { salesByDay } from "@/domain/sales";
 import { describeComparedPeriod } from "@/i18n/describe-compared-period";
 import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type LastDaysProps = { productionDate: IsoDate; history: DeliveryRecord[] };
+type LastDaysProps = { productionDate: IsoDate; history: ReportedDelivery[] };
 
 export function LastDays({ productionDate, history }: LastDaysProps) {
   const localization = useLocalization();
@@ -23,8 +23,9 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
   const headingId = useId();
   const chartId = useId();
   const period = lastClosedPeriod(productionDate, DAYS_PER_WEEK);
-  const results = summarizeResults(history, period);
-  const days = salesByDay(history, period);
+  const answered = answeredSales(history);
+  const results = summarizeResults(answered, period);
+  const days = salesByDay(answered, period);
   const { salesTrend, lossTrend } = results;
 
   const figures = [

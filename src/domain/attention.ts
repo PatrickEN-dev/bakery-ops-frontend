@@ -1,7 +1,7 @@
 import { needsCheck } from "./bake-nights";
 import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
 import type { Customer } from "./catalog";
-import type { DeliveryRecord } from "./history";
+import type { ReportedDelivery } from "./history";
 import { nightPath, type RecipeDifference } from "./night-path";
 import { quantitiesBeyond, type ProductQuantity } from "./production-run";
 import {
@@ -31,7 +31,7 @@ type AttentionItem =
       quantities: readonly ProductQuantity[];
     };
 
-type AttentionInput = Forecast & { customers: readonly Customer[]; history: readonly DeliveryRecord[] };
+type AttentionInput = Forecast & { customers: readonly Customer[]; history: readonly ReportedDelivery[] };
 
 export function findAttention(input: AttentionInput): AttentionItem[] {
   return [

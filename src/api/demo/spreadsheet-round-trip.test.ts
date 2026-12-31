@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "@/domain/calendar";
 import { isBread, isRegular } from "@/domain/catalog";
 import { targetKey, type DataTarget } from "@/domain/data-change";
+import { answeredSales } from "@/domain/history";
 import { summarizeEarnings } from "@/domain/sales";
 import { EDITABLE_SHEETS } from "@/domain/spreadsheet/export-sheets";
 import type { ImportSource } from "@/domain/spreadsheet/import-context";
@@ -321,7 +322,7 @@ describe("the sales sheet", () => {
     expect(titles.slice(-3)).toEqual(["Entregue", "Vendido", "Vendido, R$"]);
     const reais = rows.map(({ cells }) => cells[titles.indexOf("Vendido, R$")]);
     const cents = reais.reduce((total, cell) => total + (cell?.kind === "number" ? cell.number * 100 : 0), 0);
-    expect(Math.round(cents)).toBe(summarizeEarnings(exportData.history).salesCents);
+    expect(Math.round(cents)).toBe(summarizeEarnings(answeredSales(exportData.history)).salesCents);
   });
 
   it.each([

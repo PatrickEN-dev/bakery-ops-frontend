@@ -9,7 +9,8 @@ import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { isRegular, type Customer } from "@/domain/catalog";
-import { lastClosedPeriod, PAST_SPECIAL_ORDERS } from "@/domain/history";
+import { answeredSales, lastClosedPeriod, PAST_SPECIAL_ORDERS, recordsIn } from "@/domain/history";
+import { customersWithoutAnswer } from "@/domain/leftovers";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
 import { describeComparedPeriod } from "@/i18n/describe-compared-period";
@@ -34,10 +35,12 @@ export function ResultsScreen() {
   const address = useSearchParams();
   const topic = TOPICS.find((candidate) => candidate === address.get("topic")) ?? "sales";
   const days = PERIOD_DAYS.find((candidate) => String(candidate) === address.get("days")) ?? PERIOD_DAYS[0];
-  const [{ data: catalog }, { data: run }, { data: history }] = useSuspenseQueries({
+  const [{ data: catalog }, { data: run }, { data: reported }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, historyQuery],
   });
   const period = lastClosedPeriod(run.productionDate, days);
+  const history = answeredSales(reported);
+  const missingCount = customersWithoutAnswer(recordsIn(reported, period)).length;
   const results = summarizeResults(history, period);
   const { salesTrend, lossTrend } = results;
   const specialOrders: Customer = {
@@ -73,7 +76,10 @@ export function ResultsScreen() {
       onValueChange={(chosen: Topic) => window.history.pushState(null, "", addressOf(chosen, days))}
     >
       <div className="mb-3 flex items-center justify-between gap-x-6 gap-y-3 max-sheet:flex-wrap sheet:mb-4">
-        <p className="px-1 text-soft sheet:px-0">{describeComparedPeriod(localization, period)}</p>
+        <div className="px-1 text-soft sheet:px-0">
+          <p>{describeComparedPeriod(localization, period)}</p>
+          {missingCount > 0 && <p>{text.withoutAnswer(missingCount, messages.customers(missingCount))}</p>}
+        </div>
         <SegmentedControl
           legend={text.periodLabel}
           options={PERIOD_DAYS.map((value) => ({ value, label: text.days(value) }))}

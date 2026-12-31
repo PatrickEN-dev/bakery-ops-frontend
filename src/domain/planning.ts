@@ -7,8 +7,9 @@ import {
   type IsoDate,
 } from "./calendar";
 import { isBread, type Product } from "./catalog";
-import { regularSales, soldUnits, type DeliveryRecord } from "./history";
+import { regularSales, type ReportedDelivery } from "./history";
 import type { ProductQuantity } from "./production-run";
+import { shareOf } from "./share";
 
 export const PLANNED_DELIVERY_DAYS = 7;
 const HISTORY_WEEKS = 7;
@@ -30,7 +31,7 @@ export type PlannedDelivery = {
 type PlanInput = {
   productionDate: IsoDate;
   products: readonly Product[];
-  history: readonly DeliveryRecord[];
+  history: readonly ReportedDelivery[];
   adjustments: readonly PlanAdjustment[];
 };
 
@@ -38,20 +39,32 @@ export function plannedKey({ deliveryDate, productId }: Pick<PlanAdjustment, "de
   return `${deliveryDate}/${productId}`;
 }
 
-export function usualDates(history: readonly DeliveryRecord[], deliveryDate: IsoDate): IsoDate[] {
+export function usualDates(history: readonly ReportedDelivery[], deliveryDate: IsoDate): IsoDate[] {
   return previousSameWeekdays(deliveryDate, HISTORY_WEEKS)
     .filter((date) => !isHoliday(date) && history.some((record) => record.deliveryDate === date))
     .slice(0, OCCURRENCES_IN_AVERAGE);
 }
 
 export function lastSalesOnSameWeekday(
-  history: readonly DeliveryRecord[],
+  history: readonly ReportedDelivery[],
   productId: string,
   deliveryDate: IsoDate,
 ): number[] {
   const ownRecords = history.filter((record) => record.productId === productId);
-  return usualDates(ownRecords, deliveryDate).flatMap((date) =>
-    ownRecords.filter((record) => record.deliveryDate === date).map(soldUnits),
+  const lastRecords = usualDates(ownRecords, deliveryDate).flatMap((date) =>
+    ownRecords.filter((record) => record.deliveryDate === date),
+  );
+  const averageOfItsAnswers = (customerId: string) => {
+    const answers = lastRecords.flatMap(({ sales }) =>
+      sales.flatMap((sale) => (sale.customerId === customerId ? (sale.soldUnits ?? []) : [])),
+    );
+    return shareOf(
+      answers.reduce((sum, units) => sum + units, 0),
+      answers.length,
+    );
+  };
+  return lastRecords.map(({ sales }) =>
+    sales.reduce((total, { customerId, soldUnits }) => total + (soldUnits ?? averageOfItsAnswers(customerId)), 0),
   );
 }
 

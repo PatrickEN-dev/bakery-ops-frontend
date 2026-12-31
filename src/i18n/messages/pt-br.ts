@@ -39,6 +39,7 @@ export const ptBR: Messages = {
     "stale-values": "Algo mudou nesse meio-tempo, então nada foi salvo. Confira os números de novo.",
     "insufficient-stock": "Falta ingrediente no estoque para esta separação.",
     "dispatch-exceeds-production": "A expedição tem mais unidades do que foi produzido.",
+    "leftover-exceeds-delivery": "Sobrou mais do que o cliente recebeu, então nada foi salvo.",
     "purchase-not-found": "Esta compra já foi recebida ou cancelada.",
     "receipt-used": "Algo mudou depois desta entrega, então ela não pode mais ser desfeita.",
     "name-taken": "Já existe algo aqui com este nome, então nada foi salvo. Escolha outro nome.",
@@ -521,6 +522,9 @@ export const ptBR: Messages = {
   results: {
     periodLabel: "Período",
     days: (days) => `${days} dias`,
+    withoutAnswer: (count, customers) =>
+      `${customers} ainda ${count === 1 ? "não disse" : "não disseram"} o que sobrou. Essas vendas não entram aqui.`,
+    recordLeftovers: "Anotar o que sobrou",
     topics: { sales: "Vendas", margin: "Margem", losses: "Perdas" },
     shareOfSales: (share) => `${share} das vendas`,
     showTable: "Ver em tabela",

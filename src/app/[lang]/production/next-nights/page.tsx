@@ -12,7 +12,7 @@ export default async function NextNightsPage({ params }: PageProps<"/[lang]/prod
   const { messages } = localizationFor((await params).lang);
   return (
     <Screen title={messages.screens.production}>
-      <SubTabs section="production" current="other" />
+      <SubTabs section="production" current="nextNights" />
       <NextNightsScreen />
     </Screen>
   );

@@ -6,30 +6,38 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { GuardedLink } from "./side-panel/guarded-link";
 
 const SECTIONS = {
-  orders: { night: "/orders", other: "/orders/special-orders", otherName: "specialOrders" },
-  production: { night: "/production", other: "/production/next-nights", otherName: "nextNights" },
+  orders: [
+    { id: "night", path: "/orders" },
+    { id: "specialOrders", path: "/orders/special-orders" },
+    { id: "leftovers", path: "/orders/leftovers" },
+  ],
+  production: [
+    { id: "night", path: "/production" },
+    { id: "nextNights", path: "/production/next-nights" },
+  ],
 } as const;
 
-type SubTabsProps = { section: keyof typeof SECTIONS; current: "night" | "other" };
+type SubTabsProps<Section extends keyof typeof SECTIONS> = {
+  section: Section;
+  current: (typeof SECTIONS)[Section][number]["id"];
+};
 
-export function SubTabs({ section, current }: SubTabsProps) {
+export function SubTabs<Section extends keyof typeof SECTIONS>({ section, current }: SubTabsProps<Section>) {
   const { language, messages, format } = useLocalization();
   const { data: run } = useSuspenseQuery(productionRunQuery);
-  const { night, other, otherName } = SECTIONS[section];
-  const tabs = [
-    { id: "night", path: night, name: messages.nightOf(format.weekdayInSentence(run.productionDate)) },
-    { id: "other", path: other, name: messages.screens[otherName] },
-  ] as const;
   return (
-    <nav aria-label={messages.screens[section]} className="mt-2 mb-4 flex gap-6 border-b border-line px-1 sheet:px-0">
-      {tabs.map(({ id, path, name }) => (
+    <nav
+      aria-label={messages.screens[section]}
+      className="mt-2 mb-4 flex gap-4 border-b border-line px-1 sheet:gap-6 sheet:px-0"
+    >
+      {SECTIONS[section].map(({ id, path }) => (
         <GuardedLink
           key={id}
           href={`/${language}${path}`}
           aria-current={id === current ? "page" : undefined}
           className="-mb-px flex min-h-11 items-center border-b-2 border-transparent font-medium text-soft -outline-offset-2 hover:text-ink aria-[current]:border-accent aria-[current]:font-semibold aria-[current]:text-ink forced-colors:aria-[current]:border-[Highlight]"
         >
-          {name}
+          {id === "night" ? messages.nightOf(format.weekdayInSentence(run.productionDate)) : messages.screens[id]}
         </GuardedLink>
       ))}
     </nav>

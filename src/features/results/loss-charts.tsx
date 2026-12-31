@@ -1,5 +1,6 @@
-import { Button } from "@/components/button";
+import { Button, buttonStyles } from "@/components/button";
 import { ChartKey } from "@/components/charts/chart-key";
+import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
 import { findById, type Catalog } from "@/domain/catalog";
@@ -141,7 +142,7 @@ function LossesByProduct({ products }: { products: (ProductLoss & { name: string
 }
 
 function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: DeliveryRecord[] }) {
-  const { messages, format } = useLocalization();
+  const { language, messages, format } = useLocalization();
   const text = messages.results;
   const customers = lossesByCustomer(records, catalog.customers)
     .filter(({ salesLossCents }) => salesLossCents > 0)
@@ -170,6 +171,12 @@ function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: Del
           parts: [{ share: shareOf(salesLossCents, largestCents), color: LOSS_COLORS.customers }],
         }))}
       />
+      <GuardedLink
+        href={`/${language}/orders/leftovers`}
+        className={`${buttonStyles.link} -mb-3 mt-1 self-start text-small text-soft`}
+      >
+        {text.recordLeftovers}
+      </GuardedLink>
     </ChartFigure>
   );
 }

@@ -31,8 +31,8 @@ type NightPath = {
   above: RecipeDifference | null;
   below: RecipeDifference | null;
   madeCents: number;
-  leftUnits: number;
-  leftCents: number;
+  lostUnits: number;
+  lossCents: number;
   shippedCents: number;
 };
 
@@ -65,7 +65,7 @@ export function nightPath({ picked, produced, dispatched, pickedCostCents, extra
   const askedCostCents = pickedCostCents - totalCostCents(extraUse);
   const above = differenceFrom(extraUse, askedCostCents);
   const below = differenceFrom(extraUse.map(opposite), askedCostCents);
-  const { lostUnits: leftUnits, lossCents: leftCents } = summarizeRunLosses(produced, dispatched);
+  const { lostUnits, lossCents } = summarizeRunLosses(produced, dispatched);
   const pickedCents = toWholeReais(pickedCostCents);
   const madeCents = pickedCents - toWholeReais(above?.costCents ?? 0) + toWholeReais(below?.costCents ?? 0);
   return {
@@ -74,9 +74,9 @@ export function nightPath({ picked, produced, dispatched, pickedCostCents, extra
     above,
     below,
     madeCents,
-    leftUnits,
-    leftCents,
-    shippedCents: madeCents - toWholeReais(leftCents),
+    lostUnits,
+    lossCents,
+    shippedCents: madeCents - toWholeReais(lossCents),
   };
 }
 

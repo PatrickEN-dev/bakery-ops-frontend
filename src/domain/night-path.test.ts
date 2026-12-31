@@ -89,8 +89,8 @@ describe("nightPath", () => {
       above: null,
       below: null,
       madeCents: 20_000,
-      leftUnits: 0,
-      leftCents: 0,
+      lostUnits: 0,
+      lossCents: 0,
       shippedCents: 20_000,
     });
   });
@@ -130,8 +130,8 @@ describe("nightPath", () => {
   it("takes what stayed in the bakery from what was shipped", () => {
     expect(nightPath(closedNight(picking(40_000, 2_000), 1_000, 992))).toMatchObject({
       madeCents: 20_000,
-      leftUnits: 8,
-      leftCents: 160,
+      lostUnits: 8,
+      lossCents: 160,
       shippedCents: 19_800,
     });
   });
@@ -145,7 +145,7 @@ describe("nightPath", () => {
       const aboveCents = wholeReais(path.above?.costCents ?? 0);
       const belowCents = wholeReais(path.below?.costCents ?? 0);
       expect(path.pickedCents - aboveCents + belowCents, `night ${night}`).toBe(path.madeCents);
-      expect(path.madeCents - wholeReais(path.leftCents), `night ${night}`).toBe(path.shippedCents);
+      expect(path.madeCents - wholeReais(path.lossCents), `night ${night}`).toBe(path.shippedCents);
       expect(path.shippedCents % 100, `night ${night}`).toBe(0);
     }
   });

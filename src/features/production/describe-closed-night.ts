@@ -17,7 +17,7 @@ export function describeClosedNight(
 ): ClosedNight {
   const { messages, format } = localization;
   const text = messages.production;
-  const { above, below, leftUnits, leftCents, ...path } = nightPath(run);
+  const { above, below, lostUnits, lossCents, ...path } = nightPath(run);
   const describe = (quantities: readonly ProductQuantity[]) => describeQuantities(localization, quantities, products);
   const missing = quantitiesBeyond(run.orders, run.produced);
   const left = describe(quantitiesBeyond(run.produced, run.dispatched));
@@ -33,10 +33,10 @@ export function describeClosedNight(
         note: text.checkScale,
       };
     }
-    if (leftUnits > 0) {
+    if (lostUnits > 0) {
       return {
-        title: text.closedWithLoss(format.price(leftCents)),
-        note: text.stayed(leftUnits, left),
+        title: text.closedWithLoss(format.price(lossCents)),
+        note: text.stayed(lostUnits, left),
       };
     }
     return { title: text.closedWithoutLoss, note: above || below ? text.almostRightNight : text.rightNight };
@@ -69,11 +69,11 @@ export function describeClosedNight(
         value: format.wholePrice(path.madeCents),
         details: [describe(run.produced), ...(missing.length > 0 ? [text.fewerThanOrders(describe(missing))] : [])],
       },
-      leftUnits > 0
+      lostUnits > 0
         ? {
             kind: "loss",
             label: messages.results.lostInTheBakery,
-            value: format.roundedPrice(leftCents),
+            value: format.roundedPrice(lossCents),
             details: [left],
           }
         : { kind: "no-loss", text: text.nothingStayed },

@@ -2,7 +2,7 @@
 
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { catalogQuery, plantQuery, productionRunQuery } from "@/api/queries";
+import { catalogQuery, nightFloorQuery, plantQuery, productionRunQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
 import { Arrival } from "@/components/arrival";
 import { Button, buttonStyles } from "@/components/button";
@@ -24,8 +24,8 @@ export function DeliveryNotesScreen() {
   const { language, messages, format } = localization;
   const text = messages.shopFloor.routes;
   const requestedRoute = useSearchParams().get("route");
-  const [{ data: allItems }, { data: run }, { data: plant }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, plantQuery],
+  const [{ data: allItems }, { data: run }, { data: plant }, { data: floor }] = useSuspenseQueries({
+    queries: [catalogQuery(language), productionRunQuery, plantQuery, nightFloorQuery],
   });
   const { dispatched } = countsOfNight(useKeptValue(keptCounts), run.productionDate);
   const catalog = catalogOfNight(run, allItems);
@@ -35,7 +35,7 @@ export function DeliveryNotesScreen() {
 
   const isPickup = route.id === PICKUP;
   const shipped = shipment(run, dispatched);
-  const notes = deliveryNotes(run, catalog.products, plant, route, shipped);
+  const notes = deliveryNotes(run, catalog.products, plant, route, shipped, floor.losses);
   const missing = run.stage === "produced" ? quantitiesBeyond(shipped, run.produced) : [];
   const missingNames = missing.map(({ productId }) => findById(catalog.products, productId).name);
   const isBeforeCount = run.stage === "open" || run.stage === "picked";
@@ -84,11 +84,11 @@ export function DeliveryNotesScreen() {
       </Answer>
       <Arrival key={route.id}>
         <ol className="mt-4 grid gap-3">
-          {notes.map(({ customerId, lines }) => (
+          {notes.map(({ customerId, lines }, index) => (
             <CustomerNote
               key={customerId}
               name={findById(catalog.customers, customerId).name}
-              stop={isPickup ? null : route.customerIds.indexOf(customerId) + 1}
+              stop={isPickup ? null : notes.length - index}
               lines={lines}
               products={catalog.products}
               productionDate={run.productionDate}

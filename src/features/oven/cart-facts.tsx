@@ -5,13 +5,13 @@ import { Button } from "@/components/button";
 import { cn } from "@/components/cn";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Catalog, type Product } from "@/domain/catalog";
-import type { BreadLoss, Reading } from "@/domain/night-floor";
+import { isNightWorking, type Reading } from "@/domain/night-floor";
 import { lotOf } from "@/domain/oven-program";
 import { allergensOf, bestBefore, type Plant } from "@/domain/plant";
 import { totalUnits, type ProductionRun } from "@/domain/production-run";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
-import { isNightWorking, type CartOnTheFloor } from "./carts-on-the-floor";
+import type { CartOnTheFloor } from "./carts-on-the-floor";
 import { panelItems } from "./panel-items";
 
 type CartFactsProps = {
@@ -20,19 +20,17 @@ type CartFactsProps = {
   run: ProductionRun;
   catalog: Catalog;
   plant: Plant;
-  losses: BreadLoss[];
   onUndone: () => void;
 };
 
-export function CartFacts({ entry, product, run, catalog, plant, losses, onUndone }: CartFactsProps) {
+export function CartFacts({ entry, product, run, catalog, plant, onUndone }: CartFactsProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
-  const text = messages.shopFloor.oven;
+  const { oven: text, loss: lossText } = messages.shopFloor;
   const { triggerFor } = usePanel();
-  const { cart, status } = entry;
+  const { cart, status, losses, isLost } = entry;
   const customerIds = [...new Set(cart.lines.map(({ customerId }) => customerId))];
-  const isWaitingForTheOven = !status.done.some(({ step }) => step === "baked");
-  const ownLosses = losses.filter(({ cartNumber }) => cartNumber === cart.number);
+  const isWaitingForTheOven = !isLost && !status.done.some(({ step }) => step === "baked");
   return (
     <>
       <Readings entry={entry} run={run} onUndone={onUndone} />
@@ -59,15 +57,13 @@ export function CartFacts({ entry, product, run, catalog, plant, losses, onUndon
         ))}
       </ul>
       <CartLabel cartNumber={cart.number} product={product} run={run} catalog={catalog} plant={plant} />
-      {ownLosses.map((loss) => (
+      {losses.map((loss) => (
         <p key={loss.id} className="mt-3 font-medium">
-          {messages.shopFloor.loss.row(
-            describeQuantities(localization, [loss], catalog.products),
-            messages.shopFloor.loss.causes[loss.cause],
-          )}
+          {lossText.row(describeQuantities(localization, [loss], catalog.products), lossText.causes[loss.cause])}
+          <span className="block font-normal text-soft">{lossText.destinations[loss.destination]}</span>
         </p>
       ))}
-      {run.stage === "picked" && (
+      {run.stage === "picked" && !isLost && (
         <Button variant="secondary" {...triggerFor(panelItems.lossOfCart(cart.number))} className="mt-4 w-full">
           {text.loseBread}
         </Button>

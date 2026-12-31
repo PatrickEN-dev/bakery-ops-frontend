@@ -14,7 +14,7 @@ import { UndoNotice } from "@/components/undo-notice";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import { WorkArea } from "@/components/work-area";
 import { findById } from "@/domain/catalog";
-import { openStop, stoppedMinutes, type BreadLoss } from "@/domain/night-floor";
+import { isNightWorking, openStop, stoppedMinutes, type BreadLoss } from "@/domain/night-floor";
 import { ovenProgram } from "@/domain/oven-program";
 import { catalogOfNight } from "@/domain/production-run";
 import { describeLoss } from "@/i18n/describe-loss";
@@ -22,7 +22,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { CartFacts } from "./cart-facts";
 import { CartList } from "./cart-list";
 import { CartStepForm } from "./cart-step-form";
-import { cartsOnTheFloor, isNightWorking, type CartOnTheFloor } from "./carts-on-the-floor";
+import { cartsOnTheFloor, type CartOnTheFloor } from "./carts-on-the-floor";
 import { describeOven } from "./describe-oven";
 import type { Notice } from "./notice";
 import { panelItems } from "./panel-items";
@@ -50,7 +50,7 @@ export function OvenScreen() {
   const isWorking = isNightWorking(run);
   const stop = isWorking ? openStop(floor) : null;
   const pastStops = isWorking ? floor.stops.filter(({ minutes }) => minutes !== null) : [];
-  const answer = describeOven(localization, run, program, floor);
+  const answer = describeOven(localization, run, program, carts, plant, floor);
   const endsAt = Math.max(...carts.map(({ cart }) => cart.outAt));
 
   function showLoss(before: BreadLoss | null, after: BreadLoss | null) {
@@ -74,7 +74,6 @@ export function OvenScreen() {
         run={run}
         catalog={nightCatalog}
         plant={plant}
-        losses={floor.losses}
         onUndone={() => setNotice(null)}
       />
     );
@@ -101,7 +100,7 @@ export function OvenScreen() {
     const opened = carts.find(({ cart }) => panelItems.cart(cart.number) === item);
     if (opened) return showCart(opened);
     if (!isWorking) return null;
-    if (item === panelItems.stop && !stop) return <NewStop productionDate={productionDate} />;
+    if (item === panelItems.stop && !stop) return <NewStop productionDate={productionDate} onChanged={setNotice} />;
     const openedStop = item === panelItems.stop ? stop : pastStops.find(({ id }) => panelItems.pastStop(id) === item);
     if (openedStop) {
       return <StopEditor key={item} stop={openedStop} productionDate={productionDate} onChanged={setNotice} />;

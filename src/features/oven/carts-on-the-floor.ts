@@ -1,12 +1,25 @@
-import { cartStatus, stoppedMinutes, type CartStatus, type NightFloor, type Reading } from "@/domain/night-floor";
+import {
+  CART_STEPS,
+  cartStatus,
+  isLostWhole,
+  lostUnitsOfCart,
+  stoppedMinutes,
+  type BreadLoss,
+  type CartStatus,
+  type NightFloor,
+  type Reading,
+} from "@/domain/night-floor";
 import type { Cart } from "@/domain/oven-program";
-import type { ProductionRun } from "@/domain/production-run";
 
-export type CartOnTheFloor = { cart: Cart; status: CartStatus; readings: Reading[] };
-
-export function isNightWorking({ stage }: Pick<ProductionRun, "stage">): boolean {
-  return stage === "picked" || stage === "produced";
-}
+export type CartOnTheFloor = {
+  cart: Cart;
+  status: CartStatus;
+  readings: Reading[];
+  losses: BreadLoss[];
+  lostUnits: number;
+  isLost: boolean;
+  isBlocked: boolean;
+};
 
 export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): CartOnTheFloor[] {
   const delay = stoppedMinutes(floor);
@@ -14,12 +27,23 @@ export function cartsOnTheFloor(carts: readonly Cart[], floor: NightFloor): Cart
     const record = floor.carts.find(({ cartNumber }) => cartNumber === cart.number);
     const status = cartStatus(record, cart.baking);
     const wasBaked = status.done.some(({ step }) => step === "baked");
+    const losses = floor.losses.filter(({ cartNumber }) => cartNumber === cart.number);
+    const isLost = isLostWhole(losses, cart);
     return {
       cart: wasBaked ? cart : delayed(cart, delay),
-      status,
+      status: isLost ? { ...status, next: null, heldAt: null } : status,
       readings: record?.readings ?? [],
+      losses,
+      lostUnits: lostUnitsOfCart(losses, cart.number),
+      isLost,
+      isBlocked: isLost && losses.at(-1)?.destination === "held",
     };
   });
+}
+
+export function nextCart(carts: readonly CartOnTheFloor[]): CartOnTheFloor | undefined {
+  const free = carts.filter(({ status }) => !status.heldAt);
+  return CART_STEPS.flatMap((step) => free.filter(({ status }) => status.next === step)).at(0);
 }
 
 function delayed(cart: Cart, minutes: number): Cart {

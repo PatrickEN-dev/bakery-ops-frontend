@@ -25,7 +25,6 @@ export type OvenProgram = {
   startsAt: number;
   endsAt: number;
   missingMinutes: number;
-  lateRoutes: { route: Route; minutes: number }[];
 };
 
 type Load = Omit<Cart, "number" | "outOfTheColdAt" | "inAt" | "outAt">;
@@ -58,18 +57,20 @@ export function ovenProgram(
   const wait = Math.max(0, Math.floor((spare - RESERVE_MINUTES) / START_STEP_MINUTES) * START_STEP_MINUTES);
   const startsAt = plant.ovenFrom + (loads.length === 0 ? 0 : wait);
   const carts = schedule(loads, plant, startsAt);
-  const lateRoutes = routesOfTheNight(plant).flatMap((route) => {
-    const own = carts.filter(({ routeId, isForNextDelivery }) => routeId === route.id && !isForNextDelivery);
-    const minutes = Math.max(0, ...own.map(({ outAt, neededAt }) => outAt + stoppedMinutes - neededAt));
-    return minutes > 0 ? [{ route, minutes }] : [];
-  });
   return {
     carts,
     startsAt,
     endsAt: Math.max(startsAt, ...carts.map(({ outAt }) => outAt)),
     missingMinutes,
-    lateRoutes,
   };
+}
+
+export function lateRoutes(carts: readonly Cart[], plant: Plant): { route: Route; minutes: number }[] {
+  return routesOfTheNight(plant).flatMap((route) => {
+    const own = carts.filter(({ routeId, isForNextDelivery }) => routeId === route.id && !isForNextDelivery);
+    const minutes = Math.max(0, ...own.map(({ outAt, neededAt }) => outAt - neededAt));
+    return minutes > 0 ? [{ route, minutes }] : [];
+  });
 }
 
 export function ovenMinutes(

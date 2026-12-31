@@ -571,7 +571,7 @@ export const ptBR: Messages = {
     part: "Parte da venda",
     value: "Valor",
     currentRun: (weekday, date, value) =>
-      `A noite de ${weekday}, ${date}, fechou com perda de ${value}. Ela entra aqui depois da entrega.`,
+      `Na noite de ${weekday}, ${date}, ${value} em produtos ficaram na padaria. Isso entra aqui depois da entrega.`,
     downloadData: "Baixar os dados em planilha",
     path: "Caminho do período",
     soldOfEachHundred: (hundred, sold) => `De cada ${hundred} em ingredientes, ${sold} foram vendidos`,

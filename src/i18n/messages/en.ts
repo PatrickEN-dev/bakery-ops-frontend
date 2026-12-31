@@ -595,7 +595,7 @@ export const en = {
     part: "Part",
     value: "Value",
     currentRun: (weekday: string, date: string, value: string) =>
-      `${weekday} night, ${date}, closed with a loss of ${value}. It will show up here after the delivery.`,
+      `On ${weekday} night, ${date}, products worth ${value} stayed in the bakery. They count here after the delivery.`,
     downloadData: "Download the data as a spreadsheet",
     path: "Path of the period",
     soldOfEachHundred: (hundred: string, sold: string) => `Of every ${hundred} in ingredients, ${sold} was sold`,

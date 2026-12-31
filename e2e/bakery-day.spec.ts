@@ -65,7 +65,9 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
 
   await page.getByRole("link", { name: "What customers do not sell appears in Results." }).press("Enter");
   await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Wednesday night, August 12, closed with a loss of")).toBeVisible();
+  await expect(
+    page.getByText("On Wednesday night, August 12, products worth R$1.51 stayed in the bakery."),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
   await expect(page.getByText("The next one is Thursday, August 13.")).toBeVisible();

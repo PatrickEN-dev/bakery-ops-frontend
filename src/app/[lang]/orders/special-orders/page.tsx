@@ -12,7 +12,7 @@ export default async function SpecialOrdersPage({ params }: PageProps<"/[lang]/o
   const { messages } = localizationFor((await params).lang);
   return (
     <Screen title={messages.screens.orders}>
-      <SubTabs section="orders" current="other" />
+      <SubTabs section="orders" current="specialOrders" />
       <SpecialOrdersScreen />
     </Screen>
   );

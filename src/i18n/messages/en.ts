@@ -179,6 +179,8 @@ export const en = {
     missingForOrders: (count: number, units: string) =>
       `${units} ${count === 1 ? "is" : "are"} missing for the orders.`,
     stayed: (_count: number, units: string, loss: string) => `${units} stayed in the bakery, a loss of ${loss}.`,
+    lost: (count: number, units: string, loss: string) =>
+      `${units} ${count === 1 ? "was" : "were"} lost, at a cost of ${loss}.`,
     nextNight: (weekday: string, units: string) => `The next night is ${weekday}, with ${units}.`,
     stepNotes: {
       open: "After this, tonight's orders can no longer change.",

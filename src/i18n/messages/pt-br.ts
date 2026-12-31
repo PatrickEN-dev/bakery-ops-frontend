@@ -159,6 +159,7 @@ export const ptBR: Messages = {
     asOrdered: "Exatamente o que foi pedido.",
     missingForOrders: (count, units) => `${count === 1 ? "Falta" : "Faltam"} ${units} para os pedidos.`,
     stayed: (count, units, loss) => `${count === 1 ? "Ficou" : "Ficaram"} ${units} na padaria, uma perda de ${loss}.`,
+    lost: (count, units, loss) => `${units} ${count === 1 ? "se perdeu" : "se perderam"}, um custo de ${loss}.`,
     nextNight: (weekday, units) => `A próxima noite é ${weekday}, com ${units}.`,
     stepNotes: {
       open: "Depois disso, os pedidos desta noite não mudam mais.",

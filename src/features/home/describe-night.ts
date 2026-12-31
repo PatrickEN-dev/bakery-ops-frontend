@@ -74,12 +74,12 @@ export function describeNight(localization: Localization, { forecast, customers,
     case "produced":
       return { title: text.ready(totalUnits(run.produced), describe(run.produced)), note: describeMade(run.produced) };
     case "dispatched": {
-      const { lostUnits, lossCents } = summarizeRunLosses(run.produced, run.dispatched, run.losses);
-      const leftOver = quantitiesBeyond(run.produced, run.dispatched);
+      const { losses = [] } = run;
+      const { lostUnits, lossCents } = summarizeRunLosses(run.produced, run.dispatched, losses);
+      const lost = describe([...losses, ...quantitiesBeyond(run.produced, run.dispatched)]);
+      const describeOutcome = losses.length > 0 ? text.lost : text.stayed;
       const outcome =
-        lostUnits > 0
-          ? text.stayed(lostUnits, describe(leftOver), format.price(lossCents))
-          : messages.production.allShipped;
+        lostUnits > 0 ? describeOutcome(lostUnits, lost, format.price(lossCents)) : messages.production.allShipped;
       const next =
         nextNight &&
         text.nextNight(

@@ -223,7 +223,7 @@ test("a day is not closed while a changed number waits in the panel", async ({ p
   await page.getByRole("button", { name: "Confirm and close the night" }).click();
   await expect(page.getByRole("dialog").getByText("1,000")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).click();
-  await expect(page.getByRole("heading", { name: "Night closed" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: /^\d[\d,]* breads fewer than ordered$/ })).toBeFocused();
   await screenLink(page, "Orders").click();
   await expect(page.getByText("The next one is Thursday, August 13.")).toBeVisible();
 });

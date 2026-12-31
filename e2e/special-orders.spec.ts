@@ -121,7 +121,7 @@ test("an order for the next day passes through the steps of the night", async ({
   await screenLink(page, "Production").click();
   await page.getByRole("button", { name: "Confirm production" }).click();
   await page.getByRole("button", { name: "Confirm and close the night" }).click();
-  await expect(page.getByRole("heading", { name: "Night closed, without loss" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Night closed, no rack was written down" })).toBeFocused();
   await page.goto(SPECIAL_ORDERS);
   await expect(school).toContainText("Shipped");
   await expect(row(page, "Marta Luneta")).toBeVisible();

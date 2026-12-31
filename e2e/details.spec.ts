@@ -130,6 +130,9 @@ test("a recipe that makes one unit is described in the singular", async ({ page 
   const editor = page.getByRole("dialog");
   await type(editor.getByLabel("Makes, units", { exact: true }), "1");
   await editor.getByRole("button", { name: "Save recipe" }).click();
+  const question = page.getByRole("dialog", { name: "Is this difference right?" });
+  await expect(question).toContainText("was 100 units");
+  await question.getByRole("button", { name: "Yes, it is right" }).click();
   await row(page, "Brigadeiro").click();
   await expect(editor).toContainText("One batch makes 1 unit of");
 });

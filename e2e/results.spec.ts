@@ -195,12 +195,13 @@ test("a closed night stays in the results: its yield, its complete orders and th
   await expect(page.getByRole("heading", { name: "Count what was made" })).toBeFocused();
 
   await page.goto("/en/production/oven");
-  await page.getByRole("button", { name: "The oven stopped" }).click();
+  await page.getByRole("button", { name: "Something stopped" }).click();
+  await page.getByRole("radio", { name: "Both ovens" }).check({ force: true });
   await page.getByRole("radio", { name: "Power cut" }).check({ force: true });
   await page.getByRole("button", { name: "Mark as stopped" }).click();
-  await page.getByRole("button", { name: "The oven is back" }).click();
+  await page.getByRole("button", { name: /^It is back/ }).click();
   await type(page.getByLabel("For how many minutes?"), "550");
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "It is back" }).click();
   await expect(page.getByText("Stop saved.")).toBeVisible();
 
   await page.goto("/en/production");
@@ -211,7 +212,7 @@ test("a closed night stays in the results: its yield, its complete orders and th
   await page.getByRole("button", { name: "Use these numbers" }).click();
   await confirmStep(page, "Confirm and close the night");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).click();
-  await expect(page.getByRole("heading", { name: "38 kg of wheat flour more than the recipe" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: /^\d+ breads fewer than ordered$/ })).toBeFocused();
 
   await page.clock.setFixedTime(new Date("2026-08-13T12:00:00-03:00"));
   await page.goto("/en/results?topic=losses");
@@ -228,16 +229,16 @@ test("a closed night stays in the results: its yield, its complete orders and th
   await expect(panel).toHaveCount(0);
   await expect(above).toBeFocused();
 
+  await page.getByRole("tab", { name: /^Production/ }).click();
   const stops = page.getByRole("region", { name: "What stopped the oven the most: power cut" });
   await stops.getByText("See as a table").click();
   await expect(stops.getByRole("row", { name: /^Power cut/ })).toHaveText(/^Power cut\d+\sh/);
 
-  await page.getByRole("tab", { name: /^Sales/ }).click();
   const orders = page.getByRole("region", { name: /^\d\d% of the orders left complete$/ });
   await expect(orders.getByRole("listitem").filter({ hasText: /^4:30\sAM route/ })).toBeVisible();
   await expect(orders.getByRole("listitem").filter({ hasText: /^5:50\sAM route/ })).toHaveText(/route\d\d%\d\sof\s\d$/);
   await orders.getByText("See as a table").click();
-  await expect(orders.getByRole("row", { name: /^5:50\sAM route/ })).toHaveText(/route\d+\sof\s\d+%\d\sof\s\d$/);
+  await expect(orders.getByRole("row", { name: /^5:50\sAM route/ })).toHaveText(/route\d+\sof\s\d+%\d\sof\s\d1$/);
 });
 
 test("the losses say how many units were made and sold, and the margin how many kilos were used", async ({ page }) => {

@@ -14,7 +14,7 @@ async function startTheNight(page: Page) {
 }
 
 async function openRack(page: Page, number: number): Promise<Locator> {
-  await page.getByRole("button", { name: new RegExp(`rack ${number} `, "i") }).press("Enter");
+  await page.getByRole("button", { name: new RegExp(`^(Change|See) .*rack ${number} `, "i") }).press("Enter");
   const panel = page.getByRole("dialog", { name: `Rack ${number}`, exact: true });
   await panel.waitFor();
   return panel;
@@ -33,10 +33,13 @@ async function bakeRack(page: Page, rack: number) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
+const openSection = (panel: Locator, name: string) =>
+  panel.locator("summary", { hasText: new RegExp(`^${name}$`) }).press("Enter");
+
 async function openSettings(page: Page, section: string): Promise<Locator> {
   await page.getByRole("button", { name: /Ovens and routes/ }).press("Enter");
   const panel = page.getByRole("dialog", { name: "Ovens and routes" });
-  await panel.locator("summary", { hasText: section }).press("Enter");
+  await openSection(panel, section);
   return panel;
 }
 
@@ -52,14 +55,14 @@ test("the screen says when to start the doughs and the oven, and the hours follo
   await expect(page.getByText("Start the doughs at 1:00 PM and turn on the oven at 10:20 PM.")).toBeVisible();
   await expectAccessibleAndNarrow(page);
 
-  const panel = await openSettings(page, "Before and after the oven");
-  await type(panel.getByLabel("Hours of rest in the cold"), "10");
-  await expect(panel.getByText("first dough at 11:00 AM")).toBeVisible();
+  await page.getByRole("button", { name: /Ovens and routes/ }).press("Enter");
+  const panel = page.getByRole("dialog", { name: "Ovens and routes" });
   await type(panel.getByLabel("Minutes to heat the oven"), "60");
   await expect(panel.getByText("turn it on at 10:00 PM")).toBeVisible();
+  await openSection(panel, "Dough");
   await type(panel.getByLabel("Minutes for each dough in the mixer"), "20");
   await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  const start = page.getByText("Start the doughs at 10:50 AM and turn on the oven at 10:00 PM.");
+  const start = page.getByText("Start the doughs at 12:38 PM and turn on the oven at 10:00 PM.");
   await expect(start).toBeVisible();
   await page.reload();
   await expect(start).toBeVisible();
@@ -75,7 +78,7 @@ test("each bread has its own program, and a loaf that cools for longer goes in e
   await expect(loaf.getByRole("alert")).toContainText("Type at least 1.");
   await type(loaf.getByLabel("White loaf: Oven, in °C"), "200");
   await type(loaf.getByLabel("White loaf: Minutes to cool"), "240");
-  await expect(loaf.locator("summary")).toContainText("120 per rack, 32 min at 200 °C, cools for 4 h");
+  await expect(loaf.locator("summary")).toContainText("32 min at 200 °C, cools for 4 h");
   await expectAccessibleAndNarrow(page);
   await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
   await expect(answer(page, "The oven starts at 10:30 PM")).toBeVisible();
@@ -89,6 +92,7 @@ test("each bread has its own program, and a loaf that cools for longer goes in e
 test("racks that are not enough show in the oven and on Home until it is undone", async ({ page }) => {
   await page.goto("/en/production/oven?item=plant");
   const panel = page.getByRole("dialog", { name: "Ovens and routes" });
+  await openSection(panel, "Racks");
   await type(panel.getByLabel("Racks", { exact: true }), "18");
   await panel.getByRole("button", { name: "Save", exact: true }).press("Enter");
   await expect(answer(page, "3 racks missing tonight")).toBeVisible();
@@ -126,8 +130,8 @@ test("a rack says until when its dough goes to the cold, and keeps every reading
 
 test("the cold room keeps a reading after a reload, asks about a wrong one and shows it on Home", async ({ page }) => {
   await startTheNight(page);
-  const write = page.getByRole("button", { name: "Log the cold room" });
-  const panel = page.getByRole("dialog", { name: "Cold room" });
+  const write = page.getByRole("button", { name: "Log the rooms" });
+  const panel = page.getByRole("dialog", { name: "Cold room and proofing room", exact: true });
   const field = panel.getByLabel("Temperature of the cold room, in °C");
   const save = panel.getByRole("button", { name: "Save", exact: true });
 
@@ -142,7 +146,7 @@ test("the cold room keeps a reading after a reload, asks about a wrong one and s
   await question.getByRole("button", { name: "Fix the number" }).press("Enter");
   await expect(question).toHaveCount(0);
   await save.press("Enter");
-  await question.getByRole("button", { name: "Yes, it is 8 °C" }).press("Enter");
+  await question.getByRole("button", { name: "Yes, save it" }).press("Enter");
   await expect(page.getByText("Cold room at 8 °C, at 12:00 PM. It should be from 3 to 5 °C.")).toBeVisible();
 
   await page.goto("/en");
@@ -186,21 +190,22 @@ test("the screen follows the clock by itself, and Home names the route that will
   await bakeRack(page, 2);
   await bakeRack(page, 1);
   await expect(page.getByText("2 racks cooling")).toBeVisible();
-  await expect(answer(page, "The oven starts at 11:00 PM")).toBeVisible();
+  await expect(answer(page, "The oven is on time")).toBeVisible();
 
   await page.clock.fastForward("30:00");
   await expect(answer(page, "Rack 3 is")).toContainText(/Rack 3 is \d+\smin late/);
   await expect(page.getByText(/2 racks cooling, the oldest for 3\d\smin\./)).toBeVisible();
   await page.clock.fastForward("02:00:00");
-  await expect(answer(page, "The 5:50 AM route leaves")).toBeVisible();
+  await expect(answer(page, "4 routes leave late")).toBeVisible();
+  await expect(page.getByText(/^The 5:50\sAM route is 1\sh \d+\smin late\.$/)).toBeVisible();
   await expect(page.getByText("It is past the time to pack.")).toBeVisible();
   await expectAccessibleAndNarrow(page);
 
   await page.goto("/en");
-  const warning = page.getByRole("link", { name: "The 5:50 AM route leaves" });
+  const warning = page.getByRole("link", { name: /^The 4:30\sAM route is \d+\smin late, and 3 more routes/ });
   await expect(warning).toContainText(/Rack 3 is 2\sh \d+\smin late\./);
   await warning.press("Enter");
-  await expect(answer(page, "The 5:50 AM route leaves")).toBeVisible();
+  await expect(answer(page, "4 routes leave late")).toBeVisible();
 });
 
 test("a rack prints one clean sheet of equal labels", async ({ page }) => {

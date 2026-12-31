@@ -28,6 +28,7 @@ async function stopRack(page: Page, cart: number, dough: string) {
 
 async function stopOven(page: Page) {
   await page.goto(`${PRODUCTION}/oven?item=stop`);
+  await page.getByRole("radio", { name: "Both ovens" }).click({ force: true });
   await page.getByRole("radio", { name: "Power cut" }).click({ force: true });
   await button(page, "Mark as stopped").click();
   await expect(page.getByText("Stop saved.")).toBeVisible();
@@ -48,7 +49,7 @@ async function count(page: Page) {
 
 async function closeNight(page: Page) {
   await confirmStep(page, "Confirm and close the night");
-  await expect(step(page, "Night closed, without loss")).toBeVisible();
+  await expect(step(page, "Night closed, no rack was written down")).toBeVisible();
 }
 
 test("a rack that stopped is asked about before the count is confirmed", async ({ page }) => {
@@ -76,9 +77,9 @@ test("the count can be confirmed with the oven and a rack still stopped", async 
   await stopOven(page);
   await page.goto(PRODUCTION);
   await button(page, "Confirm production").click();
-  const oven = page.getByRole("dialog", { name: "The oven has been stopped since 12:00 PM. Is it back?" });
-  await oven.getByRole("link", { name: "The oven is back" }).click();
-  await expect(page).toHaveURL(/\/production\/oven\?item=stop$/);
+  const oven = page.getByRole("dialog", { name: "The oven stopped at 12:00 PM. Is it back?" });
+  await oven.getByRole("link", { name: "Mark that it is back" }).click();
+  await expect(page).toHaveURL(/\/production\/oven\?item=stop-/);
 
   await stopRack(page, 3, "20");
   await page.goto(PRODUCTION);
@@ -172,6 +173,8 @@ test("the closed night keeps the departures, the cleaning and who closed it", as
   await page.getByLabel("Confirmed by").fill("Ana");
   await confirmStep(page, "Confirm picking");
   await expect(page.getByText("Confirmed by Ana")).toBeVisible();
+  await expect(page.getByLabel("Confirmed by")).toHaveValue("");
+  await button(page, "I am Ana").click();
   await expect(page.getByLabel("Confirmed by")).toHaveValue("Ana");
   await type(page.getByLabel("Confirmed by"), " Lua");
   await count(page);
@@ -179,6 +182,7 @@ test("the closed night keeps the departures, the cleaning and who closed it", as
   await expect(step(page, "Count what was made")).toBeVisible();
   await expect(page.getByText("Confirmed by Ana Lua")).toHaveCount(0);
   await count(page);
+  await button(page, "I am Ana Lua").click();
   await closeNight(page);
   await expect(page.getByText("Closed by Ana Lua.")).toBeVisible();
 
@@ -191,10 +195,10 @@ test("the closed night keeps the departures, the cleaning and who closed it", as
   await expect(page.getByText("done at 12:00 PM")).toBeVisible();
   await page.reload();
   await expect(section(page, "Departure of the routes")).toContainText("1 of 3");
-  await expect(section(page, "Cleaning")).toContainText("1 of 4");
+  await expect(section(page, "Cleaning")).toContainText("1 of 3");
   await section(page, "Cleaning").locator("summary").click();
   await page.getByLabel(/^Oven/).click();
-  await expect(section(page, "Cleaning")).toContainText("0 of 4");
+  await expect(section(page, "Cleaning")).toContainText("0 of 3");
 });
 
 test("the night prints as one clean sheet", async ({ page }) => {
@@ -208,9 +212,7 @@ test("the night prints as one clean sheet", async ({ page }) => {
   await page.emulateMedia({ media: "print" });
   await expect(page.getByRole("button")).toHaveCount(0);
   await expect(page.getByRole("navigation")).toHaveCount(0);
-  await expect(
-    page.getByRole("row", { name: /^Mozzarella pizza 40 1 dough\. In each one: water 4\.80 kg/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Mozzarella pizza 40 1 dough\. It takes water 4\.80 kg/ })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: /^Tomato sauce\s*3\.20\skg$/ })).toBeVisible();
 });
 

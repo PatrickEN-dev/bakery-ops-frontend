@@ -68,7 +68,7 @@ test("a closed night is accessible and its path fits the window", async ({ page 
   for (const step of ["Confirmar separação", "Confirmar produção", "Confirmar e fechar a noite"]) {
     await confirmStep(page, step);
   }
-  await expect(page.getByRole("heading", { name: "Noite fechada, sem perda" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Noite fechada, nenhum carro anotado" })).toBeFocused();
   await expect(page.getByRole("list", { name: "Caminho da noite" }).getByRole("listitem")).toHaveCount(5);
   await expectAccessible(page);
   for (const width of [NARROWEST_PHONE, SMALLEST_SIDE_BY_SIDE]) {

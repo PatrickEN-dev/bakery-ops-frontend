@@ -58,10 +58,11 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(page.getByText("10 breads stay in the bakery and count as a loss.")).toBeVisible();
   await confirmStep(page, "Confirm and close the night");
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Night closed, with a loss of R$1.51" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "110 breads fewer than ordered" })).toBeFocused();
+  await expect(page.getByText("Arco do Vale got less. No rack was written down.")).toBeVisible();
   const path = page.getByRole("list", { name: "Path of the night" }).getByRole("listitem");
   await expect(path.filter({ hasText: /^Made/ })).toContainText("100 breads fewer than ordered");
-  await expect(path.filter({ hasText: /^Left in the bakery/ })).toContainText("10 breads");
+  await expect(path.filter({ hasText: /^Left in the bakery/ })).toContainText("R$1.5110 breads");
 
   await openMenuOnPhone(page);
   await page.getByRole("link", { name: "Results", exact: true }).press("Enter");
@@ -131,10 +132,8 @@ test("flour weighed above the recipes is told when the night closes, and the nig
   await page.getByRole("dialog").getByRole("button", { name: "Confirm and close the night" }).press("Enter");
 
   const extraFlour = "38 kg of wheat flour more than the recipe";
-  await expect(page.getByRole("heading", { name: extraFlour })).toBeFocused();
-  await expect(
-    page.getByText(/^Worth R\$143, with the other extra ingredients\. Production gave \d\d\.\d%/),
-  ).toBeVisible();
+  const answer = page.getByRole("heading", { name: "400 breads fewer than ordered" });
+  await expect(answer).toBeFocused();
   const path = page.getByRole("list", { name: "Path of the night" }).getByRole("listitem");
   await expect(path).toHaveCount(5);
   await expect(path.nth(1)).toHaveText(/^Above the recipesR\$14338\skg of wheat flour0\.4\skg of fresh yeast$/);
@@ -142,7 +141,7 @@ test("flour weighed above the recipes is told when the night closes, and the nig
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.getByRole("link", { name: new RegExp(`^${extraFlour} Worth R\\$143`) }).click();
-  await expect(page.getByRole("heading", { name: extraFlour })).toBeVisible();
+  await expect(answer).toBeVisible();
   await page.getByRole("button", { name: "Fix" }).click();
   await expect(page.getByRole("heading", { name: "Check what ships" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Confirm and close the night" })).toBeVisible();
@@ -409,7 +408,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
   await openOrdersByProduct(page);
   await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
-    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":15}');
+    const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":16}');
     const state = { run: { productionDate: "2026-08-12" } };
     localStorage.setItem("bakery-ops-demo", JSON.stringify({ version, state }));
   });

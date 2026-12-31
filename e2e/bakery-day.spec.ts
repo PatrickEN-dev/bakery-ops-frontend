@@ -8,9 +8,9 @@ import {
   countStock,
   openEditor,
   openMenuOnPhone,
-  openOrdersByBread,
+  openOrdersByProduct,
   row,
-  showOrdersByBread,
+  showOrdersByProduct,
   type,
 } from "./steps";
 
@@ -19,7 +19,7 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(page.getByRole("heading", { name: "6,972 breads and 40 pizzas to bake" })).toBeVisible();
   await expect(page.getByText("Wednesday night, August 12. Delivery on Thursday.")).toBeVisible();
   await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
   const orders = await openEditor(page, "French roll");
   await type(orders.getByLabel("Arco do Vale, French roll", { exact: true }), "2550");
   await expect(orders.getByText(/^There will not be enough wheat flour\./)).toBeVisible();
@@ -235,7 +235,7 @@ test("unsaved work is never lost without a question", async ({ page }) => {
   await page.goto("/en/results");
   await page.getByRole("heading", { level: 2 }).first().waitFor();
   await page.getByRole("link", { name: "Orders", exact: true }).click();
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   const saved = await order.inputValue();
@@ -261,7 +261,7 @@ test("unsaved work is never lost without a question", async ({ page }) => {
 });
 
 test("the back button closes an editor without leaving the screen", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await openEditor(page, "Ciabatta");
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -270,7 +270,7 @@ test("the back button closes an editor without leaving the screen", async ({ pag
 });
 
 test("a customer can be removed from a bread and brought back before saving", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   await editor.getByRole("button", { name: "Remove Farol de Papel" }).click();
   await expect(editor.getByText("Farol de Papel removed")).toBeVisible();
@@ -366,7 +366,7 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
   await expect(undo).toHaveCount(1);
 
   await page.getByRole("link", { name: "Orders", exact: true }).click();
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
   await changeOrder(page, "Ciabatta", "Farol de Papel", "60");
   await expect(undo).toBeVisible();
   await page.getByRole("link", { name: "Production", exact: true }).click();
@@ -378,7 +378,7 @@ test("undo is only offered while it erases nothing newer", async ({ page }) => {
 });
 
 test("only the first save of a visit says until when it lasts", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const duration = page.getByText("Saved only in this browser, until Thursday at noon.");
   await changeOrder(page, "Ciabatta", "Farol de Papel", "60");
   await expect(duration).toBeVisible();
@@ -390,7 +390,7 @@ test("only the first save of a visit says until when it lasts", async ({ page })
 });
 
 test("a double click records one purchase, not two", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await changeOrder(page, "French roll", "Arco do Vale", "9000");
   await changeOrder(page, "Cheese bread", "Arco do Vale", "9000");
   await page.getByRole("link", { name: "Inventory" }).click();
@@ -405,7 +405,7 @@ test("a double click records one purchase, not two", async ({ page }) => {
 });
 
 test("data that breaks a screen can be thrown away from the error page", async ({ page, consoleProblems }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await expect(row(page, "French roll")).toBeVisible();
   await page.evaluate(() => {
     const { version } = JSON.parse(localStorage.getItem("bakery-ops-demo") ?? '{"version":6}');
@@ -420,7 +420,7 @@ test("data that breaks a screen can be thrown away from the error page", async (
 });
 
 test("unreadable data starts the demonstration again", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await page.evaluate(() => localStorage.setItem("bakery-ops-demo", "{broken"));
   await page.reload();
   await expect(row(page, "French roll")).toBeVisible();
@@ -459,7 +459,7 @@ test("a change made in one window appears in the other", async ({ page, context 
 });
 
 test("a change that cannot be saved is explained and stays in the editor", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {

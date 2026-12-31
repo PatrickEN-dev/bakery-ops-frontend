@@ -1,8 +1,8 @@
 import { expect, test } from "./fixtures";
-import { openEditor, openOrdersByBread, type } from "./steps";
+import { openEditor, openOrdersByProduct, type } from "./steps";
 
 test("a number field explains what it refuses and keeps the saved value", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   const order = editor.getByLabel("Arco do Vale, French roll", { exact: true });
   const saved = await order.inputValue();
@@ -42,14 +42,14 @@ test("an erased price is refused instead of becoming zero", async ({ page }) => 
 });
 
 test("a refused number never counts, not even its first digits", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "French roll");
   await type(editor.getByLabel("Arco do Vale, French roll", { exact: true }), "3.500");
   await expect(editor.getByText("3,900")).toBeVisible();
 });
 
 test("a second number typed after Enter replaces the first", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await type(order, "1500");
@@ -60,7 +60,7 @@ test("a second number typed after Enter replaces the first", async ({ page }) =>
 });
 
 test("a click selects the number, so typing replaces it", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await order.click();
@@ -94,7 +94,7 @@ test("a click after going back to the average replaces the number, and a second 
 });
 
 test("typing after Escape replaces the number that came back", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await type(order, "7x");
@@ -105,7 +105,7 @@ test("typing after Escape replaces the number that came back", async ({ page }) 
 });
 
 test("the buttons beside a number change it by one tray", async ({ page }) => {
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   const editor = await openEditor(page, "Ciabatta");
   const order = editor.getByLabel("Farol de Papel, Ciabatta", { exact: true });
   await type(order, "15");

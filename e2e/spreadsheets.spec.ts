@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { openEditor, openMenuOnPhone, showOrdersByBread, type } from "./steps";
+import { openEditor, openMenuOnPhone, showOrdersByProduct, type } from "./steps";
 
 const ORDERS = [
   "Cliente;Produto;Entrega;Quantidade",
@@ -51,7 +51,7 @@ test("orders from a spreadsheet are checked, applied and undone with the keyboar
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
   const rolls = await openEditor(page, "French roll");
   await expect(rolls.getByLabel("Arco do Vale, French roll", { exact: true })).toHaveValue("2,100");
   await page.keyboard.press("Escape");

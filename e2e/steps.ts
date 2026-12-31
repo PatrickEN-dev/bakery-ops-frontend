@@ -64,18 +64,18 @@ export async function choose(page: Page, option: string) {
   await expect(radio).toBeChecked();
 }
 
-export async function showOrdersByBread(page: Page) {
+export async function showOrdersByProduct(page: Page) {
   await choose(page, "By product");
 }
 
-export async function openOrdersByBread(page: Page) {
+export async function openOrdersByProduct(page: Page) {
   await page.goto("/en/orders");
-  await showOrdersByBread(page);
+  await showOrdersByProduct(page);
 }
 
-export async function changeOrder(page: Page, bread: string, customer: string, units: string) {
-  const editor = await openEditor(page, bread);
-  await type(editor.getByLabel(`${customer}, ${bread}`, { exact: true }), units);
+export async function changeOrder(page: Page, product: string, customer: string, units: string) {
+  const editor = await openEditor(page, product);
+  await type(editor.getByLabel(`${customer}, ${product}`, { exact: true }), units);
   await editor.getByRole("button", { name: "Save orders" }).press("Enter");
-  await page.getByText(`Orders saved: ${bread}.`).waitFor();
+  await page.getByText(`Orders saved: ${product}.`).waitFor();
 }

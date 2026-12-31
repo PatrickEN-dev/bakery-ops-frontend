@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { confirmStep, openEditor, openOrdersByBread, row, type } from "./steps";
+import { confirmStep, openEditor, openOrdersByProduct, row, type } from "./steps";
 
 async function openNewProduct(page: Page) {
   await page.goto("/en/products");
@@ -126,7 +126,7 @@ test("a product nobody ordered can be deleted and brought back, and one in an or
   await page.getByRole("button", { name: "Undo" }).press("Enter");
   await expect(row(page, "Meat pie")).toBeVisible();
 
-  await openOrdersByBread(page);
+  await openOrdersByProduct(page);
   await orderMeatPie(page, await openEditor(page, "Meat pie"));
   await page.goto("/en/products");
   const editor = await openEditor(page, "Meat pie");
@@ -165,7 +165,7 @@ test("a new bread is put in an order of the night", async ({ page }) => {
   await expect(row(page, "Supermercado Arco do Vale")).toContainText("2,912");
 });
 
-test("a night that was already picked keeps the recipe it was picked with", async ({ page }) => {
+test("a recipe says that the night was already picked with the previous one", async ({ page }) => {
   await page.goto("/en/production");
   await confirmStep(page, "Confirm picking");
   await expect(page.getByRole("button", { name: "Confirm production" })).toBeVisible();

@@ -1,19 +1,21 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { bakeryApi } from "@/api/client";
-import { nightFloorQuery, plantQuery } from "@/api/queries";
+import { nightFloorQuery, plantQuery, productionRunQuery } from "@/api/queries";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { UndoNotice } from "@/components/undo-notice";
-import { hasWorkRecorded } from "@/domain/night-floor";
+import { isPlantLocked } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
 import { isSamePlant, keepPlantChange, useLastPlantChange } from "./plant-change";
 
 export function PlantCard() {
   const { messages, format } = useLocalization();
   const text = messages.shopFloor.plant;
-  const [{ data: plant }, { data: floor }] = useSuspenseQueries({ queries: [plantQuery, nightFloorQuery] });
+  const [{ data: plant }, { data: run }, { data: floor }] = useSuspenseQueries({
+    queries: [plantQuery, productionRunQuery, nightFloorQuery],
+  });
   const change = useLastPlantChange();
-  const isLocked = hasWorkRecorded(floor);
+  const isLocked = isPlantLocked(run, floor);
   const canUndo = change !== null && !isLocked && isSamePlant(change.after, plant);
 
   useEffect(() => () => keepPlantChange(null), []);

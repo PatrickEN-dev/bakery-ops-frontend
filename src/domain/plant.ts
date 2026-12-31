@@ -1,5 +1,7 @@
 import { addDays, type IsoDate } from "./calendar";
 import type { Product, ProductKind } from "./catalog";
+import { hasWorkRecorded, type NightFloor } from "./night-floor";
+import type { ProductionRun } from "./production-run";
 
 export const MINUTES_PER_HOUR = 60;
 export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
@@ -62,6 +64,10 @@ export function allergensOf(
     contains: ALLERGENS.filter((allergen) => ids.some((id) => allergens[id]?.includes(allergen))),
     unknownIngredientIds: ids.filter((id) => !(id in allergens)),
   };
+}
+
+export function isPlantLocked({ stage }: Pick<ProductionRun, "stage">, floor: NightFloor): boolean {
+  return stage === "produced" || stage === "dispatched" || hasWorkRecorded(floor);
 }
 
 export function routesOfTheNight({ routes, pickupAt }: Pick<Plant, "routes" | "pickupAt">): Route[] {

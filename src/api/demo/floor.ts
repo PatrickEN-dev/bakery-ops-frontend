@@ -2,7 +2,6 @@ import { ApiError } from "@/api/api-error";
 import type { RecordReading, SaveBreadLoss, SaveOvenStop, SavePlant, UndoReading } from "@/api/bakery-api";
 import {
   cartStatus,
-  hasWorkRecorded,
   lostUnitsOf,
   MAX_CELSIUS,
   MAX_STOP_MINUTES,
@@ -11,6 +10,7 @@ import {
   type NightFloor,
 } from "@/domain/night-floor";
 import { ovenProgram, type Cart } from "@/domain/oven-program";
+import { isPlantLocked } from "@/domain/plant";
 import { catalogOfNight, MAX_UNITS, unitsOf } from "@/domain/production-run";
 import { currentCatalog, currentRun, requireCurrentRun, requireWholeNumber, type DemoState } from "./demo-state";
 
@@ -60,7 +60,7 @@ export function saveOvenStop(state: DemoState, { productionDate, before, after }
 }
 
 export function savePlant(state: DemoState, { before, after }: SavePlant): DemoState {
-  if (hasWorkRecorded(state.floor)) throw new ApiError("night-started");
+  if (isPlantLocked(state.run, state.floor)) throw new ApiError("night-started");
   if (JSON.stringify(state.plant) !== JSON.stringify(before)) throw new ApiError("stale-values");
   const { ovens, carts, ovenFrom, ovenUntil, changeMinutes, warmUpMinutes, coolingMinutes, packingMinutes } = after;
   for (const value of [

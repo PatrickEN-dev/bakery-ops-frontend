@@ -202,7 +202,7 @@ export const shopFloorEn = {
     program: (units: string, minutes: number) => `${units}, ${minutes}\u00a0min`,
     routeChoice: (position: number, time: string) => `Route ${position}, ${time}`,
     pickup: "Pickup at the bakery",
-    locked: "A temperature or a loss is already written. These numbers no longer change tonight.",
+    locked: "This night has already started. These numbers no longer change tonight.",
   },
   nextNights: { doesNotFit: (duration: string) => `Does not fit in the oven: ${duration} missing` },
   attention: {

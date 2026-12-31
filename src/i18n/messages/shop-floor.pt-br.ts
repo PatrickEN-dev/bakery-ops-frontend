@@ -199,7 +199,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     program: (units, minutes) => `${units}, ${minutes}\u00a0min`,
     routeChoice: (position, time) => `Rota ${position}, ${time}`,
     pickup: "Retirada na padaria",
-    locked: "Já há temperatura ou perda anotada. Estes números não mudam mais nesta noite.",
+    locked: "Esta noite já começou. Estes números não mudam mais nela.",
   },
   nextNights: { doesNotFit: (duration) => `Não cabe no forno: faltam ${duration}` },
   attention: {

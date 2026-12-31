@@ -3,7 +3,7 @@ import { doughGramsPerUnit } from "./costing";
 import type { Plant } from "./plant";
 import { roundUpToScale, type IngredientQuantity } from "./production-run";
 
-export const DOUGH_CELSIUS = 23;
+const DOUGH_CELSIUS = 23;
 const COLDEST_TAP_WATER = 4;
 
 export type DoughSheet = {
@@ -35,7 +35,12 @@ export function waterCelsius(
   flourCelsius: number,
   roomCelsius: number,
   { mixerFriction }: Pick<Plant, "mixerFriction">,
-): { celsius: number; needsIce: boolean } {
-  const celsius = Math.round(DOUGH_CELSIUS * 3 - (flourCelsius + roomCelsius + mixerFriction));
-  return { celsius: Math.max(0, celsius), needsIce: celsius < COLDEST_TAP_WATER };
+): { celsius: number; needsIce: boolean; doughCelsius: number } {
+  const withoutWater = flourCelsius + roomCelsius + mixerFriction;
+  const celsius = Math.max(0, Math.round(DOUGH_CELSIUS * 3 - withoutWater));
+  return {
+    celsius,
+    needsIce: celsius < COLDEST_TAP_WATER,
+    doughCelsius: Math.round((withoutWater + celsius) / 3),
+  };
 }

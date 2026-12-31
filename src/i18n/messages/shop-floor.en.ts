@@ -99,7 +99,7 @@ export const shopFloorEn = {
     removed: "Stop removed.",
   },
   dough: {
-    open: (product: string) => `Dough of ${product}`,
+    open: (product: string) => `${product} dough`,
     doughs: (count: number, units: string) =>
       count === 1 ? `1 dough, for ${units}` : `${count} equal doughs, each for ${units}`,
     inEach: "In each dough",
@@ -108,7 +108,9 @@ export const shopFloorEn = {
     withIce: "Use ice in the water.",
     flour: "Flour now, in °C",
     room: "Room now, in °C",
-    whyWater: "So the dough leaves the mixer at 23 °C.",
+    whyWater: (celsius: string) => `So the dough leaves the mixer at ${celsius}.`,
+    tooHot: (celsius: string) =>
+      `Even with ice it does not reach 23 °C: the dough leaves at ${celsius}. Cool the flour.`,
     piece: (grams: string) => `Each raw piece weighs ${grams}\u00a0g`,
     count: (count: number) => `${count} ${count === 1 ? "dough" : "doughs"}`,
   },

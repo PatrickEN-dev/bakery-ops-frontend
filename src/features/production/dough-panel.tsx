@@ -3,6 +3,7 @@ import { NumberRow } from "@/components/side-panel/number-row";
 import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import { findById, type Catalog, type Product } from "@/domain/catalog";
 import { doughSheet, waterCelsius } from "@/domain/dough";
+import { isAccepted } from "@/domain/night-floor";
 import { bakingOf, type Plant } from "@/domain/plant";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { useLocalization } from "@/i18n/localization-provider";
@@ -49,13 +50,20 @@ function WaterTemperature({ plant }: { plant: Plant }) {
   const text = messages.shopFloor.dough;
   const [flour, setFlour] = useState(USUAL_CELSIUS.flour);
   const [room, setRoom] = useState(USUAL_CELSIUS.room);
-  const { celsius, needsIce } = waterCelsius(flour, room, plant);
+  const { celsius, needsIce, doughCelsius } = waterCelsius(flour, room, plant);
+  const doughText = format.celsius(doughCelsius);
   return (
     <div className="mt-5 border-t border-line pt-4">
       <p role="status">
         <span className="block text-title">{text.waterAt(format.celsius(celsius))}</span>
-        {needsIce && <span className="block font-medium">{text.withIce}</span>}
-        <span className="block text-soft">{text.whyWater}</span>
+        {isAccepted({ step: "dough", celsius: doughCelsius }) ? (
+          <>
+            {needsIce && <span className="block font-medium">{text.withIce}</span>}
+            <span className="block text-soft">{text.whyWater(doughText)}</span>
+          </>
+        ) : (
+          <span className="block font-medium">{text.tooHot(doughText)}</span>
+        )}
       </p>
       <div className="mt-1 divide-y divide-line-soft">
         <NumberRow

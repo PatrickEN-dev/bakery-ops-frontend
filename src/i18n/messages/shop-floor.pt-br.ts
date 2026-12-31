@@ -97,7 +97,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     removed: "Parada excluída.",
   },
   dough: {
-    open: (product) => `Massa de ${product}`,
+    open: (product) => `Massa de ${product.toLowerCase()}`,
     doughs: (count, units) =>
       count === 1 ? `1 massa, para ${units}` : `${count} massas iguais, cada uma para ${units}`,
     inEach: "Em cada massa",
@@ -106,7 +106,8 @@ export const shopFloorPtBR: ShopFloorMessages = {
     withIce: "Use gelo na água.",
     flour: "Farinha agora, em °C",
     room: "Sala agora, em °C",
-    whyWater: "Assim a massa sai da masseira a 23 °C.",
+    whyWater: (celsius) => `Assim a massa sai da masseira a ${celsius}.`,
+    tooHot: (celsius) => `Nem com gelo chega a 23 °C: a massa sai a ${celsius}. Esfrie a farinha.`,
     piece: (grams) => `Cada unidade crua pesa ${grams}\u00a0g`,
     count: (count) => `${count} ${count === 1 ? "massa" : "massas"}`,
   },

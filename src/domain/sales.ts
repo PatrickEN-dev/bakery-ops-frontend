@@ -5,6 +5,7 @@ import { datesIn, recordsOfCustomer, soldUnits, type DeliveryRecord, type Period
 import { recipeConsumption } from "./production-run";
 import { shareOf } from "./share";
 
+export const CLEAR_CHANGE_RATE = 0.1;
 const LEVEL_CHANGE_RATE = 0.01;
 
 type Earnings = { salesCents: number; ingredientsCents: number; leftCents: number; leftRate: number };

@@ -9,24 +9,28 @@ import { QuantityRow } from "@/components/side-panel/quantity-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { UnitsTotal } from "@/components/side-panel/units-total";
 import type { SavedChange } from "@/components/saved-change-notice";
+import { reasonsOfAverage } from "@/domain/average-reasons";
 import { needsCheck, type BakeNight } from "@/domain/bake-nights";
 import { isHoliday, isPayday, isSpecialDay, type IsoDate } from "@/domain/calendar";
 import { findById, type Product } from "@/domain/catalog";
 import type { DataChange } from "@/domain/data-change";
+import type { ReportedDelivery } from "@/domain/history";
 import { plannedKey, type PlannedQuantity } from "@/domain/planning";
 import { MAX_UNITS } from "@/domain/production-run";
 import { purchasesCausedBy, type Forecast } from "@/domain/purchasing";
 import { describeCausedPurchases } from "@/i18n/describe-purchase";
+import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 
 type NightEditorProps = {
   night: BakeNight;
   products: Product[];
   forecast: Forecast;
+  history: readonly ReportedDelivery[];
   onSaved: (change: SavedChange) => void;
 };
 
-export function NightEditor({ night, products, forecast, onSaved }: NightEditorProps) {
+export function NightEditor({ night, products, forecast, history, onSaved }: NightEditorProps) {
   const localization = useLocalization();
   const { messages, format } = localization;
   const text = messages.nextNights;
@@ -76,6 +80,17 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
       const key = plannedKey({ deliveryDate, productId: quantity.productId });
       change(key, valueToSave(quantity, quantity.suggestedUnits), savedAdjustment(quantity));
     }
+  }
+
+  function describeReasons({ productId }: PlannedQuantity, deliveryDate: IsoDate): string {
+    const { sales, change: trend, leftUnits } = reasonsOfAverage(history, productId, deliveryDate);
+    return [
+      ...sales.map(format.units),
+      trend && text.selling(describeTrend(localization, trend)),
+      leftUnits > 0 && text.usuallyLeft(format.units(leftUnits)),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   }
 
   async function save() {
@@ -151,6 +166,7 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
           {text.allToAverage}
         </Button>
       )}
+      <p className="mt-3 text-note text-soft">{text.lastSalesNote(format.weekdayInSentence(deliveryDate))}</p>
       <ul ref={breads}>
         {quantities.map((quantity) => {
           const product = findById(products, quantity.productId);
@@ -165,6 +181,7 @@ export function NightEditor({ night, products, forecast, onSaved }: NightEditorP
               key={key}
               name={product.name}
               note={text.average(format.units(suggestedUnits))}
+              detail={describeReasons(quantity, deliveryDate)}
               label={text.quantityLabel(product.name, format.weekdayInSentence(deliveryDate))}
               value={units}
               step={product.orderStep}

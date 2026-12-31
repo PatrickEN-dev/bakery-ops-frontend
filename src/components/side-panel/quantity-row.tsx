@@ -8,6 +8,7 @@ import { NumberField } from "../number-field";
 type QuantityRowProps = {
   name: string;
   note?: string;
+  detail?: string;
   label: string;
   value: number;
   step: number;
@@ -22,6 +23,7 @@ type QuantityRowProps = {
 export function QuantityRow({
   name,
   note,
+  detail,
   label,
   value,
   step,
@@ -36,7 +38,7 @@ export function QuantityRow({
   const noteId = useId();
   const stepText = format.units(step);
   return (
-    <li className="makes-room-for-problem flex min-h-15.5 items-center gap-1 select-none border-b border-line-soft py-2 last:border-b-0">
+    <li className="makes-room-for-problem flex min-h-15.5 flex-wrap items-center gap-1 select-none border-b border-line-soft py-2 last:border-b-0">
       <div className={cn("min-w-0 flex-1", replacement && "text-soft")}>
         {replacement ?? name}
         {note && !replacement && (
@@ -83,6 +85,7 @@ export function QuantityRow({
         </div>
       )}
       {action}
+      {detail && <p className="w-full text-note text-soft">{detail}</p>}
     </li>
   );
 }

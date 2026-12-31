@@ -13,7 +13,7 @@ import { shareOf } from "./share";
 
 export const PLANNED_DELIVERY_DAYS = 7;
 const HISTORY_WEEKS = 7;
-const OCCURRENCES_IN_AVERAGE = 4;
+export const OCCURRENCES_IN_AVERAGE = 4;
 
 export type PlanAdjustment = ProductQuantity & { deliveryDate: IsoDate };
 
@@ -45,7 +45,7 @@ export function usualDates(history: readonly ReportedDelivery[], deliveryDate: I
     .slice(0, OCCURRENCES_IN_AVERAGE);
 }
 
-function lastRecordsOnSameWeekday(
+export function lastRecordsOnSameWeekday(
   history: readonly ReportedDelivery[],
   productId: string,
   deliveryDate: IsoDate,

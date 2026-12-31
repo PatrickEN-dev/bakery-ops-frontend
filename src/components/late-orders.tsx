@@ -6,13 +6,13 @@ import type { ProductionRun } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { Button } from "./button";
 import { QuestionDialog } from "./question-dialog";
-import { useCurrentMinute } from "./use-current-minute";
+import { useNow } from "./use-now";
 
 type NightOfOrders = Pick<ProductionRun, "productionDate" | "stage">;
 
 export function useAsksAboutLateOrders(run: NightOfOrders): boolean {
   const { data: deadline } = useSuspenseQuery(orderDeadlineQuery);
-  return asksAboutLateOrders(run, deadline, useCurrentMinute());
+  return asksAboutLateOrders(run, deadline, useNow());
 }
 
 type LateOrdersQuestionProps<Saved> = {

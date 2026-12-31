@@ -7,7 +7,7 @@ import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { TextField } from "@/components/text-field";
 import { UndoNotice } from "@/components/undo-notice";
-import { useCurrentMinute } from "@/components/use-current-minute";
+import { useNow } from "@/components/use-now";
 import type { IsoDate } from "@/domain/calendar";
 import type { Product } from "@/domain/catalog";
 import { nightStart } from "@/domain/night-start";
@@ -27,7 +27,7 @@ export function ClosingTime({ productionDate }: { productionDate: IsoDate }) {
   const text = messages.orderPlanning.closing;
   const { triggerFor } = usePanel();
   const { data: deadline } = useSuspenseQuery(orderDeadlineQuery);
-  const isClosed = haveOrdersClosed(productionDate, deadline, useCurrentMinute());
+  const isClosed = haveOrdersClosed(productionDate, deadline, useNow());
   const time = format.time(deadline.closesAt);
   return (
     <>

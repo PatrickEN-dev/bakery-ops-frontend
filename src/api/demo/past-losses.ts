@@ -4,13 +4,13 @@ import type { DemoState } from "./demo-state";
 import { reportedHistory } from "./leftovers";
 import { pseudoRandomBetween } from "./pseudo-random";
 
-const USUAL_SHARES: Partial<Record<LossCause, number>> = {
-  overproofed: 0.38,
-  crushed: 0.22,
-  burned: 0.16,
-  other: 0.06,
+type LossPattern = { shares: Partial<Record<LossCause, number>>; rest: PastLoss["cause"] };
+
+const USUAL_NIGHT: LossPattern = {
+  shares: { overproofed: 0.38, crushed: 0.22, burned: 0.16, other: 0.06 },
+  rest: "left-over",
 };
-const BAD_OVEN_SHARES: typeof USUAL_SHARES = { burned: 0.8, overproofed: 0.12 };
+const BAD_OVEN: LossPattern = { shares: { overproofed: 0.12 }, rest: "burned" };
 const BAD_OVEN_RATE = 0.07;
 
 export function pastLosses(state: DemoState): PastLoss[] {
@@ -19,12 +19,12 @@ export function pastLosses(state: DemoState): PastLoss[] {
   return [...fictionalLosses(fictional), ...state.closedLosses];
 }
 
-function fictionalLosses(history: readonly ReportedDelivery[]): PastLoss[] {
+export function fictionalLosses(history: readonly ReportedDelivery[]): PastLoss[] {
   return history.flatMap((record): PastLoss[] => {
     const { deliveryDate, productId, producedUnits, unitCostCents } = record;
     const shipped = dispatchedUnits(record);
     const lost = producedUnits - shipped;
-    const shares = lost > shipped * BAD_OVEN_RATE ? BAD_OVEN_SHARES : USUAL_SHARES;
+    const { shares, rest } = lost > shipped * BAD_OVEN_RATE ? BAD_OVEN : USUAL_NIGHT;
     let left = lost;
     const known = LOSS_CAUSES.map((cause) => {
       const share = shares[cause] ?? 0;
@@ -35,7 +35,7 @@ function fictionalLosses(history: readonly ReportedDelivery[]): PastLoss[] {
       left -= units;
       return { cause, units };
     });
-    return [...known, { cause: "left-over" as const, units: left }]
+    return [...known, { cause: rest, units: left }]
       .filter(({ units }) => units > 0)
       .map(({ cause, units }) => ({ deliveryDate, productId, cause, units, lossCents: units * unitCostCents }));
   });

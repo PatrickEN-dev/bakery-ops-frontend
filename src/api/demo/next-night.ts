@@ -4,14 +4,14 @@ import { nightOf } from "@/domain/special-order";
 import { buildRunOrders } from "./demand";
 import { currentCatalog, withEveryOrder, type DemoState } from "./demo-state";
 import { emptyFloor } from "./floor";
-import { pastNights } from "./past-nights";
+import { closedNights } from "./past-nights";
 
 export function openNextNight(state: DemoState, productionDate: IsoDate): DemoState {
   const catalog = currentCatalog(state);
   const plannedDates = plannedDeliveryDates(productionDate);
   return {
     ...state,
-    pastNights: pastNights(state),
+    pastNights: closedNights(state),
     run: withEveryOrder({ productionDate, stage: "open", orders: buildRunOrders(productionDate, catalog) }, catalog),
     planAdjustments: state.planAdjustments.filter(({ deliveryDate }) => plannedDates.includes(deliveryDate)),
     specialOrders: state.specialOrders.filter((order) => nightOf(order) >= productionDate),

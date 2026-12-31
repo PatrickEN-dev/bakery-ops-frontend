@@ -14,8 +14,9 @@ import {
 } from "./night-floor";
 import { nightPath, type RecipeDifference } from "./night-path";
 import { missingOvenMinutes, ovenProgram } from "./oven-program";
+import { shortDeliveries, type ShortDelivery } from "./past-night";
 import type { Plant } from "./plant";
-import { catalogOfNight, quantitiesBeyond, type ProductQuantity } from "./production-run";
+import { catalogOfNight, type ProductQuantity } from "./production-run";
 import {
   ingredientNeeds,
   lateArrivals,
@@ -27,8 +28,6 @@ import {
   type SuggestedPurchase,
 } from "./purchasing";
 import { ordersByCustomer, type CustomerOrder } from "./usual-orders";
-
-type ShortDelivery = { customerId: string; missing: ProductQuantity[] };
 
 type HeldCart = { cartNumber: number; reading: Reading };
 
@@ -61,7 +60,7 @@ export function findAttention(input: AttentionInput): AttentionItem[] {
     ...stoppedOven(input),
     ...heldCarts(input),
     ...fullOven(input),
-    ...shortDeliveries(input),
+    ...customersWithLess(input),
     ...ingredientsAboveRecipe(input),
     ...shortStock(input),
     ...unusedStock(input),
@@ -115,13 +114,9 @@ function fullOven(input: AttentionInput): AttentionItem[] {
   return [{ kind: "full-oven", nights, isTonight: first.productionDate === input.run.productionDate }];
 }
 
-function shortDeliveries({ run, customers }: AttentionInput): AttentionItem[] {
+function customersWithLess({ run }: AttentionInput): AttentionItem[] {
   if (run.stage !== "dispatched") return [];
-  const deliveries = customers.flatMap(({ id: customerId }) => {
-    const ofTheCustomer = (line: { customerId: string }) => line.customerId === customerId;
-    const missing = quantitiesBeyond(run.orders.filter(ofTheCustomer), run.dispatched.filter(ofTheCustomer));
-    return missing.length > 0 ? { customerId, missing } : [];
-  });
+  const deliveries = shortDeliveries(run);
   return deliveries.length > 0 ? [{ kind: "short-delivery", deliveries }] : [];
 }
 

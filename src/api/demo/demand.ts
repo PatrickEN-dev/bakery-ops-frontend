@@ -132,10 +132,23 @@ export function buildDeliveryRecords(
   });
 }
 
+export function ovenFailureDate(startedOn: IsoDate): IsoDate {
+  return addDays(previousProductionDate(startedOn), -DAYS_BEFORE_THE_START_WITH_OVEN_FAILURE);
+}
+
+export function buildDeliveriesOfNight(
+  productionDate: IsoDate,
+  startedOn: IsoDate,
+  catalog: Catalog,
+): DeliveryRecord[] {
+  const failureDate = ovenFailureDate(startedOn);
+  return coveredDeliveries(productionDate).flatMap((date) => buildDeliveryRecords(date, catalog, date === failureDate));
+}
+
 export function buildHistory(productionDate: IsoDate, startedOn: IsoDate, catalog: Catalog): DeliveryRecord[] {
   const lastDeliveryDate = previousProductionDate(productionDate);
-  const ovenFailureDate = addDays(previousProductionDate(startedOn), -DAYS_BEFORE_THE_START_WITH_OVEN_FAILURE);
+  const failureDate = ovenFailureDate(startedOn);
   return datesIn({ lastDate: lastDeliveryDate, days: HISTORY_DAYS }).flatMap((date) =>
-    buildDeliveryRecords(date, catalog, date === ovenFailureDate),
+    buildDeliveryRecords(date, catalog, date === failureDate),
   );
 }

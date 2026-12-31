@@ -17,7 +17,6 @@ import { buildDeliveryRecords, buildRunOrders } from "./demand";
 import type { DemoState } from "./demo-state";
 import { emptyFloor } from "./floor";
 import { leftoversStillMissing, reportedHistory } from "./leftovers";
-import { pastNights } from "./past-nights";
 import { buildPastSpecialOrders } from "./past-special-orders";
 import { PLANT } from "./plant-data";
 import { pseudoRandomBetween } from "./pseudo-random";
@@ -133,7 +132,6 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
   );
   return {
     ...ordered,
-    pastNights: pastNights(ordered),
     run,
     closedDeliveries: [],
     closedLosses: [],

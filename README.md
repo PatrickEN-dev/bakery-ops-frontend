@@ -28,19 +28,19 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 
 ## Screens
 
-| Screen                  | The question it answers  | What can be done there                                                                               |
-| ----------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days |
-| Orders                  | Who ordered what?        | Change the orders by customer or product, next to what each usually orders and sells; add a customer |
-| Orders, special orders  | Is anything missing?     | Write down an order for a date, see at once what it still needs, change it or cancel it              |
-| Orders, leftovers       | What was not sold?       | Write down, for each of the last 7 delivery days, what every customer received and did not sell      |
-| Production              | What is the next step?   | Pick the ingredients, count what was made, print the delivery notes, see where the night lost value  |
-| Production, oven        | When does it all bake?   | See the hour of each rack, write temperatures, lost bread and stops, change the ovens and the routes |
-| Production, next nights | Which night is busiest?  | Plan the next nights over the last 4 sales of the same weekday, shown under each bread               |
-| Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived, correct a count, a price or a supplier    |
-| Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
-| Recipes and prices      | What earns us the least? | Create a product, change its recipe or its price and see the margin while you type                   |
-| Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
+| Screen                  | The question it answers  | What can be done there                                                                                 |
+| ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days   |
+| Orders                  | Who ordered what?        | Change the orders by customer or product, next to what each usually orders and sells; add a customer   |
+| Orders, special orders  | Is anything missing?     | Write down an order for a date, see at once what it still needs, change it or cancel it                |
+| Orders, leftovers       | What was not sold?       | Write down, for each of the last 7 delivery days, what every customer received and did not sell        |
+| Production              | What is the next step?   | Pick the ingredients, count what was made, write when each route left, print the sheet of the night    |
+| Production, oven        | When does it all bake?   | See the hour of each rack, write temperatures and stops, print labels, change ovens, breads and routes |
+| Production, next nights | Which night is busiest?  | Plan the next nights over the last 4 sales of the same weekday, shown under each bread                 |
+| Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived, correct a count, a price or a supplier      |
+| Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                   |
+| Recipes and prices      | What earns us the least? | Create a product, change its recipe or its price and see the margin while you type                     |
+| Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                           |
 
 The last two sit below a line in the menu, because nobody opens them every day.
 
@@ -73,6 +73,7 @@ The last two sit below a line in the menu, because nobody opens them every day.
 The import reads `.xlsx` and `.csv` files that were not made for it. It looks for the names of this bakery's products, ingredients and customers, works out what each column means, and accepts names written another way, tables with titles above them, customers as rows or as columns, and numbers and dates in both notations.
 
 - **It asks instead of guessing.** An unclear column, a similar name, a date that could be two days, a title that names another week or customer, a price three times higher or a stock ten times smaller becomes a question of its own, and a question without an answer stays out.
+- **It fills in what is missing from the past.** Download the sales by customer, write the units sold where they are empty and import the file: only past deliveries of this bakery without an answer are taken, and never more than was delivered.
 - **It only updates numbers of things that exist.** No text of a file is stored, and nothing is created or deleted. A payroll, or orders of customers this bakery does not have, are refused. A price list of another bakery with the same products looks like one of this bakery, so check the review.
 - **Nothing changes before the review.** All the changes are applied together or not at all. What was not used is listed with the reason, and undo keeps what somebody changed later.
 - **The export is the template.** It remembers the values it was made with, so an old file cannot bring old numbers back without asking.
@@ -104,13 +105,19 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A product can be deleted only while no order, special order, plan or movement uses it, and an ingredient only while no recipe, stock or purchase does. What was already sold keeps its name.
 - A customer can be deleted only while it has no order in the night and no past sale. A new customer has nothing usual to compare with, so its orders are never called unusual.
 - The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
-- The hours of the oven are counted backwards from the routes: bread leaves the oven in time to cool, to be packed and to be loaded before its route leaves. The first route goes first, then the hottest oven, and the night starts as late as it can with 30 minutes to spare.
+- The hours of the oven are counted backwards from the routes: bread leaves the oven in time to cool, to be packed and to be loaded before its route leaves. Each bread has its own cooling time, so a loaf goes in before a roll of the same route. Then the hottest oven goes first, and the night starts as late as it can with 30 minutes to spare for the routes, and always ends before the oven closes.
+- The first dough is counted back from the racks: each one needs its hours of rest in the cold, and one mixer makes one dough after the other. The oven is turned on in time to be hot for the first rack.
+- Once the first rack is baked, the next one is compared with the clock. From 10 minutes late the screen says so, and Home names the route that will be late. A stop delays the night only by its minutes after the oven starts.
+- A rack that passes another one that was not baked asks once. When the night needs more racks than the bakery has, Oven and Home say how many are missing.
+- The cold room is right from 3 to 5 °C. A reading out of that range is asked about, and stays on Home until a good one is written.
 - On a night with two or three deliveries, the orders of a customer are one sum, so each delivery counts as an equal part. The first part has the hour of its route, and the others only have to leave the oven before it closes. The delivery note shows the whole sum.
-- Writing the temperatures down is optional, and the night closes without them. A temperature out of its range stops that rack until a good one, never the night. Once a temperature or a lost bread is written, the picking is corrected only after undoing it.
+- Writing the temperatures down is optional, and the night closes without them. A temperature out of its range stops that rack until a good one, never the night: before the count is confirmed, the site asks once about the racks that stopped, and about an oven still marked as stopped. Once a temperature or a lost bread is written, the picking is corrected only after undoing it.
 - Once a temperature or a lost bread is written, or the production is counted, the ovens and the routes no longer change for that night, so the racks and their lots stay as they were.
 - Bread lost in production is written down with its cause and where it went. It counts at cost, and what was used to make it is not shown as used above the recipes. What was made and not dispatched is added to the loss without being typed.
+- Bread that may be contaminated can only go to the trash or be kept apart, and dough that went wrong or rose too much is never sold loose or donated. A blocked lot stays on Home, also on the next nights, until somebody writes that it was released or thrown away. The numbers of a closed night do not change.
+- Each route keeps the hour that it left and, if you want, the name of the driver. Both are printed on the delivery note, or stay as empty lines to fill in by hand. "Confirmed by" is only a name on a record, not a login.
 - A delivery note lists the last stop first, because it is the first to be loaded. It shows the orders until the production is counted, so the first truck can leave with its paper, and after that what really goes. A rack lost whole leaves the delivery note, together with its lot.
-- In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
+- In Results, a night belongs to a period by the day of its production, so a night that was just closed shows its yield, its orders and its stops before the customers say what was left. An order is complete when nothing that the customer asked for was missing, and the percentage is rounded down, so it only says 100% when every order was. A route is on time when it left until its hour, and a night without a written departure does not count.
 
 ## Architecture
 
@@ -131,7 +138,7 @@ flowchart LR
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
 - **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, `recordLeftovers` for what a customer did not sell, and `changeCatalog` for a product with its recipe and its new ingredients, for a customer or for the supplier of an ingredient, with the numbers typed in the same panel. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
-- **The floor has small commands of its own**: `recordReading` for a temperature, `saveBreadLoss`, `saveOvenStop`, and `savePlant` for the ovens and the routes. Each one saves by itself, because nobody fills in a long form next to an oven.
+- **The floor has small commands of its own**: `recordReading` for the temperature of a rack and `recordColdRoom` for the room, `saveBreadLoss` and `decideHeldBread`, `saveOvenStop`, `saveDeparture`, `recordCleaning`, and `savePlant` for the ovens and the routes. Each one saves by itself, because nobody fills in a long form next to an oven.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
@@ -149,7 +156,7 @@ The screens and the queries stay as they are. What to know before starting:
 
 - **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, the balance of a dispatch with its losses, the division of a Saturday dispatch between its two deliveries, and the program of the oven, which gives each rack its number.
 - **Two reads join the special orders to the night.** `getProductionRun` returns one line for each customer and product, also with 0 units, and includes the special orders made that night, with the id of the order as `customerId`. `getCatalog` includes their customers, with that same id and the segment `special-order`. Without the lines, the ingredients of those orders are not counted; without the customers, the orders of the night cannot be shown.
-- **Three reads are the floor.** `getPlant` brings the ovens, the times and the routes, with the customers in the order of the stops. `getNightFloor` brings the temperatures, the lost bread and the stops of the night, and starts empty on each one. `getPastLosses` brings the losses of the past by cause, and what was only left over has a cause of its own.
+- **Three reads are the floor.** `getPlant` brings the ovens, the times, the program of each bread and the routes, with the customers in the order of the stops. `getNightFloor` brings the temperatures, the lost bread, the stops, the departures, the names of who confirmed and the cleaning of the night, and starts empty on each one. `getPastLosses` brings the losses of the past by cause, and what was only left over has a cause of its own.
 - **`getHistory` says what is not known yet.** It includes the deliveries of a night as soon as its dispatch is confirmed. While a customer has not answered, its `soldUnits` of that delivery is `null`, never the units that it received.
 - **`changeCatalog` answers with what was stored.** The id that the screen sends for a new customer or a new supplier is only a placeholder, and the server replaces it. Undo uses the answer.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
@@ -221,10 +228,12 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery.
 - The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. A title with two months, or with only a short month name such as "May" or "Feb", is not compared either. The period above a list of costs is taken as the period of the purchases, unless the title says that the prices were valid until then. It does not see a unit that exists only in the number format of a cell.
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
-- Recipes, special orders, purchases, history and the causes of the losses can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
+- Recipes, special orders, purchases, production, losses and stock movements can be exported but not imported. From the past, only the sales still missing are imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - The lots of an ingredient are worked out, not scanned: the bakery is taken to use first what expires first, and a lower count to take first what has expired. A lot leads to the nights, breads and customers, but the delivery note does not name the lots of the ingredients. There is no nutrition label.
 - An expiry date warns up to 14 days ahead, and only when the plan does not use the lot in time.
-- Real hours are not compared with the plan. The API keeps the hour of each temperature, so a server can do it.
+- The clock uses the hour when a temperature was written, so a rack written late counts as baked late. The list keeps the planned hour of each rack.
+- The warning about missing racks is only for tonight, and counts each rack once, although a real one can be used again.
+- A blocked lot of a night that was never closed is forgotten together with that night.
 - A stop of the oven counts for all the ovens, so with two of them it is written down only when both stop.
 - The stops of a route follow the order in which its customers were added to it, not a map.
 - Prices are illustrative, and the margin covers raw material only.

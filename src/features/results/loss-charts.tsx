@@ -28,9 +28,15 @@ import { LOSS_COLORS } from "./loss-colors";
 import { LossColumns } from "./loss-columns";
 import { LossPath } from "./loss-path";
 
-type LossChartsProps = { catalog: Catalog; history: DeliveryRecord[]; pastLosses: PastLoss[]; period: Period };
+type LossChartsProps = {
+  catalog: Catalog;
+  history: DeliveryRecord[];
+  paired: DeliveryRecord[];
+  pastLosses: PastLoss[];
+  period: Period;
+};
 
-export function LossCharts({ catalog, history, pastLosses, period }: LossChartsProps) {
+export function LossCharts({ catalog, history, paired, pastLosses, period }: LossChartsProps) {
   const { item } = usePanel();
   const records = recordsIn(history, period);
   const days = lossesByDay(records);
@@ -44,7 +50,10 @@ export function LossCharts({ catalog, history, pastLosses, period }: LossChartsP
       <LossPath records={records} />
       <DailyLosses
         days={days}
-        daysBefore={lossesByDay(recordsIn(history, periodBefore(period)))}
+        change={lossChange(
+          lossesByDay(recordsIn(paired, period)),
+          lossesByDay(recordsIn(paired, periodBefore(period))),
+        )}
         periodDays={period.days}
       />
       <LossesByCustomer catalog={catalog} records={records} />
@@ -57,9 +66,9 @@ export function LossCharts({ catalog, history, pastLosses, period }: LossChartsP
   );
 }
 
-type DailyLossesProps = { days: DailyLoss[]; daysBefore: DailyLoss[]; periodDays: number };
+type DailyLossesProps = { days: DailyLoss[]; change: ReturnType<typeof lossChange>; periodDays: number };
 
-function DailyLosses({ days, daysBefore, periodDays }: DailyLossesProps) {
+function DailyLosses({ days, change, periodDays }: DailyLossesProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
   const panel = usePanel();
@@ -67,7 +76,6 @@ function DailyLosses({ days, daysBefore, periodDays }: DailyLossesProps) {
   const indexOf = (date: IsoDate | null | undefined) => days.findIndex(({ deliveryDate }) => deliveryDate === date);
   const openedIndex = indexOf(panel.item);
   const averageCents = averageDailyLossCents(days);
-  const change = lossChange(days, daysBefore);
   return (
     <ChartFigure
       className="wait-1 wide:col-span-2"

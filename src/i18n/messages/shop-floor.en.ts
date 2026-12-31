@@ -99,7 +99,7 @@ export const shopFloorEn = {
     removed: "Stop removed.",
   },
   dough: {
-    open: (product: string) => `Dough of ${product}`,
+    open: (product: string) => `${product} dough`,
     doughs: (count: number, units: string) =>
       count === 1 ? `1 dough, for ${units}` : `${count} equal doughs, each for ${units}`,
     inEach: "In each dough",
@@ -108,7 +108,9 @@ export const shopFloorEn = {
     withIce: "Use ice in the water.",
     flour: "Flour now, in °C",
     room: "Room now, in °C",
-    whyWater: "So the dough leaves the mixer at 23 °C.",
+    whyWater: (celsius: string) => `So the dough leaves the mixer at ${celsius}.`,
+    tooHot: (celsius: string) =>
+      `Even with ice it does not reach 23 °C: the dough leaves at ${celsius}. Cool the flour.`,
     piece: (grams: string) => `Each raw piece weighs ${grams}\u00a0g`,
     count: (count: number) => `${count} ${count === 1 ? "dough" : "doughs"}`,
   },
@@ -144,7 +146,7 @@ export const shopFloorEn = {
     noUnits: "Type how many were lost.",
     tooMany: (units: string) => `The night has only ${units}.`,
     lostInProduction: "Lost in production",
-    whyChart: (cause: string) => `Most lost in the bakery: ${cause.toLowerCase()}`,
+    whyChart: (cause: string) => `Main cause of loss in the bakery: ${cause.toLowerCase()}`,
     whyHeading: "Why bread was lost in the bakery",
     reason: "Cause",
     noCause: "Choose what happened.",
@@ -202,7 +204,7 @@ export const shopFloorEn = {
     program: (units: string, minutes: number) => `${units}, ${minutes}\u00a0min`,
     routeChoice: (position: number, time: string) => `Route ${position}, ${time}`,
     pickup: "Pickup at the bakery",
-    locked: "A temperature or a loss is already written. These numbers no longer change tonight.",
+    locked: "This night has already started. These numbers no longer change tonight.",
   },
   nextNights: { doesNotFit: (duration: string) => `Does not fit in the oven: ${duration} missing` },
   attention: {

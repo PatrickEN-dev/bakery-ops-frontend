@@ -93,7 +93,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
 - **A closed night becomes history.** What was produced, its cost, its price and what each customer received are recorded when the dispatch is confirmed, and reopening the dispatch takes them out. A special order counts as sold, because it was made to order. What the other customers sold stays unknown until somebody writes down what was left, from the night of the delivery day on.
 - A Saturday night leaves in one dispatch for two deliveries. What each customer received is divided between the two days in proportion to what it usually receives on each of them, and what stayed in the bakery follows the same division. A special order goes whole to its own day.
-- Results end on the last delivery that at least one customer has told about. A customer that has not said what was left stays out of that day, together with what was baked for it, and out of the same day in the period before, so the comparison stays fair. Results says how many are missing. In the plan and in its usual sale, the average comes from its other days. Nothing is taken as sold before the customer says so.
+- Results end on the last delivery that at least one customer has told about. A customer that has not said what was left stays out of that day, together with what was baked for it. To keep the comparison fair, the percentages leave out that customer and that day in both periods, also when the missing answer is in the period before. Results says how many are missing. In the plan and in its usual sale, the average comes from its other days. Nothing is taken as sold before the customer says so.
 - In the plan, a bread is said to sell more or less when its last 2 sales on that weekday are at least 10% away from the 2 before them, and what is usually left appears from 5% of what was delivered.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Only the breads are compared, because everything else is made to order. Sales that fall, or losses that rise, are marked from 10%.
 - Confirming picking locks the orders and keeps the recipes and the prices of the night, so what changes later never rewrites what was already weighed. Confirming production freezes the cost per unit, at those prices, and the ingredients used above or below those recipes, so a past loss keeps its value.
@@ -103,8 +103,9 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - The hours of the oven are counted backwards from the routes: bread leaves the oven in time to cool, to be packed and to be loaded before its route leaves. The first route goes first, then the hottest oven, and the night starts as late as it can with 30 minutes to spare.
 - On a night with two or three deliveries, the orders of a customer are one sum, so each delivery counts as an equal part. The first part has the hour of its route, and the others only have to leave the oven before it closes. The delivery note shows the whole sum.
 - Writing the temperatures down is optional, and the night closes without them. A temperature out of its range stops that rack until a good one, never the night. Once a temperature or a lost bread is written, the picking is corrected only after undoing it.
+- Once a temperature or a lost bread is written, or the production is counted, the ovens and the routes no longer change for that night, so the racks and their lots stay as they were.
 - Bread lost in production is written down with its cause and where it went. It counts at cost, and what was used to make it is not shown as used above the recipes. What was made and not dispatched is added to the loss without being typed.
-- A delivery note lists the last stop first, because it is the first to be loaded. It shows the orders until the production is counted, so the first truck can leave with its paper, and after that what really goes.
+- A delivery note lists the last stop first, because it is the first to be loaded. It shows the orders until the production is counted, so the first truck can leave with its paper, and after that what really goes. A rack lost whole leaves the delivery note, together with its lot.
 - In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
 
 ## Architecture
@@ -220,6 +221,7 @@ The browser tests use the production build: run `npm run build` and, the first t
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
 - The lot of a bread is the night and the rack; it does not reach the lot of the flour. Ingredients have no expiry date, and there is no nutrition label.
 - Real hours are not compared with the plan. The API keeps the hour of each temperature, so a server can do it.
+- A stop of the oven counts for all the ovens, so with two of them it is written down only when both stop.
 - The stops of a route follow the order in which its customers were added to it, not a map.
 - Prices are illustrative, and the margin covers raw material only.
 - The bakery, its customers and its suppliers are fictional.

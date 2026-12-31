@@ -6,9 +6,9 @@ import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { isRegular } from "@/domain/catalog";
-import { hasWorkRecorded, stoppedMinutes } from "@/domain/night-floor";
+import { stoppedMinutes } from "@/domain/night-floor";
 import { ovenProgram } from "@/domain/oven-program";
-import { MINUTES_PER_HOUR } from "@/domain/plant";
+import { isPlantLocked, MINUTES_PER_HOUR } from "@/domain/plant";
 import { catalogOfNight } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { PlantBreads } from "./plant-breads";
@@ -45,7 +45,7 @@ export function PlantEditor() {
     : null;
   const usedCarts = program?.carts.length ?? 0;
 
-  if (hasWorkRecorded(floor)) return <PlantDetail plant={plant} products={products} customers={customers} />;
+  if (isPlantLocked(run, floor)) return <PlantDetail plant={plant} products={products} customers={customers} />;
 
   async function save() {
     try {

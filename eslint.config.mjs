@@ -5,6 +5,7 @@ import nextTypeScript from "eslint-config-next/typescript";
 const features = [
   "home",
   "orders",
+  "leftovers",
   "special-orders",
   "production",
   "oven",

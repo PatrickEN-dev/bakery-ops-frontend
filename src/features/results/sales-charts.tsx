@@ -1,15 +1,15 @@
 import { LineChart } from "@/components/charts/line-chart";
 import { findById, type Catalog } from "@/domain/catalog";
-import { periodBefore, recordsIn, type DeliveryRecord, type Period } from "@/domain/history";
+import { periodBefore, recordsIn, recordsOfCustomer, type DeliveryRecord, type Period } from "@/domain/history";
 import { summarizeResults } from "@/domain/results";
-import { salesByCustomer, salesByDay, salesByProduct, salesBySegment, trendBetween } from "@/domain/sales";
+import { salesByCustomer, salesByDay, salesByProduct, salesBySegment } from "@/domain/sales";
 import { shareOf } from "@/domain/share";
 import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 import { BarList } from "./bar-list";
 import { ChartFigure } from "./chart-figure";
 
-type SalesChartsProps = { catalog: Catalog; history: DeliveryRecord[]; period: Period };
+type SalesChartsProps = { catalog: Catalog; history: DeliveryRecord[]; paired: DeliveryRecord[]; period: Period };
 
 export function SalesCharts(props: SalesChartsProps) {
   return (
@@ -21,11 +21,11 @@ export function SalesCharts(props: SalesChartsProps) {
   );
 }
 
-function DailySales({ history, period }: SalesChartsProps) {
+function DailySales({ history, paired, period }: SalesChartsProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
   const days = salesByDay(history, period);
-  const { salesTrend } = summarizeResults(history, period);
+  const { salesTrend } = summarizeResults(history, period, paired);
   return (
     <ChartFigure
       className="wide:col-span-2"
@@ -52,10 +52,10 @@ function DailySales({ history, period }: SalesChartsProps) {
   );
 }
 
-function SalesByCustomer({ catalog, history, period }: SalesChartsProps) {
+function SalesByCustomer({ catalog, history, paired, period }: SalesChartsProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
-  const describeChange = useChange();
+  const describeChange = useChange(paired, period, recordsOfCustomer);
   const records = recordsIn(history, period);
   const before = salesByCustomer(recordsIn(history, periodBefore(period)), catalog.customers);
   const customers = salesByCustomer(records, catalog.customers).map((sales) => ({
@@ -84,11 +84,11 @@ function SalesByCustomer({ catalog, history, period }: SalesChartsProps) {
     >
       <BarList
         detailHeading={text.change}
-        bars={customers.map(({ customerId, name, salesCents, centsBefore }) => ({
+        bars={customers.map(({ customerId, name, salesCents }) => ({
           id: customerId,
           name,
           value: format.wholePrice(salesCents),
-          detail: describeChange(centsBefore, salesCents),
+          detail: describeChange(customerId),
           parts: [{ share: shareOf(salesCents, best?.salesCents ?? 0), color: "bg-chart-green" }],
         }))}
       />
@@ -96,10 +96,12 @@ function SalesByCustomer({ catalog, history, period }: SalesChartsProps) {
   );
 }
 
-function SalesByProduct({ catalog, history, period }: SalesChartsProps) {
+function SalesByProduct({ catalog, history, paired, period }: SalesChartsProps) {
   const { messages, format } = useLocalization();
   const text = messages.results;
-  const describeChange = useChange();
+  const describeChange = useChange(paired, period, (records, id) =>
+    records.filter(({ productId }) => productId === id),
+  );
   const before = salesByProduct(recordsIn(history, periodBefore(period)));
   const products = salesByProduct(recordsIn(history, period)).map((sales) => ({
     ...sales,
@@ -122,11 +124,11 @@ function SalesByProduct({ catalog, history, period }: SalesChartsProps) {
     >
       <BarList
         detailHeading={text.change}
-        bars={products.map(({ productId, name, salesCents, centsBefore }) => ({
+        bars={products.map(({ productId, name, salesCents }) => ({
           id: productId,
           name,
           value: format.wholePrice(salesCents),
-          detail: describeChange(centsBefore, salesCents),
+          detail: describeChange(productId),
           parts: [{ share: shareOf(salesCents, best?.salesCents ?? 0), color: "bg-chart-green" }],
         }))}
       />
@@ -134,10 +136,14 @@ function SalesByProduct({ catalog, history, period }: SalesChartsProps) {
   );
 }
 
-function useChange() {
+function useChange(
+  paired: DeliveryRecord[],
+  period: Period,
+  recordsOf: (records: DeliveryRecord[], id: string) => DeliveryRecord[],
+) {
   const localization = useLocalization();
-  return (before: number, now: number) => {
-    const trend = trendBetween(before, now);
-    return trend ? describeTrend(localization, trend) : undefined;
+  return (id: string) => {
+    const { salesTrend } = summarizeResults(recordsOf(paired, id), period);
+    return salesTrend ? describeTrend(localization, salesTrend) : undefined;
   };
 }

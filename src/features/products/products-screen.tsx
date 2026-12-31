@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
 import { cn } from "@/components/cn";
@@ -24,22 +24,30 @@ export function ProductsScreen() {
   const use = useForecast();
   const { catalog } = use;
   const [lastChange, setLastChange] = useState<SavedCatalogChange | null>(null);
-  const [idsAsOpened] = useState(() => leastProfitableFirst(catalog).map(({ id }) => id));
+  const [idsBeforeSaving, setIdsBeforeSaving] = useState<string[] | null>(null);
+  useEffect(() => () => setIdsBeforeSaving(null), []);
 
   const marginOf = (productId: string) => {
     const product = findById(catalog.products, productId);
     const { unitCostCents } = recipeCost(product, catalog.ingredients);
     return { ...rawMaterialMargin(product.salePriceCents, unitCostCents), unitCostCents };
   };
-  const [weakest] = leastProfitableFirst(catalog);
+  const sorted = leastProfitableFirst(catalog);
+  const [weakest] = sorted;
   const weakestRate = weakest ? marginOf(weakest.id).marginRate : 0;
   const describeWeakest = () => {
     if (!weakest) return messages.screens.products;
     return weakestRate <= 0 ? text.losesMoney(weakest.name) : text.lowestMargin(weakest.name);
   };
-  const createdFirst = catalog.products.filter(({ id }) => !idsAsOpened.includes(id)).toReversed();
-  const asOpened = idsAsOpened.flatMap((openedId) => catalog.products.find(({ id }) => id === openedId) ?? []);
+  const shownIds = idsBeforeSaving ?? sorted.map(({ id }) => id);
+  const createdFirst = catalog.products.filter(({ id }) => !shownIds.includes(id)).toReversed();
+  const inPlace = shownIds.flatMap((shownId) => catalog.products.find(({ id }) => id === shownId) ?? []);
   const opened = catalog.products.find(({ id }) => id === item) ?? null;
+
+  function showSaved(change: SavedCatalogChange) {
+    setIdsBeforeSaving(shownIds);
+    setLastChange(change);
+  }
 
   return (
     <WorkArea
@@ -54,14 +62,14 @@ export function ProductsScreen() {
         </Answer>
       }
       panel={
-        (opened || item === NEW_ITEM) && <ProductEditor key={item} product={opened} use={use} onSaved={setLastChange} />
+        (opened || item === NEW_ITEM) && <ProductEditor key={item} product={opened} use={use} onSaved={showSaved} />
       }
     >
       <div className="has-[p]:mb-3">
         <CatalogNotice saved={lastChange} use={use} onUndone={() => setLastChange(null)} />
       </div>
       <RowList aria-label={text.products}>
-        {[...createdFirst, ...asOpened].map(({ id, name, salePriceCents }) => {
+        {[...createdFirst, ...inPlace].map(({ id, name, salePriceCents }) => {
           const { marginRate: rate, unitCostCents } = marginOf(id);
           return (
             <li key={id}>

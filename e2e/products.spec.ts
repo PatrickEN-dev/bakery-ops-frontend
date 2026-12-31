@@ -1,6 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { confirmStep, openEditor, openOrdersByProduct, row, type } from "./steps";
+import { confirmStep, openEditor, openMenuOnPhone, openOrdersByProduct, row, type } from "./steps";
+
+const firstProduct = (page: Page) =>
+  page
+    .getByRole("list", { name: /^Products/ })
+    .getByRole("button")
+    .first();
 
 async function openNewProduct(page: Page) {
   await page.goto("/en/products");
@@ -86,12 +92,7 @@ test("a new product with a new ingredient joins a special order, and the ingredi
   page,
 }) => {
   await createMeatPie(page);
-  await expect(
-    page
-      .getByRole("list", { name: /^Products/ })
-      .getByRole("button")
-      .first(),
-  ).toContainText("Meat pie");
+  await expect(firstProduct(page)).toContainText("Meat pie");
   await page.getByRole("link", { name: "Put it in a special order" }).click();
   await bookMeatPies(page);
   await page.goto("/en/inventory");
@@ -126,6 +127,21 @@ test("the button that opens the ingredients stays in sight on a short phone", as
   await add.press("Enter");
   await expect(editor.getByRole("list", { name: "Add an ingredient" })).toBeInViewport();
   await expect(add).toBeInViewport({ ratio: 1 });
+});
+
+test("the list starts with the lowest margin again after a price changes in the inventory", async ({ page }) => {
+  await page.goto("/en/products");
+  await expect(firstProduct(page)).toContainText("Chicken coxinha");
+  await page.getByRole("link", { name: "Inventory", exact: true }).click();
+  await page.getByRole("button", { name: /^See the other/ }).press("Enter");
+  const cheese = await openEditor(page, "Semi-cured cheese");
+  await type(cheese.getByLabel(/^Price of a/), "300");
+  await cheese.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByText("Saved: Semi-cured cheese.")).toBeVisible();
+  await openMenuOnPhone(page);
+  await page.getByRole("link", { name: "Recipes and prices", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Cheese bread has the lowest margin" })).toBeVisible();
+  await expect(firstProduct(page)).toContainText("Cheese bread");
 });
 
 test("a product nobody ordered can be deleted and brought back, and one in an order cannot", async ({ page }) => {

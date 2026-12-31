@@ -15,7 +15,7 @@ export function Answer({ period, note, action, titleRef, children }: AnswerProps
       <h2
         ref={titleRef}
         tabIndex={-1}
-        className="mt-2 text-answer text-balance outline-none sheet:mt-4 sheet:text-answer-wide"
+        className="mt-2 text-answer text-balance outline-none first-letter:uppercase sheet:mt-4 sheet:text-answer-wide"
       >
         {children}
       </h2>

@@ -40,7 +40,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           {localizationFor(lang).messages.skipToContent}
         </a>
         <AppProviders language={lang}>
-          <div className="sheet:grid sheet:min-h-dvh sheet:grid-cols-[5.5rem_minmax(0,1fr)] wide:grid-cols-[14rem_minmax(0,1fr)]">
+          <div className="sheet:grid sheet:min-h-dvh sheet:grid-cols-[5.5rem_minmax(0,1fr)] wide:grid-cols-[14rem_minmax(0,1fr)] print:block">
             <Sidebar />
             <div id="content" tabIndex={-1} className="min-w-0 outline-none">
               {children}

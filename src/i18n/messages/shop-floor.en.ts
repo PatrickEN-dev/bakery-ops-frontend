@@ -159,6 +159,9 @@ export const shopFloorEn = {
     signature: "Received by",
     emptyRoute: "Nothing leaves on this route tonight.",
     back: "Back to the night",
+    pickupShort: "Pickup",
+    lot: "Lot",
+    bestBefore: "Best before",
   },
   plant: {
     title: "Ovens and routes",

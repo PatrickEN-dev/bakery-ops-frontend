@@ -324,3 +324,24 @@
     }
   }
 }
+
+@media print {
+  :root {
+    --color-page: #ffffff;
+    --color-tint: #ffffff;
+    --color-ink: #000000;
+    --color-soft: #000000;
+    --color-line-soft: #8c8c8c;
+    --shadow-card: none;
+  }
+
+  body {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+}

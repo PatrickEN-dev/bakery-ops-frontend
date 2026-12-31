@@ -19,7 +19,7 @@ It is a complete, interactive template with fictional data. There is no login an
 2. **Orders.** Open _Supermercado Arco do Vale_, type 9,000 for _French roll_ and save. Back on Home, the order is pointed out as unusual, and flour no longer lasts the week.
 3. **Special orders.** In the second tab of Orders, 1,000 coxinhas for a party wait for chicken. Write down another order for next week and see from which day its ingredients are bought.
 4. **Inventory.** It says what to buy, for whom and until which day. Copy an order, press _I bought it_ on each purchase, and the warning leaves Home. Receive one at another price, and the cost of what uses it follows. Then type 40 as the count of flour, as if counting sacks: it asks before it believes you.
-5. **Production.** Type 30 kg of flour more than asked and confirm the picking, then count 100 French rolls fewer than ordered. The night only closes after you choose who gets less, and then it says how far the flour went beyond the recipes and what that cost.
+5. **Production.** Type 30 kg of flour more than asked and confirm the picking. In _Oven_, open the first rack and type 23, then 97, then 41 °C: bread that hot is not packed, and the rack stops. Back in the night, count 100 French rolls fewer than ordered. The night only closes after you choose who gets less, and then it says how far the flour went beyond the recipes and what that cost. Each route has a _Delivery note_ to print.
 6. **Results.** Under _Losses_, follow the ingredients from what was produced to what was sold, then pick a day and see which products were lost. Two customers have not said yet what they did not sell on the last delivery: write it down in _Leftovers_, the third tab of Orders, and the numbers of Results follow.
 7. **Recipes and prices.** Create a product with an ingredient that the bakery does not have yet, see what is left per unit before you save it, and put it in a special order. Inventory then says how much of the new ingredient to buy.
 8. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
@@ -34,7 +34,8 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Orders                  | Who ordered what?        | Change the orders by customer or product, next to what each usually orders and sells; add a customer |
 | Orders, special orders  | Is anything missing?     | Write down an order for a date, see at once what it still needs, change it or cancel it              |
 | Orders, leftovers       | What was not sold?       | Write down, for each of the last 7 delivery days, what every customer received and did not sell      |
-| Production              | What is the next step?   | Pick the ingredients, count what was made, check what ships, and see where the night lost value      |
+| Production              | What is the next step?   | Pick the ingredients, count what was made, print the delivery notes, see where the night lost value  |
+| Production, oven        | When does it all bake?   | See the hour of each rack, write temperatures, lost bread and stops, change the ovens and the routes |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the last 4 sales of the same weekday, shown under each bread               |
 | Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived, correct a count, a price or a supplier    |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
@@ -99,7 +100,11 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A product can be deleted only while no order, special order, plan or movement uses it, and an ingredient only while no recipe, stock or purchase does. What was already sold keeps its name.
 - A customer can be deleted only while it has no order in the night and no past sale. A new customer has nothing usual to compare with, so its orders are never called unusual.
 - The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
-- Production loss is not typed by anyone: it is what was produced minus what was dispatched.
+- The hours of the oven are counted backwards from the routes: bread leaves the oven in time to cool, to be packed and to be loaded before its route leaves. The first route goes first, then the hottest oven, and the night starts as late as it can with 30 minutes to spare.
+- On a night with two or three deliveries, the orders of a customer are one sum, so each delivery counts as an equal part. The first part has the hour of its route, and the others only have to leave the oven before it closes. The delivery note shows the whole sum.
+- Writing the temperatures down is optional, and the night closes without them. A temperature out of its range stops that rack until a good one, never the night. Once a temperature or a lost bread is written, the picking is corrected only after undoing it.
+- Bread lost in production is written down with its cause and where it went. It counts at cost, and what was used to make it is not shown as used above the recipes. What was made and not dispatched is added to the loss without being typed.
+- A delivery note lists the last stop first, because it is the first to be loaded. It shows the orders until the production is counted, so the first truck can leave with its paper, and after that what really goes.
 - In Results, the path of the losses starts at what was produced. The fictional history has no weighing, and a loss of dough made up for it would be a false number.
 
 ## Architecture
@@ -121,6 +126,7 @@ flowchart LR
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
 - **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, `recordLeftovers` for what a customer did not sell, and `changeCatalog` for a product with its recipe and its new ingredients, for a customer or for the supplier of an ingredient, with the numbers typed in the same panel. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
+- **The floor has small commands of its own**: `recordReading` for a temperature, `saveBreadLoss`, `saveOvenStop`, and `savePlant` for the ovens and the routes. Each one saves by itself, because nobody fills in a long form next to an oven.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
@@ -134,10 +140,11 @@ ESLint enforces the main directions, so a wrong import fails lint, and the CI, i
 2. Return it from [`src/api/client.ts`](src/api/client.ts), the only place that names the demo implementation for the screens. If the API has another address, add it to `connect-src` in [`next.config.ts`](next.config.ts), or the browser will refuse the requests.
 3. Remove what only a demonstration needs: _Restore initial data_ in [`shell/restore-demo.tsx`](src/components/shell/restore-demo.tsx) and in the error page, and the query options for offline data in [`app-providers.tsx`](src/components/app-providers.tsx), where retries should be turned on.
 
-The screens and the queries stay as they are. Six things to know before starting:
+The screens and the queries stay as they are. What to know before starting:
 
-- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, the balance of a dispatch with its losses, and the division of a Saturday dispatch between its two deliveries.
+- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, the balance of a dispatch with its losses, the division of a Saturday dispatch between its two deliveries, and the program of the oven, which gives each rack its number.
 - **Two reads join the special orders to the night.** `getProductionRun` returns one line for each customer and product, also with 0 units, and includes the special orders made that night, with the id of the order as `customerId`. `getCatalog` includes their customers, with that same id and the segment `special-order`. Without the lines, the ingredients of those orders are not counted; without the customers, the orders of the night cannot be shown.
+- **Three reads are the floor.** `getPlant` brings the ovens, the times and the routes, with the customers in the order of the stops. `getNightFloor` brings the temperatures, the lost bread and the stops of the night, and starts empty on each one. `getPastLosses` brings the losses of the past by cause, and what was only left over has a cause of its own.
 - **`getHistory` says what is not known yet.** It includes the deliveries of a night as soon as its dispatch is confirmed. While a customer has not answered, its `soldUnits` of that delivery is `null`, never the units that it received.
 - **`changeCatalog` answers with what was stored.** The id that the screen sends for a new customer or a new supplier is only a placeholder, and the server replaces it. Undo uses the answer.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
@@ -172,7 +179,7 @@ The checks in the browser prevent mistakes, not attacks, so the C# API must:
 | ----------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Next.js 16 with Cache Components, every page static                     | A plain single-page app      | Titles and navigation arrive as HTML; only the data waits for the browser                                                      |
 | TanStack Query over a typed interface                                   | A global store               | The screens already behave as if the data were remote, including pending and failed changes                                    |
-| Invalidate everything after a change                                    | Invalidating query by query  | Six small reads. A forgotten key would show a wrong total, which is worse than a repeated read                                 |
+| Invalidate everything after a change                                    | Invalidating query by query  | Nine small reads. A forgotten key would show a wrong total, which is worse than a repeated read                                |
 | Base UI for the button, tabs, notifications and the dialogs of the menu | A styled component library   | Keyboard and focus behavior come tested; the look stays ours. The editors and their questions use the browser's own `<dialog>` |
 | Charts in HTML, CSS and SVG                                             | A chart library              | Four simple shapes, with real tables behind them and our own keyboard reading, cost less than a dependency                     |
 | Movement in CSS, with one component that knows when a screen opens      | An animation library         | Everything can be read and clicked from the first frame, and no inline style breaks the security policy                        |
@@ -209,9 +216,11 @@ The browser tests use the production build: run `npm run build` and, the first t
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery.
 - The import does not compare the number of a week, such as "Week 8", with the calendar, nor the day when a price list started. A title with two months, or with only a short month name such as "May" or "Feb", is not compared either. The period above a list of costs is taken as the period of the purchases, unless the title says that the prices were valid until then. It does not see a unit that exists only in the number format of a cell.
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
-- Recipes, special orders, purchases and history can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
+- Recipes, special orders, purchases, history and the causes of the losses can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
-- There is no lot or expiry date control, no route planning and no nutrition label.
+- The lot of a bread is the night and the rack; it does not reach the lot of the flour. Ingredients have no expiry date, and there is no nutrition label.
+- Real hours are not compared with the plan. The API keeps the hour of each temperature, so a server can do it.
+- The stops of a route follow the order in which its customers were added to it, not a map.
 - Prices are illustrative, and the margin covers raw material only.
 - The bakery, its customers and its suppliers are fictional.
 

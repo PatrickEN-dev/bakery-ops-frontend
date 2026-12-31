@@ -157,6 +157,9 @@ export const shopFloorPtBR: ShopFloorMessages = {
     signature: "Recebido por",
     emptyRoute: "Nada sai nesta rota hoje.",
     back: "Voltar para a noite",
+    pickupShort: "Retirada",
+    lot: "Lote",
+    bestBefore: "Vale até",
   },
   plant: {
     title: "Forno e rotas",

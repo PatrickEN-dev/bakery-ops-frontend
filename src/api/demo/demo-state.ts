@@ -1,6 +1,7 @@
 import { ApiError } from "@/api/api-error";
 import type { IsoDate } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
+import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
 import type { PlanAdjustment } from "@/domain/planning";
 import { catalogOfNight, type IngredientQuantity, type Order, type ProductionRun } from "@/domain/production-run";
@@ -9,7 +10,9 @@ import type { IngredientMovement, OpenPurchase, ProductMovement, Receipt, StockM
 import { buildCatalog, type CatalogItems } from "./catalog-data";
 
 export type DemoState = {
+  startedOn: IsoDate;
   run: ProductionRun;
+  closedDeliveries: ReportedDelivery[];
   planAdjustments: PlanAdjustment[];
   specialOrders: SpecialOrder[];
   leftovers: Leftovers[];

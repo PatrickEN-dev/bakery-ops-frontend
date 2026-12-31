@@ -1,6 +1,6 @@
 import type { RecordLeftovers } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import type { IsoDate } from "@/domain/calendar";
+import { previousProductionDate, type IsoDate } from "@/domain/calendar";
 import type { ReportedDelivery } from "@/domain/history";
 import { isSameAnswer, leftoverDates, leftoversByCustomer, type Leftovers } from "@/domain/leftovers";
 import { MAX_UNITS, unitsOf } from "@/domain/production-run";
@@ -11,13 +11,21 @@ import { requireCurrentRun, requireEachOnce, requireWholeNumber, type DemoState 
 const STILL_TO_ANSWER = ["trilho", "relogio"];
 
 export function leftoversStillMissing(productionDate: IsoDate): Leftovers[] {
-  return leftoverDates(productionDate)
-    .slice(0, 1)
-    .flatMap((deliveryDate) => STILL_TO_ANSWER.map((customerId) => ({ deliveryDate, customerId, items: null })));
+  const deliveryDate = previousProductionDate(productionDate);
+  return STILL_TO_ANSWER.map((customerId) => ({ deliveryDate, customerId, items: null }));
 }
 
-export function reportedHistory({ run, leftovers }: Pick<DemoState, "run" | "leftovers">): ReportedDelivery[] {
-  return buildHistory(run.productionDate, buildCatalog("en")).map((record) => ({
+export function reportedHistory({
+  startedOn,
+  run,
+  closedDeliveries,
+  leftovers,
+}: Pick<DemoState, "startedOn" | "run" | "closedDeliveries" | "leftovers">): ReportedDelivery[] {
+  const closedDates = new Set(closedDeliveries.map(({ deliveryDate }) => deliveryDate));
+  const fictional = buildHistory(run.productionDate, startedOn, buildCatalog("en"));
+  const history = [...fictional.filter(({ deliveryDate }) => !closedDates.has(deliveryDate)), ...closedDeliveries];
+  const byDate = history.toSorted((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+  return byDate.map((record) => ({
     ...record,
     sales: record.sales.map((sale) => {
       const reported = leftovers.find(isOf({ deliveryDate: record.deliveryDate, customerId: sale.customerId }));
@@ -31,10 +39,9 @@ export function reportedHistory({ run, leftovers }: Pick<DemoState, "run" | "lef
 export function recordLeftovers(state: DemoState, command: RecordLeftovers): DemoState {
   const { productionDate, deliveryDate, customerId, before, after } = command;
   requireCurrentRun(state, productionDate);
-  const customer = leftoversByCustomer(reportedHistory(state), deliveryDate).find(
-    (delivered) => delivered.customerId === customerId,
-  );
-  if (!customer || !leftoverDates(productionDate).includes(deliveryDate)) throw new ApiError("unknown-item");
+  const history = reportedHistory(state);
+  const customer = leftoversByCustomer(history, deliveryDate).find((delivered) => delivered.customerId === customerId);
+  if (!customer || !leftoverDates(history, productionDate).includes(deliveryDate)) throw new ApiError("unknown-item");
   if (!isSameAnswer(customer.items, before)) throw new ApiError("stale-values");
   if (after) {
     requireEachOnce(

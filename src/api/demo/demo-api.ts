@@ -7,12 +7,13 @@ import { changeCatalog } from "./change-catalog";
 import { balancesOf, currentRun, type DemoState } from "./demo-state";
 import { createInitialState } from "./initial-state";
 import { recordLeftovers, reportedHistory } from "./leftovers";
+import { openNextNight } from "./next-night";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 8;
+const STATE_VERSION = 9;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -24,7 +25,10 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
 
   function read(): DemoState {
     start ??= startAt(now());
-    return readStored(openStorage, start.oldestOpenDay) ?? start.state;
+    const stored = readStored(openStorage);
+    if (stored && stored.run.productionDate >= start.oldestOpenDay) return stored;
+    if (!stored || stored.closedDeliveries.length === 0) return start.state;
+    return openNextNight(stored, start.state.run.productionDate);
   }
 
   function update(command: (state: DemoState) => DemoState): void {
@@ -94,11 +98,10 @@ export function restartDemo(): void {
   }
 }
 
-function readStored(openStorage: () => DemoStorage, oldestOpenDay: IsoDate): DemoState | null {
+function readStored(openStorage: () => DemoStorage): DemoState | null {
   try {
     const stored: StoredState | null = JSON.parse(openStorage().getItem(STORAGE_KEY) ?? "null");
-    if (stored?.version !== STATE_VERSION) return null;
-    return stored.state.run.productionDate >= oldestOpenDay ? stored.state : null;
+    return stored?.version === STATE_VERSION ? stored.state : null;
   } catch {
     return null;
   }

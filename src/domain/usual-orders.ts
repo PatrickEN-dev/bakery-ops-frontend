@@ -28,7 +28,7 @@ export function compareWithUsual(
   return { usualUnits: usual, difference: trendBetween(usual ?? 0, totalUnits(onlyBreads(quantities))) };
 }
 
-function usualUnits(history: readonly ReportedDelivery[], deliveryDates: readonly IsoDate[]): number | null {
+export function usualUnits(history: readonly ReportedDelivery[], deliveryDates: readonly IsoDate[]): number | null {
   let units = 0;
   for (const deliveryDate of deliveryDates) {
     const dates = usualDates(history, deliveryDate);

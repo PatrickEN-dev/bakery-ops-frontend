@@ -1,6 +1,8 @@
 import type { ConfirmDispatch, ConfirmPicking, ConfirmProduction, ReopenLastStep } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
+import { coveredDeliveries } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
+import { deliveriesOfNight } from "@/domain/closed-night";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
 import { compareWithRecipes } from "@/domain/night-path";
 import {
@@ -30,6 +32,7 @@ import {
   type DemoState,
   type NewMovement,
 } from "./demo-state";
+import { reportedHistory } from "./leftovers";
 
 export function confirmPicking(state: DemoState, command: ConfirmPicking, occurredAt: string): DemoState {
   requireCurrentRun(state, command.productionDate);
@@ -99,7 +102,17 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     units: -units,
     valueCents: -lossCents,
   }));
-  return confirmStep(state, { ...state.run, stage: "dispatched", dispatched }, [...dispatches, ...losses], occurredAt);
+  const run = { ...state.run, stage: "dispatched" as const, dispatched };
+  const closedDeliveries = deliveriesOfNight({
+    run,
+    specialOrders: state.specialOrders,
+    history: reportedHistory(state),
+    catalog: currentCatalog(state),
+  });
+  return {
+    ...confirmStep(state, run, [...dispatches, ...losses], occurredAt),
+    closedDeliveries: [...state.closedDeliveries, ...closedDeliveries],
+  };
 }
 
 export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurredAt: string): DemoState {
@@ -107,8 +120,10 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   const { stage } = state.run;
   if (stage === "open") throw new ApiError("stage-out-of-order");
   const undoneIds = state.stepMovementIds[stage] ?? [];
+  const deliveryDates = coveredDeliveries(command.productionDate);
   return {
     ...state,
+    closedDeliveries: state.closedDeliveries.filter(({ deliveryDate }) => !deliveryDates.includes(deliveryDate)),
     run: withEveryOrder(withoutLastStep(state.run), currentCatalog(state)),
     movements: appendMovements(state, correctionsOf(state, undoneIds), occurredAt),
   };

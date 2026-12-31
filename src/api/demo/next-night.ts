@@ -1,0 +1,16 @@
+import type { IsoDate } from "@/domain/calendar";
+import { plannedDeliveryDates } from "@/domain/planning";
+import { nightOf } from "@/domain/special-order";
+import { buildRunOrders } from "./demand";
+import { currentCatalog, type DemoState } from "./demo-state";
+
+export function openNextNight(state: DemoState, productionDate: IsoDate): DemoState {
+  const plannedDates = plannedDeliveryDates(productionDate);
+  return {
+    ...state,
+    run: { productionDate, stage: "open", orders: buildRunOrders(productionDate, currentCatalog(state)) },
+    planAdjustments: state.planAdjustments.filter(({ deliveryDate }) => plannedDates.includes(deliveryDate)),
+    specialOrders: state.specialOrders.filter((order) => nightOf(order) >= productionDate),
+    stepMovementIds: {},
+  };
+}

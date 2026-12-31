@@ -56,7 +56,7 @@ export const ptBR: Messages = {
   },
   undo: "Desfazer",
   undone: "Mudança desfeita.",
-  savedUntil: (weekday) => `Salvo só neste navegador, até ${weekday} ao meio-dia.`,
+  savedUntil: (weekday) => `Salvo só neste navegador. Para continuar daqui, feche a noite até ${weekday} ao meio-dia.`,
   rowActions: { change: "Mudar", see: "Ver" },
   decrease: (step, label) => `Diminuir ${step}, ${label}`,
   increase: (step, label) => `Aumentar ${step}, ${label}`,
@@ -116,7 +116,7 @@ export const ptBR: Messages = {
     about: "Dados de demonstração",
     aboutTitle: "Demonstração com dados fictícios",
     notice:
-      "Nomes, clientes, receitas e preços são inventados. O que você muda fica só neste navegador e é apagado ao meio-dia, depois de cada noite de produção.",
+      "Nomes, clientes, receitas e preços são inventados. O que você muda fica só neste navegador. Feche uma noite, e a próxima continua dela. Enquanto nenhuma noite foi fechada, tudo recomeça ao meio-dia do dia seguinte.",
     sourceCode: "Código-fonte",
     restore: "Restaurar dados iniciais",
     restoreTitle: "Restaurar os dados iniciais?",
@@ -545,7 +545,7 @@ export const ptBR: Messages = {
     periodLabel: "Período",
     days: (days) => `${days} dias`,
     withoutAnswer: (count, customers) =>
-      `${customers} ainda ${count === 1 ? "não disse" : "não disseram"} o que sobrou. Essas vendas não entram aqui.`,
+      `${customers} ainda ${count === 1 ? "não disse" : "não disseram"} o que sobrou. Essas vendas ficam fora dos números e da comparação.`,
     recordLeftovers: "Anotar o que sobrou",
     topics: { sales: "Vendas", margin: "Margem", losses: "Perdas" },
     shareOfSales: (share) => `${share} das vendas`,

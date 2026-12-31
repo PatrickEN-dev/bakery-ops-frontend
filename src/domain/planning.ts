@@ -51,6 +51,23 @@ export function noteOf(notes: readonly PlanNote[], night: IsoDate): string {
   return notes.find((note) => note.night === night)?.text ?? "";
 }
 
+export function notesOnNewNights(
+  { planNotes, adjustments }: { planNotes: readonly PlanNote[]; adjustments: readonly PlanAdjustment[] },
+  { before, after }: { before: WorkDays; after: WorkDays },
+): PlanNote[] {
+  const moved = planNotes.flatMap(({ night, text }) => {
+    const changedDates = adjustments
+      .map(({ deliveryDate }) => deliveryDate)
+      .filter((deliveryDate) => previousProductionDate(deliveryDate, before) === night);
+    const nights = changedDates.map((deliveryDate) => previousProductionDate(deliveryDate, after));
+    return (nights.length > 0 ? [...new Set(nights)] : [night]).map((newNight) => ({ night: newNight, text }));
+  });
+  return [...Map.groupBy(moved, ({ night }) => night)].map(([night, notes]) => ({
+    night,
+    text: [...new Set(notes.map(({ text }) => text))].join(", ").slice(0, MAX_PLAN_NOTE_LENGTH),
+  }));
+}
+
 export function plannedKey({ deliveryDate, productId }: Pick<PlanAdjustment, "deliveryDate" | "productId">): string {
   return `${deliveryDate}/${productId}`;
 }

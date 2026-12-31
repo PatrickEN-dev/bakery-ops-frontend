@@ -28,6 +28,8 @@ export type ConfirmDispatch = RunCommand & { dispatched: CustomerQuantity[] };
 export type ReopenLastStep = RunCommand;
 export type RecordReading = RunCommand & { cartNumber: number; step: CartStep; celsius: number };
 export type UndoReading = RunCommand & { cartNumber: number; readings: number };
+export type RecordColdRoom = RunCommand & { celsius: number };
+export type UndoColdRoom = RunCommand & { readings: number };
 export type SaveBreadLoss = RunCommand & { before: BreadLoss | null; after: BreadLoss | null };
 export type SaveOvenStop = RunCommand & { before: OvenStop | null; after: OvenStop | null };
 export type SavePlant = { before: Plant; after: Plant };
@@ -62,6 +64,8 @@ export interface BakeryApi {
   reopenLastStep(command: ReopenLastStep): Promise<void>;
   recordReading(command: RecordReading): Promise<void>;
   undoReading(command: UndoReading): Promise<void>;
+  recordColdRoom(command: RecordColdRoom): Promise<void>;
+  undoColdRoom(command: UndoColdRoom): Promise<void>;
   saveBreadLoss(command: SaveBreadLoss): Promise<void>;
   saveOvenStop(command: SaveOvenStop): Promise<void>;
   savePlant(command: SavePlant): Promise<void>;

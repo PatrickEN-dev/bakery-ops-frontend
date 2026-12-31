@@ -3,4 +3,5 @@ export const panelItems = {
   lossOfCart: (cartNumber: number) => `lost-cart-${cartNumber}`,
   stop: "stop",
   pastStop: (stopId: string) => `stop-${stopId}`,
+  coldRoom: "cold-room",
 };

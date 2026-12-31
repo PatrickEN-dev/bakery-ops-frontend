@@ -6,7 +6,13 @@ import type { ProductionRun } from "./production-run";
 export const MINUTES_PER_HOUR = 60;
 export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
-export type Baking = { unitsPerCart: number; minutes: number; celsius: number; restsInTheCold: boolean };
+export type Baking = {
+  unitsPerCart: number;
+  minutes: number;
+  celsius: number;
+  coolingMinutes: number;
+  restsInTheCold: boolean;
+};
 
 export type Route = { id: string; leavesAt: number; customerIds: string[] };
 
@@ -20,8 +26,10 @@ export type Plant = {
   ovenFrom: number;
   ovenUntil: number;
   carts: number;
+  mixingMinutes: number;
+  coldRestHours: number;
   warmUpMinutes: number;
-  coolingMinutes: number;
+  heatingMinutes: number;
   packingMinutes: number;
   loadingMinutes: number;
   mixerGrams: number;
@@ -34,10 +42,12 @@ export type Plant = {
 };
 
 export const PICKUP = "pickup";
+export const MAX_OVEN_CELSIUS = 400;
+export const MAX_COLD_REST_HOURS = 18;
 
 const USUAL_BAKING: Record<ProductKind, Baking | null> = {
-  bread: { unitsPerCart: 400, minutes: 20, celsius: 200, restsInTheCold: true },
-  pizza: { unitsPerCart: 60, minutes: 10, celsius: 240, restsInTheCold: false },
+  bread: { unitsPerCart: 400, minutes: 20, celsius: 200, coolingMinutes: 60, restsInTheCold: true },
+  pizza: { unitsPerCart: 60, minutes: 10, celsius: 240, coolingMinutes: 20, restsInTheCold: false },
   savory: null,
   sweet: null,
 };

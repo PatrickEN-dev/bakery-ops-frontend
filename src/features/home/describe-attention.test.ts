@@ -83,9 +83,39 @@ const shortStock = (ingredients: string[], deadline: Partial<SuggestedPurchase> 
   };
   return { kind: "short-stock", purchases: [purchase], mostUrgent: purchase };
 };
+const route = { id: "route-1", leavesAt: 28 * 60 + 30, customerIds: [] };
+const lateRoute = { kind: "route-late", route, minutes: 25 } as const;
 const dueToday = { orderBy: "2026-08-12", isDueToday: true };
 
 const cases: { name: string; item: AttentionItem; en: [string, string]; pt: [string, string]; link: string }[] = [
+  {
+    name: "a route that a late rack holds",
+    item: { ...lateRoute, cart: { number: 2, minutes: 40 }, stoppedMinutes: 0 },
+    en: ["The 4:30 AM route leaves 25 min late", "Rack 2 is 40 min late."],
+    pt: ["A rota das 04:30 atrasa 25 min", "O carro 2 está 40 min atrasado."],
+    link: "/production/oven",
+  },
+  {
+    name: "a route that a stop of the oven holds",
+    item: { ...lateRoute, cart: null, stoppedMinutes: 90 },
+    en: ["The 4:30 AM route leaves 25 min late", "The oven was stopped for 1 h 30 min tonight."],
+    pt: ["A rota das 04:30 atrasa 25 min", "O forno ficou parado 1h30 nesta noite."],
+    link: "/production/oven",
+  },
+  {
+    name: "a cold room that is not cold",
+    item: { kind: "cold-room", reading: { celsius: 8, at: "2026-08-12T23:00:00-03:00" } },
+    en: ["Cold room at 8 °C, at 11:00 PM", "Close the door, check the thermostat and measure again."],
+    pt: ["Câmara a 8 °C, às 23:00", "Feche a porta, confira o termostato e meça de novo."],
+    link: "/production/oven?item=cold-room",
+  },
+  {
+    name: "a night that needs more racks than there are",
+    item: { kind: "missing-carts", missing: 1, used: 41 },
+    en: ["1 rack missing tonight", "The night uses 41 and the bakery has 40."],
+    pt: ["Falta 1 carro nesta noite", "A noite usa 41 e a padaria tem 40."],
+    link: "/production/oven",
+  },
   {
     name: "one customer that got less",
     item: { kind: "short-delivery", deliveries: [{ customerId: "moon", missing: [{ productId: "roll", units: 1 }] }] },

@@ -1,20 +1,22 @@
 import { bakeNights, needsCheck, type NightPlan } from "./bake-nights";
-import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
+import { coveredDeliveries, isHoliday, minutesAfterMidnightOf, type IsoDate } from "./calendar";
+import { cartsOnTheFloor } from "./carts-on-the-floor";
 import type { Catalog, Customer } from "./catalog";
 import type { ReportedDelivery } from "./history";
 import {
-  cartStatus,
-  isLostWhole,
+  badColdRoom,
   isNightWorking,
   openStop,
   stoppedMinutes,
+  type ColdRoomReading,
   type NightFloor,
   type OvenStop,
   type Reading,
 } from "./night-floor";
+import { nightDelay, type NightDelay } from "./night-clock";
 import { nightPath, type RecipeDifference } from "./night-path";
-import { missingOvenMinutes, ovenProgram } from "./oven-program";
-import type { Plant } from "./plant";
+import { missingCarts, missingOvenMinutes, ovenProgram } from "./oven-program";
+import type { Plant, Route } from "./plant";
 import { catalogOfNight, quantitiesBeyond, type ProductQuantity } from "./production-run";
 import {
   ingredientNeeds,
@@ -36,8 +38,11 @@ type FullNight = { productionDate: IsoDate; missingMinutes: number };
 
 type AttentionItem =
   | { kind: "oven-stopped"; stop: OvenStop }
+  | { kind: "route-late"; route: Route; minutes: number; cart: NightDelay["cart"]; stoppedMinutes: number }
+  | { kind: "cold-room"; reading: ColdRoomReading }
   | { kind: "carts-held"; carts: HeldCart[] }
   | { kind: "full-oven"; nights: FullNight[]; isTonight: boolean }
+  | { kind: "missing-carts"; missing: number; used: number }
   | { kind: "short-delivery"; deliveries: ShortDelivery[] }
   | { kind: "above-recipe"; difference: RecipeDifference }
   | ({ kind: "late-arrival" } & LateArrival)
@@ -54,13 +59,18 @@ type AttentionItem =
 
 type OvenInput = NightPlan & { catalog: Pick<Catalog, "products" | "ingredients">; plant: Plant; floor: NightFloor };
 
-type AttentionInput = Forecast & OvenInput & { customers: readonly Customer[]; history: readonly ReportedDelivery[] };
+type AttentionInput = Forecast &
+  OvenInput & { customers: readonly Customer[]; history: readonly ReportedDelivery[]; now: Date };
 
 export function findAttention(input: AttentionInput): AttentionItem[] {
+  const late = lateRoute(input);
   return [
     ...stoppedOven(input),
+    ...late,
     ...heldCarts(input),
-    ...fullOven(input),
+    ...coldRoomOutOfRange(input),
+    ...fullOven(input, late.length > 0),
+    ...tooFewCarts(input),
     ...shortDeliveries(input),
     ...ingredientsAboveRecipe(input),
     ...shortStock(input),
@@ -84,8 +94,15 @@ export function nightsBeyondTheOven(input: OvenInput): FullNight[] {
 }
 
 function missingMinutesTonight(input: OvenInput): number {
-  const { stage } = input.run;
-  return stage === "open" || stage === "picked" ? programOfTonight(input).missingMinutes : 0;
+  return canChangeTonight(input) ? programOfTonight(input).missingMinutes : 0;
+}
+
+function canChangeTonight({ run: { stage } }: OvenInput): boolean {
+  return stage === "open" || stage === "picked";
+}
+
+function cartsOfTonight(input: OvenInput) {
+  return cartsOnTheFloor(programOfTonight(input).carts, input.floor);
 }
 
 function programOfTonight({ run, catalog, plant, floor }: OvenInput) {
@@ -98,18 +115,37 @@ function stoppedOven({ run, floor }: AttentionInput): AttentionItem[] {
 }
 
 function heldCarts(input: AttentionInput): AttentionItem[] {
-  const { run, floor } = input;
-  if (!isNightWorking(run)) return [];
-  const carts = programOfTonight(input).carts.flatMap((cart): HeldCart[] => {
-    const record = floor.carts.find(({ cartNumber }) => cartNumber === cart.number);
-    const { heldAt } = cartStatus(record, cart.baking);
-    return heldAt && !isLostWhole(floor.losses, cart) ? [{ cartNumber: cart.number, reading: heldAt }] : [];
-  });
+  if (!isNightWorking(input.run)) return [];
+  const carts = cartsOfTonight(input).flatMap(({ cart, status: { heldAt } }): HeldCart[] =>
+    heldAt ? [{ cartNumber: cart.number, reading: heldAt }] : [],
+  );
   return carts.length > 0 ? [{ kind: "carts-held", carts }] : [];
 }
 
-function fullOven(input: AttentionInput): AttentionItem[] {
-  const nights = nightsBeyondTheOven(input);
+function lateRoute(input: AttentionInput): AttentionItem[] {
+  const { run, plant, floor, now } = input;
+  if (!isNightWorking(run)) return [];
+  const minuteNow = minutesAfterMidnightOf(run.productionDate, now);
+  const { cart, route } = nightDelay(run, cartsOfTonight(input), plant, floor, minuteNow);
+  return route ? [{ kind: "route-late", ...route, cart, stoppedMinutes: stoppedMinutes(floor) }] : [];
+}
+
+function coldRoomOutOfRange({ run, floor }: AttentionInput): AttentionItem[] {
+  const reading = isNightWorking(run) ? badColdRoom(floor) : null;
+  return reading ? [{ kind: "cold-room", reading }] : [];
+}
+
+function tooFewCarts(input: AttentionInput): AttentionItem[] {
+  if (!canChangeTonight(input)) return [];
+  const program = programOfTonight(input);
+  const missing = missingCarts(program, input.plant);
+  return missing > 0 ? [{ kind: "missing-carts", missing, used: program.carts.length }] : [];
+}
+
+function fullOven(input: AttentionInput, isTonightLate: boolean): AttentionItem[] {
+  const nights = nightsBeyondTheOven(input).filter(
+    ({ productionDate }) => !isTonightLate || productionDate !== input.run.productionDate,
+  );
   const [first] = nights;
   if (!first) return [];
   return [{ kind: "full-oven", nights, isTonight: first.productionDate === input.run.productionDate }];

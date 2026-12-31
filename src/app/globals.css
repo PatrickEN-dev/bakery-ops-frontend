@@ -441,4 +441,8 @@
     max-width: none;
     padding: 0;
   }
+
+  body:has(> .paper-sheet) > :not(.paper-sheet) {
+    display: none;
+  }
 }

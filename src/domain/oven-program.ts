@@ -14,6 +14,7 @@ export type Cart = {
   routeId: string;
   isForNextDelivery: boolean;
   baking: Baking;
+  oven: number;
   outOfTheColdAt: number;
   inAt: number;
   outAt: number;
@@ -27,7 +28,7 @@ export type OvenProgram = {
   missingMinutes: number;
 };
 
-type Load = Omit<Cart, "number" | "outOfTheColdAt" | "inAt" | "outAt">;
+type Load = Omit<Cart, "number" | "oven" | "outOfTheColdAt" | "inAt" | "outAt">;
 
 type Need = CustomerQuantity & { route: Route; isForNextDelivery: boolean };
 
@@ -63,6 +64,10 @@ export function ovenProgram(
     endsAt: Math.max(startsAt, ...carts.map(({ outAt }) => outAt)),
     missingMinutes,
   };
+}
+
+export function missingCarts({ carts }: Pick<OvenProgram, "carts">, plant: Pick<Plant, "carts">): number {
+  return Math.max(0, carts.length - plant.carts);
 }
 
 export function lateRoutes(carts: readonly Cart[], plant: Plant): { route: Route; minutes: number }[] {
@@ -121,7 +126,7 @@ function loadsOf(product: Product, needs: readonly Need[], plant: Plant): Load[]
       if (!load || load.units === baking.unitsPerCart) {
         const neededAt = isForNextDelivery
           ? plant.ovenUntil
-          : route.leavesAt - plant.coolingMinutes - plant.packingMinutes - plant.loadingMinutes;
+          : route.leavesAt - baking.coolingMinutes - plant.packingMinutes - plant.loadingMinutes;
         load = { productId, units: 0, lines: [], routeId: route.id, isForNextDelivery, baking, neededAt };
         loads.push(load);
       }
@@ -138,8 +143,9 @@ function schedule(loads: readonly Load[], plant: Plant, startsAt: number): Cart[
   const freeAt = Array.from({ length: plant.ovens }, () => startsAt);
   return loads.map((load, index) => {
     const inAt = Math.min(...freeAt);
+    const oven = freeAt.indexOf(inAt);
     const outAt = inAt + load.baking.minutes;
-    freeAt[freeAt.indexOf(inAt)] = outAt + plant.changeMinutes;
-    return { ...load, number: index + 1, inAt, outAt, outOfTheColdAt: inAt - plant.warmUpMinutes };
+    freeAt[oven] = outAt + plant.changeMinutes;
+    return { ...load, number: index + 1, oven: oven + 1, inAt, outAt, outOfTheColdAt: inAt - plant.warmUpMinutes };
   });
 }

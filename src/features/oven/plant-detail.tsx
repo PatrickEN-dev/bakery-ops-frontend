@@ -2,14 +2,16 @@ import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import type { Customer, Product } from "@/domain/catalog";
 import { PICKUP, routeOf, type Plant } from "@/domain/plant";
 import { useLocalization } from "@/i18n/localization-provider";
+import { describeBaking } from "./describe-baking";
 import { bakedProducts } from "./plant-draft";
 import { PlantSection } from "./plant-section";
 
 type PlantDetailProps = { plant: Plant; products: Product[]; customers: Customer[] };
 
 export function PlantDetail({ plant, products, customers }: PlantDetailProps) {
-  const { messages, format } = useLocalization();
-  const text = messages.shopFloor.plant;
+  const localization = useLocalization();
+  const { messages, format } = localization;
+  const { plant: text, ovenNight } = messages.shopFloor;
   const describeRoute = (customerId: string) => {
     const { id, leavesAt } = routeOf(plant, customerId);
     return id === PICKUP
@@ -33,21 +35,25 @@ export function PlantDetail({ plant, products, customers }: PlantDetailProps) {
         <PlantSection title={text.sections.times}>
           <Facts
             facts={[
+              [text.mixer, format.recipeKilograms(plant.mixerGrams)],
+              [ovenNight.plant.mixing, format.units(plant.mixingMinutes)],
+              [ovenNight.plant.coldRest, format.units(plant.coldRestHours)],
               [text.warmUp, format.units(plant.warmUpMinutes)],
-              [text.cooling, format.units(plant.coolingMinutes)],
+              [ovenNight.plant.heating, format.units(plant.heatingMinutes)],
               [text.packing, format.units(plant.packingMinutes)],
               [text.loading, format.units(plant.loadingMinutes)],
-              [text.mixer, format.recipeKilograms(plant.mixerGrams)],
             ]}
           />
         </PlantSection>
         <PlantSection title={text.sections.breads}>
-          <Facts
-            facts={bakedProducts(plant, products).map(({ product, baking }) => [
-              product.name,
-              text.program(format.units(baking.unitsPerCart), baking.minutes),
-            ])}
-          />
+          <ul className="item-cards *:px-3.5">
+            {bakedProducts(plant, products).map(({ product, baking }) => (
+              <li key={product.id} className="py-2">
+                <p className="font-medium">{product.name}</p>
+                <p className="text-note text-soft">{describeBaking(localization, baking)}</p>
+              </li>
+            ))}
+          </ul>
         </PlantSection>
         <PlantSection title={text.sections.routes}>
           <Facts facts={customers.map(({ id, name }) => [name, describeRoute(id)])} />

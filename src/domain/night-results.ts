@@ -1,4 +1,4 @@
-import { minutesSinceStartOf, type IsoDate } from "./calendar";
+import { minutesAfterMidnightOf, type IsoDate } from "./calendar";
 import { datesIn, type Period } from "./history";
 import { STOP_CAUSES, stoppedMinutes, type OvenStop, type StopCause } from "./night-floor";
 import { nightPath, nightYield, type RecipeDifference } from "./night-path";
@@ -74,7 +74,7 @@ function ordersOfTheNight({ run, floor, plant }: PastNight): RouteOrders[] {
   return [...routes.values()].map((route) => {
     const own = customers.filter((customer) => customer.route.id === route.id);
     const departure = floor.departures.find(({ routeId }) => routeId === route.id);
-    const isOnTime = departure && minutesSinceStartOf(run.productionDate, departure.at) <= route.leavesAt;
+    const isOnTime = departure && minutesAfterMidnightOf(run.productionDate, new Date(departure.at)) <= route.leavesAt;
     return {
       route,
       orders: own.length,

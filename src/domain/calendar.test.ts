@@ -9,6 +9,7 @@ import {
   isPayday,
   isRealDate,
   lastOrderDate,
+  minutesAfterMidnightOf,
   previousProductionDate,
 } from "./calendar";
 
@@ -16,6 +17,13 @@ describe("bakeryDateOf", () => {
   it("uses the clock of the bakery, wherever the browser is", () => {
     expect(bakeryDateOf(new Date("2026-08-13T02:59:00Z"))).toBe("2026-08-12");
     expect(bakeryDateOf(new Date("2026-08-13T03:00:00Z"))).toBe("2026-08-13");
+  });
+});
+
+describe("minutesAfterMidnightOf", () => {
+  it("counts from the midnight of the bakery, also after the night turns", () => {
+    expect(minutesAfterMidnightOf("2026-08-12", new Date("2026-08-12T15:30:00Z"))).toBe(12 * 60 + 30);
+    expect(minutesAfterMidnightOf("2026-08-12", new Date("2026-08-13T04:05:00Z"))).toBe(25 * 60 + 5);
   });
 });
 

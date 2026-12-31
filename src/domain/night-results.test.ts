@@ -5,30 +5,18 @@ import type { PastNight } from "./past-night";
 import { PICKUP, type Plant } from "./plant";
 import type { CustomerQuantity, IngredientUse } from "./production-run";
 import { wholeShareOf } from "./share";
+import { oneOven } from "./test-plant";
 
 const TUESDAY = "2026-08-11";
 const HALF_PAST_FOUR = (24 + 4) * 60 + 30;
 
 const plant: Plant = {
-  ovens: 1,
-  changeMinutes: 0,
-  ovenFrom: 0,
-  ovenUntil: 0,
-  carts: 1,
-  warmUpMinutes: 0,
-  coolingMinutes: 0,
-  packingMinutes: 0,
-  loadingMinutes: 0,
-  mixerGrams: 1,
-  mixerFriction: 0,
+  ...oneOven,
   pickupAt: HALF_PAST_FOUR + 120,
   routes: [
     { id: "far", leavesAt: HALF_PAST_FOUR + 60, customerIds: ["moon"] },
     { id: "near", leavesAt: HALF_PAST_FOUR, customerIds: ["market", "school"] },
   ],
-  baking: {},
-  shelfLifeDays: {},
-  allergens: {},
 };
 
 type Night = {

@@ -104,6 +104,8 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     reopenLastStep: async (command) => update((state) => runSteps.reopenLastStep(state, command, timestamp())),
     recordReading: async (command) => update((state) => floor.recordReading(state, command, timestamp())),
     undoReading: async (command) => update((state) => floor.undoReading(state, command)),
+    recordColdRoom: async (command) => update((state) => floor.recordColdRoom(state, command, timestamp())),
+    undoColdRoom: async (command) => update((state) => floor.undoColdRoom(state, command)),
     saveBreadLoss: async (command) => update((state) => floor.saveBreadLoss(state, command)),
     saveOvenStop: async (command) => update((state) => floor.saveOvenStop(state, command)),
     savePlant: async (command) => update((state) => floor.savePlant(state, command)),

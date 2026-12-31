@@ -39,6 +39,7 @@ export const ACCEPTED_CELSIUS: Record<CartStep, { from: number; to: number }> = 
   baked: { from: 96, to: 100 },
   packed: { from: 0, to: 35 },
 };
+const COLD_ROOM_CELSIUS = { from: 3, to: 5 };
 export const MAX_CELSIUS = 120;
 export const MAX_STOP_MINUTES = 600;
 export const USUAL_DESTINATION: Record<LossCause, LossDestination> = {
@@ -53,8 +54,16 @@ export const USUAL_DESTINATION: Record<LossCause, LossDestination> = {
 export type CartStatus = { next: CartStep | null; heldAt: Reading | null; done: Reading[] };
 
 export function isAccepted({ step, celsius }: Pick<Reading, "step" | "celsius">): boolean {
-  const { from, to } = ACCEPTED_CELSIUS[step];
-  return celsius >= from && celsius <= to;
+  return isWithin(ACCEPTED_CELSIUS[step], celsius);
+}
+
+export function isColdEnough(celsius: number): boolean {
+  return isWithin(COLD_ROOM_CELSIUS, celsius);
+}
+
+export function badColdRoom({ coldRoom }: Pick<NightFloor, "coldRoom">): ColdRoomReading | null {
+  const last = coldRoom.at(-1);
+  return last && !isColdEnough(last.celsius) ? last : null;
 }
 
 export function cartSteps({ restsInTheCold }: { restsInTheCold: boolean }): CartStep[] {
@@ -114,4 +123,8 @@ export function lossesByCause(
       };
     })
     .toSorted((a, b) => b.lossCents - a.lossCents);
+}
+
+function isWithin({ from, to }: { from: number; to: number }, celsius: number): boolean {
+  return celsius >= from && celsius <= to;
 }

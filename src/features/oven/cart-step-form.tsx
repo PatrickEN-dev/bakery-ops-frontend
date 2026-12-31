@@ -6,9 +6,9 @@ import { QuestionDialog } from "@/components/question-dialog";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
+import type { CartOnTheFloor } from "@/domain/carts-on-the-floor";
 import { isAccepted, MAX_CELSIUS, type CartStep } from "@/domain/night-floor";
 import { useLocalization } from "@/i18n/localization-provider";
-import type { CartOnTheFloor } from "./carts-on-the-floor";
 import type { Notice } from "./notice";
 
 const NOT_MEASURED = 0;
@@ -18,6 +18,7 @@ type CartStepFormProps = {
   description: string;
   entry: CartOnTheFloor;
   step: CartStep;
+  passedOver?: CartOnTheFloor;
   productionDate: IsoDate;
   onSaved: (notice: Notice) => void;
   children: ReactNode;
@@ -28,12 +29,13 @@ export function CartStepForm({
   description,
   entry: { cart, readings },
   step,
+  passedOver,
   productionDate,
   onSaved,
   children,
 }: CartStepFormProps) {
   const { messages, format } = useLocalization();
-  const text = messages.shopFloor.oven;
+  const { oven: text, ovenNight } = messages.shopFloor;
   const { label, range, save, title: stepTitle } = text.steps[step];
   const { changes, change } = usePanel();
   const [showsProblem, setShowsProblem] = useState(false);
@@ -54,26 +56,38 @@ export function CartStepForm({
     });
   }
 
+  function findQuestion() {
+    if (isMissing) return undefined;
+    if (!isAccepted({ step, celsius })) {
+      const { title: refusal, advice } = text.refused[step];
+      return { title: refusal(reading), description: advice, goAhead: text.keepStopped, goBack: text.fixNumber };
+    }
+    if (step !== "baked" || !passedOver) return undefined;
+    return {
+      title: ovenNight.passInFront(title),
+      description: ovenNight.notBakedYet(text.cart(passedOver.cart.number)),
+      goAhead: ovenNight.pass,
+      goBack: messages.goBack,
+    };
+  }
+
+  const question = findQuestion();
+
   return (
     <EditorPanel
       title={title}
       description={description}
       saveLabel={save}
       question={
-        isMissing || isAccepted({ step, celsius })
-          ? undefined
-          : (answers) => (
-              <QuestionDialog
-                title={text.refused[step].title(reading)}
-                description={text.refused[step].advice}
-                onCancel={answers.goBack}
-              >
-                <Button onClick={() => answers.save(record)}>{text.keepStopped}</Button>
-                <Button variant="secondary" onClick={answers.goBack}>
-                  {text.fixNumber}
-                </Button>
-              </QuestionDialog>
-            )
+        question &&
+        ((answers) => (
+          <QuestionDialog title={question.title} description={question.description} onCancel={answers.goBack}>
+            <Button onClick={() => answers.save(record)}>{question.goAhead}</Button>
+            <Button variant="secondary" onClick={answers.goBack}>
+              {question.goBack}
+            </Button>
+          </QuestionDialog>
+        ))
       }
       onSubmit={() => setShowsProblem(true)}
       onSave={record}

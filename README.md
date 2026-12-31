@@ -90,7 +90,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
 - What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Only the breads are compared, because everything else is made to order. Sales that fall, or losses that rise, are marked from 10%.
-- Confirming picking locks the orders and keeps the recipes of the night, so a recipe that changes later never rewrites what was already weighed. Confirming production freezes the cost per unit and the ingredients used above or below those recipes, so a later price change never rewrites a past loss.
+- Confirming picking locks the orders and keeps the recipes and the prices of the night, so what changes later never rewrites what was already weighed. Confirming production freezes the cost per unit, at those prices, and the ingredients used above or below those recipes, so a past loss keeps its value.
 - A product can be deleted only while no order, special order, plan or movement uses it, and an ingredient only while no recipe, stock or purchase does. What was already sold keeps its name.
 - The closed night compares what was picked with what the recipes ask for what was made. From 2% of that cost, the difference is its title, and what was used above the recipes also shows on Home.
 - Production loss is not typed by anyone: it is what was produced minus what was dispatched.

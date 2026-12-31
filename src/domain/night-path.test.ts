@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Catalog, Ingredient, Product } from "./catalog";
+import { findById, type Catalog, type Ingredient, type Product } from "./catalog";
 import { compareWithRecipes, nightPath, nightYield, type ClosedRun } from "./night-path";
 import { pickingList, type IngredientQuantity } from "./production-run";
 
@@ -45,7 +45,10 @@ function closedNight(picked: IngredientQuantity[], producedUnits: number, shippe
     productionDate: "2026-08-12",
     stage: "dispatched",
     orders: [],
-    picked,
+    picked: picked.map((item) => ({
+      ...item,
+      packPriceCents: findById(catalog.ingredients, item.ingredientId).packPriceCents,
+    })),
     recipes: [],
     produced,
     ...compareWithRecipes(picked, produced, catalog),

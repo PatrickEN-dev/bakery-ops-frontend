@@ -12,7 +12,7 @@ import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 6;
+const STATE_VERSION = 7;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;

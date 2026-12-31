@@ -28,7 +28,7 @@ const day = {
     { ...order, productId: "loaf" },
   ],
 };
-const picking = { picked: [{ ingredientId: "flour", grams: 2_500 }], recipes: [] };
+const picking = { picked: [{ ingredientId: "flour", grams: 2_500, packPriceCents: 1 }], recipes: [] };
 const production = {
   ...picking,
   produced: [

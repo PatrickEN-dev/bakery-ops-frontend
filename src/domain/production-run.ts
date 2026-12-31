@@ -13,7 +13,9 @@ export type IngredientUse = IngredientQuantity & { costCents: number };
 
 export type ProducedQuantity = ProductQuantity & { unitCostCents: number };
 
-type Picking = { picked: IngredientQuantity[]; recipes: { productId: string; recipe: Recipe }[] };
+type PickedQuantity = IngredientQuantity & { packPriceCents: number };
+
+type Picking = { picked: PickedQuantity[]; recipes: { productId: string; recipe: Recipe }[] };
 
 type Production = Picking & { produced: ProducedQuantity[]; pickedCostCents: number; extraUse: IngredientUse[] };
 
@@ -54,10 +56,18 @@ export function gramsOf(quantities: readonly IngredientQuantity[], ingredientId:
   return quantities.find((quantity) => quantity.ingredientId === ingredientId)?.grams ?? 0;
 }
 
-export function catalogOfNight<Items extends Pick<Catalog, "products">>(run: ProductionRun, catalog: Items): Items {
+export function catalogOfNight<Items extends Pick<Catalog, "products" | "ingredients">>(
+  run: ProductionRun,
+  catalog: Items,
+): Items {
   if (run.stage === "open") return catalog;
   const products = run.recipes.map(({ productId, recipe }) => ({ ...findById(catalog.products, productId), recipe }));
-  return { ...catalog, products };
+  const prices = new Map(run.picked.map(({ ingredientId, packPriceCents }) => [ingredientId, packPriceCents]));
+  const ingredients = catalog.ingredients.map((ingredient) => ({
+    ...ingredient,
+    packPriceCents: prices.get(ingredient.id) ?? ingredient.packPriceCents,
+  }));
+  return { ...catalog, products, ingredients };
 }
 
 export function batchesFor(product: Product, units: number): number {

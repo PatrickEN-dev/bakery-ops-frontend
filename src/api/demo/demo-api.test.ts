@@ -301,7 +301,21 @@ describe("demo commands", () => {
     expect(await api.getProductionRun()).toMatchObject({ stage: "produced", extraUse: [extraFlour] });
     await api.reopenLastStep({ productionDate: WEDNESDAY });
     const recipes = catalog.products.map(({ id: productId, recipe }) => ({ productId, recipe }));
-    expect(await api.getProductionRun()).toEqual({ ...run, stage: "picked", picked, recipes });
+    const pickedAtThePrice = picked.map((item) => ({
+      ...item,
+      packPriceCents: findById(catalog.ingredients, item.ingredientId).packPriceCents,
+    }));
+    expect(await api.getProductionRun()).toEqual({ ...run, stage: "picked", picked: pickedAtThePrice, recipes });
+  });
+
+  it("costs the same when a price changes between the picking and the count", async () => {
+    await pickTheoreticalQuantities();
+    await produceOrdersPlus(5);
+    const night = await api.getProductionRun();
+    await api.reopenLastStep({ productionDate: WEDNESDAY });
+    await setValues(api, [FLOUR_PRICE, 2 * 8_750]);
+    await produceOrdersPlus(5);
+    expect(await api.getProductionRun()).toEqual(night);
   });
 
   it("uses exactly what the recipes ask for on a right night", async () => {
@@ -657,7 +671,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":6}', '{"version":5,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":7}', '{"version":6,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

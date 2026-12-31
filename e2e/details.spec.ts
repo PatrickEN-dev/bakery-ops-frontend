@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { isPhone, openMenuOnPhone, row, type } from "./steps";
+import { confirmStep, isPhone, openMenuOnPhone, row, type } from "./steps";
 
 const answerOf = (page: Page) => page.getByRole("main").getByRole("heading", { level: 2 }).first();
 
@@ -155,8 +155,49 @@ test("a night with two deliveries has one delivery note for each day", async ({ 
   await expect(ordered).toHaveValue(units.toLocaleString("en"));
 });
 
-test("a customer without a route leads straight to the routes", async ({ page }) => {
-  await page.goto("/en/production/oven?item=routes");
-  await expect(page.getByLabel("Route 1 leaves at")).toBeVisible();
-  await expect(page.getByRole("dialog").getByLabel("Ovens", { exact: true })).toBeHidden();
+test("each delivery of a double night leaves with its own driver", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-08-15T12:00:00-03:00"));
+  await page.goto("/en/production");
+  await confirmStep(page, "Confirm picking");
+  await confirmStep(page, "Confirm production");
+  const route = page.getByRole("region", { name: "4:30 AM route" });
+  await expect(route.getByRole("button", { name: "It left" })).toHaveCount(2);
+  await route.getByRole("button", { name: "It left" }).first().click();
+  await route.getByRole("button", { name: "Driver" }).click();
+  const panel = page.getByRole("dialog", { name: "4:30 AM route, Sunday" });
+  await panel.getByLabel("Driver").fill("Bento");
+  await panel.getByRole("button", { name: "Save departure" }).click();
+  await expect(route).toContainText(/with Bento/);
+  await expect(route.getByRole("button", { name: "It left" })).toHaveCount(1);
+
+  await page.goto("/en/production/delivery-notes?route=route-1");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/^Driver\s*Bento$/).first()).toBeVisible();
+  await page.goto("/en/production/delivery-notes?route=route-1&day=2026-08-17");
+  await expect(page.getByText(/^Driver$/).first()).toBeVisible();
+  await expect(page.getByText(/Bento/)).toHaveCount(0);
+});
+
+test("a new customer is placed on a route, and the screen follows its card", async ({ page }) => {
+  await page.goto("/en/orders?item=new");
+  const creation = page.getByRole("dialog");
+  await creation.getByLabel("Name", { exact: true }).fill("Padoca Estrela");
+  await creation.getByRole("button", { name: /^(Create|Add|Save)/ }).click();
+  await page.getByRole("link", { name: "Choose the route" }).click();
+  const choice = page.getByLabel("Route of Padoca Estrela");
+  await expect(choice).toBeFocused();
+  await expect(choice).toBeInViewport();
+  await choice.selectOption({ index: 0 });
+  await expect(page.getByText("Padoca Estrela is now stop 4 of route 1.")).toBeAttached();
+  await expect(choice).toBeInViewport();
+});
+
+test("the closing time is compared with the first dough of the night", async ({ page }) => {
+  await page.goto("/en/orders?item=closing-time");
+  const panel = page.getByRole("dialog");
+  await expect(panel.getByRole("status")).toHaveText("The first dough of this night starts at 1:00 PM.");
+  await panel.getByLabel("Orders until").fill("15:00");
+  await expect(panel.getByRole("status")).toHaveText(
+    "The first dough of this night starts at 1:00 PM, before this time.",
+  );
 });

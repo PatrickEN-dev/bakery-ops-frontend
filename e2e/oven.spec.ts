@@ -113,14 +113,14 @@ test("a rack says until when its dough goes to the cold, and keeps every reading
 
   await measure(page, 1, "26", "Send to the cold room");
   await page.getByRole("button", { name: "Keep it stopped" }).press("Enter");
-  await page.clock.setFixedTime(at("12T12:10"));
+  await page.clock.setFixedTime(at("12T15:10"));
   await measure(page, 1, "23", "Send to the cold room");
   await expect(page.getByText("Rack 1 saved.")).toBeVisible();
   await page.reload();
   const readings = (await openRack(page, 1)).getByRole("listitem");
   await expect(readings.filter({ hasText: "26 °C, not sent to the cold" })).toContainText("12:00 PM");
-  await expect(readings.filter({ hasText: "Dough ready, 23 °C" })).toContainText("12:10 PM");
-  await expect(page.getByText("rests only 9 h 20 min in the cold")).toBeVisible();
+  await expect(readings.filter({ hasText: "Dough ready, 23 °C" })).toContainText("3:10 PM");
+  await expect(page.getByText("rests only 6 h 20 min in the cold")).toBeVisible();
   await expectAccessibleAndNarrow(page);
 });
 

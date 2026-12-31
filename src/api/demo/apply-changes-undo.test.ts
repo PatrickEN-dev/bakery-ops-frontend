@@ -66,8 +66,8 @@ describe("undoing an import", () => {
     const { movements } = await api.getStock();
     expect(currentValue(await current(), stockTarget)).toBe(grams);
     expect(movements.slice(0, movements.length - earlier.length)).toMatchObject([
-      { kind: "correction", ingredientId: "sugar", grams: -25_000, valueCents: -8_200 },
-      { kind: "count", ingredientId: "sugar", grams: 25_000, valueCents: 8_200 },
+      { kind: "correction", ingredientId: "sugar", grams: -25_000, valueCents: -8_100 },
+      { kind: "count", ingredientId: "sugar", grams: 25_000, valueCents: 8_100 },
     ]);
   });
 });

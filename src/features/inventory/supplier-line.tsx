@@ -23,7 +23,7 @@ export function SupplierLine({ ingredient, catalog, problem }: SupplierLineProps
 
   if (!isOpen) {
     return (
-      <div className="flex min-h-15 items-center justify-between gap-4 border-t border-line-soft py-2">
+      <div className="item-card mt-1.5 flex min-h-15 items-center justify-between gap-4 px-3.5 py-2">
         <p>
           <span className="block text-note text-soft">{text.boughtFrom}</span>
           <span className="font-medium">{supplier.name}</span>
@@ -38,7 +38,7 @@ export function SupplierLine({ ingredient, catalog, problem }: SupplierLineProps
     );
   }
   return (
-    <div className="grid gap-3 border-t border-line-soft pt-3">
+    <div className="mt-4 grid gap-3">
       <SupplierFields
         label={text.boughtFrom}
         suppliers={catalog.suppliers}

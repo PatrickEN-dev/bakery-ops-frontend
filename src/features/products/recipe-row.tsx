@@ -32,7 +32,7 @@ export function RecipeRow({
   const before = isEdited && messages.previously(messages.kilograms(format.recipeKilograms(savedGrams)));
   const note = [cost, before].filter(Boolean).join(", ");
   return (
-    <li className="makes-room-for-problem flex min-h-15 items-center gap-1 py-2">
+    <li className="makes-room-for-problem flex min-h-15 items-center gap-1 px-3 py-1.5">
       <div className={cn("min-w-0 flex-1", replacement && "text-soft")}>
         <span className={replacement ? undefined : "font-medium"}>{replacement ?? name}</span>
         {note && !replacement && <span className="block text-note text-soft">{note}</span>}

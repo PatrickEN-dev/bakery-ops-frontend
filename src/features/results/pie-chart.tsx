@@ -39,7 +39,7 @@ export function PieChart({ parts }: PieChartProps) {
             />
           ))}
         </svg>
-        <ul className="divide-y divide-line-soft">
+        <ul className="item-cards gap-1 *:px-3">
           {parts.map(({ id, name, share, swatch }) => (
             <li
               key={id}

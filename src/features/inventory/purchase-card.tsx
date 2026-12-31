@@ -72,9 +72,12 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
         </Button>
       </div>
       {isLate && <p className="mt-2 font-medium">{messages.tooLateFor(format.weekdayInSentence(neededOn))}</p>}
-      <ul className="mt-2 grid gap-2 sheet:mt-4">
+      <ul className="item-cards mt-3 sheet:mt-4">
         {needs.map((need) => (
-          <li key={need.ingredient.id} className="flex items-baseline justify-between gap-4">
+          <li
+            key={need.ingredient.id}
+            className={cn("flex items-baseline justify-between gap-4 px-3.5 py-2", isMain && "bg-white/8")}
+          >
             <span>
               {need.ingredient.name}
               <span className={cn("block text-note", softText)}>{describeNeed(need)}</span>
@@ -83,9 +86,7 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
           </li>
         ))}
         {needs.length > 1 && (
-          <li
-            className={cn("flex justify-between gap-4 border-t pt-2", isMain ? "border-white/20" : "border-line-soft")}
-          >
+          <li className="flex justify-between gap-4 bg-transparent px-3.5 pt-1">
             {text.total} <b>{format.price(purchaseCostCents(needs))}</b>
           </li>
         )}

@@ -15,7 +15,7 @@ export function UnitsTotal({ quantities, previousQuantities = quantities, produc
   const total = describeQuantities(localization, quantities, products);
   const previousTotal = describeQuantities(localization, previousQuantities, products);
   return (
-    <div className="border-b border-line-soft pb-3">
+    <div className="pb-3">
       <p className="flex flex-wrap items-baseline gap-x-3">
         <span role="status" className="text-total">
           {total}

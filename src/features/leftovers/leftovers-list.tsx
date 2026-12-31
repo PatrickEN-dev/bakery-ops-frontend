@@ -33,7 +33,7 @@ export function LeftoversList({ customers }: { customers: NamedLeftovers[] }) {
                     {format.units(totalUnits(items))}
                   </span>
                 ) : (
-                  <span className="rounded-field bg-side px-1.5 py-0.5 text-note whitespace-nowrap">
+                  <span className="rounded-field bg-white px-1.5 py-0.5 text-note whitespace-nowrap">
                     {text.noAnswer}
                   </span>
                 )}

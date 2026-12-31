@@ -119,7 +119,7 @@ export function OrderEditor({ group, forecast, describeUsualSale, onSaved }: Ord
         products={catalog.products}
         note={describeUsualSale(draftOrders)}
       />
-      <ul>
+      <ul className="grid gap-1.5">
         {group.lines.filter(isShown).map((line) => {
           const { order, name, label, step } = line;
           const key = orderKey(order);

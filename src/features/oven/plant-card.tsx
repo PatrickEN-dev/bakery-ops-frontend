@@ -29,13 +29,15 @@ export function PlantCard() {
       <div className="has-[p]:mb-3">
         <UndoNotice text={canUndo ? text.saved : null} onUndo={undo} onUndone={() => keepPlantChange(null)} />
       </div>
-      <div className="card lands overflow-hidden bg-white">
-        <ItemRow item="plant" action={isLocked ? "see" : "change"} className="py-3">
-          <span className="block font-semibold">{text.open} </span>
-          <span className="block text-soft">
-            {text.summary(plant.ovens, format.time(plant.ovenFrom), format.time(plant.ovenUntil))}
-          </span>
-        </ItemRow>
+      <div className="item-cards lands">
+        <div>
+          <ItemRow item="plant" action={isLocked ? "see" : "change"} className="py-3">
+            <span className="block font-semibold">{text.open} </span>
+            <span className="block text-soft">
+              {text.summary(plant.ovens, format.time(plant.ovenFrom), format.time(plant.ovenUntil))}
+            </span>
+          </ItemRow>
+        </div>
       </div>
     </div>
   );

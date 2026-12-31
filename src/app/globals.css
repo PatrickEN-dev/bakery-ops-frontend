@@ -8,6 +8,8 @@
   --color-side-hover: #f7f2e9;
   --color-tint: #fdfbf7;
   --color-band: #fff7df;
+  --color-item: #f5eddf;
+  --color-item-edge: #d6c3a6;
   --color-line: #e8dfd1;
   --color-line-soft: #f3ede3;
   --color-field: #8a7560;
@@ -161,6 +163,62 @@
   outline-offset: -1px;
 }
 
+@utility item-card {
+  border: 1px solid transparent;
+  border-radius: var(--radius-panel);
+  background-color: var(--color-item);
+}
+
+@utility item-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+
+  :where(& > *) {
+    border: 1px solid transparent;
+    border-radius: var(--radius-panel);
+    background-color: var(--color-item);
+    transition: border-color 150ms;
+  }
+
+  & > :has(> :is(a, button, summary):hover) {
+    border-color: var(--color-item-edge);
+  }
+
+  & > :has(> [aria-expanded="true"]) {
+    border-color: var(--color-butter);
+    background-color: var(--color-honey);
+  }
+}
+
+@utility item-table {
+  border-collapse: separate;
+  border-spacing: 0 0.25rem;
+
+  & > tbody > tr > * {
+    background-color: var(--color-item);
+  }
+
+  & > tbody > tr > :first-child {
+    border-start-start-radius: var(--radius-control);
+    border-end-start-radius: var(--radius-control);
+  }
+
+  & > tbody > tr > :last-child {
+    border-start-end-radius: var(--radius-control);
+    border-end-end-radius: var(--radius-control);
+  }
+
+  @media print {
+    border-spacing: 0;
+
+    & > tbody > tr > * {
+      border-top: 1px solid var(--color-line-soft);
+      border-radius: 0;
+    }
+  }
+}
+
 @utility crust {
   --score: rgb(255 230 163 / 0.055);
   background-color: var(--color-action);
@@ -212,7 +270,7 @@
 }
 
 @utility slides-rows {
-  & > li > * {
+  & > li {
     animation: var(--slide, none) 260ms var(--ease-settle) calc(var(--wait, 0ms) + var(--turn, 0) * 20ms) backwards;
   }
 
@@ -367,6 +425,7 @@
   :root {
     --color-page: #ffffff;
     --color-tint: #ffffff;
+    --color-item: #ffffff;
     --color-ink: #000000;
     --color-soft: #000000;
     --color-line-soft: #8c8c8c;

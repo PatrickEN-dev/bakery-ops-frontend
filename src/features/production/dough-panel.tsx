@@ -30,7 +30,7 @@ export function DoughPanel({ product, units, ingredients, plant }: DoughPanelPro
       <PanelBody isReadOnly>
         <p className="text-title text-balance">{text.doughs(doughs, unitsText)}</p>
         <h3 className="mt-4 text-soft">{text.inEach}</h3>
-        <ul className="divide-y divide-line-soft border-b border-line-soft">
+        <ul className="item-cards mt-2 *:px-3.5">
           {[...(waterGrams > 0 ? [water] : []), ...weighed].map(({ id, name, grams }) => (
             <li key={id} className="flex min-h-13 items-center justify-between gap-4">
               <span className="font-medium">{name}</span>
@@ -65,7 +65,7 @@ function WaterTemperature({ plant }: { plant: Plant }) {
           <span className="block font-medium">{text.tooHot(doughText)}</span>
         )}
       </p>
-      <div className="mt-1 divide-y divide-line-soft">
+      <div className="mt-3 grid gap-1.5">
         <NumberRow
           kind="units"
           name={text.flour}

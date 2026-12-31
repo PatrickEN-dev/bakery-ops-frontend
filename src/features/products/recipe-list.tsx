@@ -68,7 +68,7 @@ export function RecipeList({
 
   return (
     <>
-      <ul className="divide-y divide-line-soft border-b border-line-soft">
+      <ul className="item-cards mt-2">
         {rows.map(({ id, grams, savedGrams }) => {
           const amountKey = productFields.amount(id);
           const changeGrams = (typed: number, isRefused?: boolean) => change(amountKey, typed, savedGrams, isRefused);

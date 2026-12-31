@@ -42,7 +42,7 @@ export function ArrivedItem({ ingredient, ordered, today }: ArrivedItemProps) {
   const expiresOn = texts[expiryKey] ?? usual;
   const priceName = text.invoicePrice(packKind);
   return (
-    <ul aria-label={name} className="border-b border-line-soft *:border-b-0">
+    <ul aria-label={name} className="grid gap-1.5 not-last:mb-5">
       <QuantityRow
         name={name}
         note={text.ordered(describePacks(localization, ingredient, ordered.packs))}
@@ -65,7 +65,7 @@ export function ArrivedItem({ ingredient, ordered, today }: ArrivedItemProps) {
             maximum={MAX_PRICE_CENTS}
             onChange={(typed, isRefused) => change(priceKey, typed, ordered.packPriceCents, isRefused)}
           />
-          <div className="grid grid-cols-2 gap-3 pt-1 pb-4">
+          <div className="item-card mt-1.5 grid grid-cols-2 gap-3 px-3.5 pt-2 pb-3.5">
             <TextField
               type="date"
               label={messages.ingredientLots.expiryDate}

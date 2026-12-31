@@ -44,8 +44,8 @@ export function NewIngredientFields({
   const supplier = findById(suppliers, supplierId);
   const otherSuppliers = suppliers.filter((other) => other.id !== newId);
   return (
-    <li className="py-3">
-      <fieldset aria-labelledby={titleId} className="grid gap-3 rounded-control bg-tint px-3 pb-1">
+    <li>
+      <fieldset aria-labelledby={titleId} className="grid gap-3 px-3 pb-3">
         <div className="-mr-3 flex items-center justify-between gap-4 pt-1">
           <span id={titleId} className="font-semibold">
             {text.newIngredient}
@@ -79,7 +79,7 @@ export function NewIngredientFields({
           value={packKind}
           onChange={(chosen) => onChange({ ...ingredient, packKind: chosen })}
         />
-        <div className="divide-y divide-line-soft">
+        <div className="grid gap-1.5">
           <NumberRow
             kind="recipeGrams"
             name={text.packWeight}

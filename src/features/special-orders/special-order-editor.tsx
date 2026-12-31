@@ -124,7 +124,7 @@ export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEdi
           onChange={(typed) => changeText("deliveryDate", typed, saved.deliveryDate)}
         />
       </div>
-      <p role="status" className="border-b border-line-soft pt-2 pb-3 text-total">
+      <p role="status" className="pt-2 pb-3 text-total">
         {format.price(salesValueCents(draft.items, catalog.products))}
       </p>
       <SpecialOrderItems

@@ -70,9 +70,9 @@ export function DispatchForm({ productionDate, produced, catalog, lines, isNewSt
       isWaiting={isNewStep || confirmDispatch.isPending}
       onConfirm={() => confirmDispatch.mutate({ productionDate, dispatched })}
     >
-      <div className="divide-y divide-line-soft overflow-hidden rounded-t-panel">
+      <div className="grid gap-4 p-2 sheet:p-3">
         {missing.length > 0 && (
-          <ul className="divide-y divide-line-soft">
+          <ul className="item-cards">
             {missing.map(({ productId, name, units }) => (
               <li key={productId} className="bg-alert-pale">
                 <ItemRow item={productId} action="change" className="grid min-h-15 content-center">
@@ -108,7 +108,7 @@ function CustomersByRoute({ customers, lines }: { customers: Customer[]; lines: 
     const headingId = `route-${route.id}`;
     return (
       <section key={route.id} aria-labelledby={headingId}>
-        <div className="flex min-h-11 items-center justify-between gap-x-4 bg-tint px-4 sheet:px-5">
+        <div className="flex min-h-11 items-center justify-between gap-x-4 px-2">
           <h3 id={headingId} className="font-semibold first-letter:uppercase">
             {describeRoute(localization, route)}
           </h3>
@@ -120,7 +120,7 @@ function CustomersByRoute({ customers, lines }: { customers: Customer[]; lines: 
             {messages.shopFloor.routes.note}
           </GuardedLink>
         </div>
-        <ul className="divide-y divide-line-soft border-t border-line-soft">
+        <ul className="item-cards">
           {stops.map(({ customerId, shortName }) => {
             const ownLines = lines.filter(({ order }) => order.customerId === customerId);
             const changes = ownLines.filter((line) => line.units !== line.order.units).length;

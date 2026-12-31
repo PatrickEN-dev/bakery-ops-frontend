@@ -62,6 +62,7 @@ The last two sit below a line in the menu, because nobody opens them every day.
 - **Each screen opens with its answer**, in one sentence and large type. Details stay closed until someone opens them.
 - **Home shows only what is out of the ordinary**: stock that does not last, an order far from the usual, a holiday, a customer that got less, a night that used more than its recipes. When nothing needs attention, it says so in one line.
 - **At most one dark block**: the next thing to do, in brown with a pale yellow button. Beige, brown and pale yellow come from one list of tokens in `globals.css`, and red is kept for what needs attention.
+- **Each item is a card.** Every row of a list, a table or a panel sits on its own block, a little darker than the page, so a name and its number are read together. Its border only shows under the pointer.
 - **A row is a button.** It opens a panel beside the list, or over it on a phone. Nothing is saved before _Save_, leaving with unsaved numbers asks first, and what was saved can be undone.
 - **Chart titles say what the chart shows**, such as "French roll leads, with 36% of sales". Each chart in Results also opens as a table, and the days of a chart can be read with the arrow keys.
 - **Movement is short and says what changed.** Cards and rows arrive in less than half a second each time a screen opens, a saved row lights up, and nothing moves for people who asked their system for less motion.

@@ -15,16 +15,16 @@ export function PlantBreads({ saved, draft }: PlantBreadsProps) {
   const problemOf = (value: number) => (value === 0 ? text.atLeastOne : undefined);
   return (
     <>
-      <p aria-hidden="true" className="flex justify-end gap-2 text-note text-soft">
+      <p aria-hidden="true" className="flex justify-end gap-2 pr-3.25 text-note text-soft">
         <span className="w-20 text-right">{text.units}</span>
         <span className="w-16 text-right">{text.minutes}</span>
       </p>
-      <ul>
+      <ul className="item-cards mt-1">
         {saved.map(({ product: { id, name }, baking }, index) => {
           const { unitsPerCart, minutes } = draft[index]?.baking ?? baking;
           const isEdited = unitsPerCart !== baking.unitsPerCart || minutes !== baking.minutes;
           return (
-            <li key={id} className="makes-room-for-problem flex min-h-15 items-center gap-2 py-2">
+            <li key={id} className="makes-room-for-problem flex min-h-15 items-center gap-2 px-3 py-1.5">
               <p className="min-w-0 flex-1">
                 {name}
                 {isEdited && (

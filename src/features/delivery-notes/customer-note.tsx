@@ -16,7 +16,7 @@ type CustomerNoteProps = {
 };
 
 const cell =
-  "px-1.5 py-2 align-top font-normal first:pl-4 last:pr-4 sheet:px-3 sheet:first:pl-5 sheet:last:pr-5 print:px-3 print:py-0.5 print:first:pl-1 print:last:pr-1";
+  "px-1.5 py-2 align-top font-normal first:pl-2 last:pr-2 sheet:px-3 print:px-3 print:py-0.5 print:first:pl-1 print:last:pr-1";
 const onlyOnPaperOrWide = "max-sheet:hidden print:table-cell";
 
 export function CustomerNote({ name, stop, lines, products, productionDate, plant }: CustomerNoteProps) {
@@ -31,8 +31,8 @@ export function CustomerNote({ name, stop, lines, products, productionDate, plan
         </h3>
         {stop !== null && <span className="font-medium">{text.stop(stop)}</span>}
       </div>
-      <table aria-labelledby={headingId} className="w-full table-fixed">
-        <thead className="border-y border-line-soft bg-tint text-left text-note text-soft">
+      <table aria-labelledby={headingId} className="item-table w-full table-fixed px-2 pb-1 sheet:px-2 print:px-0">
+        <thead className="text-left text-note text-soft">
           <tr>
             <th scope="col" className={cn(cell, "w-2/5 sheet:w-1/3 print:w-1/3")}>
               {messages.results.product}
@@ -48,7 +48,7 @@ export function CustomerNote({ name, stop, lines, products, productionDate, plan
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line-soft">
+        <tbody>
           {lines.map(({ productId, units, lots }) => {
             const product = findById(products, productId);
             return (
@@ -73,7 +73,7 @@ export function CustomerNote({ name, stop, lines, products, productionDate, plan
           })}
         </tbody>
       </table>
-      <p className="hidden items-end gap-2 border-t border-line-soft px-4 pt-8 pb-4 text-soft sheet:flex sheet:px-5 print:flex print:px-1 print:pb-1">
+      <p className="hidden items-end gap-2 px-4 pt-8 pb-4 text-soft sheet:flex sheet:px-5 print:flex print:px-1 print:pb-1">
         {text.signature}
         <span aria-hidden="true" className="flex-1 border-b border-ink" />
       </p>

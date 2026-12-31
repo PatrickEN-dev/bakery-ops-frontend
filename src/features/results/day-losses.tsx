@@ -12,10 +12,8 @@ export function DayLosses({ date, records, products }: DayLossesProps) {
   return (
     <SidePanel isModal title={format.fullDate(date)} description={text.dayLossNote}>
       <PanelBody isReadOnly>
-        <p className="border-b border-line-soft pb-3 text-total">
-          {format.price(summarizeLosses(records).totalLossCents)}
-        </p>
-        <ul className="divide-y divide-line-soft">
+        <p className="pb-3 text-total">{format.price(summarizeLosses(records).totalLossCents)}</p>
+        <ul className="item-cards *:px-3.5">
           {products.map(({ productId, name, productionLossCents, salesLossCents, totalLossCents }) => (
             <li key={productId} className="flex min-h-15 items-center justify-between gap-4">
               <span>

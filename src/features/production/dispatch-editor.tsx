@@ -41,7 +41,7 @@ export function DispatchEditor({ title, lines, nameOf, products, produced, onSav
       }
     >
       <UnitsTotal quantities={quantities} products={products} />
-      <ul>
+      <ul className="grid gap-1.5">
         {lines
           .filter(({ order }) => order.units > 0)
           .map((line) => {

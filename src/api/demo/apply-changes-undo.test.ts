@@ -57,7 +57,7 @@ describe("undoing an import", () => {
     expect(saved.at(-1)).toBe(before);
   });
 
-  it("records a stock count and its undo as two movements, valued with the imported price", async () => {
+  it("records the undo of a stock count as a correction of the same value", async () => {
     const { api, current } = await bakeryWithTypedValues();
     const { movements: earlier } = await api.getStock();
     const grams = currentValue(await current(), stockTarget) ?? 0;
@@ -66,7 +66,7 @@ describe("undoing an import", () => {
     const { movements } = await api.getStock();
     expect(currentValue(await current(), stockTarget)).toBe(grams);
     expect(movements.slice(0, movements.length - earlier.length)).toMatchObject([
-      { kind: "count", ingredientId: "sugar", grams: -25_000, valueCents: -8_100 },
+      { kind: "correction", ingredientId: "sugar", grams: -25_000, valueCents: -8_200 },
       { kind: "count", ingredientId: "sugar", grams: 25_000, valueCents: 8_200 },
     ]);
   });

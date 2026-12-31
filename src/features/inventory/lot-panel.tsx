@@ -38,7 +38,7 @@ export function LotPanel({ lot, catalog, run }: LotPanelProps) {
   return (
     <SidePanel title={ingredient.name} description={describeExpiry(localization, lot, run.productionDate)}>
       <PanelBody>
-        <dl className="divide-y divide-line-soft border-b border-line-soft">
+        <dl className="item-cards *:px-3.5">
           {facts.map(({ label, value }) => (
             <div key={label} className="flex min-h-12 items-center justify-between gap-4">
               <dt className="text-soft">{label}</dt>
@@ -50,7 +50,7 @@ export function LotPanel({ lot, catalog, run }: LotPanelProps) {
         {receivers.length > 0 && (
           <>
             <h3 className="mt-6 text-section font-semibold">{describeReceivers()}</h3>
-            <ul className="mt-1 divide-y divide-line-soft">
+            <ul className="item-cards mt-2 *:px-3.5">
               {receivers.map(({ id, name = customerName(id), productionDates }) => (
                 <li key={id} className="flex min-h-11 items-center justify-between gap-4 py-1.5">
                   {name}
@@ -65,7 +65,7 @@ export function LotPanel({ lot, catalog, run }: LotPanelProps) {
           </>
         )}
         {nights.length > 0 && <h3 className="mt-6 text-section font-semibold">{text.nights}</h3>}
-        <ul className="mb-2 divide-y divide-line-soft">
+        <ul className="item-cards mt-2 mb-2 *:px-3.5">
           {nights.map(({ productionDate, grams, isDelivered, productIds }) => (
             <li key={productionDate} className="py-3">
               <p className="flex justify-between gap-4 font-medium">

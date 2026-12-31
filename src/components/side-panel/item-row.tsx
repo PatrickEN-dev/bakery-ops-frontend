@@ -5,9 +5,10 @@ import { cn } from "../cn";
 import { usePanel } from "./use-panel";
 
 const layouts = {
-  row: "sheet:px-5",
+  row: "px-4 sheet:px-5",
+  compact: "px-3.5",
   column:
-    "sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 sheet:@max-xl:px-2 wide:@min-xl:p-5",
+    "px-4 sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 sheet:@max-xl:px-2 wide:@min-xl:p-5",
 };
 
 type ItemRowProps = {
@@ -26,13 +27,13 @@ export function ItemRow({ item, action, layout = "row", className, children }: I
       type="button"
       {...panel.triggerFor(item)}
       className={cn(
-        "group/row flex w-full items-center gap-3 px-4 text-left -outline-offset-2 transition-colors hover:bg-tint aria-expanded:bg-band data-saved:animate-saved sheet:gap-5",
+        "group/row flex w-full items-center gap-3 rounded-[inherit] text-left -outline-offset-2 data-saved:animate-saved sheet:gap-5",
         layouts[layout],
       )}
     >
       <span className="sr-only">{messages.rowActions[action]} </span>
       <span className={cn("min-w-0 flex-1", className)}>{children}</span>
-      {layout === "row" && <RowIcon />}
+      {layout !== "column" && <RowIcon />}
     </button>
   );
 }

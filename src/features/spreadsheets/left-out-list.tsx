@@ -14,7 +14,7 @@ export function LeftOutList({ leftOut, unanswered = [], catalog }: LeftOutListPr
   if (leftOut.length === 0 && unanswered.length === 0) return null;
   return (
     <TitledSection title={text.leftOut}>
-      <div className="card lands divide-y divide-line-soft bg-white">
+      <div className="item-cards lands">
         {unanswered.length > 0 && (
           <Reason title={text.unansweredQuestions} count={unanswered.length} lines={unanswered} />
         )}
@@ -35,7 +35,7 @@ function Reason({ title, count, lines }: { title: string; count: number; lines: 
   const { format } = useLocalization();
   return (
     <details className="group">
-      <summary className="flex min-h-13 items-center gap-3 px-4 py-2 font-medium -outline-offset-2 hover:bg-tint sheet:px-5">
+      <summary className="flex min-h-13 items-center gap-3 rounded-[inherit] px-4 py-2 font-medium -outline-offset-2 sheet:px-5">
         <span className="flex-1">{title}</span>
         <b>{format.units(count)}</b>
         <ChevronDown aria-hidden="true" className="size-4 text-soft transition-transform group-open:rotate-180" />

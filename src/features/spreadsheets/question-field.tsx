@@ -21,7 +21,7 @@ export function QuestionField({ question, answer, onAnswer }: QuestionFieldProps
         {options.map((option) => (
           <label
             key={option.answer}
-            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control border border-field px-4 font-medium outline-accent hover:border-ink hover:bg-tint has-checked:border-accent has-checked:bg-band has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control border border-field bg-white px-4 font-medium outline-accent hover:border-ink hover:bg-tint has-checked:border-accent has-checked:bg-band has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
           >
             <input
               type="radio"

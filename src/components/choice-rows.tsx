@@ -28,21 +28,15 @@ export function ChoiceRows<Value extends string>({
           {problem}
         </p>
       )}
-      <div
-        className={
-          isCompact
-            ? "flex flex-wrap gap-2"
-            : "divide-y divide-line-soft overflow-hidden rounded-control border border-field"
-        }
-      >
+      <div className={isCompact ? "flex flex-wrap gap-2" : "grid gap-1.5"}>
         {options.map((option, index) => (
           <label
             key={option.value}
             className={cn(
-              "relative flex cursor-pointer items-center px-3 -outline-offset-2 outline-accent hover:bg-tint has-checked:bg-band has-checked:font-semibold has-focus-visible:outline-2",
+              "relative flex cursor-pointer items-center px-3 -outline-offset-2 outline-accent has-checked:border-accent has-checked:bg-band has-checked:font-semibold has-focus-visible:outline-2",
               isCompact
-                ? "min-h-11 rounded-control border border-field has-checked:border-accent forced-colors:has-checked:border-4"
-                : "min-h-12 gap-3",
+                ? "min-h-11 rounded-control border border-field hover:bg-tint forced-colors:has-checked:border-4"
+                : "item-card min-h-12 gap-3 hover:border-item-edge",
             )}
           >
             <input

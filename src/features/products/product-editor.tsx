@@ -129,7 +129,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
         }
         problemOf={problemOf}
       />
-      <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">
+      <div className="mt-2 grid gap-1.5">
         <NumberRow
           kind="units"
           name={text.yield}
@@ -154,7 +154,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
         />
       </div>
       {!isNew && (
-        <div className="border-t border-line-soft py-1">
+        <div className="mt-2 py-1">
           <ShowAllButton
             isOpen={isNaming || isNameMissing}
             label={text.nameAndKind}
@@ -163,7 +163,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
           {(isNaming || isNameMissing) && nameAndKind}
         </div>
       )}
-      <p className="border-t border-line-soft pt-3 text-note text-soft">{text.ingredientPrices}</p>
+      <p className="pt-2 text-note text-soft">{text.ingredientPrices}</p>
       {product && <DeleteProduct product={product} use={use} onDeleted={onSaved} />}
     </EditorPanel>
   );

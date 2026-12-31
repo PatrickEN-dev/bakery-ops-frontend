@@ -19,7 +19,7 @@ export function SpecialOrderDetail({ order, supply, products }: SpecialOrderDeta
     >
       <PanelBody isReadOnly>
         <UnitsTotal quantities={order.items} products={products} />
-        <ul className="divide-y divide-line-soft">
+        <ul className="item-cards *:px-3.5">
           {order.items.map(({ productId, units }) => (
             <li key={productId} className="flex min-h-13 items-center justify-between gap-4">
               {findById(products, productId).name}

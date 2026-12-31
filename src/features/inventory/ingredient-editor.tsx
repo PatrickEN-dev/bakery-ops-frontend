@@ -146,7 +146,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         onChange={(typed, isRefused) => change(countKey, typed, balanceGrams, isRefused)}
       />
       {missingGrams > 0 && (
-        <div className="pb-4">
+        <div className="py-4">
           <ChoiceRows
             isCompact
             label={messages.ingredientLots.whatHappened(
@@ -161,9 +161,9 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         </div>
       )}
       <LotList lots={stock.lots.filter(({ ingredientId }) => ingredientId === id)} today={run.productionDate} />
-      <dl className="divide-y divide-line-soft border-y border-line-soft">
+      <dl className="item-cards mt-4 mb-5 *:px-3.5">
         {lines.map(({ label, grams }) => (
-          <div key={label} className="flex min-h-12 items-center justify-between gap-4">
+          <div key={label} className="flex min-h-12 items-center justify-between gap-4 py-1.5">
             <dt className="text-soft">{label}</dt>
             <dd className="font-medium whitespace-nowrap">{kilograms(grams)}</dd>
           </div>

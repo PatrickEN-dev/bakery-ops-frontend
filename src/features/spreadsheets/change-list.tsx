@@ -18,7 +18,7 @@ export function ChangeList({ kind, changes, catalog }: ChangeListProps) {
     <TitledSection title={text.workbook.sheets[kind]}>
       <LongList items={changes}>
         {(shown) => (
-          <RowList className="px-4 sheet:px-5">
+          <RowList className="*:px-4 sheet:*:px-5">
             {shown.map((change) => {
               const { target, shownFrom, to, otherName } = change;
               const before = isNewValue(change) ? text.newValue : describeValue(localization, kind, shownFrom);

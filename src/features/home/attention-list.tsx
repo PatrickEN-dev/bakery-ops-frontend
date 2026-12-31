@@ -56,7 +56,7 @@ export function AttentionList({ forecast, catalog, history, plant, floor }: Atte
           <li key={fact}>
             <GuardedLink
               href={item ? `/${language}${page}?item=${item}` : `/${language}${page}`}
-              className="group/row flex min-h-15 items-center gap-3 px-4 py-2.5 -outline-offset-2 transition-colors hover:bg-tint sheet:gap-5 sheet:px-5"
+              className="group/row flex min-h-15 items-center gap-3 rounded-[inherit] px-4 py-2.5 -outline-offset-2 sheet:gap-5 sheet:px-5"
             >
               <span className="min-w-0 flex-1 sheet:grid sheet:grid-cols-2 sheet:items-baseline sheet:gap-x-6">
                 <span className={cn("block font-semibold first-letter:uppercase", isUrgent && "text-alert")}>

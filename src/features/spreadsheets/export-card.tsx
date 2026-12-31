@@ -56,13 +56,13 @@ export function ExportCard({ data, titleRef }: ExportCardProps) {
         {text.downloadAll}
       </Button>
       <p className="mt-5 text-note text-soft">{text.shareHint}</p>
-      <ul className="mt-1 divide-y divide-line-soft">
+      <ul className="item-cards mt-3">
         {SHEETS_ON_THEIR_OWN.map((sheet) => (
           <li key={sheet}>
             <button
               type="button"
               onClick={() => download.mutate({ sheets: [sheet], title: names[sheet] })}
-              className="group/row flex min-h-12 w-full items-center justify-between gap-4 rounded-control text-left font-medium hover:text-accent"
+              className="group/row flex min-h-12 w-full items-center justify-between gap-4 rounded-[inherit] px-3.5 text-left -outline-offset-2 font-medium hover:text-accent"
             >
               <span>
                 <span className="sr-only">{text.download} </span>

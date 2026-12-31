@@ -46,9 +46,9 @@ export function CartFacts({ entry, product, run, catalog, plant, onUndone }: Car
         </ul>
       )}
       <h3 className="mt-4 font-semibold">{text.goesTo}</h3>
-      <ul>
+      <ul className="item-cards mt-2 *:px-3.5">
         {customerIds.map((customerId) => (
-          <li key={customerId} className="flex min-h-8 items-center justify-between gap-4">
+          <li key={customerId} className="flex min-h-10 items-center justify-between gap-4">
             {findById(catalog.customers, customerId).shortName}
             <span className="font-medium">
               {format.units(totalUnits(cart.lines.filter((line) => line.customerId === customerId)))}
@@ -92,7 +92,7 @@ function Readings({ entry: { cart, status, readings }, run, onUndone }: Readings
   const shown = status.heldAt ? [...status.done, status.heldAt] : status.done;
   if (shown.length === 0) return null;
   return (
-    <ul className="divide-y divide-line-soft border-b border-line-soft">
+    <ul className="item-cards mt-4 *:px-3.5">
       {shown.map((reading) => (
         <li
           key={reading.step}
@@ -126,7 +126,7 @@ function CartLabel({ cartNumber, product, run: { productionDate }, catalog, plan
   return (
     <>
       <h3 className="mt-4 font-semibold">{text.label}</h3>
-      <ul className="mt-1.5 grid gap-0.5 rounded-control border border-line px-3 py-2">
+      <ul className="item-card mt-2 grid gap-0.5 px-3.5 py-2.5">
         <li className="font-semibold">{text.lot(lotOf(productionDate, cartNumber))}</li>
         <li>{text.madeOn(format.dayAndMonth(productionDate))}</li>
         <li>{text.bestBefore(format.dayAndMonth(bestBefore(plant, product, productionDate)))}</li>

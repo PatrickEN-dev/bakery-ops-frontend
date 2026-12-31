@@ -38,7 +38,7 @@ export function QuantityRow({
   const noteId = useId();
   const stepText = format.units(step);
   return (
-    <li className="makes-room-for-problem flex min-h-15.5 flex-wrap items-center gap-1 select-none border-b border-line-soft py-2 last:border-b-0">
+    <li className="item-card makes-room-for-problem flex min-h-15 flex-wrap items-center gap-1 px-2.5 py-1.5 select-none sheet:px-3">
       <div className={cn("min-w-0 flex-1", replacement && "text-soft")}>
         {replacement ?? name}
         {note && !replacement && (
@@ -84,7 +84,7 @@ export function QuantityRow({
           </Button>
         </div>
       )}
-      {action}
+      {action && <div className="-mr-2">{action}</div>}
       {detail && <p className="w-full text-note text-soft">{detail}</p>}
     </li>
   );

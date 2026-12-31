@@ -23,7 +23,7 @@ export function CountList({ rows, onCount }: CountListProps) {
 
   return (
     <>
-      <ul className="divide-y divide-line-soft">
+      <ul className="item-cards p-2 sheet:p-3">
         {rows
           .filter((row) => showsAll || isInUse(row))
           .map((row) => (
@@ -31,7 +31,7 @@ export function CountList({ rows, onCount }: CountListProps) {
           ))}
       </ul>
       {othersCount > 0 && (
-        <div className="border-t border-line-soft px-4 py-1 sheet:px-5">
+        <div className="px-4 pb-2 sheet:px-5">
           <ShowAllButton
             isOpen={showsAll}
             label={showsAll ? text.showFewer : text.showOthers(othersCount)}

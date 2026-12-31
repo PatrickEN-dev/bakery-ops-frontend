@@ -42,9 +42,9 @@ export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
           value={subject}
           onChange={setSubject}
         />
-        <ul className="mt-2 divide-y divide-line-soft">
+        <ul className="item-cards mt-3 *:px-3.5">
           {rows.map(({ id, name, description, occurredAt, quantity, valueCents }) => (
-            <li key={id} className="flex min-h-15 items-center justify-between gap-4">
+            <li key={id} className="flex min-h-15 items-center justify-between gap-4 py-2">
               <span>
                 {name}
                 <span className="block text-note text-soft">

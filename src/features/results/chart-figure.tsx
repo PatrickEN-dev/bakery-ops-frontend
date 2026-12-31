@@ -28,15 +28,18 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
           {messages.results.showTable}
           <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180" />
         </summary>
-        <table aria-labelledby={titleId} className="w-full max-sheet:text-small max-[22.5rem]:text-note">
-          <thead className="border-y border-line-soft bg-tint text-note text-soft">
+        <table
+          aria-labelledby={titleId}
+          className="item-table w-full px-2 pb-1 sheet:px-3 max-sheet:text-small max-[22.5rem]:text-note"
+        >
+          <thead className="text-note text-soft">
             <tr>
               {table.columns.map((column) => (
                 <th
                   key={column}
                   scope="col"
                   className={cn(
-                    "h-8 p-1.5 text-right font-medium first:pl-4 first:text-left last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:first:pl-6 sheet:last:pr-6",
+                    "h-8 p-1.5 text-right font-medium first:text-left max-[22.5rem]:px-1 sheet:px-3",
                     column === table.wideOnlyColumn && "max-sheet:hidden",
                   )}
                 >
@@ -45,12 +48,12 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-line-soft">
+          <tbody>
             {table.rows.map(({ id, cells: [name, ...values] }) => (
               <tr key={id} className="h-10 sheet:h-9">
                 <th
                   scope="row"
-                  className="pr-1.5 pl-4 text-left font-medium first-letter:uppercase max-sheet:w-1/2 max-sheet:hyphens-auto max-[22.5rem]:pr-1 sheet:pl-6"
+                  className="px-1.5 text-left font-medium first-letter:uppercase max-sheet:w-1/2 max-sheet:hyphens-auto max-[22.5rem]:px-1 sheet:px-3"
                 >
                   {name}
                 </th>
@@ -60,7 +63,7 @@ export function ChartFigure({ title, note, table, className, children }: ChartFi
                     <td
                       key={column}
                       className={cn(
-                        "px-1.5 text-right last:pr-4 max-[22.5rem]:px-1 sheet:px-3 sheet:last:pr-6",
+                        "px-1.5 text-right max-[22.5rem]:px-1 sheet:px-3",
                         column === table.wideOnlyColumn && "max-sheet:hidden",
                       )}
                     >

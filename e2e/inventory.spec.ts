@@ -50,7 +50,8 @@ test("a purchase that arrives after the night that needs it keeps its warning un
   await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeVisible();
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Semi-cured cheese/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /salt/ })).toHaveCount(0);
 });
 
 test("an order is copied as a text to send", async ({ page }) => {

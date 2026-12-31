@@ -5,19 +5,17 @@ import { cn } from "./cn";
 type StepMarkerProps = {
   position: number;
   state: ReturnType<typeof nightSteps>[number]["state"];
-  className?: string;
 };
 
-const colors = { done: "bg-band text-accent", current: "bg-honey text-ink", later: "bg-side text-soft" };
+const colors = { done: "bg-white text-accent", current: "bg-honey text-ink", later: "bg-white text-soft" };
 
-export function StepMarker({ position, state, className }: StepMarkerProps) {
+export function StepMarker({ position, state }: StepMarkerProps) {
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex size-6 shrink-0 items-center justify-center rounded-full text-note font-semibold",
         colors[state],
-        className,
       )}
     >
       {state === "done" ? <Check className="size-4 stroke-[2.5]" /> : position}

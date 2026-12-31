@@ -25,13 +25,14 @@ export function LotList({ lots, today }: LotListProps) {
   if (inStock.length + finished.length === 0) return null;
   return (
     <>
-      <h3 className="mt-2 font-semibold">{text.title}</h3>
-      <ul className="-mx-4 mb-4 divide-y divide-line-soft sheet:-mx-5">
+      <h3 className="mt-5 mb-2 font-semibold">{text.title}</h3>
+      <ul className="item-cards mb-5">
         {[...inStock, ...finished].map((lot) => (
           <li key={lot.id}>
             <ItemRow
               item={panelItems.lot(lot)}
               action="see"
+              layout="compact"
               className="flex min-h-13 items-center justify-between gap-4 py-2"
             >
               <span>

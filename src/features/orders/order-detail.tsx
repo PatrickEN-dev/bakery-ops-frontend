@@ -39,7 +39,7 @@ export function OrderDetail({ group, run, products, describeUsualSale }: OrderDe
           products={products}
           note={describeUsualSale(group.lines.map(({ order }) => order))}
         />
-        <ul className="divide-y divide-line-soft">
+        <ul className="item-cards *:px-3.5">
           {lines.map(({ key, name, units, note }) => (
             <li key={key} className="flex min-h-13 items-center justify-between gap-4">
               <span>

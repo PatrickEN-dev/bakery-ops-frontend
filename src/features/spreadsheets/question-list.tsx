@@ -21,7 +21,7 @@ export function QuestionList({ questions, answers, catalog, productionDate, onAn
     <TitledSection title={localization.messages.spreadsheets.questions}>
       <LongList items={questions}>
         {(shown) => (
-          <div className="card lands divide-y divide-line-soft bg-white px-4 sheet:px-5">
+          <div className="item-cards lands *:px-4 sheet:*:px-5">
             {shown.map((question) => (
               <QuestionField
                 key={question.id}

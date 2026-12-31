@@ -59,7 +59,7 @@ export function LeftoversEditor({ customer, deliveryDate, productionDate, produc
       savedValues={Object.fromEntries(savedItems.map(({ productId, units }) => [productId, units]))}
       onSave={() => store(draftItems)}
     >
-      <div className="grid gap-3 border-b border-line-soft pb-4">
+      <div className="grid gap-3 pb-1">
         <p role="status" className="text-total">
           {isUntouched
             ? text.whatWasLeft
@@ -76,10 +76,10 @@ export function LeftoversEditor({ customer, deliveryDate, productionDate, produc
           </Button>
         )}
       </div>
-      <p aria-hidden="true" className="pt-3 text-right text-note text-soft">
+      <p aria-hidden="true" className="pt-3 pr-3.5 pb-1 text-right text-note text-soft">
         {text.unitsLeft}
       </p>
-      <div className="divide-y divide-line-soft">
+      <div className="grid gap-1.5">
         {draftItems.map(({ productId, units }) => {
           const product = findById(products, productId);
           const receivedText = format.units(unitsOf(received, productId));

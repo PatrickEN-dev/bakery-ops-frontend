@@ -25,7 +25,7 @@ export function DifferenceQuestion({
       title={messages.reviewTitle(differences.length)}
       description={description}
       details={
-        <ul className="mt-3 divide-y divide-line-soft border-y border-line-soft">
+        <ul className="item-cards mt-3 *:px-3.5">
           {differences.map(({ name, now, expected }) => (
             <li key={name} className="flex min-h-12 items-center justify-between gap-4">
               {name}

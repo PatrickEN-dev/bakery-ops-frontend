@@ -17,8 +17,8 @@ export function LatestMovements({ movements, ingredientId }: LatestMovementsProp
   if (latest.length === 0) return null;
   return (
     <>
-      <h3 className="mt-6 mb-1 font-semibold">{text.latestMovements}</h3>
-      <ul className="divide-y divide-line-soft">
+      <h3 className="mt-6 mb-2 font-semibold">{text.latestMovements}</h3>
+      <ul className="item-cards *:px-3.5">
         {latest.map((movement) => (
           <li key={movement.id} className="flex min-h-13 items-center justify-between gap-4">
             <span>

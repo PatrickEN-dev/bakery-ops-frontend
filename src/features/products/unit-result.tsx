@@ -9,7 +9,7 @@ export function UnitResult({ salePriceCents, unitCostCents, savedUnitCostCents }
   const text = messages.products;
   if (unitCostCents === null) {
     return (
-      <p role="status" className="border-y border-line-soft py-3 text-soft">
+      <p role="status" className="px-3.5 py-3 text-soft">
         {text.costIsUnknown}
       </p>
     );
@@ -18,7 +18,7 @@ export function UnitResult({ salePriceCents, unitCostCents, savedUnitCostCents }
   const cost = format.price(unitCostCents);
   const costBefore = savedUnitCostCents === null ? cost : format.price(savedUnitCostCents);
   return (
-    <p role="status" className="border-y border-line-soft py-3">
+    <p role="status" className="px-3.5 py-3">
       {salePriceCents > 0 && (
         <span className={cn("block text-result font-semibold", marginCents <= 0 && "text-alert")}>
           {marginCents <= 0 ? text.loses(format.price(-marginCents)) : text.leaves(format.price(marginCents))}

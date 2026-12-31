@@ -36,10 +36,10 @@ export function PurchaseEditor({ purchase, onPlaced }: PurchaseEditorProps) {
       savesUnchanged
       onSave={place}
     >
-      <p role="status" className="border-b border-line-soft pb-3 text-total">
+      <p role="status" className="pb-3 text-total">
         {format.price(purchaseCostCents(chosen))}
       </p>
-      <ul>
+      <ul className="grid gap-1.5">
         {needs.map(({ ingredient, packsToBuy: suggestedPacks }, index) => {
           const packs = chosen[index]?.packsToBuy ?? suggestedPacks;
           return (

@@ -27,7 +27,7 @@ export function NightChart({ nights, heaviest, beyondTheOven, products }: NightC
   return (
     <ul
       aria-label={messages.nextNights.nights}
-      className="card lands @container divide-line-soft overflow-hidden bg-white max-sheet:divide-y sheet:grid sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:grid-rows-[1fr_auto] sheet:divide-x"
+      className="item-cards lands @container sheet:h-110 sheet:auto-cols-fr sheet:grid-flow-col sheet:grid-cols-none sheet:grid-rows-[1fr_auto] sheet:gap-y-0"
     >
       {nights.map((night) => {
         const besidesBread = madeBesidesTheBread(night, products);
@@ -54,7 +54,7 @@ export function NightChart({ nights, heaviest, beyondTheOven, products }: NightC
             ) : (
               <GuardedLink
                 href={`/${language}/orders`}
-                className="group/row flex w-full items-center px-4 -outline-offset-2 transition-colors hover:bg-tint sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 sheet:@max-xl:px-2 wide:@min-xl:p-5"
+                className="group/row flex w-full items-center rounded-[inherit] px-4 -outline-offset-2 sheet:row-span-2 sheet:grid sheet:grid-rows-subgrid sheet:items-stretch sheet:p-4 sheet:@max-xl:px-2 wide:@min-xl:p-5"
               >
                 <span className="sr-only">{messages.nextNights.seeOrders} </span>
                 <span className={nightLayout}>{content}</span>

@@ -49,7 +49,7 @@ export function SpecialOrderItems({
 
   return (
     <>
-      <ul>
+      <ul className="grid gap-1.5">
         {items.map(({ productId, units }) => {
           const { name, orderStep } = findById(products, productId);
           const savedUnits = unitsOf(savedItems, productId);

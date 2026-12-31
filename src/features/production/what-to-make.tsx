@@ -25,12 +25,13 @@ export function WhatToMake({ orders, products, plant }: WhatToMakeProps) {
     .filter(({ units }) => units > 0);
 
   const list = (
-    <ul className="divide-y divide-line-soft">
+    <ul className="item-cards">
       {ordered.map(({ product, units }) => (
         <li key={product.id}>
           <ItemRow
             item={panelItems.dough(product)}
             action="see"
+            layout="compact"
             className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-x-3"
           >
             <span>{product.name} </span>
@@ -51,13 +52,13 @@ export function WhatToMake({ orders, products, plant }: WhatToMakeProps) {
           {text.whatToMakeTotal(total)}
           <ChevronDown aria-hidden="true" className="size-4.5 text-soft transition-transform group-open:rotate-180" />
         </summary>
-        <div className="border-t border-line-soft">{list}</div>
+        <div className="p-2 pt-0">{list}</div>
       </details>
     );
   }
   return (
-    <Panel aria-labelledby={titleId} className="overflow-hidden pt-5">
-      <div className="mb-1 flex items-baseline justify-between gap-4 px-5">
+    <Panel aria-labelledby={titleId} className="p-3 pt-5">
+      <div className="mb-3 flex items-baseline justify-between gap-4 px-2">
         <h3 id={titleId} className="text-section font-semibold">
           {text.whatToMake}
         </h3>

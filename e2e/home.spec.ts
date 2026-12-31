@@ -10,14 +10,19 @@ import {
   type,
 } from "./steps";
 
+const CHEESE_WARNING = /^Semi-cured cheese: 3\skg will expire unused on Sunday, August 16/;
+
 test("the home screen shows the night, what needs attention and the last days", async ({ page }) => {
   await page.goto("/en");
   await expect(page.getByText("For 9 customers, with 1 special order. 8% more than usual for Thursday.")).toBeVisible();
   const steps = page.getByRole("list", { name: "Steps of the night" });
   await expect(steps.getByRole("listitem")).toHaveText([/^Pick the ingredients/, /To do$/, /To do$/]);
   const attention = page.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
-  await expect(attention).toHaveCount(1);
-  await expect(attention).toContainText("1 box of 20 kg, for the special order of Marta Luneta. Buy by Thursday.");
+  await expect(attention).toHaveCount(2);
+  await expect(attention.first()).toContainText(
+    "1 box of 20 kg, for the special order of Marta Luneta. Buy by Thursday.",
+  );
+  await expect(attention.last()).toContainText(CHEESE_WARNING);
   const lastDays = page.getByRole("region", { name: "Last 7 days" });
   await expect(lastDays.getByRole("link")).toHaveCount(3);
   await expect(lastDays.getByRole("heading", { level: 3 })).toHaveText(/^Sales are \d+% below the 7 days before$/);
@@ -25,23 +30,23 @@ test("the home screen shows the night, what needs attention and the last days", 
 
 test("an exception leaves the home screen once it is solved", async ({ page }) => {
   await page.goto("/en");
+  const attention = page.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
   await page.getByRole("link", { name: /^Buy chicken breast/ }).click();
   await buyMissingChicken(page);
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
+  await expect(attention).toHaveText([CHEESE_WARNING]);
 
   await page.getByRole("link", { name: "Inventory", exact: true }).click();
   await countStock(page, "Wheat flour", "1300");
   await expect(page.getByText("Saved: Wheat flour.")).toBeVisible();
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  const attention = page.getByRole("region", { name: "Needs attention" }).getByRole("listitem");
-  await expect(attention).toHaveCount(1);
-  await expect(attention).toContainText("Lasts 5 days and has to last 8. Buy by Friday.");
+  await expect(attention).toHaveCount(2);
+  await expect(attention.first()).toContainText("Lasts 5 days and has to last 8. Buy by Friday.");
   await attention.getByRole("link", { name: /^Buy wheat flour/ }).click();
   await page.getByRole("button", { name: "I bought it" }).click();
   await expect(page.getByRole("heading", { name: "Nothing to buy" })).toBeFocused();
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Nothing needs attention" })).toBeVisible();
+  await expect(attention).toHaveText([CHEESE_WARNING]);
 });
 
 test("the home screen follows the night step by step", async ({ page }) => {

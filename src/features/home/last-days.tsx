@@ -58,12 +58,12 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
         <p className="text-soft max-sheet:text-small">{describeComparedPeriod(localization, period)}</p>
       </div>
       <div className="grid gap-3 sheet:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sheet:gap-4">
-        <RowList className="wait-2 grid">
+        <RowList className="wait-2">
           {figures.map(({ topic, cents, detail, isWorse }) => (
             <li key={topic} className="grid">
               <GuardedLink
                 href={`/${language}/results?topic=${topic}&days=${DAYS_PER_WEEK}`}
-                className="group/row flex items-center gap-3 px-4 py-3 -outline-offset-2 transition-colors hover:bg-tint sheet:px-5"
+                className="group/row flex items-center gap-3 rounded-[inherit] px-4 py-3 -outline-offset-2 sheet:px-5"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-soft">{topics[topic]} </span>

@@ -174,7 +174,7 @@ export function NightEditor({ night, products, forecast, history, plant, onSaved
         </Button>
       )}
       <p className="mt-3 text-note text-soft">{text.lastSalesNote(format.weekdayInSentence(deliveryDate))}</p>
-      <ul ref={breads}>
+      <ul ref={breads} className="mt-2 grid gap-1.5">
         {quantities.map((quantity) => {
           const product = findById(products, quantity.productId);
           const { suggestedUnits } = quantity;

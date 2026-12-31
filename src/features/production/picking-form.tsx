@@ -65,7 +65,7 @@ export function PickingForm({ run, catalog, balances, counted, isNewStep, onCoun
         })
       }
     >
-      <p className="px-4 pt-3 text-right text-note text-soft sheet:px-5">{text.inKilograms}</p>
+      <p className="px-5.25 pt-3 text-right text-note text-soft sheet:px-6.25">{text.inKilograms}</p>
       <CountList
         rows={rows.map(({ id, name, expectedGrams, grams, balanceGrams, isShort }) => ({
           id,

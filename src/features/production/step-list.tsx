@@ -24,13 +24,7 @@ export function StepList({ run, products, isReopening, onReopen }: StepListProps
   };
 
   return (
-    <ol
-      aria-label={text.steps}
-      className={cn(
-        "grid gap-1 px-1 sheet:gap-3 sheet:px-6 sheet:pt-1 sheet:pb-3",
-        !lastFinished && "max-sheet:hidden",
-      )}
-    >
+    <ol aria-label={text.steps} className={cn("item-cards", !lastFinished && "max-sheet:hidden")}>
       {steps.map((entry, index) => {
         const { step, state } = entry;
         const isDone = state === "done";
@@ -38,9 +32,13 @@ export function StepList({ run, products, isReopening, onReopen }: StepListProps
           <li
             key={step}
             aria-current={state === "current" ? "step" : undefined}
-            className={cn("flex items-start gap-3", !isDone && "max-sheet:hidden")}
+            className={cn(
+              "flex items-start gap-3 px-3.5 py-2.5",
+              !isDone && "max-sheet:hidden",
+              state === "current" && "bg-band",
+            )}
           >
-            <StepMarker position={index + 1} state={state} className={isDone ? "bg-white" : undefined} />
+            <StepMarker position={index + 1} state={state} />
             <span className="min-w-0 flex-1 pt-0.5">
               <span className={cn("block", state === "current" && "font-semibold", state === "later" && "text-soft")}>
                 {text.tasks[step]}

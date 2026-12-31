@@ -21,7 +21,7 @@ const recordOn = (deliveryDate: string, sales: CustomerSale[] = []): DeliveryRec
 });
 
 describe("periods of the history", () => {
-  const period = lastClosedPeriod("2026-08-12", 28);
+  const period = lastClosedPeriod([], "2026-08-12", 28);
 
   it("ends on the last delivery whose sales are known and has the asked number of days", () => {
     const history = Array.from({ length: 40 }, (_, daysAgo) => recordOn(addDays("2026-08-12", -daysAgo)));

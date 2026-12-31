@@ -10,14 +10,14 @@ import {
 } from "@/domain/calendar";
 import type { Catalog, Product, RegularSegment } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
-import { PAST_SPECIAL_ORDERS, type CustomerSale, type DeliveryRecord } from "@/domain/history";
+import { datesIn, PAST_SPECIAL_ORDERS, type CustomerSale, type DeliveryRecord } from "@/domain/history";
 import type { Order } from "@/domain/production-run";
 import { REGULAR_CUSTOMERS, type RegularCustomer } from "./catalog-data";
 import { pastSpecialUnits } from "./past-special-orders";
 import { pseudoRandomBetween } from "./pseudo-random";
 
 const HISTORY_DAYS = 56;
-const DAYS_SINCE_OVEN_FAILURE = 10;
+const DAYS_BEFORE_THE_START_WITH_OVEN_FAILURE = 10;
 
 const USUAL_ORDERS: Record<string, Record<string, number>> = {
   arco: {
@@ -132,9 +132,10 @@ export function buildDeliveryRecords(
   });
 }
 
-export function buildHistory(productionDate: IsoDate, catalog: Catalog): DeliveryRecord[] {
+export function buildHistory(productionDate: IsoDate, startedOn: IsoDate, catalog: Catalog): DeliveryRecord[] {
   const lastDeliveryDate = previousProductionDate(productionDate);
-  return Array.from({ length: HISTORY_DAYS }, (_, index) => HISTORY_DAYS - 1 - index).flatMap((daysAgo) =>
-    buildDeliveryRecords(addDays(lastDeliveryDate, -daysAgo), catalog, daysAgo === DAYS_SINCE_OVEN_FAILURE),
+  const ovenFailureDate = addDays(previousProductionDate(startedOn), -DAYS_BEFORE_THE_START_WITH_OVEN_FAILURE);
+  return datesIn({ lastDate: lastDeliveryDate, days: HISTORY_DAYS }).flatMap((date) =>
+    buildDeliveryRecords(date, catalog, date === ovenFailureDate),
   );
 }

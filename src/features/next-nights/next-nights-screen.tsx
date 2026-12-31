@@ -44,6 +44,7 @@ export function NextNightsScreen() {
             night={opened}
             products={catalog.products}
             forecast={forecast}
+            history={forecast.history}
             onSaved={setLastChange}
           />
         )

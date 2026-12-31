@@ -1,5 +1,5 @@
 import { DAYS_PER_WEEK, type IsoDate } from "./calendar";
-import { datesIn, lastClosedPeriod, regularSales, type ReportedDelivery } from "./history";
+import { deliveredDates, regularSales, type ReportedDelivery } from "./history";
 import { totalUnits, type ProductQuantity } from "./production-run";
 
 export type Leftovers = { deliveryDate: IsoDate; customerId: string; items: ProductQuantity[] | null };
@@ -16,8 +16,8 @@ type LeftoversSummary = {
   missingCount: number;
 };
 
-export function leftoverDates(productionDate: IsoDate): IsoDate[] {
-  return datesIn(lastClosedPeriod(productionDate, DAYS_PER_WEEK)).toReversed();
+export function leftoverDates(history: readonly ReportedDelivery[], productionDate: IsoDate): IsoDate[] {
+  return deliveredDates(history, productionDate).slice(0, DAYS_PER_WEEK);
 }
 
 export function leftoversByCustomer(history: readonly ReportedDelivery[], deliveryDate: IsoDate): CustomerLeftovers[] {

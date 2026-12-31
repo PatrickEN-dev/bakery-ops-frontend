@@ -7,13 +7,13 @@ import {
   type IsoDate,
 } from "./calendar";
 import { isBread, type Product } from "./catalog";
-import { regularSales, type ReportedDelivery } from "./history";
+import { hasAnswer, regularSales, type ReportedDelivery } from "./history";
 import type { ProductQuantity } from "./production-run";
 import { shareOf } from "./share";
 
 export const PLANNED_DELIVERY_DAYS = 7;
 const HISTORY_WEEKS = 7;
-const OCCURRENCES_IN_AVERAGE = 4;
+export const OCCURRENCES_IN_AVERAGE = 4;
 
 export type PlanAdjustment = ProductQuantity & { deliveryDate: IsoDate };
 
@@ -45,15 +45,23 @@ export function usualDates(history: readonly ReportedDelivery[], deliveryDate: I
     .slice(0, OCCURRENCES_IN_AVERAGE);
 }
 
+export function lastRecordsOnSameWeekday(
+  history: readonly ReportedDelivery[],
+  productId: string,
+  deliveryDate: IsoDate,
+): ReportedDelivery[] {
+  const ownRecords = history.filter((record) => record.productId === productId && hasAnswer(record));
+  return usualDates(ownRecords, deliveryDate).flatMap((date) =>
+    ownRecords.filter((record) => record.deliveryDate === date),
+  );
+}
+
 export function lastSalesOnSameWeekday(
   history: readonly ReportedDelivery[],
   productId: string,
   deliveryDate: IsoDate,
 ): number[] {
-  const ownRecords = history.filter((record) => record.productId === productId);
-  const lastRecords = usualDates(ownRecords, deliveryDate).flatMap((date) =>
-    ownRecords.filter((record) => record.deliveryDate === date),
-  );
+  const lastRecords = lastRecordsOnSameWeekday(history, productId, deliveryDate);
   const averageOfItsAnswers = (customerId: string) => {
     const answers = lastRecords.flatMap(({ sales }) =>
       sales.flatMap((sale) => (sale.customerId === customerId ? (sale.soldUnits ?? []) : [])),

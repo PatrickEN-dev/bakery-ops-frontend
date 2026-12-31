@@ -1,8 +1,6 @@
 import { periodBefore, recordsIn, type DeliveryRecord, type Period } from "./history";
 import { summarizeLosses } from "./losses";
-import { summarizeEarnings, trendBetween, type Trend } from "./sales";
-
-const CLEARLY_WORSE_RATE = 0.1;
+import { CLEAR_CHANGE_RATE, summarizeEarnings, trendBetween, type Trend } from "./sales";
 
 type PeriodResults = {
   salesCents: number;
@@ -26,12 +24,12 @@ export function summarizeResults(history: readonly DeliveryRecord[], period: Per
   return {
     salesCents,
     salesTrend,
-    hasSalesDrop: salesTrend !== null && salesTrend.rate <= -CLEARLY_WORSE_RATE,
+    hasSalesDrop: salesTrend !== null && salesTrend.rate <= -CLEAR_CHANGE_RATE,
     marginCents: leftCents,
     marginRate: leftRate,
     soldIngredientsCents: ingredientsCents - lossCents,
     lossCents,
     lossTrend,
-    hasLossRise: lossTrend !== null && lossTrend.rate >= CLEARLY_WORSE_RATE,
+    hasLossRise: lossTrend !== null && lossTrend.rate >= CLEAR_CHANGE_RATE,
   };
 }

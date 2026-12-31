@@ -54,16 +54,22 @@ export function createInitialState(productionDate: IsoDate): DemoState {
   const leftovers = leftoversStillMissing(productionDate);
 
   const opening: DemoState = {
+    startedOn: productionDate,
     run: {
       productionDate: previousDate,
       stage: "open",
       orders: [...buildRunOrders(previousDate, catalog), ...buildPastSpecialOrders(previousDate)],
     },
+    closedDeliveries: [],
     planAdjustments: [],
     specialOrders: [],
     leftovers,
     catalogItems: INITIAL_ITEMS,
-    openingBalances: openingBalances(targetBalances({ run, specialOrders, leftovers }, catalog), picked, catalog),
+    openingBalances: openingBalances(
+      targetBalances({ startedOn: productionDate, run, closedDeliveries: [], specialOrders, leftovers }, catalog),
+      picked,
+      catalog,
+    ),
     openPurchases: [],
     cancelledPurchases: [],
     receipts: [],
@@ -102,11 +108,11 @@ export function createInitialState(productionDate: IsoDate): DemoState {
     { supplierId: YEAST_SUPPLIER_ID, items: [YEAST_ON_THE_WAY] },
     timestamp(previousDate, "16:30"),
   );
-  return { ...ordered, run, specialOrders, receipts: [], stepMovementIds: {} };
+  return { ...ordered, run, closedDeliveries: [], specialOrders, receipts: [], stepMovementIds: {} };
 }
 
 function targetBalances(
-  start: Pick<DemoState, "run" | "specialOrders" | "leftovers">,
+  start: Pick<DemoState, "startedOn" | "run" | "closedDeliveries" | "specialOrders" | "leftovers">,
   catalog: Catalog,
 ): IngredientQuantity[] {
   const { specialOrders } = start;

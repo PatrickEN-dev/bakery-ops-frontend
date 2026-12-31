@@ -68,7 +68,8 @@ export const en = {
   },
   undo: "Undo",
   undone: "Change undone.",
-  savedUntil: (weekday: string) => `Saved only in this browser, until ${weekday} at noon.`,
+  savedUntil: (weekday: string) =>
+    `Saved only in this browser. To carry on from here, close the night until ${weekday} at noon.`,
   rowActions: { change: "Change", see: "See" },
   decrease: (step: string, label: string) => `Decrease ${step}, ${label}`,
   increase: (step: string, label: string) => `Increase ${step}, ${label}`,
@@ -134,7 +135,7 @@ export const en = {
     about: "Demo data",
     aboutTitle: "Demonstration with fictional data",
     notice:
-      "Names, customers, recipes and prices are made up. What you change stays in this browser and is erased at noon, after each night of production.",
+      "Names, customers, recipes and prices are made up. What you change stays in this browser. Close a night, and the next one carries on from it. While no night was closed, everything starts again at noon of the next day.",
     sourceCode: "Source code",
     restore: "Restore initial data",
     restoreTitle: "Restore the initial data?",
@@ -344,6 +345,9 @@ export const en = {
     nightOf: (date: string) => date,
     deliveredOn: (days: string) => `Delivery ${days}`,
     average: (units: string) => `sold ${units} on average`,
+    lastSalesNote: (day: string) => `Below each bread, its last sales on a ${day}, from the oldest to the newest.`,
+    selling: (trend: string) => `selling ${trend}`,
+    usuallyLeft: (units: string) => `about ${units} usually left`,
     quantityLabel: (product: string, day: string) => `${product} for ${day}`,
     useAverage: (product: string, units: string) => `Go back to the average of ${product}, ${units}`,
     allToAverage: "Set everything back to the average",
@@ -606,7 +610,7 @@ export const en = {
     periodLabel: "Period",
     days: (days: number) => `${days} days`,
     withoutAnswer: (count: number, customers: string) =>
-      `${customers} ${count === 1 ? "has" : "have"} not said yet what was left. Those sales are not counted here.`,
+      `${customers} ${count === 1 ? "has" : "have"} not said yet what was left. Those sales stay out of the numbers and of the comparison.`,
     recordLeftovers: "Write down what was left",
     topics: { sales: "Sales", margin: "Margin", losses: "Losses" },
     shareOfSales: (share: string) => `${share} of sales`,

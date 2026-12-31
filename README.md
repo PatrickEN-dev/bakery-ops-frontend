@@ -33,9 +33,9 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Home                    | What is going on?        | Start or continue the step of the night, open what needs attention, open a figure of the last 7 days |
 | Orders                  | Who ordered what?        | Change the orders by customer or product, next to what each usually orders and sells; add a customer |
 | Orders, special orders  | Is anything missing?     | Write down an order for a date, see at once what it still needs, change it or cancel it              |
-| Orders, leftovers       | What was not sold?       | Write down, for each delivery of the last 7 days, what every customer received and did not sell      |
+| Orders, leftovers       | What was not sold?       | Write down, for each of the last 7 delivery days, what every customer received and did not sell      |
 | Production              | What is the next step?   | Pick the ingredients, count what was made, check what ships, and see where the night lost value      |
-| Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
+| Production, next nights | Which night is busiest?  | Plan the next nights over the last 4 sales of the same weekday, shown under each bread               |
 | Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived, correct a count, a price or a supplier    |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
 | Recipes and prices      | What earns us the least? | Create a product, change its recipe or its price and see the margin while you type                   |
@@ -90,7 +90,10 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - A special order is made on the night before its delivery, and reserves its ingredients on that night from 7 days before the delivery. It never raises the reserve of one day.
 - Home names a holiday as soon as one of the next 7 delivery days falls on it, while there is still time to buy for it. A payday is named only on the night before its bread is baked.
 - What a customer usually sells is the average of its last 4 sales of each bread on the same weekday. It only informs: ordering a little more than it sells is normal.
-- A customer that has not said what was left stays out of that day in Results, together with what was baked for it, and Results says how many are missing. In the plan and in its usual sale, the average comes from its other days. Nothing is taken as sold before the customer says so.
+- **A closed night becomes history.** What was produced, its cost, its price and what each customer received are recorded when the dispatch is confirmed, and reopening the dispatch takes them out. A special order counts as sold, because it was made to order. What the other customers sold stays unknown until somebody writes down what was left, from the night of the delivery day on.
+- A Saturday night leaves in one dispatch for two deliveries. What each customer received is divided between the two days in proportion to what it usually receives on each of them, and what stayed in the bakery follows the same division. A special order goes whole to its own day.
+- Results end on the last delivery that at least one customer has told about. A customer that has not said what was left stays out of that day, together with what was baked for it, and out of the same day in the period before, so the comparison stays fair. Results says how many are missing. In the plan and in its usual sale, the average comes from its other days. Nothing is taken as sold before the customer says so.
+- In the plan, a bread is said to sell more or less when its last 2 sales on that weekday are at least 10% away from the 2 before them, and what is usually left appears from 5% of what was delivered.
 - An order is unusual from 15% above or below the average of the last 4 orders of that customer on the same weekday. Only the breads are compared, because everything else is made to order. Sales that fall, or losses that rise, are marked from 10%.
 - Confirming picking locks the orders and keeps the recipes and the prices of the night, so what changes later never rewrites what was already weighed. Confirming production freezes the cost per unit, at those prices, and the ingredients used above or below those recipes, so a past loss keeps its value.
 - A product can be deleted only while no order, special order, plan or movement uses it, and an ingredient only while no recipe, stock or purchase does. What was already sold keeps its name.
@@ -133,9 +136,9 @@ ESLint enforces the main directions, so a wrong import fails lint, and the CI, i
 
 The screens and the queries stay as they are. Six things to know before starting:
 
-- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, and the balance of a dispatch with its losses.
+- **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, the balance of a dispatch with its losses, and the division of a Saturday dispatch between its two deliveries.
 - **Two reads join the special orders to the night.** `getProductionRun` returns one line for each customer and product, also with 0 units, and includes the special orders made that night, with the id of the order as `customerId`. `getCatalog` includes their customers, with that same id and the segment `special-order`. Without the lines, the ingredients of those orders are not counted; without the customers, the orders of the night cannot be shown.
-- **`getHistory` says what is not known yet.** While a customer has not answered, its `soldUnits` of that delivery is `null`, never the units that it received.
+- **`getHistory` says what is not known yet.** It includes the deliveries of a night as soon as its dispatch is confirmed. While a customer has not answered, its `soldUnits` of that delivery is `null`, never the units that it received.
 - **`changeCatalog` answers with what was stored.** The id that the screen sends for a new customer or a new supplier is only a placeholder, and the server replaces it. Undo uses the answer.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
 - **`onChangeElsewhere`** can return an empty function until the server can push changes.
@@ -199,7 +202,8 @@ The browser tests use the production build: run `npm run build` and, the first t
 
 ## Known limits
 
-- The data lives in one browser. Clearing the site data starts the demonstration again, and so does each new production day. A night that is still open can be closed until noon of the next day.
+- The data lives in one browser, and clearing the site data starts the demonstration again. A night can be closed until noon of the next day. After that the next night opens with the stock, purchases, prices, special orders, plan and history that exist, and with new fictional orders. While no night was ever closed, the demonstration starts again instead.
+- A day when nobody closed the night, or opened the app, gets fictional sales in the history. The stock stays as it was left, a purchase waits to be received, and the special orders of those nights leave the list.
 - Numbers counted in Production follow the person between screens and languages, but a reload loses them until the step is confirmed. The browser asks first.
 - The Forward button of the browser, or Back pressed again while the question is open, leaves a screen without saving the numbers in its panel.
 - The import was tuned with spreadsheets we wrote ourselves, not with files of a real bakery.

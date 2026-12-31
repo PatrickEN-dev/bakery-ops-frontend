@@ -9,7 +9,7 @@ import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { isRegular, type Customer } from "@/domain/catalog";
-import { answeredSales, hasSales, lastClosedPeriod, PAST_SPECIAL_ORDERS, recordsIn } from "@/domain/history";
+import { comparableSales, datesIn, hasSales, lastClosedPeriod, PAST_SPECIAL_ORDERS } from "@/domain/history";
 import { customersWithoutAnswer } from "@/domain/leftovers";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
@@ -38,9 +38,13 @@ export function ResultsScreen() {
   const [{ data: catalog }, { data: run }, { data: reported }] = useSuspenseQueries({
     queries: [catalogQuery(language), productionRunQuery, historyQuery],
   });
-  const period = lastClosedPeriod(run.productionDate, days);
-  const history = answeredSales(reported);
-  const missingCount = customersWithoutAnswer(recordsIn(reported, period)).length;
+  const period = lastClosedPeriod(reported, run.productionDate, days);
+  const history = comparableSales(reported, period);
+  const [firstDate = period.lastDate] = datesIn(period);
+  const delivered = reported.filter(
+    ({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= run.productionDate,
+  );
+  const missingCount = customersWithoutAnswer(delivered).length;
   const results = summarizeResults(history, period);
   const { salesTrend, lossTrend } = results;
   const specialOrders: Customer = {

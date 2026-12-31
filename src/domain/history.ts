@@ -21,8 +21,24 @@ export type ReportedDelivery = RecordOf<ReportedSale>;
 
 export type Period = { lastDate: IsoDate; days: number };
 
-export function lastClosedPeriod(productionDate: IsoDate, days: number): Period {
-  return { lastDate: previousProductionDate(productionDate), days };
+export function lastClosedPeriod(history: readonly ReportedDelivery[], productionDate: IsoDate, days: number): Period {
+  const [lastDate = previousProductionDate(productionDate)] = deliveredDates(
+    regularSales(history).filter(hasAnswer),
+    productionDate,
+  );
+  return { lastDate, days };
+}
+
+export function deliveredDates(history: readonly ReportedDelivery[], productionDate: IsoDate): IsoDate[] {
+  const dates = new Set(history.map(({ deliveryDate }) => deliveryDate));
+  return [...dates]
+    .filter((date) => date <= productionDate)
+    .toSorted()
+    .toReversed();
+}
+
+export function hasAnswer({ sales }: Pick<ReportedDelivery, "sales">): boolean {
+  return sales.some(({ soldUnits }) => soldUnits !== null);
 }
 
 export function periodBefore({ lastDate, days }: Period): Period {
@@ -67,6 +83,25 @@ export function answeredSales(history: readonly ReportedDelivery[]): DeliveryRec
     const withoutAnswer = dispatchedUnits(record) - dispatchedUnits({ sales });
     return { ...record, producedUnits: record.producedUnits - withoutAnswer, sales };
   });
+}
+
+export function comparableSales(history: readonly ReportedDelivery[], period: Period): DeliveryRecord[] {
+  const keyOf = (date: IsoDate, customerId: string) => `${date}/${customerId}`;
+  const withoutComparison = new Set(
+    recordsIn(history, period).flatMap(({ deliveryDate, sales }) =>
+      sales
+        .filter(({ soldUnits }) => soldUnits === null)
+        .map(({ customerId }) => keyOf(addDays(deliveryDate, -period.days), customerId)),
+    ),
+  );
+  return answeredSales(
+    history.map((record) => ({
+      ...record,
+      sales: record.sales.map((sale) =>
+        withoutComparison.has(keyOf(record.deliveryDate, sale.customerId)) ? { ...sale, soldUnits: null } : sale,
+      ),
+    })),
+  );
 }
 
 export function dispatchedUnits(record: Pick<ReportedDelivery, "sales">): number {

@@ -42,7 +42,7 @@ export function LeftoversScreen() {
   const [lastChange, setLastChange] = useState<LeftoversChange | null>(null);
 
   const { productionDate } = run;
-  const dates = leftoverDates(productionDate);
+  const dates = leftoverDates(history, productionDate);
   const [lastDate = productionDate] = dates;
   const deliveryDate = dates.find((date) => date === chosenDate) ?? lastDate;
   const onDay = messages.onDay(format.weekdayInSentence(deliveryDate));

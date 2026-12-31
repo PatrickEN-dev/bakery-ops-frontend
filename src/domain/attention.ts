@@ -2,7 +2,16 @@ import { bakeNights, needsCheck, type NightPlan } from "./bake-nights";
 import { coveredDeliveries, isHoliday, type IsoDate } from "./calendar";
 import type { Catalog, Customer } from "./catalog";
 import type { ReportedDelivery } from "./history";
-import { cartStatus, openStop, stoppedMinutes, type NightFloor, type OvenStop, type Reading } from "./night-floor";
+import {
+  cartStatus,
+  isLostWhole,
+  isNightWorking,
+  openStop,
+  stoppedMinutes,
+  type NightFloor,
+  type OvenStop,
+  type Reading,
+} from "./night-floor";
 import { nightPath, type RecipeDifference } from "./night-path";
 import { missingOvenMinutes, ovenProgram } from "./oven-program";
 import type { Plant } from "./plant";
@@ -81,16 +90,17 @@ function programOfTonight({ run, catalog, plant, floor }: OvenInput) {
 }
 
 function stoppedOven({ run, floor }: AttentionInput): AttentionItem[] {
-  const stop = run.stage === "dispatched" ? null : openStop(floor);
+  const stop = isNightWorking(run) ? openStop(floor) : null;
   return stop ? [{ kind: "oven-stopped", stop }] : [];
 }
 
 function heldCarts(input: AttentionInput): AttentionItem[] {
-  if (input.run.stage === "dispatched") return [];
-  const carts = programOfTonight(input).carts.flatMap(({ number, baking }): HeldCart[] => {
-    const record = input.floor.carts.find(({ cartNumber }) => cartNumber === number);
-    const { heldAt } = cartStatus(record, baking);
-    return heldAt ? [{ cartNumber: number, reading: heldAt }] : [];
+  const { run, floor } = input;
+  if (!isNightWorking(run)) return [];
+  const carts = programOfTonight(input).carts.flatMap((cart): HeldCart[] => {
+    const record = floor.carts.find(({ cartNumber }) => cartNumber === cart.number);
+    const { heldAt } = cartStatus(record, cart.baking);
+    return heldAt && !isLostWhole(floor.losses, cart) ? [{ cartNumber: cart.number, reading: heldAt }] : [];
   });
   return carts.length > 0 ? [{ kind: "carts-held", carts }] : [];
 }

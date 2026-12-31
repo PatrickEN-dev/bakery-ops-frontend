@@ -4,12 +4,14 @@ import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
 import type { ReportedDelivery } from "@/domain/history";
 import type { LeftoversChange } from "@/domain/leftovers";
+import type { DispatchedNight } from "@/domain/lot-trace";
 import type { BreadLoss, CartStep, NightFloor, OvenStop, PastLoss } from "@/domain/night-floor";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
 import type { CustomerQuantity, IngredientQuantity, ProductionRun, ProductQuantity } from "@/domain/production-run";
 import type { SpecialOrder } from "@/domain/special-order";
-import type { PricedItem, PurchaseItem, Stock } from "@/domain/stock";
+import type { ArrivedItem, PurchaseItem, Stock } from "@/domain/stock";
+import type { StoreroomLoss } from "@/domain/storeroom-losses";
 import type { Language } from "@/i18n/languages";
 
 type RunCommand = { productionDate: IsoDate };
@@ -19,7 +21,7 @@ export type SaveSpecialOrder = RunCommand & { before: SpecialOrder | null; after
 export type RecordLeftovers = RunCommand & LeftoversChange;
 export type ChangeCatalog = RunCommand & CatalogChange & { language: Language };
 export type PlacePurchase = { supplierId: string; items: PurchaseItem[] };
-export type ReceivePurchase = { purchaseId: string; items: PricedItem[] };
+export type ReceivePurchase = { purchaseId: string; items: ArrivedItem[] };
 export type ConfirmPicking = RunCommand & { picked: IngredientQuantity[] };
 export type ConfirmProduction = RunCommand & { produced: ProductQuantity[] };
 export type ConfirmDispatch = RunCommand & { dispatched: CustomerQuantity[] };
@@ -42,6 +44,8 @@ export interface BakeryApi {
   getPlant(): Promise<Plant>;
   getNightFloor(): Promise<NightFloor>;
   getPastLosses(): Promise<PastLoss[]>;
+  getDispatchedNights(): Promise<DispatchedNight[]>;
+  getStoreroomLosses(): Promise<StoreroomLoss[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;

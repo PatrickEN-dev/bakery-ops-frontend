@@ -111,6 +111,7 @@ function attentionWhen({
       openPurchases,
       receipts: [],
       movements: [],
+      lots: [],
     },
   });
 }

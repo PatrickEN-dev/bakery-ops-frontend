@@ -6,6 +6,7 @@ import {
   gramsAvailableOn,
   ingredientNeeds,
   suggestPurchases,
+  usableGrams,
   usesInOrder,
   type Forecast,
   type IngredientNeed,
@@ -35,7 +36,7 @@ export function supplyOf(order: SpecialOrder, forecast: Forecast): Supply {
   const usedByTheNight = ({ nights }: IngredientNeed) =>
     totalGrams(nights.filter(({ productionDate }) => productionDate <= night));
   const notOnTheShelf = ingredientNeeds(forecast).filter(
-    (need) => usesInOrder(order, need.ingredient, catalog.products) && usedByTheNight(need) > need.balanceGrams,
+    (need) => usesInOrder(order, need.ingredient, catalog.products) && usedByTheNight(need) > usableGrams(need),
   );
   const toBuy = notOnTheShelf.filter((need) => usedByTheNight(need) > need.availableGrams);
   if (toBuy.length > 0) return { kind: "to-buy", purchases: suggestPurchases(toBuy, forecast) };

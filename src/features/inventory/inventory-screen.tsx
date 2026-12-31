@@ -20,6 +20,7 @@ import { useLocalization } from "@/i18n/localization-provider";
 import { ArrivalEditor } from "./arrival-editor";
 import { describeReceipt } from "./describe-arrival";
 import { IngredientEditor } from "./ingredient-editor";
+import { LotPanel } from "./lot-panel";
 import { MovementsPanel } from "./movements-panel";
 import { OnTheWay } from "./on-the-way";
 import { panelItems } from "./panel-items";
@@ -110,10 +111,13 @@ export function InventoryScreen() {
           key={item}
           purchase={arriving}
           catalog={catalog}
+          today={run.productionDate}
           onReceived={() => setNotice({ kind: "received", purchaseId: arriving.id })}
           onCancelled={() => setNotice({ kind: "cancelled", purchaseId: arriving.id })}
         />
       );
+    const lot = stock.lots.find((one) => panelItems.lot(one) === item);
+    if (lot) return <LotPanel key={item} lot={lot} catalog={catalog} run={run} />;
     const need = needs.find(({ ingredient }) => ingredient.id === item);
     if (need)
       return (

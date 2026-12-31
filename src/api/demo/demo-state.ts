@@ -6,9 +6,17 @@ import type { Leftovers } from "@/domain/leftovers";
 import type { NightFloor, PastLoss } from "@/domain/night-floor";
 import type { PlanAdjustment } from "@/domain/planning";
 import type { Plant } from "@/domain/plant";
-import { catalogOfNight, type IngredientQuantity, type Order, type ProductionRun } from "@/domain/production-run";
+import type { DispatchedNight } from "@/domain/lot-trace";
+import { replayLots } from "@/domain/lots";
+import {
+  catalogOfNight,
+  totalGrams,
+  type IngredientQuantity,
+  type Order,
+  type ProductionRun,
+} from "@/domain/production-run";
 import { withSpecialOrders, type SpecialOrder } from "@/domain/special-order";
-import type { IngredientMovement, OpenPurchase, ProductMovement, Receipt, StockMovement } from "@/domain/stock";
+import type { IngredientMovement, Lot, OpenPurchase, ProductMovement, Receipt, StockMovement } from "@/domain/stock";
 import { buildCatalog, type CatalogItems } from "./catalog-data";
 
 export type DemoState = {
@@ -16,13 +24,14 @@ export type DemoState = {
   run: ProductionRun;
   closedDeliveries: ReportedDelivery[];
   closedLosses: PastLoss[];
+  dispatchedNights: DispatchedNight[];
   planAdjustments: PlanAdjustment[];
   specialOrders: SpecialOrder[];
   leftovers: Leftovers[];
   plant: Plant;
   floor: NightFloor;
   catalogItems: CatalogItems;
-  openingBalances: IngredientQuantity[];
+  openingLots: Lot[];
   openPurchases: OpenPurchase[];
   cancelledPurchases: OpenPurchase[];
   receipts: Receipt[];
@@ -36,15 +45,19 @@ export type ConfirmedStage = Exclude<ProductionRun["stage"], "open">;
 
 export type NewMovement = Omit<IngredientMovement, "id" | "occurredAt"> | Omit<ProductMovement, "id" | "occurredAt">;
 
-export function balancesOf({ openingBalances, movements }: DemoState): IngredientQuantity[] {
-  return openingBalances.map(({ ingredientId, grams }) => ({
+export function balancesOf({ catalogItems, openingLots, movements }: DemoState): IngredientQuantity[] {
+  return idsOf(catalogItems.ingredients).map((ingredientId) => ({
     ingredientId,
     grams: movements.reduce(
       (balance, movement) =>
         "ingredientId" in movement && movement.ingredientId === ingredientId ? balance + movement.grams : balance,
-      grams,
+      totalGrams(openingLots.filter((lot) => lot.ingredientId === ingredientId)),
     ),
   }));
+}
+
+export function lotsOf({ openingLots, movements }: DemoState): Lot[] {
+  return replayLots(openingLots, movements);
 }
 
 export function currentCatalog({ catalogItems }: DemoState): Catalog {
@@ -99,7 +112,13 @@ export function correctionsOf({ movements }: DemoState, movementIds: readonly st
 function reversed(movement: StockMovement): NewMovement {
   const valueCents = -movement.valueCents;
   return "ingredientId" in movement
-    ? { kind: "correction", ingredientId: movement.ingredientId, grams: -movement.grams, valueCents }
+    ? {
+        kind: "correction",
+        ingredientId: movement.ingredientId,
+        grams: -movement.grams,
+        valueCents,
+        undoes: movement.id,
+      }
     : { kind: "correction", productId: movement.productId, units: -movement.units, valueCents };
 }
 

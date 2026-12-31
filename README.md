@@ -222,7 +222,8 @@ The browser tests use the production build: run `npm run build` and, the first t
 - When a customer is written only in the first row of a group, without merged cells, the rows below it are left out and listed. A date with the name of the month becomes a question above the table, and its numbers stay out anywhere else. A title such as "Sales" or "Draft" counts for every list below it on the sheet.
 - Recipes, special orders, purchases, history and the causes of the losses can be exported but not imported. `.xls`, `.xlsb` and `.ods` files are refused.
 - Movable holidays, such as Carnival and Good Friday, are treated as ordinary days.
-- The lot of a bread is the night and the rack; it does not reach the lot of the flour. Ingredients have no expiry date, and there is no nutrition label.
+- The lots of an ingredient are worked out, not scanned: the bakery is taken to use first what expires first, and a lower count to take first what has expired. A lot leads to the nights, breads and customers, but the delivery note does not name the lots of the ingredients. There is no nutrition label.
+- An expiry date warns up to 14 days ahead, and only when the plan does not use the lot in time.
 - Real hours are not compared with the plan. The API keeps the hour of each temperature, so a server can do it.
 - A stop of the oven counts for all the ovens, so with two of them it is written down only when both stop.
 - The stops of a route follow the order in which its customers were added to it, not a map.

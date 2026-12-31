@@ -7,7 +7,7 @@ import type { ExportTitles } from "@/domain/spreadsheet/export-sheets";
 import type { SpecialOrderProblem } from "@/domain/special-order";
 import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { UnitName } from "@/domain/spreadsheet/words";
-import type { StockMovement } from "@/domain/stock";
+import type { StockLossReason, StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
 import { shopFloorEn } from "./shop-floor.en";
 
@@ -37,6 +37,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "invalid-number": "That number was not accepted, so nothing changed.",
   "nothing-bought": "Type at least 1 pack.",
   "nothing-arrived": "If nothing arrived, cancel the purchase.",
+  "already-expired": "This expiry date has passed. Check the date.",
   "unknown-item": "This change has an item or a date that is unknown, missing or repeated, so nothing changed.",
   "run-locked": "Picking was already confirmed. To change an order, correct the picking in Production.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
@@ -447,6 +448,49 @@ export const en = {
       count: "Stock count",
       correction: "Correction",
     } satisfies Record<StockMovement["kind"], string>,
+  },
+  ingredientLots: {
+    title: "Lots",
+    lot: "Lot",
+    code: (code: string) => `Lot ${code}`,
+    noExpiry: "No expiry date written down",
+    expires: (date: string) => `Expires ${date}`,
+    expired: (date: string) => `Expired ${date}`,
+    finished: "All used",
+    hasExpired: (_count: number, kilograms: string, onDay: string) => `${kilograms} expired ${onDay}`,
+    willNotBeUsed: (_count: number, kilograms: string, onDay: string) => `${kilograms} will expire unused ${onDay}`,
+    notCountedAsStock: "By the plan, it expires before it is used. It does not count when deciding what to buy.",
+    takeOut: (kilograms: string) => `Take ${kilograms} out of the stock`,
+    expiryDate: "Expiry date",
+    expiryLabel: (ingredient: string) => `Expiry date, ${ingredient}`,
+    lotLabel: (ingredient: string) => `Lot, optional, ${ingredient}`,
+    optionalLot: "Lot (optional)",
+    alreadyExpired: "This date has passed.",
+    whatHappened: (_count: number, kilograms: string, price: string) =>
+      `${kilograms} missing, ${price}. What happened?`,
+    reasons: {
+      expired: "It expired",
+      damaged: "Torn or dropped",
+      spoiled: "It went bad",
+      miscounted: "Counting mistake",
+      unknown: "I do not know",
+    } satisfies Record<StockLossReason, string>,
+    countWithReason: (kind: string, reason: string) => `${kind}: ${reason.toLowerCase()}`,
+    receivedOn: "Received",
+    stillHere: "Still in stock",
+    whereItWent: "Where it went",
+    notUsedYet: "Not used yet.",
+    night: (weekday: string, date: string) => `${weekday} night, ${date}`,
+    usedIn: "Used in",
+    receivedBy: "Who received it",
+    goesTo: "Who will receive it",
+    backTo: (ingredient: string) => `Back to ${ingredient.toLowerCase()}`,
+    reason: "Reason",
+    lossTitle: (price: string) => `${price} lost in the storeroom`,
+    lossNote: "Ingredients lost before they became bread, until today. They are not in the total above.",
+    ofIngredient: (ingredient: string, fact: string) => `${ingredient}: ${fact}`,
+    manyExpiring: (count: number) => `${count} ingredients will expire unused`,
+    isWorth: (price: string) => `Worth ${price}.`,
   },
   supplierForm: {
     boughtFrom: "Bought from",

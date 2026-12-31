@@ -3,7 +3,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { catalogQuery, historyQuery, pastLossesQuery, productionRunQuery } from "@/api/queries";
+import { catalogQuery, historyQuery, pastLossesQuery, productionRunQuery, storeroomLossesQuery } from "@/api/queries";
 import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -42,9 +42,10 @@ export function ResultsScreen() {
   const address = useSearchParams();
   const topic = TOPICS.find((candidate) => candidate === address.get("topic")) ?? "sales";
   const days = PERIOD_DAYS.find((candidate) => String(candidate) === address.get("days")) ?? PERIOD_DAYS[0];
-  const [{ data: catalog }, { data: run }, { data: reported }, { data: pastLosses }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, historyQuery, pastLossesQuery],
-  });
+  const [{ data: catalog }, { data: run }, { data: reported }, { data: pastLosses }, { data: storeroomLosses }] =
+    useSuspenseQueries({
+      queries: [catalogQuery(language), productionRunQuery, historyQuery, pastLossesQuery, storeroomLossesQuery],
+    });
   const period = lastClosedPeriod(reported, run.productionDate, days);
   const history = comparableSales(reported, period);
   const paired = pairedSales(reported, period);
@@ -144,7 +145,7 @@ export function ResultsScreen() {
           </p>
         )}
         <Arrival key={days}>
-          <LossCharts {...chartsProps} paired={paired} pastLosses={pastLosses} />
+          <LossCharts {...chartsProps} paired={paired} pastLosses={pastLosses} storeroomLosses={storeroomLosses} />
         </Arrival>
       </Tabs.Panel>
       <div className="mt-2">

@@ -28,6 +28,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "sack",
     packGrams: 25_000,
     packPriceCents: 8_750,
+    shelfLifeDays: 120,
   },
   {
     id: "brioche-premix",
@@ -36,6 +37,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "sack",
     packGrams: 25_000,
     packPriceCents: 16_250,
+    shelfLifeDays: 180,
   },
   {
     id: "sugar",
@@ -44,6 +46,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "sack",
     packGrams: 25_000,
     packPriceCents: 8_000,
+    shelfLifeDays: 720,
   },
   {
     id: "salt",
@@ -52,6 +55,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "sack",
     packGrams: 25_000,
     packPriceCents: 4_000,
+    shelfLifeDays: 720,
   },
   {
     id: "fresh-yeast",
@@ -60,6 +64,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "box",
     packGrams: 10_000,
     packPriceCents: 18_000,
+    shelfLifeDays: 30,
   },
   {
     id: "margarine",
@@ -68,6 +73,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pail",
     packGrams: 15_000,
     packPriceCents: 21_000,
+    shelfLifeDays: 180,
   },
   {
     id: "improver",
@@ -76,6 +82,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pack",
     packGrams: 5_000,
     packPriceCents: 7_500,
+    shelfLifeDays: 270,
   },
   {
     id: "milk-powder",
@@ -84,6 +91,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "sack",
     packGrams: 25_000,
     packPriceCents: 80_000,
+    shelfLifeDays: 365,
   },
   {
     id: "liquid-egg",
@@ -92,6 +100,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pail",
     packGrams: 10_000,
     packPriceCents: 14_900,
+    shelfLifeDays: 45,
   },
   {
     id: "cassava-starch",
@@ -100,6 +109,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "sack",
     packGrams: 25_000,
     packPriceCents: 17_000,
+    shelfLifeDays: 360,
   },
   {
     id: "cheese",
@@ -108,6 +118,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pack",
     packGrams: 5_000,
     packPriceCents: 19_000,
+    shelfLifeDays: 60,
   },
   {
     id: "soybean-oil",
@@ -116,6 +127,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pail",
     packGrams: 14_500,
     packPriceCents: 11_600,
+    shelfLifeDays: 365,
   },
   {
     id: "mozzarella",
@@ -124,6 +136,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pack",
     packGrams: 4_000,
     packPriceCents: 13_200,
+    shelfLifeDays: 90,
   },
   {
     id: "tomato-sauce",
@@ -132,6 +145,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pail",
     packGrams: 3_000,
     packPriceCents: 2_700,
+    shelfLifeDays: 180,
   },
   {
     id: "chicken",
@@ -140,6 +154,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "box",
     packGrams: 20_000,
     packPriceCents: 36_000,
+    shelfLifeDays: 30,
   },
   {
     id: "condensed-milk",
@@ -148,6 +163,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "box",
     packGrams: 5_000,
     packPriceCents: 7_850,
+    shelfLifeDays: 360,
   },
   {
     id: "chocolate-powder",
@@ -156,6 +172,7 @@ const INGREDIENTS: Localized<Ingredient>[] = [
     packKind: "pack",
     packGrams: 1_000,
     packPriceCents: 5_200,
+    shelfLifeDays: 360,
   },
 ];
 

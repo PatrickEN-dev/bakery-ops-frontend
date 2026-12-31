@@ -4,11 +4,13 @@ import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
 import { findById, type Catalog } from "@/domain/catalog";
 import type { StockMovement } from "@/domain/stock";
 import { useLocalization } from "@/i18n/localization-provider";
+import { describeMovementKind } from "./describe-lot";
 
 type MovementsPanelProps = { catalog: Catalog; movements: StockMovement[] };
 
 export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
-  const { messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.inventory;
   const [subject, setSubject] = useState<"ingredients" | "products">("ingredients");
 
@@ -16,6 +18,7 @@ export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
     .filter((movement) => ("ingredientId" in movement ? "ingredients" : "products") === subject)
     .map((movement) => ({
       ...movement,
+      description: describeMovementKind(localization, movement),
       ...("ingredientId" in movement
         ? {
             name: findById(catalog.ingredients, movement.ingredientId).name,
@@ -40,12 +43,12 @@ export function MovementsPanel({ catalog, movements }: MovementsPanelProps) {
           onChange={setSubject}
         />
         <ul className="mt-2 divide-y divide-line-soft">
-          {rows.map(({ id, name, kind, occurredAt, quantity, valueCents }) => (
+          {rows.map(({ id, name, description, occurredAt, quantity, valueCents }) => (
             <li key={id} className="flex min-h-15 items-center justify-between gap-4">
               <span>
                 {name}
                 <span className="block text-note text-soft">
-                  {text.kinds[kind]}, {format.moment(occurredAt)}
+                  {description}, {format.moment(occurredAt)}
                 </span>
               </span>
               <span className="text-right font-medium whitespace-nowrap">

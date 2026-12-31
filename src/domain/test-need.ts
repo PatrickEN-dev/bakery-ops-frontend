@@ -12,6 +12,8 @@ export function needToBuy(name: string, packsToBuy: number, packGrams = 25_000):
       packPriceCents: 8_750,
     },
     balanceGrams: 0,
+    unused: [],
+    unusedGrams: 0,
     arrivals: [],
     orderedGrams: 0,
     availableGrams: 0,

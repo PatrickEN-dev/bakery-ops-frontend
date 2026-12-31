@@ -22,6 +22,7 @@ import {
   missingToPick,
   suggestPurchases,
   type Forecast,
+  type IngredientNeed,
   type LateArrival,
   type SuggestedPurchase,
 } from "./purchasing";
@@ -41,6 +42,7 @@ type AttentionItem =
   | { kind: "above-recipe"; difference: RecipeDifference }
   | ({ kind: "late-arrival" } & LateArrival)
   | { kind: "short-stock"; purchases: SuggestedPurchase[]; mostUrgent: SuggestedPurchase }
+  | { kind: "unused-stock"; needs: IngredientNeed[] }
   | { kind: "unusual-orders"; orders: CustomerOrder[]; holiday?: IsoDate }
   | {
       kind: "special-day";
@@ -62,6 +64,7 @@ export function findAttention(input: AttentionInput): AttentionItem[] {
     ...shortDeliveries(input),
     ...ingredientsAboveRecipe(input),
     ...shortStock(input),
+    ...unusedStock(input),
     ...unusualOrders(input),
     ...specialDay(input),
   ];
@@ -137,6 +140,11 @@ function shortStock(input: AttentionInput): AttentionItem[] {
   const purchases = suggestPurchases(needs, input);
   const [mostUrgent] = purchases;
   return mostUrgent ? [...late, { kind: "short-stock", purchases, mostUrgent }] : late;
+}
+
+function unusedStock(input: AttentionInput): AttentionItem[] {
+  const needs = ingredientNeeds(input).filter(({ unused }) => unused.length > 0);
+  return needs.length > 0 ? [{ kind: "unused-stock", needs }] : [];
 }
 
 function unusualOrders({ run, catalog, customers, history }: AttentionInput): AttentionItem[] {

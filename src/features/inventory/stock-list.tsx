@@ -7,13 +7,15 @@ import { ShowAllButton } from "@/components/show-all-button";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { firstToRunOut, isOnlyForSpecialOrders, shelfDays, type IngredientNeed } from "@/domain/purchasing";
+import { describeUnusedLot } from "@/i18n/describe-unused-lot";
 import { useLocalization } from "@/i18n/localization-provider";
 import { panelItems } from "./panel-items";
 
 const FIRST_INGREDIENTS = 6;
 
 export function StockList({ needs }: { needs: IngredientNeed[] }) {
-  const { messages, format } = useLocalization();
+  const localization = useLocalization();
+  const { messages, format } = localization;
   const text = messages.inventory;
   const inKilograms = (grams: number) => messages.kilograms(format.recipeKilograms(grams));
   const panel = usePanel();
@@ -26,7 +28,7 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
       </h3>
       <RowList>
         {shownNeeds.map((need) => {
-          const { ingredient, packsToBuy, balanceGrams, orderedGrams } = need;
+          const { ingredient, packsToBuy, balanceGrams, orderedGrams, unused } = need;
           const days = shelfDays(need);
           const isShort = packsToBuy > 0;
           return (
@@ -43,6 +45,11 @@ export function StockList({ needs }: { needs: IngredientNeed[] }) {
                       ? text.kilogramsOnTheWay(inKilograms(balanceGrams), inKilograms(orderedGrams))
                       : text.kilogramsInStock(inKilograms(balanceGrams))}
                   </span>
+                  {unused.map((one) => (
+                    <span key={one.lot.id} className="block text-note font-medium text-alert">
+                      {describeUnusedLot(localization, one)}
+                    </span>
+                  ))}
                 </span>
                 {isShort && (
                   <span className="rounded-field bg-alert-pale px-2 py-1 text-note font-semibold text-alert max-sheet:mr-auto">

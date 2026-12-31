@@ -1,5 +1,6 @@
 import type { findAttention } from "@/domain/attention";
 import { findById, type Catalog } from "@/domain/catalog";
+import { ingredientCostCents } from "@/domain/costing";
 import { totalUnits, type ProductQuantity } from "@/domain/production-run";
 import { isOnlyForSpecialOrders, neededDays, shelfDays } from "@/domain/purchasing";
 import { describeDeadline } from "@/i18n/describe-deadline";
@@ -7,6 +8,7 @@ import { describePacks } from "@/i18n/describe-packs";
 import { describeShortNight, describeSuggestedPurchases } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe } from "@/i18n/describe-recipe-difference";
+import { describeUnusedLot } from "@/i18n/describe-unused-lot";
 import type { Localization } from "@/i18n/localization";
 
 type AttentionItem = ReturnType<typeof findAttention>[number];
@@ -113,6 +115,26 @@ export function describeAttention(
         reason: describeUrgency(localization, attention),
         page: "/inventory",
         isUrgent: mostUrgent.isDueToday,
+      };
+    }
+    case "unused-stock": {
+      const { needs } = attention;
+      const [need, ...others] = needs;
+      const lots = messages.ingredientLots;
+      const [unused] = need?.unused ?? [];
+      if (!need || !unused || others.length > 0) {
+        return {
+          fact: lots.manyExpiring(needs.length),
+          reason: text.names(format.list(needs.map(({ ingredient }) => ingredient.name))),
+          page: "/inventory",
+        };
+      }
+      const { ingredient } = need;
+      return {
+        fact: lots.ofIngredient(ingredient.name, describeUnusedLot(localization, unused)),
+        reason: lots.isWorth(format.wholePrice(ingredientCostCents(ingredient, unused.grams))),
+        page: "/inventory",
+        item: ingredient.id,
       };
     }
     case "unusual-orders": {

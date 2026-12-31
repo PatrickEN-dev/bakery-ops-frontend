@@ -19,6 +19,7 @@ import {
 } from "@/domain/losses";
 import { lossesByCause, type PastLoss } from "@/domain/night-floor";
 import { shareOf } from "@/domain/share";
+import type { StoreroomLoss } from "@/domain/storeroom-losses";
 import { lossCauseNames } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
 import { BarList } from "./bar-list";
@@ -27,16 +28,18 @@ import { DayLosses } from "./day-losses";
 import { LOSS_COLORS } from "./loss-colors";
 import { LossColumns } from "./loss-columns";
 import { LossPath } from "./loss-path";
+import { StoreroomLossChart } from "./storeroom-loss-chart";
 
 type LossChartsProps = {
   catalog: Catalog;
   history: DeliveryRecord[];
   paired: DeliveryRecord[];
   pastLosses: PastLoss[];
+  storeroomLosses: StoreroomLoss[];
   period: Period;
 };
 
-export function LossCharts({ catalog, history, paired, pastLosses, period }: LossChartsProps) {
+export function LossCharts({ catalog, history, paired, pastLosses, storeroomLosses, period }: LossChartsProps) {
   const { item } = usePanel();
   const records = recordsIn(history, period);
   const days = lossesByDay(records);
@@ -59,6 +62,10 @@ export function LossCharts({ catalog, history, paired, pastLosses, period }: Los
       <LossesByCustomer catalog={catalog} records={records} />
       <LossesByProduct products={namedLosses(records)} />
       <LossesByCause losses={pastLosses.filter(({ deliveryDate }) => dates.includes(deliveryDate))} />
+      <StoreroomLossChart
+        catalog={catalog}
+        losses={storeroomLosses.filter(({ occurredOn }) => occurredOn >= (dates[0] ?? period.lastDate))}
+      />
       {opened && (
         <DayLosses date={opened.deliveryDate} records={recordsOfOpened} products={namedLosses(recordsOfOpened)} />
       )}

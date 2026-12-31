@@ -10,6 +10,7 @@ import {
   appendMovements,
   balancesOf,
   currentCatalog,
+  correctionsOf,
   currentRun,
   idsOf,
   requireCurrentRun,
@@ -94,12 +95,16 @@ function setPrices(state: DemoState, changes: readonly DataChange[]): DemoState 
 
 function countStock(state: DemoState, changes: readonly DataChange[], occurredAt: string): DemoState {
   const { ingredients } = currentCatalog(state);
-  const movements = changes.flatMap(({ target, from, to }): NewMovement[] => {
+  const movements = changes.flatMap(({ target, from, to, reason = "unknown" }): NewMovement[] => {
     if (target.kind !== "stock" || from === null || to === null) return [];
     const { ingredientId } = target;
     const grams = to - from;
     const valueCents = ingredientCostCents(findById(ingredients, ingredientId), grams);
-    return [{ kind: "count", ingredientId, grams, valueCents }];
+    const latest = state.movements.findLast(
+      (movement) => "ingredientId" in movement && movement.ingredientId === ingredientId,
+    );
+    if (latest?.kind === "count" && latest.grams === -grams) return correctionsOf(state, [latest.id]);
+    return [{ kind: "count", ingredientId, grams, valueCents, reason: grams < 0 ? reason : undefined }];
   });
   return { ...state, movements: appendMovements(state, movements, occurredAt) };
 }

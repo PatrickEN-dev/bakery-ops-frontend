@@ -6,6 +6,20 @@ import { isUnusualChange } from "./unusual-change";
 
 export const MAX_STOCK_GRAMS = 99_999_000;
 
+export const STOCK_LOSS_REASONS = ["expired", "damaged", "spoiled", "miscounted", "unknown"] as const;
+
+export type StockLossReason = (typeof STOCK_LOSS_REASONS)[number];
+
+type LotLabel = { expiresOn: IsoDate | null; code: string | null };
+
+export type Lot = LotLabel & {
+  id: string;
+  ingredientId: string;
+  receivedOn: IsoDate | null;
+  grams: number;
+  uses: { movementId: string; productionDate: IsoDate; grams: number }[];
+};
+
 export type IngredientMovement = {
   id: string;
   occurredAt: string;
@@ -13,6 +27,10 @@ export type IngredientMovement = {
   ingredientId: string;
   grams: number;
   valueCents: number;
+  lot?: LotLabel;
+  reason?: StockLossReason;
+  productionDate?: IsoDate;
+  undoes?: string;
 };
 
 export type ProductMovement = {
@@ -30,6 +48,8 @@ export type PurchaseItem = { ingredientId: string; packs: number };
 
 export type PricedItem = PurchaseItem & { packPriceCents: number };
 
+export type ArrivedItem = PricedItem & { expiresOn?: IsoDate; lotCode?: string };
+
 export type OpenPurchase = {
   id: string;
   supplierId: string;
@@ -41,7 +61,7 @@ export type OpenPurchase = {
 
 export type Receipt = {
   purchase: OpenPurchase;
-  arrived: PricedItem[];
+  arrived: ArrivedItem[];
   movementIds: string[];
   balancesAfter: IngredientQuantity[];
   pricesBefore: Record<string, number>;
@@ -54,6 +74,7 @@ export type Stock = {
   openPurchases: OpenPurchase[];
   receipts: Receipt[];
   movements: StockMovement[];
+  lots: Lot[];
 };
 
 type CountDoubt = { packsIfCountedInPacks: number | null };

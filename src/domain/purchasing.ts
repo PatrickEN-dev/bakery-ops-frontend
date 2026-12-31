@@ -2,6 +2,7 @@ import { bakeNights, type NightPlan } from "./bake-nights";
 import { addDays, firstProductionDateFrom, lastOrderDate, type IsoDate } from "./calendar";
 import { findById, usesIngredient, type Catalog, type Ingredient, type Product, type Supplier } from "./catalog";
 import { ingredientCostCents } from "./costing";
+import { unusedLots, type UnusedLot } from "./lots";
 import { PLANNED_DELIVERY_DAYS } from "./planning";
 import {
   gramsOf,
@@ -20,6 +21,8 @@ type NightUse = { productionDate: IsoDate; deliveryDays: number; grams: number }
 export type IngredientNeed = {
   ingredient: Ingredient;
   balanceGrams: number;
+  unused: UnusedLot[];
+  unusedGrams: number;
   arrivals: Arrival[];
   orderedGrams: number;
   availableGrams: number;
@@ -35,7 +38,15 @@ export type IngredientNeed = {
 
 type IngredientDemand = Pick<
   IngredientNeed,
-  "ingredient" | "balanceGrams" | "arrivals" | "nights" | "bookedGrams" | "bookedBy" | "minimumGrams"
+  | "ingredient"
+  | "balanceGrams"
+  | "unused"
+  | "unusedGrams"
+  | "arrivals"
+  | "nights"
+  | "bookedGrams"
+  | "bookedBy"
+  | "minimumGrams"
 >;
 
 export type SuggestedPurchase = {
@@ -85,14 +96,20 @@ export function ingredientNeeds(forecast: Forecast): IngredientNeed[] {
       };
     });
     const pendingUses = uses.filter(({ isPending }) => isPending);
+    const pendingNights = pendingUses.map(({ night }) => night);
+    const minimumGrams = roundForPlanning(totalGrams(uses.map(({ regular }) => regular)) / PLANNED_DELIVERY_DAYS);
+    const ownLots = stock.lots.filter(({ ingredientId }) => ingredientId === ingredient.id);
+    const unused = unusedLots(ownLots, { nights: pendingNights, minimumGrams }, run.productionDate);
     return needFrom({
       ingredient,
       balanceGrams: roundDownForPlanning(gramsOf(stock.balances, ingredient.id)),
+      unused,
+      unusedGrams: roundForPlanning(totalGrams(unused)),
       arrivals: arrivalsOf(stock.openPurchases, ingredient),
-      nights: pendingUses.map(({ night }) => night),
+      nights: pendingNights,
       bookedGrams: totalGrams(pendingUses.map(({ booked }) => booked)),
       bookedBy: pendingOrders.filter((order) => usesInOrder(order, ingredient, catalog.products)),
-      minimumGrams: roundForPlanning(totalGrams(uses.map(({ regular }) => regular)) / PLANNED_DELIVERY_DAYS),
+      minimumGrams,
     });
   });
 }
@@ -117,27 +134,30 @@ export function missingToPick({ catalog, run, stock }: Pick<Forecast, "catalog" 
 }
 
 export function needWithBalance(need: IngredientNeed, balanceGrams: number): IngredientNeed {
-  return needFrom({ ...need, balanceGrams: roundDownForPlanning(balanceGrams) });
+  const counted = roundDownForPlanning(balanceGrams);
+  const takenGrams = Math.max(0, need.balanceGrams - counted);
+  return needFrom({ ...need, balanceGrams: counted, unusedGrams: Math.max(0, need.unusedGrams - takenGrams) });
+}
+
+export function usableGrams({
+  balanceGrams,
+  unusedGrams,
+}: Pick<IngredientNeed, "balanceGrams" | "unusedGrams">): number {
+  return Math.max(0, balanceGrams - unusedGrams);
 }
 
 function needFrom(demand: IngredientDemand): IngredientNeed {
-  const { ingredient, balanceGrams, arrivals, nights, bookedGrams, bookedBy, minimumGrams } = demand;
+  const { ingredient, arrivals, nights, minimumGrams } = demand;
   const orderedGrams = totalGrams(arrivals);
-  const availableGrams = balanceGrams + orderedGrams;
+  const availableGrams = usableGrams(demand) + orderedGrams;
   const pendingGrams = totalGrams(nights);
   const spareGrams = availableGrams - pendingGrams - minimumGrams;
   const missingGrams = Math.max(0, -spareGrams);
   return {
-    ingredient,
-    balanceGrams,
-    arrivals,
+    ...demand,
     orderedGrams,
     availableGrams,
-    nights,
     pendingGrams,
-    bookedGrams,
-    bookedBy,
-    minimumGrams,
     spareGrams,
     missingGrams,
     packsToBuy: Math.ceil(missingGrams / ingredient.packGrams),
@@ -157,16 +177,16 @@ export function neededDays({ nights }: IngredientNeed): number {
 }
 
 export function shelfDays(need: IngredientNeed): number | null {
-  const { nights, balanceGrams, pendingGrams, minimumGrams } = need;
+  const { nights, pendingGrams, minimumGrams } = need;
   if (minimumGrams === 0) return null;
   const [shortOn = AFTER_EVERY_NIGHT] = shortNights({ ...need, arrivals: [] });
   const covered = nights.filter(({ productionDate }) => productionDate < shortOn);
-  const daysAfterTheNights = Math.max(0, Math.floor((balanceGrams - pendingGrams) / minimumGrams));
+  const daysAfterTheNights = Math.max(0, Math.floor((usableGrams(need) - pendingGrams) / minimumGrams));
   return deliveryDaysOf(covered) + daysAfterTheNights;
 }
 
-export function gramsAvailableOn({ balanceGrams, arrivals }: IngredientNeed, day: IsoDate): number {
-  return balanceGrams + totalGrams(arrivals.filter(({ on }) => on <= day));
+export function gramsAvailableOn(need: IngredientNeed, day: IsoDate): number {
+  return usableGrams(need) + totalGrams(need.arrivals.filter(({ on }) => on <= day));
 }
 
 function shortNights(need: IngredientNeed): IsoDate[] {
@@ -187,6 +207,7 @@ export function firstToRunOut(needs: readonly IngredientNeed[]): IngredientNeed[
   return needs.toSorted(
     (a, b) =>
       Number(b.packsToBuy > 0) - Number(a.packsToBuy > 0) ||
+      Number(b.unused.length > 0) - Number(a.unused.length > 0) ||
       shortOn(a).localeCompare(shortOn(b)) ||
       daysLeft(a) - daysLeft(b),
   );

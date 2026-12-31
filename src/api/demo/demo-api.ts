@@ -4,7 +4,7 @@ import { bakeryDateOf, firstProductionDateFrom, type IsoDate } from "@/domain/ca
 import { applyChanges } from "./apply-changes";
 import { buildCatalog } from "./catalog-data";
 import { changeCatalog } from "./change-catalog";
-import { balancesOf, currentRun, type DemoState } from "./demo-state";
+import { balancesOf, currentRun, lotsOf, type DemoState } from "./demo-state";
 import * as floor from "./floor";
 import { createInitialState } from "./initial-state";
 import { recordLeftovers, reportedHistory } from "./leftovers";
@@ -14,9 +14,10 @@ import { pastLosses } from "./past-losses";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
+import { everyStoreroomLoss } from "./storeroom-losses";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 11;
+const STATE_VERSION = 12;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -69,12 +70,15 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
         openPurchases: state.openPurchases,
         receipts: state.receipts,
         movements: state.movements.toReversed(),
+        lots: lotsOf(state),
       };
     },
     getHistory: async () => reportedHistory(read()),
     getPlant: async () => read().plant,
     getNightFloor: async () => read().floor,
     getPastLosses: async () => pastLosses(read()),
+    getDispatchedNights: async () => read().dispatchedNights,
+    getStoreroomLosses: async () => everyStoreroomLoss(read()),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),

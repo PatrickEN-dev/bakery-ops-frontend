@@ -11,7 +11,7 @@ import {
 import { NOTHING_REPLACED, refusalOf, replaceItem, replaceItems, type Replacement } from "@/domain/catalog-change";
 import { problemOfCustomer, problemOfIngredient, problemOfProduct, problemOfSupplier } from "@/domain/catalog-problems";
 import { MAX_PRICE_CENTS } from "@/domain/costing";
-import { gramsOf, MAX_UNITS } from "@/domain/production-run";
+import { MAX_UNITS } from "@/domain/production-run";
 import { MAX_STOCK_GRAMS } from "@/domain/stock";
 import type { Language } from "@/i18n/languages";
 import { applyChanges } from "./apply-changes";
@@ -68,10 +68,6 @@ export function changeCatalog(state: DemoState, command: ChangeCatalog, occurred
   const complete: DemoState = {
     ...changed,
     run: withEveryOrder(state.run, catalog),
-    openingBalances: idsOf(catalog.ingredients).map((ingredientId) => ({
-      ingredientId,
-      grams: gramsOf(state.openingBalances, ingredientId),
-    })),
   };
   return applyChanges(complete, { productionDate, changes: numbers }, occurredAt);
 }

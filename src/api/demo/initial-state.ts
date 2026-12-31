@@ -1,5 +1,5 @@
 import { addDays, coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
-import type { Catalog } from "@/domain/catalog";
+import { findById, type Catalog, type Ingredient } from "@/domain/catalog";
 import { planDeliveriesAfterRun } from "@/domain/planning";
 import {
   gramsOf,
@@ -8,7 +8,9 @@ import {
   type IngredientQuantity,
   type ProductionRun,
 } from "@/domain/production-run";
-import { ingredientNeeds } from "@/domain/purchasing";
+import { gramsUsedUntil } from "@/domain/lots";
+import { ingredientNeeds, type IngredientNeed } from "@/domain/purchasing";
+import type { Lot } from "@/domain/stock";
 import { withSpecialOrders } from "@/domain/special-order";
 import { buildCatalog, INITIAL_ITEMS } from "./catalog-data";
 import { buildDeliveryRecords, buildRunOrders } from "./demand";
@@ -30,6 +32,8 @@ const RECEIVED_SUPPLIER_ID = "mill";
 const YEAST_SHORTAGE_GRAMS = 8_000;
 const BOUGHT_FOR_EACH_ORDER = "chicken";
 const LEAST_GRAMS: Record<string, number> = { "condensed-milk": 5_000, "chocolate-powder": 1_000 };
+const NOT_USED_IN_TIME = { ingredientId: "cheese", expiresInDays: 4, grams: 3_000 };
+const USUAL_SHELF_LIFE_DAYS = 90;
 const RECEIVED_ITEMS = [
   { ingredientId: "wheat-flour", packs: 40 },
   { ingredientId: "brioche-premix", packs: 3 },
@@ -65,16 +69,17 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
     },
     closedDeliveries: [],
     closedLosses: [],
+    dispatchedNights: [],
     planAdjustments: [],
     specialOrders: [],
     leftovers,
     plant: PLANT,
     floor: emptyFloor(previousDate),
     catalogItems: INITIAL_ITEMS,
-    openingBalances: openingBalances(
+    openingLots: openingLots(
       targetBalances({ startedOn: productionDate, run, closedDeliveries: [], specialOrders, leftovers }, catalog),
       picked,
-      catalog,
+      productionDate,
     ),
     openPurchases: [],
     cancelledPurchases: [],
@@ -91,7 +96,18 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
   );
   const received = placed.openPurchases.reduce(
     (state, { id: purchaseId, items }) =>
-      receivePurchase(state, { purchaseId, items }, timestamp(previousDate, "10:25")),
+      receivePurchase(
+        state,
+        {
+          purchaseId,
+          items: items.map((item) => ({
+            ...item,
+            expiresOn: addDays(previousDate, shelfLifeOf(findById(catalog.ingredients, item.ingredientId))),
+            lotCode: lotCodeOf(`${item.ingredientId}/received`),
+          })),
+        },
+        timestamp(previousDate, "10:25"),
+      ),
     placed,
   );
   const pickedState = confirmPicking(
@@ -129,7 +145,7 @@ export function createInitialState(productionDate: IsoDate, latest?: Date): Demo
 function targetBalances(
   start: Pick<DemoState, "startedOn" | "run" | "closedDeliveries" | "specialOrders" | "leftovers">,
   catalog: Catalog,
-): IngredientQuantity[] {
+): { need: IngredientNeed; grams: number }[] {
   const { specialOrders } = start;
   const { productionDate } = start.run;
   const run = withSpecialOrders(start.run, specialOrders, catalog.products);
@@ -140,11 +156,10 @@ function targetBalances(
     history,
     adjustments: [],
   });
-  const stock = { balances: [], openPurchases: [], receipts: [], movements: [] };
+  const stock = { balances: [], openPurchases: [], receipts: [], movements: [], lots: [] };
   return ingredientNeeds({ catalog, run, plannedDeliveries, specialOrders, stock }).map((need) => {
-    const ingredientId = need.ingredient.id;
     const neededGrams = need.pendingGrams + need.minimumGrams;
-    return { ingredientId, grams: roundUpToScale(targetGrams(ingredientId, neededGrams)) };
+    return { need, grams: roundUpToScale(targetGrams(need.ingredient.id, neededGrams)) };
   });
 }
 
@@ -158,18 +173,45 @@ function targetGrams(ingredientId: string, neededGrams: number): number {
   );
 }
 
-function openingBalances(
-  targets: IngredientQuantity[],
+function openingLots(
+  targets: ReturnType<typeof targetBalances>,
   picked: IngredientQuantity[],
-  { ingredients }: Catalog,
-): IngredientQuantity[] {
-  return ingredients.map(({ id: ingredientId, packGrams }) => {
+  productionDate: IsoDate,
+): Lot[] {
+  return targets.flatMap(({ need, grams: targetGrams }): Lot[] => {
+    const { ingredient } = need;
+    const { id: ingredientId, packGrams } = ingredient;
     const receivedPacks = RECEIVED_ITEMS.find((item) => item.ingredientId === ingredientId)?.packs ?? 0;
-    return {
+    const pickedGrams = gramsOf(picked, ingredientId);
+    const grams = targetGrams + pickedGrams - receivedPacks * packGrams;
+    const lotReceivedOn = (receivedOn: IsoDate, lotGrams: number): Lot => ({
+      id: `opening-${ingredientId}-${receivedOn}`,
       ingredientId,
-      grams: gramsOf(targets, ingredientId) + gramsOf(picked, ingredientId) - receivedPacks * packGrams,
-    };
+      code: lotCodeOf(`${ingredientId}/${receivedOn}`),
+      receivedOn,
+      expiresOn: addDays(receivedOn, shelfLifeOf(ingredient)),
+      grams: lotGrams,
+      uses: [],
+    });
+    const daysOnTheShelf = Math.round(pseudoRandomBetween(`shelf/${ingredientId}`, 2, 8));
+    const usual = addDays(productionDate, -daysOnTheShelf);
+    if (ingredientId !== NOT_USED_IN_TIME.ingredientId) return grams > 0 ? [lotReceivedOn(usual, grams)] : [];
+    const expiresOn = addDays(productionDate, NOT_USED_IN_TIME.expiresInDays);
+    const usedInTime = pickedGrams + gramsUsedUntil(expiresOn, need, productionDate);
+    const forgotten = Math.min(grams, usedInTime + NOT_USED_IN_TIME.grams);
+    return [
+      lotReceivedOn(addDays(expiresOn, -shelfLifeOf(ingredient)), forgotten),
+      lotReceivedOn(usual, grams - forgotten),
+    ];
   });
+}
+
+function shelfLifeOf({ shelfLifeDays = USUAL_SHELF_LIFE_DAYS }: Ingredient): number {
+  return shelfLifeDays;
+}
+
+function lotCodeOf(seed: string): string {
+  return String(Math.round(pseudoRandomBetween(`lot/${seed}`, 1_000, 9_999)));
 }
 
 function earlierOf(planned: string, latest?: Date): string {

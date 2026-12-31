@@ -54,6 +54,7 @@ export function confirmPicking(state: DemoState, command: ConfirmPicking, occurr
     ingredientId,
     grams: -grams,
     valueCents: -ingredientCostCents(findById(ingredients, ingredientId), grams),
+    productionDate: command.productionDate,
   }));
   const recipes = products.map(({ id: productId, recipe }) => ({ productId, recipe }));
   return confirmStep(state, { ...state.run, stage: "picked", picked, recipes }, movements, occurredAt);
@@ -127,6 +128,14 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
     ...confirmStep(state, run, [...dispatches, ...losses], occurredAt),
     closedDeliveries: [...state.closedDeliveries, ...deliveries],
     closedLosses: [...state.closedLosses, ...closedLosses],
+    dispatchedNights: [
+      ...state.dispatchedNights,
+      {
+        productionDate: run.productionDate,
+        dispatched,
+        specialOrders: state.specialOrders.map(({ id, customerName }) => ({ id, customerName })),
+      },
+    ],
   };
 }
 
@@ -142,6 +151,7 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
     ...state,
     closedDeliveries: state.closedDeliveries.filter(isOfAnotherNight),
     closedLosses: state.closedLosses.filter(isOfAnotherNight),
+    dispatchedNights: state.dispatchedNights.filter((night) => night.productionDate !== command.productionDate),
     run: withEveryOrder(withoutLastStep(state.run), currentCatalog(state)),
     movements: appendMovements(state, correctionsOf(state, undoneIds), occurredAt),
   };

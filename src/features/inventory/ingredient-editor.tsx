@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { bakeryApi } from "@/api/client";
+import { ChoiceRows } from "@/components/choice-rows";
 import { cn } from "@/components/cn";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
@@ -8,18 +9,22 @@ import type { SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { addDays } from "@/domain/calendar";
 import { usesIngredient } from "@/domain/catalog";
 import { problemOfSupplier } from "@/domain/catalog-problems";
-import { MAX_PRICE_CENTS } from "@/domain/costing";
+import { ingredientCostCents, MAX_PRICE_CENTS } from "@/domain/costing";
 import { targetKey } from "@/domain/data-change";
 import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
 import { gramsOf } from "@/domain/production-run";
 import { needWithBalance, type Forecast, type IngredientNeed } from "@/domain/purchasing";
-import { doubtAboutCount, MAX_STOCK_GRAMS } from "@/domain/stock";
+import { doubtAboutCount, MAX_STOCK_GRAMS, STOCK_LOSS_REASONS } from "@/domain/stock";
+import { GRAMS_PER_KILOGRAM } from "@/domain/units";
 import { useLocalization } from "@/i18n/localization-provider";
 import { CountQuestion } from "./count-question";
 import { describeCount } from "./describe-count";
 import { LatestMovements } from "./latest-movements";
+import { LotList, UnusedWarning } from "./lot-list";
 import { supplierFields, supplierIn } from "./supplier-draft";
 import { SupplierLine } from "./supplier-line";
+
+const LOSS_REASON_FIELD = "loss-reason";
 
 type IngredientEditorProps = {
   savedNeed: IngredientNeed;
@@ -31,7 +36,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   const localization = useLocalization();
   const { language, messages, format } = localization;
   const text = messages.inventory;
-  const { changes, texts, seen, change, valueSeen } = usePanel();
+  const { changes, texts, seen, change, changeText, valueSeen } = usePanel();
   const [showsProblem, setShowsProblem] = useState(false);
   const { catalog, run, stock } = forecast;
   const { ingredient } = savedNeed;
@@ -53,6 +58,8 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
   const priceEffect =
     product && (otherProducts.length > 0 ? text.changesCostOfMany(products.length) : text.changesCostOf(product.name));
 
+  const lossReason = STOCK_LOSS_REASONS.find((reason) => reason === texts[LOSS_REASON_FIELD]) ?? null;
+  const missingGrams = balanceGrams - countedGrams;
   const need = needWithBalance(savedNeed, countedGrams);
   const isShort = need.packsToBuy > 0;
   const kilograms = (grams: number) => messages.kilograms(format.kilograms(grams));
@@ -83,7 +90,16 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
           ? [{ before: supplierBefore, after: { ...supplier, name: supplier.name.trim() } }]
           : [],
       numbers:
-        countKey in changes ? [{ target: countTarget, from: valueSeen(countKey, balanceGrams), to: gramsInStock }] : [],
+        countKey in changes
+          ? [
+              {
+                target: countTarget,
+                from: valueSeen(countKey, balanceGrams),
+                to: gramsInStock,
+                reason: lossReason ?? undefined,
+              },
+            ]
+          : [],
     });
     onSaved({ text: text.saved(name), change: stored });
   }
@@ -111,6 +127,13 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
       }
       onSave={() => save(countedGrams)}
     >
+      <UnusedWarning
+        unused={countedGrams === balanceGrams ? savedNeed.unused : []}
+        onTakeOut={(grams) => {
+          change(countKey, balanceGrams - grams, balanceGrams);
+          changeText(LOSS_REASON_FIELD, "expired", "");
+        }}
+      />
       <NumberRow
         kind="grams"
         name={text.inStock}
@@ -122,6 +145,20 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         maximum={MAX_STOCK_GRAMS}
         onChange={(typed, isRefused) => change(countKey, typed, balanceGrams, isRefused)}
       />
+      {missingGrams > 0 && (
+        <div className="pb-4">
+          <ChoiceRows
+            label={messages.ingredientLots.whatHappened(
+              missingGrams / GRAMS_PER_KILOGRAM,
+              kilograms(missingGrams),
+              format.price(ingredientCostCents(ingredient, missingGrams)),
+            )}
+            options={STOCK_LOSS_REASONS.map((value) => ({ value, label: messages.ingredientLots.reasons[value] }))}
+            value={lossReason}
+            onChange={(chosen) => changeText(LOSS_REASON_FIELD, chosen, "")}
+          />
+        </div>
+      )}
       <dl className="divide-y divide-line-soft border-y border-line-soft">
         {lines.map(({ label, grams }) => (
           <div key={label} className="flex min-h-12 items-center justify-between gap-4">
@@ -150,6 +187,7 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         catalog={catalog}
         problem={showsProblem ? problemOfSupplier(supplier, catalog.suppliers) : null}
       />
+      <LotList lots={stock.lots.filter(({ ingredientId }) => ingredientId === id)} today={run.productionDate} />
       <LatestMovements movements={stock.movements} ingredientId={id} />
     </EditorPanel>
   );

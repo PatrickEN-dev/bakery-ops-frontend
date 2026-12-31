@@ -6,6 +6,7 @@ export const fieldBox =
 
 type TextFieldProps = Pick<ComponentProps<"input">, "type" | "min" | "max" | "maxLength" | "autoFocus"> & {
   label: string;
+  name?: string;
   value: string;
   hint?: string;
   problem?: string;
@@ -13,7 +14,7 @@ type TextFieldProps = Pick<ComponentProps<"input">, "type" | "min" | "max" | "ma
   onChange: (value: string) => void;
 };
 
-export function TextField({ label, hint, problem, isEdited = false, onChange, ...input }: TextFieldProps) {
+export function TextField({ label, name, hint, problem, isEdited = false, onChange, ...input }: TextFieldProps) {
   const inputId = useId();
   const problemId = useId();
   const hintId = useId();
@@ -26,6 +27,7 @@ export function TextField({ label, hint, problem, isEdited = false, onChange, ..
       <input
         id={inputId}
         autoComplete="off"
+        aria-label={name}
         aria-invalid={problem !== undefined}
         aria-describedby={descriptionIds || undefined}
         onChange={(event) => onChange(event.currentTarget.value)}

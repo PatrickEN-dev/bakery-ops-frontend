@@ -13,6 +13,7 @@ export type Ingredient = {
   packKind: PackKind;
   packGrams: number;
   packPriceCents: number;
+  shelfLifeDays?: number;
 };
 
 type RecipeItem = { ingredientId: string; grams: number };

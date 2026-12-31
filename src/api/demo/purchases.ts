@@ -1,6 +1,6 @@
 import type { PlacePurchase, ReceivePurchase } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { arrivalDate } from "@/domain/calendar";
+import { arrivalDate, bakeryDateOf, isRealDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import type { DataChange } from "@/domain/data-change";
 import { MAX_UNITS } from "@/domain/production-run";
@@ -64,15 +64,20 @@ export function receivePurchase(
     items.map(({ ingredientId }) => ingredientId),
     purchase.items.map(({ ingredientId }) => ingredientId),
   );
-  for (const { packs } of items) requireWholeNumber(packs, MAX_UNITS);
+  const today = bakeryDateOf(new Date(occurredAt));
+  for (const { packs, expiresOn } of items) {
+    requireWholeNumber(packs, MAX_UNITS);
+    if (expiresOn && (!isRealDate(expiresOn) || expiresOn < today)) throw new ApiError("already-expired");
+  }
   const arrived = items.filter(({ packs }) => packs > 0);
   if (arrived.length === 0) throw new ApiError("nothing-arrived");
   const { ingredients } = currentCatalog(state);
-  const newMovements = arrived.map(({ ingredientId, packs, packPriceCents }): NewMovement => ({
+  const newMovements = arrived.map(({ ingredientId, packs, packPriceCents, expiresOn, lotCode }): NewMovement => ({
     kind: "purchase",
     ingredientId,
     grams: packs * findById(ingredients, ingredientId).packGrams,
     valueCents: packs * packPriceCents,
+    lot: { expiresOn: expiresOn || null, code: lotCode?.trim() || null },
   }));
   const movements = appendMovements(state, newMovements, occurredAt);
   const rest = restOf(purchase, arrived);

@@ -3,7 +3,7 @@ import type { Catalog } from "./catalog";
 import { MAX_PRICE_CENTS } from "./costing";
 import { plannedKey, type PlanAdjustment } from "./planning";
 import { MAX_UNITS, orderKey, type IngredientQuantity, type ProductionRun } from "./production-run";
-import { MAX_STOCK_GRAMS } from "./stock";
+import { MAX_STOCK_GRAMS, type StockLossReason } from "./stock";
 
 export type DataTarget =
   | { kind: "orders"; customerId: string; productId: string }
@@ -18,7 +18,12 @@ export const DATED_KINDS = ["orders", "plan", "stock"] as const;
 
 export type DatedKind = (typeof DATED_KINDS)[number];
 
-export type DataChange = { target: DataTarget; from: number | null; to: number | null };
+export type DataChange = {
+  target: DataTarget;
+  from: number | null;
+  to: number | null;
+  reason?: StockLossReason;
+};
 
 export type CurrentData = {
   run: ProductionRun;

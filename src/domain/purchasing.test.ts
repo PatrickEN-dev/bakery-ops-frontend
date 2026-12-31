@@ -100,6 +100,7 @@ function flourForecast({
       })),
       receipts: [],
       movements: [],
+      lots: [],
     },
   };
 }

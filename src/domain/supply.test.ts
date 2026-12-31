@@ -77,6 +77,7 @@ function forecastWhen({
       })),
       receipts: [],
       movements: [],
+      lots: [],
     },
   };
 }

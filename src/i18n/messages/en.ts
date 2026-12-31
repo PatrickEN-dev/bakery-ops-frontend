@@ -216,7 +216,7 @@ export const en = {
     usual: (units: string) => `usual ${units}`,
     specialOrder: "special order",
     usualRule:
-      "Usual is the average of the last 4 orders on the same weekday, holidays left out. What a customer usually sells appears when you open it.",
+      "Usual is the average number of breads in the last 4 orders on the same weekday, holidays left out. What a customer usually sells appears when you open it.",
     usuallySells: (units: string) => `usually sells ${units}`,
     importOrders: "Import orders from a spreadsheet",
     shipped: "What shipped",

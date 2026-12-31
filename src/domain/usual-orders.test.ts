@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Customer, Product, ProductKind } from "./catalog";
 import type { DeliveryRecord } from "./history";
-import { ordersByCustomer, usualSale, usualUnits } from "./usual-orders";
+import { compareWithUsual, ordersByCustomer, usualSale } from "./usual-orders";
 
 const THURSDAYS = ["2026-08-06", "2026-07-30", "2026-07-23", "2026-07-16", "2026-07-09"];
 
@@ -33,7 +33,8 @@ const product = (id: string, kind: ProductKind): Product => ({
   orderStep: 10,
   recipe: { yieldUnits: 1_000, waterGrams: 0, items: [] },
 });
-const catalog = { customers, products: [product("roll", "bread"), product("brigadeiro", "sweet")] };
+const products = [product("roll", "bread"), product("loaf", "bread"), product("brigadeiro", "sweet")];
+const catalog = { customers, products };
 
 const history = THURSDAYS.flatMap((date, index) => [
   delivered(date, "roll", 100 + index * 10, 50),
@@ -47,7 +48,10 @@ const order = (customerId: string, units: number) => ({
   originalUnits: units,
 });
 
-describe("usualUnits", () => {
+describe("compareWithUsual", () => {
+  const usualUnits = (records: DeliveryRecord[], deliveryDates: string[]) =>
+    compareWithUsual([], products, records, deliveryDates).usualUnits;
+
   it("averages what shipped on the last four same weekdays", () => {
     expect(usualUnits(history, ["2026-08-13"])).toBe(115 + 50 + 20 + 10);
   });
@@ -116,10 +120,14 @@ describe("ordersByCustomer", () => {
     expect(compare(135, 0)[1]).toMatchObject({ units: 0, difference: { rate: -1 }, isUnusual: true });
   });
 
-  it("compares only the breads, because the usual order has nothing else", () => {
+  it("compares only the breads, in the order and in what was usual", () => {
     const sweets = { ...order("school", 500), productId: "brigadeiro" };
+    const usual = { usualUnits: 60, difference: { rate: 0 }, isUnusual: false };
     const [, school] = ordersByCustomer([order("school", 60), sweets], catalog, history, ["2026-08-13"]);
-    expect(school).toMatchObject({ units: 560, usualUnits: 60, difference: { rate: 0 }, isUnusual: false });
+    expect(school).toMatchObject({ units: 560, ...usual });
+
+    const withSweets = [...history, ...THURSDAYS.map((date) => delivered(date, "brigadeiro", 0, 500))];
+    expect(ordersByCustomer([order("school", 60)], catalog, withSweets, ["2026-08-13"])[1]).toMatchObject(usual);
   });
 
   it("does not judge a customer without history", () => {

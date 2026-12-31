@@ -7,16 +7,28 @@ import { trendBetween, type Trend } from "./sales";
 
 const UNUSUAL_RATE = 0.15;
 
-export type CustomerOrder = {
+type UsualComparison = { usualUnits: number | null; difference: Trend | null };
+
+export type CustomerOrder = UsualComparison & {
   customerId: string;
   quantities: readonly ProductQuantity[];
   units: number;
-  usualUnits: number | null;
-  difference: Trend | null;
   isUnusual: boolean;
 };
 
-export function usualUnits(history: readonly DeliveryRecord[], deliveryDates: readonly IsoDate[]): number | null {
+export function compareWithUsual(
+  quantities: readonly ProductQuantity[],
+  products: readonly Product[],
+  history: readonly DeliveryRecord[],
+  deliveryDates: readonly IsoDate[],
+): UsualComparison {
+  const onlyBreads = <Line extends { productId: string }>(lines: readonly Line[]) =>
+    lines.filter((line) => isOfBread(line, products));
+  const usual = usualUnits(onlyBreads(history), deliveryDates);
+  return { usualUnits: usual, difference: trendBetween(usual ?? 0, totalUnits(onlyBreads(quantities))) };
+}
+
+function usualUnits(history: readonly DeliveryRecord[], deliveryDates: readonly IsoDate[]): number | null {
   let units = 0;
   for (const deliveryDate of deliveryDates) {
     const dates = usualDates(history, deliveryDate);
@@ -55,16 +67,13 @@ export function ordersByCustomer(
 ): CustomerOrder[] {
   return customers.map(({ id: customerId }) => {
     const quantities = orders.filter((order) => order.customerId === customerId);
-    const units = totalUnits(quantities);
-    const breads = totalUnits(quantities.filter((quantity) => isOfBread(quantity, products)));
-    const usual = usualUnits(recordsOfCustomer(history, customerId), deliveryDates);
-    const difference = trendBetween(usual ?? 0, breads);
+    const comparison = compareWithUsual(quantities, products, recordsOfCustomer(history, customerId), deliveryDates);
+    const { difference } = comparison;
     return {
+      ...comparison,
       customerId,
       quantities,
-      units,
-      usualUnits: usual,
-      difference,
+      units: totalUnits(quantities),
       isUnusual: difference !== null && Math.abs(difference.rate) >= UNUSUAL_RATE,
     };
   });

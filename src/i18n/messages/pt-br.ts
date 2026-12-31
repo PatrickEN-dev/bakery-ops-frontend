@@ -198,7 +198,7 @@ export const ptBR: Messages = {
     usual: (units) => `normal ${units}`,
     specialOrder: "encomenda",
     usualRule:
-      "Normal é a média dos últimos 4 pedidos no mesmo dia da semana, sem feriados. O que costuma vender aparece ao abrir o cliente.",
+      "Normal é a média de pães dos últimos 4 pedidos no mesmo dia da semana, sem feriados. O que costuma vender aparece ao abrir o cliente.",
     usuallySells: (units) => `costuma vender ${units}`,
     importOrders: "Importar pedidos de uma planilha",
     shipped: "O que saiu",

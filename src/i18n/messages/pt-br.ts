@@ -1,5 +1,6 @@
 import type { ProductKind } from "@/domain/catalog";
 import type { Messages } from "./en";
+import { shopFloorPtBR } from "./shop-floor.pt-br";
 
 const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
 
@@ -17,6 +18,7 @@ const productNames: Record<ProductKind, [singular: string, plural: string]> = {
 };
 
 export const ptBR: Messages = {
+  shopFloor: shopFloorPtBR,
   bakeryName: "Padaria Modelo",
   description:
     "Produção, estoque e custo de uma padaria de atacado. Demonstração que roda no navegador com dados fictícios.",
@@ -35,6 +37,7 @@ export const ptBR: Messages = {
       "Esta alteração tem um item ou uma data que não existe, está faltando ou se repete, então nada mudou.",
     "run-locked": "A separação já foi confirmada. Para mudar um pedido, corrija a separação em Produção.",
     "stage-out-of-order": "Esta etapa já foi confirmada ou ainda não está aberta.",
+    "night-started": "Já há temperatura ou perda anotada nesta noite. Desfaça para corrigir a separação.",
     "stale-run": "O dia de produção mudou em outra aba. A tela agora mostra o atual.",
     "stale-values": "Algo mudou nesse meio-tempo, então nada foi salvo. Confira os números de novo.",
     "insufficient-stock": "Falta ingrediente no estoque para esta separação.",
@@ -101,7 +104,9 @@ export const ptBR: Messages = {
     orders: "Pedidos",
     specialOrders: "Encomendas",
     production: "Produção",
+    oven: "Forno",
     nextNights: "Próximas noites",
+    deliveryNotes: "Notas de entrega",
     inventory: "Estoque",
     results: "Resultados",
     products: "Receitas e preços",

@@ -3,7 +3,9 @@ import type { Catalog } from "@/domain/catalog";
 import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
 import type { DeliveryRecord } from "@/domain/history";
+import type { BreadLoss, CartStep, NightFloor, OvenStop, PastLoss } from "@/domain/night-floor";
 import type { PlanAdjustment } from "@/domain/planning";
+import type { Plant } from "@/domain/plant";
 import type { CustomerQuantity, IngredientQuantity, ProductionRun, ProductQuantity } from "@/domain/production-run";
 import type { SpecialOrder } from "@/domain/special-order";
 import type { PricedItem, PurchaseItem, Stock } from "@/domain/stock";
@@ -20,6 +22,11 @@ export type ConfirmPicking = RunCommand & { picked: IngredientQuantity[] };
 export type ConfirmProduction = RunCommand & { produced: ProductQuantity[] };
 export type ConfirmDispatch = RunCommand & { dispatched: CustomerQuantity[] };
 export type ReopenLastStep = RunCommand;
+export type RecordReading = RunCommand & { cartNumber: number; step: CartStep; celsius: number };
+export type UndoReading = RunCommand & { cartNumber: number; readings: number };
+export type SaveBreadLoss = RunCommand & { before: BreadLoss | null; after: BreadLoss | null };
+export type SaveOvenStop = RunCommand & { before: OvenStop | null; after: OvenStop | null };
+export type SavePlant = { before: Plant; after: Plant };
 
 export interface BakeryApi {
   onChangeElsewhere(listener: () => void): () => void;
@@ -30,6 +37,9 @@ export interface BakeryApi {
   getSpecialOrders(): Promise<SpecialOrder[]>;
   getStock(): Promise<Stock>;
   getHistory(): Promise<DeliveryRecord[]>;
+  getPlant(): Promise<Plant>;
+  getNightFloor(): Promise<NightFloor>;
+  getPastLosses(): Promise<PastLoss[]>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;
@@ -43,4 +53,9 @@ export interface BakeryApi {
   confirmProduction(command: ConfirmProduction): Promise<void>;
   confirmDispatch(command: ConfirmDispatch): Promise<void>;
   reopenLastStep(command: ReopenLastStep): Promise<void>;
+  recordReading(command: RecordReading): Promise<void>;
+  undoReading(command: UndoReading): Promise<void>;
+  saveBreadLoss(command: SaveBreadLoss): Promise<void>;
+  saveOvenStop(command: SaveOvenStop): Promise<void>;
+  savePlant(command: SavePlant): Promise<void>;
 }

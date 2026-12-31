@@ -6,13 +6,15 @@ import { buildCatalog } from "./catalog-data";
 import { changeCatalog } from "./change-catalog";
 import { buildHistory } from "./demand";
 import { balancesOf, currentRun, type DemoState } from "./demo-state";
+import * as floor from "./floor";
 import { createInitialState } from "./initial-state";
+import { buildPastLosses } from "./past-losses";
 import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 
 const STORAGE_KEY = "bakery-ops-demo";
-const STATE_VERSION = 7;
+const STATE_VERSION = 8;
 const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
@@ -37,6 +39,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
   }
 
   const timestamp = () => now().toISOString();
+  const readHistory = () => buildHistory(read().run.productionDate, buildCatalog("en"));
 
   return {
     onChangeElsewhere: (listener) => {
@@ -64,7 +67,10 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
         movements: state.movements.toReversed(),
       };
     },
-    getHistory: async () => buildHistory(read().run.productionDate, buildCatalog("en")),
+    getHistory: async () => readHistory(),
+    getPlant: async () => read().plant,
+    getNightFloor: async () => read().floor,
+    getPastLosses: async () => buildPastLosses(readHistory()),
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
@@ -82,6 +88,11 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     confirmProduction: async (command) => update((state) => runSteps.confirmProduction(state, command, timestamp())),
     confirmDispatch: async (command) => update((state) => runSteps.confirmDispatch(state, command, timestamp())),
     reopenLastStep: async (command) => update((state) => runSteps.reopenLastStep(state, command, timestamp())),
+    recordReading: async (command) => update((state) => floor.recordReading(state, command, timestamp())),
+    undoReading: async (command) => update((state) => floor.undoReading(state, command)),
+    saveBreadLoss: async (command) => update((state) => floor.saveBreadLoss(state, command)),
+    saveOvenStop: async (command) => update((state) => floor.saveOvenStop(state, command)),
+    savePlant: async (command) => update((state) => floor.savePlant(state, command)),
   };
 }
 
@@ -106,7 +117,7 @@ function readStored(openStorage: () => DemoStorage, oldestOpenDay: IsoDate): Dem
 function startAt(moment: Date): { state: DemoState; oldestOpenDay: IsoDate } {
   const beforeTheNight = new Date(moment.getTime() - MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT);
   return {
-    state: createInitialState(firstProductionDateFrom(bakeryDateOf(moment))),
+    state: createInitialState(firstProductionDateFrom(bakeryDateOf(moment)), moment),
     oldestOpenDay: firstProductionDateFrom(bakeryDateOf(beforeTheNight)),
   };
 }

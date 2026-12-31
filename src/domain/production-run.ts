@@ -1,5 +1,6 @@
 import type { IsoDate } from "./calendar";
 import { findById, type Catalog, type Product, type Recipe } from "./catalog";
+import type { LossCause, LossDestination } from "./night-floor";
 
 export type ProductQuantity = { productId: string; units: number };
 
@@ -13,11 +14,18 @@ export type IngredientUse = IngredientQuantity & { costCents: number };
 
 export type ProducedQuantity = ProductQuantity & { unitCostCents: number };
 
+export type RecordedLoss = ProducedQuantity & { cause: LossCause; destination: LossDestination };
+
 type PickedQuantity = IngredientQuantity & { packPriceCents: number };
 
 type Picking = { picked: PickedQuantity[]; recipes: { productId: string; recipe: Recipe }[] };
 
-type Production = Picking & { produced: ProducedQuantity[]; pickedCostCents: number; extraUse: IngredientUse[] };
+type Production = Picking & {
+  produced: ProducedQuantity[];
+  losses?: RecordedLoss[];
+  pickedCostCents: number;
+  extraUse: IngredientUse[];
+};
 
 export type ProductionRun = { productionDate: IsoDate; orders: Order[] } & (
   | { stage: "open" }
@@ -133,10 +141,13 @@ export function runLosses(produced: readonly ProducedQuantity[], dispatched: rea
 export function summarizeRunLosses(
   produced: readonly ProducedQuantity[],
   dispatched: readonly CustomerQuantity[],
+  recorded: readonly RecordedLoss[] = [],
 ): RunLossSummary {
-  const losses = runLosses(produced, dispatched);
+  const leftOver = runLosses(produced, dispatched);
+  const lost = recorded.map(({ units, unitCostCents }) => ({ units, lossCents: units * unitCostCents }));
+  const all = [...leftOver, ...lost];
   return {
-    lostUnits: totalUnits(losses),
-    lossCents: losses.reduce((total, { lossCents }) => total + lossCents, 0),
+    lostUnits: totalUnits(all),
+    lossCents: all.reduce((total, { lossCents }) => total + lossCents, 0),
   };
 }

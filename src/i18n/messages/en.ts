@@ -9,6 +9,7 @@ import type { LeftOutReason } from "@/domain/spreadsheet/stored-value";
 import type { UnitName } from "@/domain/spreadsheet/words";
 import type { StockMovement } from "@/domain/stock";
 import type { FileProblem } from "@/files/file-error";
+import { shopFloorEn } from "./shop-floor.en";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
   sack: ["sack", "sacks"],
@@ -39,6 +40,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
   "unknown-item": "This change has an item or a date that is unknown, missing or repeated, so nothing changed.",
   "run-locked": "Picking was already confirmed. To change an order, correct the picking in Production.",
   "stage-out-of-order": "This step was already confirmed or is not open yet.",
+  "night-started": "A temperature or a loss is already written for this night. Undo it to fix the picking.",
   "stale-run": "The production day changed in another tab. The screen now shows the current one.",
   "stale-values": "Something changed in the meantime, so nothing was saved. Check the numbers again.",
   "insufficient-stock": "There is not enough of an ingredient in stock for this picking.",
@@ -53,6 +55,7 @@ const errors: Record<ApiErrorCode | "unexpected", string> = {
 };
 
 export const en = {
+  shopFloor: shopFloorEn,
   bakeryName: "Padaria Modelo",
   description:
     "Production, stock and cost for a wholesale bakery. A demonstration that runs in the browser with fictional data.",
@@ -118,7 +121,9 @@ export const en = {
     orders: "Orders",
     specialOrders: "Special orders",
     production: "Production",
+    oven: "Oven",
     nextNights: "Next nights",
+    deliveryNotes: "Delivery notes",
     inventory: "Inventory",
     results: "Results",
     products: "Recipes and prices",

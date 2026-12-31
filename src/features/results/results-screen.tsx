@@ -48,7 +48,8 @@ export function ResultsScreen() {
   };
   const customers = [...catalog.customers.filter(isRegular), specialOrders];
   const chartsProps = { catalog: { ...catalog, customers }, history, period };
-  const closedRunLoss = run.stage === "dispatched" ? summarizeRunLosses(run.produced, run.dispatched) : null;
+  const closedRunLoss =
+    run.stage === "dispatched" ? summarizeRunLosses(run.produced, run.dispatched, run.losses) : null;
   const totals: Record<Topic, { cents: number; detail: string | null; isWorse: boolean }> = {
     sales: {
       cents: results.salesCents,

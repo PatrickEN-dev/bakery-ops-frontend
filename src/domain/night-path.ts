@@ -61,11 +61,11 @@ export function nightYield({ picked, extraUse }: Pick<ProducedRun, "picked" | "e
   return pickedGrams > 0 ? (pickedGrams - totalGrams(extraUse)) / pickedGrams : null;
 }
 
-export function nightPath({ picked, produced, dispatched, pickedCostCents, extraUse }: ClosedRun): NightPath {
+export function nightPath({ picked, produced, losses, dispatched, pickedCostCents, extraUse }: ClosedRun): NightPath {
   const askedCostCents = pickedCostCents - totalCostCents(extraUse);
   const above = differenceFrom(extraUse, askedCostCents);
   const below = differenceFrom(extraUse.map(opposite), askedCostCents);
-  const { lostUnits, lossCents } = summarizeRunLosses(produced, dispatched);
+  const { lostUnits, lossCents } = summarizeRunLosses(produced, dispatched, losses);
   const pickedCents = toWholeReais(pickedCostCents);
   const madeCents = pickedCents - toWholeReais(above?.costCents ?? 0) + toWholeReais(below?.costCents ?? 0);
   return {

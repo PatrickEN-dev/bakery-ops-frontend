@@ -15,7 +15,7 @@ export function useForecast() {
   const [
     { data: catalog },
     { data: run },
-    { data: adjustments },
+    { data: planAdjustments },
     { data: specialOrders },
     { data: stock },
     { data: history },
@@ -33,7 +33,7 @@ export function useForecast() {
     productionDate: run.productionDate,
     products: catalog.products,
     history,
-    adjustments,
+    adjustments: planAdjustments,
   });
-  return { catalog, run, plannedDeliveries, specialOrders, stock, history };
+  return { catalog, run, planAdjustments, plannedDeliveries, specialOrders, stock, history };
 }

@@ -1,15 +1,7 @@
 "use client";
 
-import { useSuspenseQueries } from "@tanstack/react-query";
 import { useState } from "react";
-import {
-  catalogQuery,
-  historyQuery,
-  planAdjustmentsQuery,
-  productionRunQuery,
-  specialOrdersQuery,
-  stockQuery,
-} from "@/api/queries";
+import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
 import { cn } from "@/components/cn";
 import { NEW_ITEM, NewItemButton } from "@/components/new-item-button";
@@ -26,27 +18,11 @@ import { CatalogNotice, type SavedCatalogChange } from "./catalog-notice";
 import { ProductEditor } from "./product-editor";
 
 export function ProductsScreen() {
-  const { language, messages, format } = useLocalization();
+  const { messages, format } = useLocalization();
   const text = messages.products;
   const { item } = usePanel();
-  const [
-    { data: catalog },
-    { data: run },
-    { data: planAdjustments },
-    { data: specialOrders },
-    { data: stock },
-    { data: history },
-  ] = useSuspenseQueries({
-    queries: [
-      catalogQuery(language),
-      productionRunQuery,
-      planAdjustmentsQuery,
-      specialOrdersQuery,
-      stockQuery,
-      historyQuery,
-    ],
-  });
-  const use = { catalog, run, planAdjustments, specialOrders, stock, history };
+  const use = useForecast();
+  const { catalog } = use;
   const [lastChange, setLastChange] = useState<SavedCatalogChange | null>(null);
   const [idsAsOpened] = useState(() => leastProfitableFirst(catalog).map(({ id }) => id));
 

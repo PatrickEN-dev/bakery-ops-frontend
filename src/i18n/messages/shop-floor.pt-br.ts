@@ -143,7 +143,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
     noUnits: "Digite quantos se perderam.",
     tooMany: (units) => `A noite só tem ${units}.`,
     lostInProduction: "Perdeu na produção",
-    whyChart: (cause) => `O que mais se perde na padaria: ${cause.toLowerCase()}`,
+    whyChart: (cause) => `Principal motivo de perda na padaria: ${cause.toLowerCase()}`,
     whyHeading: "Por que se perdeu pão na padaria",
     reason: "Motivo",
     noCause: "Escolha o que aconteceu.",

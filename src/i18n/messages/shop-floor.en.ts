@@ -146,7 +146,7 @@ export const shopFloorEn = {
     noUnits: "Type how many were lost.",
     tooMany: (units: string) => `The night has only ${units}.`,
     lostInProduction: "Lost in production",
-    whyChart: (cause: string) => `Most lost in the bakery: ${cause.toLowerCase()}`,
+    whyChart: (cause: string) => `Main cause of loss in the bakery: ${cause.toLowerCase()}`,
     whyHeading: "Why bread was lost in the bakery",
     reason: "Cause",
     noCause: "Choose what happened.",

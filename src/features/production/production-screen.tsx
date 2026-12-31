@@ -3,14 +3,20 @@
 import { useMutation, useSuspenseQueries } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
-import { catalogQuery, plantQuery, productionRunQuery, stockQuery } from "@/api/queries";
+import { catalogQuery, nightFloorQuery, plantQuery, productionRunQuery, stockQuery } from "@/api/queries";
 import { Answer } from "@/components/answer";
 import { Arrival } from "@/components/arrival";
+import { BreadLossEditor } from "@/components/bread-loss-editor";
+import type { BreadLossChange } from "@/components/bread-loss-notice";
+import { buttonStyles } from "@/components/button";
 import { focusRefusedField } from "@/components/move-focus";
+import { NEW_ITEM } from "@/components/new-item-button";
+import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { markUnsaved } from "@/components/unsaved-work";
 import { WorkArea } from "@/components/work-area";
 import type { Catalog } from "@/domain/catalog";
+import type { NightFloor } from "@/domain/night-floor";
 import { NIGHT_STEPS } from "@/domain/night-steps";
 import type { Plant } from "@/domain/plant";
 import { catalogOfNight, unitsOf, type ProductionRun, type ProductQuantity } from "@/domain/production-run";
@@ -30,6 +36,7 @@ import { DispatchForm } from "./dispatch-form";
 import { dispatchLines } from "./dispatch-lines";
 import { DoughPanel } from "./dough-panel";
 import { keepCounts, useCountedNumbers } from "./kept-counts";
+import { LostBread } from "./lost-bread";
 import { panelItems } from "./panel-items";
 import { PickingForm } from "./picking-form";
 import { ProductionForm } from "./production-form";
@@ -43,8 +50,8 @@ type ReopenedStage = (typeof STAGE_BEFORE)[ProductionRun["stage"]];
 
 export function ProductionScreen() {
   const { language } = useLocalization();
-  const [{ data: catalog }, { data: run }, { data: stock }, { data: plant }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, stockQuery, plantQuery],
+  const [{ data: catalog }, { data: run }, { data: stock }, { data: plant }, { data: floor }] = useSuspenseQueries({
+    queries: [catalogQuery(language), productionRunQuery, stockQuery, plantQuery, nightFloorQuery],
   });
   return (
     <NightWork
@@ -53,6 +60,7 @@ export function ProductionScreen() {
       run={run}
       stock={stock}
       plant={plant}
+      losses={floor.losses}
     />
   );
 }
@@ -62,11 +70,12 @@ type NightWorkProps = {
   run: ProductionRun;
   stock: Stock;
   plant: Plant;
+  losses: NightFloor["losses"];
 };
 
-function NightWork({ catalog, run, stock, plant }: NightWorkProps) {
+function NightWork({ catalog, run, stock, plant, losses }: NightWorkProps) {
   const localization = useLocalization();
-  const { messages, format } = localization;
+  const { language, messages, format } = localization;
   const text = messages.production;
   const panel = usePanel();
   const title = useRef<HTMLHeadingElement>(null);
@@ -74,6 +83,7 @@ function NightWork({ catalog, run, stock, plant }: NightWorkProps) {
   const counted = useCountedNumbers(productionDate);
   const hasUnsavedCounts = hasCountsToConfirm(counted, run.stage);
   const [reopenedStage, setReopenedStage] = useState<ReopenedStage>(null);
+  const [lastLossChange, setLastLossChange] = useState<BreadLossChange | null>(null);
   const isNewStep = useIsNew(run.stage);
   const reopen = useMutation({
     mutationFn: (closedRun: ProductionRun) => bakeryApi.reopenLastStep({ productionDate: closedRun.productionDate }),
@@ -88,6 +98,7 @@ function NightWork({ catalog, run, stock, plant }: NightWorkProps) {
   function goToTheStep(reopened: ReopenedStage) {
     if (panel.item !== null) panel.close();
     setReopenedStage(reopened);
+    setLastLossChange(null);
     title.current?.focus();
   }
 
@@ -130,9 +141,19 @@ function NightWork({ catalog, run, stock, plant }: NightWorkProps) {
     if (run.stage === "produced") return findDispatchPanel(run.produced);
     const kneaded = catalog.products.find((product) => panelItems.dough(product) === panel.item);
     const units = kneaded ? unitsOf(run.orders, kneaded.id) : 0;
-    if (!kneaded || units === 0) return null;
+    if (kneaded && units > 0) {
+      return (
+        <DoughPanel key={kneaded.id} product={kneaded} units={units} ingredients={catalog.ingredients} plant={plant} />
+      );
+    }
+    const openedLoss = losses.find(({ id }) => id === panel.item) ?? null;
+    if (run.stage !== "picked" || (!openedLoss && panel.item !== NEW_ITEM)) return null;
     return (
-      <DoughPanel key={kneaded.id} product={kneaded} units={units} ingredients={catalog.ingredients} plant={plant} />
+      <BreadLossEditor
+        key={panel.item}
+        loss={openedLoss}
+        onSaved={(before, after) => setLastLossChange({ before, after })}
+      />
     );
   }
 
@@ -199,14 +220,29 @@ function NightWork({ catalog, run, stock, plant }: NightWorkProps) {
           />
         )}
         {run.stage === "picked" && (
-          <ProductionForm
-            run={run}
-            catalog={catalog}
-            counted={counted.produced}
-            isNewStep={isNewStep}
-            onCounted={(produced) => keepCounts(productionDate, { produced })}
-            onConfirmed={() => finish("produced")}
-          />
+          <>
+            <LostBread
+              losses={losses}
+              products={catalog.products}
+              lastChange={lastLossChange}
+              onUndone={() => setLastLossChange(null)}
+            />
+            <ProductionForm
+              run={run}
+              catalog={catalog}
+              losses={losses}
+              counted={counted.produced}
+              isNewStep={isNewStep}
+              onCounted={(produced) => keepCounts(productionDate, { produced })}
+              onConfirmed={() => finish("produced")}
+            />
+            <GuardedLink
+              href={`/${language}/production/delivery-notes`}
+              className={`${buttonStyles.link} mt-2 px-1 sheet:px-0`}
+            >
+              {messages.shopFloor.routes.notes}
+            </GuardedLink>
+          </>
         )}
         {run.stage === "produced" && (
           <DispatchForm

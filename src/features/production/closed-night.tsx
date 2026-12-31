@@ -17,6 +17,9 @@ export function ClosedNight({ parts, isReopening, onReopen }: ClosedNightProps) 
       </Panel>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 px-1 sheet:px-0">
         <ReopenButton isReopening={isReopening} onReopen={onReopen} />
+        <GuardedLink href={`/${language}/production/delivery-notes`} className={buttonStyles.link}>
+          {messages.shopFloor.routes.notes}
+        </GuardedLink>
         <GuardedLink href={`/${language}/results?topic=losses`} className={buttonStyles.link}>
           {text.unsoldGoesToResults}
         </GuardedLink>

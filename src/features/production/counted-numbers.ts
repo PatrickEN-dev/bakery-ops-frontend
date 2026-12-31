@@ -1,11 +1,26 @@
 import type { Catalog } from "@/domain/catalog";
-import { gramsOf, orderKey, pickingList, unitsOf, type ProductionRun } from "@/domain/production-run";
+import {
+  gramsOf,
+  orderKey,
+  pickingList,
+  unitsOf,
+  type ProductionRun,
+  type ProductQuantity,
+} from "@/domain/production-run";
 
 const COUNTED_STAGES = ["picked", "produced", "dispatched"] as const;
 
 export type CountedNumbers = Record<(typeof COUNTED_STAGES)[number], Record<string, number>>;
 
 export type CountedRow = { key: string; counted: number; expected: number };
+
+export function unitsToCount(
+  orders: readonly ProductQuantity[],
+  losses: readonly ProductQuantity[],
+  productId: string,
+): number {
+  return unitsOf(orders, productId) - unitsOf(losses, productId);
+}
 
 export function withCounts(numbers: Record<string, number>, rows: readonly CountedRow[]): Record<string, number> {
   const recounted = new Set(rows.map(({ key }) => key));
@@ -40,7 +55,7 @@ export function countedInLastStep(
       const rows = run.produced.map(({ productId, units }) => ({
         key: productId,
         counted: units,
-        expected: unitsOf(run.orders, productId),
+        expected: unitsToCount(run.orders, run.losses ?? [], productId),
       }));
       return { produced: withCounts({}, rows) };
     }

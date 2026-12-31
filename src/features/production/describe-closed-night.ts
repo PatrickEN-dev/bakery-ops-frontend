@@ -1,7 +1,9 @@
 import type { PathPart } from "@/components/path";
 import type { Catalog } from "@/domain/catalog";
+import { LOSS_CAUSES } from "@/domain/night-floor";
 import { nightPath, nightYield, type ClosedRun, type RecipeDifference } from "@/domain/night-path";
 import { quantitiesBeyond, type ProductQuantity } from "@/domain/production-run";
+import { describeLoss } from "@/i18n/describe-loss";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe, describeIngredientUse } from "@/i18n/describe-recipe-difference";
 import type { Localization } from "@/i18n/localization";
@@ -19,8 +21,16 @@ export function describeClosedNight(
   const text = messages.production;
   const { above, below, lostUnits, lossCents, ...path } = nightPath(run);
   const describe = (quantities: readonly ProductQuantity[]) => describeQuantities(localization, quantities, products);
-  const missing = quantitiesBeyond(run.orders, run.produced);
-  const left = describe(quantitiesBeyond(run.produced, run.dispatched));
+  const { losses = [] } = run;
+  const made = [...run.produced, ...losses];
+  const missing = quantitiesBeyond(run.orders, made);
+  const leftOver = quantitiesBeyond(run.produced, run.dispatched);
+  const causesTold = [
+    ...LOSS_CAUSES.map((cause) => ({ cause, quantities: losses.filter((loss) => loss.cause === cause) })),
+    { cause: "left-over", quantities: leftOver } as const,
+  ]
+    .filter(({ quantities }) => quantities.length > 0)
+    .map(({ cause, quantities }) => describeLoss(localization, cause, quantities, products));
 
   const answer = () => {
     if (above?.isLarge) {
@@ -36,7 +46,10 @@ export function describeClosedNight(
     if (lostUnits > 0) {
       return {
         title: text.closedWithLoss(format.price(lossCents)),
-        note: text.stayed(lostUnits, left),
+        note:
+          losses.length > 0
+            ? messages.shopFloor.loss.lostTonight(lostUnits, describe([...losses, ...leftOver]))
+            : text.stayed(lostUnits, describe(leftOver)),
       };
     }
     return { title: text.closedWithoutLoss, note: above || below ? text.almostRightNight : text.rightNight };
@@ -67,14 +80,14 @@ export function describeClosedNight(
         kind: "stage",
         label: text.ready,
         value: format.wholePrice(path.madeCents),
-        details: [describe(run.produced), ...(missing.length > 0 ? [text.fewerThanOrders(describe(missing))] : [])],
+        details: [describe(made), ...(missing.length > 0 ? [text.fewerThanOrders(describe(missing))] : [])],
       },
       lostUnits > 0
         ? {
             kind: "loss",
-            label: messages.results.lostInTheBakery,
+            label: losses.length > 0 ? messages.shopFloor.loss.lostInProduction : messages.results.lostInTheBakery,
             value: format.roundedPrice(lossCents),
-            details: [left],
+            details: losses.length > 0 ? causesTold : [describe(leftOver)],
           }
         : { kind: "no-loss", text: text.nothingStayed },
       {

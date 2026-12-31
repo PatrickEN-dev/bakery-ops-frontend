@@ -611,7 +611,7 @@ export const en = {
     fewerThanOrders: (units: string) => `${units} fewer than ordered`,
     nothingStayed: "Nothing stayed in the bakery.",
     toCustomers: "Shipped to customers",
-    unsoldGoesToResults: "What customers do not sell appears in Results.",
+    writeLeftovers: "After the delivery, write down what was left",
   },
   results: {
     periodLabel: "Period",
@@ -671,7 +671,7 @@ export const en = {
     part: "Part",
     value: "Value",
     currentRun: (weekday: string, date: string, value: string) =>
-      `On ${weekday} night, ${date}, products worth ${value} stayed in the bakery. They count here after the delivery.`,
+      `On ${weekday} night, ${date}, the bakery lost ${value} in products. It counts here once you write down what was left with the customers.`,
     downloadData: "Download the data as a spreadsheet",
     path: "Path of the period",
     soldOfEachHundred: (hundred: string, sold: string) => `Of every ${hundred} in ingredients, ${sold} was sold`,

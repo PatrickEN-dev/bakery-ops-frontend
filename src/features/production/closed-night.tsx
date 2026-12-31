@@ -20,8 +20,8 @@ export function ClosedNight({ parts, isReopening, onReopen }: ClosedNightProps) 
         <GuardedLink href={`/${language}/production/delivery-notes`} className={buttonStyles.link}>
           {messages.shopFloor.routes.notes}
         </GuardedLink>
-        <GuardedLink href={`/${language}/results?topic=losses`} className={buttonStyles.link}>
-          {text.unsoldGoesToResults}
+        <GuardedLink href={`/${language}/orders/leftovers`} className={buttonStyles.link}>
+          {text.writeLeftovers}
         </GuardedLink>
       </div>
     </>

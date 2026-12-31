@@ -63,11 +63,10 @@ test("one bakery day, from a changed order to the loss report, with the keyboard
   await expect(path.filter({ hasText: /^Made/ })).toContainText("100 breads fewer than ordered");
   await expect(path.filter({ hasText: /^Left in the bakery/ })).toContainText("10 breads");
 
-  await page.getByRole("link", { name: "What customers do not sell appears in Results." }).press("Enter");
-  await expect(page.getByRole("tab", { name: /^Losses/ })).toHaveAttribute("aria-selected", "true");
-  await expect(
-    page.getByText("On Wednesday night, August 12, products worth R$1.51 stayed in the bakery."),
-  ).toBeVisible();
+  await openMenuOnPhone(page);
+  await page.getByRole("link", { name: "Results", exact: true }).press("Enter");
+  await page.getByRole("tab", { name: /^Losses/ }).press("Enter");
+  await expect(page.getByText("On Wednesday night, August 12, the bakery lost R$1.51 in products.")).toBeVisible();
 
   await page.getByRole("link", { name: "Orders", exact: true }).press("Enter");
   await expect(page.getByText("The next one is Thursday, August 13.")).toBeVisible();

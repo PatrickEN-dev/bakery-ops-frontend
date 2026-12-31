@@ -587,7 +587,7 @@ export const ptBR: Messages = {
     fewerThanOrders: (units) => `${units} a menos que os pedidos`,
     nothingStayed: "Nada ficou na padaria.",
     toCustomers: "Saiu para clientes",
-    unsoldGoesToResults: "O que os clientes não venderem aparece em Resultados.",
+    writeLeftovers: "Depois da entrega, anote o que sobrou",
   },
   results: {
     periodLabel: "Período",
@@ -645,7 +645,7 @@ export const ptBR: Messages = {
     part: "Parte da venda",
     value: "Valor",
     currentRun: (weekday, date, value) =>
-      `Na noite de ${weekday}, ${date}, ${value} em produtos ficaram na padaria. Isso entra aqui depois da entrega.`,
+      `Na noite de ${weekday}, ${date}, a padaria perdeu ${value} em produtos. Isso entra aqui quando você anotar o que sobrou nos clientes.`,
     downloadData: "Baixar os dados em planilha",
     path: "Caminho do período",
     soldOfEachHundred: (hundred, sold) => `De cada ${hundred} em ingredientes, ${sold} foram vendidos`,

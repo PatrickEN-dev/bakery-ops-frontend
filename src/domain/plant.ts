@@ -5,6 +5,7 @@ import type { ProductionRun } from "./production-run";
 
 export const MINUTES_PER_HOUR = 60;
 export const SMALLEST_MIXER_GRAMS = 1_000;
+export const MAX_MIXER_GRAMS = 1_000_000;
 export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
 
 export type Baking = {

@@ -8,7 +8,13 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import { isRegular } from "@/domain/catalog";
 import { nightStart } from "@/domain/night-start";
 import { missingCarts, ovenProgram } from "@/domain/oven-program";
-import { isPlantLocked, MAX_COLD_REST_HOURS, MINUTES_PER_HOUR, SMALLEST_MIXER_GRAMS } from "@/domain/plant";
+import {
+  isPlantLocked,
+  MAX_COLD_REST_HOURS,
+  MAX_MIXER_GRAMS,
+  MINUTES_PER_HOUR,
+  SMALLEST_MIXER_GRAMS,
+} from "@/domain/plant";
 import { catalogOfNight } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { PlantBreads } from "./plant-breads";
@@ -22,7 +28,6 @@ import { PlantTime } from "./plant-time";
 const MAX_OVENS = 20;
 const MAX_CARTS = 999;
 const MAX_MINUTES = 12 * MINUTES_PER_HOUR;
-const MAX_MIXER_GRAMS = 1_000_000;
 
 export function PlantEditor({ customerToPlace }: { customerToPlace: string | null }) {
   const { language, messages, format } = useLocalization();

@@ -155,8 +155,11 @@ function notSeenLeaving(waiting: Route[], { routes }: Plant): FloorAttention[] {
   return waiting.length > 0 ? [{ kind: "not-seen-leaving", waiting, routes }] : [];
 }
 
-function isPacked({ id }: Route, carts: readonly CartOnTheFloor[]): boolean {
-  const own = carts.filter(({ cart, isLost }) => cart.routeId === id && !cart.isForNextDelivery && !isLost);
+function isPacked({ customerIds }: Route, carts: readonly CartOnTheFloor[]): boolean {
+  const own = carts.filter(
+    ({ cart, isLost }) =>
+      !cart.isForNextDelivery && !isLost && cart.lines.some(({ customerId }) => customerIds.includes(customerId)),
+  );
   return own.length > 0 && own.every(({ status }) => status.next === null);
 }
 

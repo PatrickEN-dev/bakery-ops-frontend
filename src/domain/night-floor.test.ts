@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   badRooms,
+  causesOfStop,
   destinationsFor,
   heldCarts,
   isAbovePossible,
   isBlocked,
   isRoomRight,
+  lastReadingOf,
   LOSS_CAUSES,
   LOSS_DESTINATIONS,
+  ovenStoppedMinutes,
   ovenStopSpans,
+  STOP_AREAS,
   USUAL_DESTINATION,
   type BreadLoss,
   type CartStep,
+  type NightStop,
 } from "./night-floor";
 
 const cart = { number: 1, units: 480, baking: { restsInTheCold: true } };
@@ -87,6 +92,14 @@ describe("the cold room", () => {
     expect(badRooms({ rooms: [good, warm] })).toEqual([warm]);
     expect(badRooms({ rooms: [warm, good] })).toEqual([]);
   });
+
+  it("has a last reading of its own, whatever was written later for the other room", () => {
+    const cold = { room: "cold-room" as const, celsius: 4, at: "2026-08-12T20:00:00-03:00" };
+    const colder = { ...cold, celsius: 3, at: "2026-08-12T21:00:00-03:00" };
+    const proofing = { room: "proofing" as const, celsius: 27, at: "2026-08-12T22:00:00-03:00" };
+    expect(lastReadingOf({ rooms: [cold, colder, proofing] }, "cold-room")).toEqual(colder);
+    expect(lastReadingOf({ rooms: [cold, colder] }, "proofing")).toBeNull();
+  });
 });
 
 describe("a stop of the oven", () => {
@@ -107,6 +120,53 @@ describe("a stop of the oven", () => {
 
   it("is not a stop of the oven when only the dough stopped", () => {
     expect(spansOf("dough", 45, 1_400)).toEqual([]);
+  });
+});
+
+describe("the minutes that the oven was stopped", () => {
+  const stop = (clock: string, minutes: number | null, place: Partial<NightStop> = {}): NightStop => ({
+    id: clock,
+    area: "oven",
+    oven: null,
+    cause: "power",
+    startedAt: `2026-08-12T${clock}:00-03:00`,
+    minutes,
+    ...place,
+  });
+  const stopped = (...stops: NightStop[]) => ovenStoppedMinutes({ stops });
+
+  it("are added when the stops came one after the other", () => {
+    expect(stopped(stop("22:00", 20), stop("22:20", 10), stop("23:00", 5))).toBe(35);
+    expect(stopped()).toBe(0);
+  });
+
+  it("are counted once when two ovens stopped together, whichever was written first", () => {
+    const first = stop("22:00", 30, { oven: 1 });
+    const second = stop("22:20", 30, { oven: 2 });
+    expect(stopped(first, second)).toBe(50);
+    expect(stopped(second, first)).toBe(50);
+    expect(stopped(stop("22:00", 60, { oven: 1 }), stop("22:10", 10, { oven: 2 }), stop("22:50", 20))).toBe(70);
+  });
+
+  it("leave out the other places, and a stop that nobody closed", () => {
+    expect(stopped(stop("22:00", 20, { area: "dough" }), stop("22:00", 40, { area: "packing" }))).toBe(0);
+    expect(stopped(stop("22:00", null), stop("22:30", 10))).toBe(10);
+  });
+});
+
+describe("why a place stopped", () => {
+  const placesWith = (cause: NightStop["cause"]) => STOP_AREAS.filter((area) => causesOfStop(area).includes(cause));
+
+  it("offers each place only the causes that can happen there", () => {
+    expect(placesWith("no-dough")).toEqual(["oven"]);
+    expect(placesWith("no-rack")).toEqual(["oven"]);
+    expect(placesWith("no-ingredient")).toEqual(["dough"]);
+    expect(placesWith("no-bread")).toEqual(["packing"]);
+    expect(placesWith("no-material")).toEqual(["packing"]);
+  });
+
+  it.each(["equipment", "power", "other"] as const)("offers %s everywhere", (cause) => {
+    expect(placesWith(cause)).toEqual(STOP_AREAS);
   });
 });
 

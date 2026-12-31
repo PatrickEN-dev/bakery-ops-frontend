@@ -115,7 +115,9 @@ const LIMITED_DESTINATIONS: Partial<Record<LossCause, readonly LossDestination[]
   overproofed: ["discard", "crumbs", "held"],
 };
 
-export type StopSpan = { oven: number | null; from: number; to: number };
+type TimeSpan = { from: number; to: number };
+
+export type StopSpan = TimeSpan & { oven: number | null };
 export type CartStatus = { next: CartStep | null; heldAt: Reading | null; done: Reading[] };
 export type HeldCart = { cartNumber: number; reading: Reading };
 
@@ -211,16 +213,8 @@ export function ovenStoppedMinutes({ stops }: Pick<NightFloor, "stops">): number
     .map(({ startedAt, minutes }) => {
       const from = Date.parse(startedAt) / MILLISECONDS_PER_MINUTE;
       return { from, to: from + (minutes ?? 0) };
-    })
-    .toSorted((a, b) => a.from - b.from);
-  const { stopped } = spans.reduce(
-    (known, { from, to }) => ({
-      stopped: known.stopped + Math.max(0, to - Math.max(from, known.until)),
-      until: Math.max(known.until, to),
-    }),
-    { stopped: 0, until: 0 },
-  );
-  return Math.round(stopped);
+    });
+  return Math.round(joinedSpans(spans).reduce((total, { from, to }) => total + to - from, 0));
 }
 
 export function ovenStopSpans(
@@ -233,6 +227,20 @@ export function ovenStopSpans(
       const from = minutesAfterMidnightOf(productionDate, new Date(startedAt));
       return { oven, from, to: minutes === null ? Math.max(from, now) : from + minutes };
     });
+}
+
+export function spansOfOven(stops: readonly StopSpan[], oven: number): TimeSpan[] {
+  return joinedSpans(stops.filter((stop) => stop.oven === null || stop.oven === oven));
+}
+
+function joinedSpans(spans: readonly TimeSpan[]): TimeSpan[] {
+  return spans
+    .toSorted((a, b) => a.from - b.from)
+    .reduce<TimeSpan[]>((joined, { from, to }) => {
+      const last = joined.at(-1);
+      if (!last || from > last.to) return [...joined, { from, to }];
+      return [...joined.slice(0, -1), { from: last.from, to: Math.max(last.to, to) }];
+    }, []);
 }
 
 export function hasWorkRecorded({ doughs, carts, losses, departures }: NightFloor): boolean {

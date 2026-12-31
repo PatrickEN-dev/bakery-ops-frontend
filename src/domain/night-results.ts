@@ -2,7 +2,14 @@ import { firstProductionDateFrom, minutesAfterMidnightOf, type IsoDate, type Wor
 import type { Catalog } from "./catalog";
 import { departureOf } from "./departure";
 import { datesIn, type Period } from "./history";
-import { ovenStoppedMinutes, ovenStopSpans, STOP_CAUSES, type NightStop, type StopCause } from "./night-floor";
+import {
+  ovenStoppedMinutes,
+  ovenStopSpans,
+  spansOfOven,
+  STOP_CAUSES,
+  type NightStop,
+  type StopCause,
+} from "./night-floor";
 import { nightPath, nightYield, type RecipeDifference } from "./night-path";
 import {
   minutesLateOnTheRoad,
@@ -256,10 +263,9 @@ function ovenTimeOf({ run, floor, plant }: PastNight, racks: readonly RackOfNigh
   const to = Math.max(...baked.map(({ outAt }) => outAt)) + plant.changeMinutes;
   const plannedFrom = Math.min(...baked.map(({ cart }) => cart.inAt));
   const plannedTo = Math.max(...baked.map(({ cart }) => cart.outAt)) + plant.changeMinutes;
-  const stopped = sumOf(ovenStopSpans(floor), (stop) => {
-    const during = Math.max(0, Math.min(stop.to, to) - Math.max(stop.from, from));
-    return stop.oven === null ? during * plant.ovens : during;
-  });
+  const stops = ovenStopSpans(floor);
+  const stopsOfEachOven = Array.from({ length: plant.ovens }, (_, index) => spansOfOven(stops, index + 1)).flat();
+  const stopped = sumOf(stopsOfEachOven, (stop) => Math.max(0, Math.min(stop.to, to) - Math.max(stop.from, from)));
   const minutes = (to - from) * plant.ovens;
   const running = Math.max(0, minutes - stopped);
   const isBaked = ({ productId }: ProductQuantity) => racks.some(({ cart }) => cart.productId === productId);

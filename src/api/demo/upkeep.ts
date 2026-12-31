@@ -1,6 +1,6 @@
 import type { SaveUpkeep } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { addDays, bakeryDateOf, type IsoDate } from "@/domain/calendar";
+import { addDays, bakeryDateOf, isRealDate, type IsoDate } from "@/domain/calendar";
 import { MAX_UPKEEP_DAYS, type Upkeep } from "@/domain/upkeep";
 import { requireWholeNumber, type DemoState } from "./demo-state";
 
@@ -19,7 +19,9 @@ export function saveUpkeep(state: DemoState, { before, after }: SaveUpkeep, now:
   requireWholeNumber(after.everyDays, MAX_UPKEEP_DAYS);
   if (after.everyDays === 0) throw new ApiError("incomplete-item");
   const today = bakeryDateOf(now);
-  const isInOrder = after.doneOn.every((date, index) => date <= today && date > (after.doneOn[index - 1] ?? ""));
+  const isInOrder = after.doneOn.every(
+    (date, index) => isRealDate(date) && date <= today && date > (after.doneOn[index - 1] ?? ""),
+  );
   if (!isInOrder) throw new ApiError("invalid-number");
   return { ...state, upkeep: state.upkeep.map((one) => (one === stored ? after : one)) };
 }

@@ -54,7 +54,7 @@ export function isBeyond({ share }: Pick<ResourceUse, "share">): boolean {
 }
 
 export function isTight({ share }: Pick<ResourceUse, "share">): boolean {
-  return share > TIGHT_SHARE;
+  return share >= TIGHT_SHARE;
 }
 
 export function piecesPerHour(carts: readonly Cart[], { ovens, changeMinutes }: Plant): number {

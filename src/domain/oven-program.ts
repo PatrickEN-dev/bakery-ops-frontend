@@ -1,6 +1,6 @@
 import type { IsoDate } from "./calendar";
-import type { Product } from "./catalog";
-import { ovenStopSpans, type NightFloor, type StopSpan } from "./night-floor";
+import { findById, type Product } from "./catalog";
+import { ovenStopSpans, spansOfOven, type NightFloor, type StopSpan } from "./night-floor";
 import { bakingOf, routesOfTheNight, routeOf, type Baking, type Plant, type Route } from "./plant";
 import { unitsOf, type CustomerQuantity, type ProductionRun, type ProductQuantity } from "./production-run";
 
@@ -31,7 +31,7 @@ export type OvenProgram = {
 
 type Load = Omit<Cart, "number" | "oven" | "outOfTheColdAt" | "inAt" | "outAt">;
 
-type Program = OvenProgram & { spareMinutes: number };
+type Program = Omit<OvenProgram, "missingMinutes"> & { latestStart: number; spareMinutes: number };
 
 type Need = CustomerQuantity & { route: Route; isForNextDelivery: boolean };
 
@@ -61,10 +61,11 @@ export function ovenProgram(
     ),
     plant,
   );
-  const { spareMinutes, ...program } = byTemperature.startsAt === byDeadline.startsAt ? byTemperature : byDeadline;
-  const stopped = floor ? cartsAfterStops(program.carts, plant, ovenStopSpans(floor, now)) : program.carts;
+  const { carts, startsAt, endsAt, spareMinutes } =
+    byTemperature.latestStart === byDeadline.latestStart ? byTemperature : byDeadline;
+  const stopped = floor ? cartsAfterStops(carts, plant, ovenStopSpans(floor, now)) : carts;
   const missing = stopped.map(({ outAt, neededAt }) => outAt - Math.min(neededAt, plant.ovenUntil));
-  return { ...program, missingMinutes: Math.max(0, -spareMinutes, ...missing) };
+  return { carts, startsAt, endsAt, missingMinutes: Math.max(0, -spareMinutes, ...missing) };
 }
 
 export function cartsAfterStops(carts: readonly Cart[], plant: Plant, stops: readonly StopSpan[]): Cart[] {
@@ -73,7 +74,7 @@ export function cartsAfterStops(carts: readonly Cart[], plant: Plant, stops: rea
   const freeAt = Array.from({ length: plant.ovens }, () => startsAt);
   return carts.map((cart) => {
     const choices = freeAt.map((free, index) => {
-      const own = stops.filter(({ oven }) => oven === null || oven === index + 1).toSorted((a, b) => a.from - b.from);
+      const own = spansOfOven(stops, index + 1);
       const inAt = own.reduce((at, { from, to }) => (from <= at && at < to ? to : at), free);
       const outAt = own.reduce(
         (at, { from, to }) => (from > inAt && from < at ? at + to - from : at),
@@ -101,14 +102,14 @@ function programFrom(loads: readonly Load[], plant: Plant): Program {
   const spareForRoutes = Math.min(...earliest.map(({ neededAt, outAt }) => neededAt - outAt));
   const spareToClose = Math.min(...earliest.map(({ outAt }) => plant.ovenUntil - outAt));
   const latestWait = Math.min(spareForRoutes - RESERVE_MINUTES, spareToClose);
-  const wait = Math.max(0, Math.floor(latestWait / START_STEP_MINUTES) * START_STEP_MINUTES);
-  const startsAt = plant.ovenFrom + (loads.length === 0 ? 0 : wait);
+  const latestStart = plant.ovenFrom + Math.floor(latestWait / START_STEP_MINUTES) * START_STEP_MINUTES;
+  const startsAt = loads.length === 0 ? plant.ovenFrom : Math.max(plant.ovenFrom, latestStart);
   const carts = schedule(loads, plant, startsAt);
   return {
     carts,
     startsAt,
     endsAt: Math.max(startsAt, ...carts.map(({ outAt }) => outAt)),
-    missingMinutes: 0,
+    latestStart,
     spareMinutes: Math.min(spareForRoutes, spareToClose),
   };
 }
@@ -129,9 +130,19 @@ export function missingCarts({ carts }: Pick<OvenProgram, "carts">, plant: Pick<
 }
 
 export function lateRoutes(carts: readonly Cart[], plant: Plant): { route: Route; minutes: number }[] {
-  return routesOfTheNight(plant).flatMap((route) => {
-    const own = carts.filter(({ routeId, isForNextDelivery }) => routeId === route.id && !isForNextDelivery);
-    const minutes = Math.max(0, ...own.map(({ outAt, neededAt }) => outAt - neededAt));
+  const routes = routesOfTheNight(plant);
+  return routes.flatMap((route) => {
+    const own = carts.filter(
+      ({ lines, isForNextDelivery }) =>
+        !isForNextDelivery && lines.some(({ customerId }) => routeOf(plant, customerId).id === route.id),
+    );
+    const minutes = Math.max(
+      0,
+      ...own.map(({ outAt, neededAt, routeId }) => {
+        const leavesLater = route.leavesAt - findById(routes, routeId).leavesAt;
+        return outAt - neededAt - leavesLater;
+      }),
+    );
     return minutes > 0 ? [{ route, minutes }] : [];
   });
 }

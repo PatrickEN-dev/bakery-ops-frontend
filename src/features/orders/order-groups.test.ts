@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Order, ProductionRun } from "@/domain/production-run";
 import { localizationFor } from "@/i18n/localization";
+import { nightOn } from "@/domain/test-night";
 import { describeShippedChange } from "./order-groups";
 
 const orderOf = (productId: string, units: number): Order => ({
@@ -10,7 +11,7 @@ const orderOf = (productId: string, units: number): Order => ({
   originalUnits: units,
 });
 const orders = [orderOf("roll", 500), orderOf("loaf", 200)];
-const open: ProductionRun = { productionDate: "2026-08-12", stage: "open", orders };
+const open: ProductionRun = { ...nightOn("2026-08-12"), stage: "open", orders };
 const shipping = (rolls: number, loaves: number): ProductionRun => ({
   ...open,
   stage: "dispatched",

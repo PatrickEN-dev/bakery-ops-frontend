@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProductionRun } from "@/domain/production-run";
+import { nightOn } from "@/domain/test-night";
 import { countedInLastStep, hasCountsToConfirm, withCounts } from "./counted-numbers";
 
 const flour = {
@@ -22,7 +23,7 @@ const product = (id: string) => ({
 const catalog = { ingredients: [flour], products: [product("roll"), product("loaf")] };
 const order = { customerId: "arco", units: 100, originalUnits: 100 };
 const day = {
-  productionDate: "2026-08-12",
+  ...nightOn("2026-08-12"),
   orders: [
     { ...order, productId: "roll" },
     { ...order, productId: "loaf" },

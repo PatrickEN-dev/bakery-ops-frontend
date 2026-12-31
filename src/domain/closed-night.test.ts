@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
+import { USUAL_WORK_DAYS } from "./calendar";
 import type { Customer, Product } from "./catalog";
 import { closeNight } from "./closed-night";
 import type { SpecialOrder } from "./special-order";
+import { nightOn } from "./test-night";
 
 const SATURDAY = "2026-08-15";
 const roll: Product = {
@@ -33,10 +35,11 @@ const instead: SpecialOrder = {
 it("gives each day of a double night its own part when one of them was ordered ahead", () => {
   const { deliveries } = closeNight({
     run: {
-      productionDate: SATURDAY,
+      ...nightOn(SATURDAY),
       produced: [{ productId: "roll", units: 540, unitCostCents: 15 }],
       dispatched: [{ customerId: "hotel", productId: "roll", units: 540 }],
     },
+    workDays: USUAL_WORK_DAYS,
     specialOrders: [instead],
     history: usualRolls,
     catalog: { products: [roll], customers: [hotel] },

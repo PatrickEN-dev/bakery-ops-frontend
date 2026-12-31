@@ -51,3 +51,5 @@ export const openingPlanQuery = queryOptions({
 });
 
 export const planNotesQuery = queryOptions({ queryKey: ["plan-notes"], queryFn: () => bakeryApi.getPlanNotes() });
+
+export const workDaysQuery = queryOptions({ queryKey: ["work-days"], queryFn: () => bakeryApi.getWorkDays() });

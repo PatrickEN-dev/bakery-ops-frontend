@@ -1,25 +1,29 @@
-import type { IsoDate } from "@/domain/calendar";
-import { plannedDeliveryDates, planOfNight } from "@/domain/planning";
-import { nightOf, withUsualOrdersReplaced } from "@/domain/special-order";
+import { coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { planOfNight } from "@/domain/planning";
+import { nextNightAfter } from "@/domain/production-run";
+import { withUsualOrdersReplaced } from "@/domain/special-order";
 import { buildRunOrders } from "./demand";
 import { currentCatalog, withEveryOrder, type DemoState } from "./demo-state";
 import { emptyFloor } from "./floor";
 import { reportedHistory } from "./leftovers";
 import { closedNights } from "./past-nights";
 
-export function openNextNight(state: DemoState, productionDate: IsoDate): DemoState {
+export function openNextNight(state: DemoState, today: IsoDate): DemoState {
+  const { workDays } = state;
+  const nextNight = nextNightAfter(state.run);
+  const productionDate = firstProductionDateFrom(today > nextNight ? today : nextNight, workDays);
+  const deliveryDates = coveredDeliveries(productionDate, workDays);
   const catalog = currentCatalog(state);
-  const plannedDates = plannedDeliveryDates(productionDate);
-  const specialOrders = state.specialOrders.filter((order) => nightOf(order) >= productionDate);
+  const specialOrders = state.specialOrders.filter(({ deliveryDate }) => deliveryDate > productionDate);
   const run = withEveryOrder(
-    { productionDate, stage: "open", orders: buildRunOrders(productionDate, catalog) },
+    { productionDate, deliveryDates, stage: "open", orders: buildRunOrders(deliveryDates, catalog) },
     catalog,
   );
   const opened: DemoState = {
     ...state,
     pastNights: closedNights(state),
     run: withUsualOrdersReplaced(run, specialOrders),
-    planAdjustments: state.planAdjustments.filter(({ deliveryDate }) => plannedDates.includes(deliveryDate)),
+    planAdjustments: state.planAdjustments.filter(({ deliveryDate }) => deliveryDate > nextNightAfter(run)),
     specialOrders,
     floor: emptyFloor(productionDate),
     stepMovementIds: {},
@@ -28,7 +32,8 @@ export function openNextNight(state: DemoState, productionDate: IsoDate): DemoSt
   return {
     ...opened,
     openingPlan: planOfNight({
-      productionDate,
+      run,
+      workDays,
       products: catalog.products,
       history: reportedHistory(opened),
       adjustments: state.planAdjustments,

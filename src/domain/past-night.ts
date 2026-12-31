@@ -1,4 +1,4 @@
-import { coveredDeliveries, minutesAfterMidnightOf, type IsoDate } from "./calendar";
+import { minutesAfterMidnightOf, type IsoDate } from "./calendar";
 import type { Product } from "./catalog";
 import { answeredSales, soldUnits, type ReportedDelivery } from "./history";
 import { customersWithoutAnswer } from "./leftovers";
@@ -44,7 +44,9 @@ export function racksOfNight({ run, floor, plant }: PastNight, products: readonl
       cart,
       lot: lotOf(productionDate, cart.number),
       readings: done,
-      minutesLate: baked ? Math.max(0, Math.round(minutesAfterMidnightOf(productionDate, new Date(baked.at))) - cart.outAt) : null,
+      minutesLate: baked
+        ? Math.max(0, Math.round(minutesAfterMidnightOf(productionDate, new Date(baked.at))) - cart.outAt)
+        : null,
       isLost: isLostWhole(floor.losses, cart),
     };
   });
@@ -69,9 +71,8 @@ export function shortDeliveries({ orders, dispatched }: Pick<ClosedRun, "orders"
 
 export function salesOfNight(
   history: readonly ReportedDelivery[],
-  { productionDate }: Pick<ProductionRun, "productionDate">,
+  { deliveryDates }: Pick<ProductionRun, "deliveryDates">,
 ): { sold: ProductQuantity[]; withoutAnswer: number } {
-  const deliveryDates = coveredDeliveries(productionDate);
   const delivered = history.filter(({ deliveryDate }) => deliveryDates.includes(deliveryDate));
   return {
     sold: answeredSales(delivered).map((record) => ({ productId: record.productId, units: soldUnits(record) })),

@@ -25,7 +25,7 @@ const SIGNATURES: NightFloor["signatures"] = [
 const DRIVERS: Record<string, string> = { "route-1": "Ivo", "route-2": "Cida", "route-3": "Ivo" };
 
 export function fictionalFloor(
-  run: Pick<ProductionRun, "productionDate" | "orders">,
+  run: Pick<ProductionRun, "productionDate" | "deliveryDates" | "orders">,
   products: readonly Product[],
   stop: Pick<OvenStop, "cause" | "minutes"> | null,
 ): NightFloor {

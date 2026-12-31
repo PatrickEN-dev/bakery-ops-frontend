@@ -1,4 +1,3 @@
-import { coveredDeliveries } from "../calendar";
 import { DATED_KINDS, targetKey, type DataChange, type DataKind, type DatedKind } from "../data-change";
 import { doubtsAbout } from "./doubts";
 import { createImportContext, type ImportSource, type ReadingContext } from "./import-context";
@@ -50,7 +49,6 @@ export function isNewValue({ shownFrom }: PreviewChange): boolean {
 
 export function planImport(sheets: readonly Sheet[], source: ImportSource, answers: Answers): ImportPlan {
   const context = createImportContext(source);
-  const { productionDate } = context.current.run;
   const recognized = sheets
     .filter(({ name }) => name !== EXPORTED_VALUES_SHEET)
     .map((sheet) => ({
@@ -74,7 +72,7 @@ export function planImport(sheets: readonly Sheet[], source: ImportSource, answe
   );
   const { merged, leftOut: notMerged } = mergeEntries(
     tables.flatMap(({ entries }) => entries),
-    coveredDeliveries(productionDate),
+    context.current.run.deliveryDates,
   );
   const { compared, leftOut: notAccepted } = compareWithSite(merged, sheets, context);
   const different = compared.filter(({ isEqual }) => !isEqual);

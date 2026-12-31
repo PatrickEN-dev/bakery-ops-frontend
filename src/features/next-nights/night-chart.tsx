@@ -4,7 +4,7 @@ import { ItemRow, RowIcon } from "@/components/side-panel/item-row";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import type { nightsBeyondTheOven } from "@/domain/attention";
 import { madeBesidesTheBread, type BakeNight } from "@/domain/bake-nights";
-import { isHoliday, isPayday, type IsoDate } from "@/domain/calendar";
+import { isHoliday, isPayday, type IsoDate, type WorkDays } from "@/domain/calendar";
 import type { Product } from "@/domain/catalog";
 import { noteOf, type PlanNote } from "@/domain/planning";
 import { totalUnits } from "@/domain/production-run";
@@ -17,12 +17,13 @@ type NightChartProps = {
   beyondTheOven: ReturnType<typeof nightsBeyondTheOven>;
   planNotes: PlanNote[];
   products: Product[];
+  workDays: WorkDays;
 };
 
 const nightLayout =
   "grid min-h-19 flex-1 max-sheet:py-3 grid-cols-[1fr_auto_auto] content-center items-baseline gap-x-3 gap-y-2 sheet:row-span-2 sheet:grid-cols-[minmax(0,1fr)_auto] sheet:grid-rows-subgrid sheet:content-stretch sheet:items-stretch sheet:gap-x-0 sheet:gap-y-3";
 
-export function NightChart({ nights, heaviest, beyondTheOven, planNotes, products }: NightChartProps) {
+export function NightChart({ nights, heaviest, beyondTheOven, planNotes, products, workDays }: NightChartProps) {
   const localization = useLocalization();
   const { language, messages } = localization;
   const largest = Math.max(1, ...nights.map(({ units }) => units));
@@ -37,6 +38,7 @@ export function NightChart({ nights, heaviest, beyondTheOven, planNotes, product
         const content = (
           <Night
             night={night}
+            holiday={night.deliveryDates.find((date) => isHoliday(date, workDays))}
             share={night.units / largest}
             isHeaviest={night === heaviest}
             missingMinutes={full?.missingMinutes}
@@ -72,6 +74,7 @@ export function NightChart({ nights, heaviest, beyondTheOven, planNotes, product
 
 type NightProps = {
   night: BakeNight;
+  holiday?: IsoDate;
   share: number;
   isHeaviest: boolean;
   missingMinutes?: number;
@@ -79,12 +82,11 @@ type NightProps = {
   addition?: string;
 };
 
-function Night({ night, share, isHeaviest, missingMinutes, note, addition }: NightProps) {
+function Night({ night, holiday, share, isHeaviest, missingMinutes, note, addition }: NightProps) {
   const { messages, format } = useLocalization();
   const isSheetLayout = useSheetLayout();
   const size = `${share * 100}%`;
   const parts = night.deliveries.length > 1 ? night.deliveries : [];
-  const holiday = night.deliveryDates.find(isHoliday);
   const payday = night.deliveryDates.find(isPayday);
   const onDay = (date: IsoDate) => messages.onDay(format.weekdayInSentence(date));
   const flag = holiday

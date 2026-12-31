@@ -8,6 +8,7 @@ import {
   productionRunQuery,
   specialOrdersQuery,
   stockQuery,
+  workDaysQuery,
 } from "@/api/queries";
 import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { CurrentData } from "@/domain/data-change";
@@ -32,6 +33,7 @@ export function useSpreadsheetData(): SpreadsheetData {
     { data: history },
     { data: pastLosses },
     { data: pastNights },
+    { data: workDays },
   ] = useSuspenseQueries({
     queries: [
       catalogQuery("en"),
@@ -43,11 +45,13 @@ export function useSpreadsheetData(): SpreadsheetData {
       historyQuery,
       pastLossesQuery,
       pastNightsQuery,
+      workDaysQuery,
     ],
   });
   const catalog = localization.language === "en" ? english.data : portuguese.data;
   const plannedDeliveries = planDeliveriesAfterRun({
-    productionDate: run.productionDate,
+    run,
+    workDays,
     products: catalog.products,
     history,
     adjustments: planAdjustments,
@@ -74,6 +78,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       catalogs: [english.data, portuguese.data],
       words: spreadsheetWords,
       current,
+      workDays,
       plannedDeliveries,
     },
   };

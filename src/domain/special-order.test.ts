@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { USUAL_WORK_DAYS } from "./calendar";
 import type { Customer, Product, ProductKind } from "./catalog";
 import type { ProductionRun } from "./production-run";
 import {
@@ -13,6 +14,7 @@ import {
   withUsualOrdersReplaced,
   type SpecialOrder,
 } from "./special-order";
+import { nightOn } from "./test-night";
 
 const product = (id: string, kind: ProductKind, salePriceCents: number): Product => ({
   id,
@@ -35,7 +37,7 @@ const party: SpecialOrder = {
   ],
 };
 const friday: ProductionRun = {
-  productionDate: "2026-08-14",
+  ...nightOn("2026-08-14"),
   stage: "open",
   orders: [{ customerId: "market", productId: "roll", units: 90, originalUnits: 100 }],
 };
@@ -46,18 +48,18 @@ describe("nightOf", () => {
     ["a Monday on Saturday, because Sunday bakes nothing", "2026-08-17", "2026-08-15"],
     ["the day after Christmas on Christmas eve", "2026-12-26", "2026-12-24"],
   ])("makes an order for %s", (_, deliveryDate, night) => {
-    expect(nightOf({ deliveryDate })).toBe(night);
+    expect(nightOf({ deliveryDate }, { run: nightOn("2026-08-12"), workDays: USUAL_WORK_DAYS })).toBe(night);
   });
 });
 
 describe("deliveryDatesToChoose", () => {
   it("starts on the next day while the night is open, and on the first day of the next night after that", () => {
-    const saturday = "2026-08-15";
-    expect(deliveryDatesToChoose({ productionDate: saturday, stage: "open" })).toEqual({
+    const saturday = nightOn("2026-08-15");
+    expect(deliveryDatesToChoose({ ...saturday, stage: "open" })).toEqual({
       first: "2026-08-16",
       last: "2026-10-14",
     });
-    expect(deliveryDatesToChoose({ productionDate: saturday, stage: "picked" }).first).toBe("2026-08-18");
+    expect(deliveryDatesToChoose({ ...saturday, stage: "picked" }).first).toBe("2026-08-18");
   });
 });
 
@@ -147,7 +149,7 @@ describe("an order in the place of the usual one", () => {
   });
   const forSaturday = instead("2026-08-15", 500);
   const unitsOfNight = ({ orders }: ProductionRun) => orders.map(({ customerId, units }) => [customerId, units]);
-  const saturday: ProductionRun = { ...friday, productionDate: "2026-08-15" };
+  const saturday: ProductionRun = { ...friday, ...nightOn("2026-08-15") };
 
   it("takes the line of the customer, and gives it back when it is canceled", () => {
     const replaced = withUsualOrdersReplaced(friday, [forSaturday]);

@@ -12,10 +12,9 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
-import { addDays } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { stockValueCents } from "@/domain/costing";
-import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
+import { lastPlannedDate } from "@/domain/planning";
 import { hasOldPrice } from "@/domain/price-age";
 import { ingredientNeeds, lateArrivals, missingToPick, suggestPurchases, weekValue } from "@/domain/purchasing";
 import { canUndoReceipt } from "@/domain/receiving";
@@ -150,7 +149,7 @@ export function InventoryScreen() {
       answer={
         <Answer
           titleRef={title}
-          period={text.period(format.fullDate(addDays(run.productionDate, PLANNED_DELIVERY_DAYS)))}
+          period={text.period(format.fullDate(lastPlannedDate(run, forecast.workDays)))}
           note={answer.note}
         >
           {answer.title}

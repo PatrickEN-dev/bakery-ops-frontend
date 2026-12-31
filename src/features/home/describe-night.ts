@@ -1,5 +1,4 @@
 import type { BakeNight } from "@/domain/bake-nights";
-import { coveredDeliveries } from "@/domain/calendar";
 import { findById, isRegular, type Customer } from "@/domain/catalog";
 import { regularSales, type ReportedDelivery } from "@/domain/history";
 import {
@@ -26,7 +25,7 @@ type NightInput = {
 export function describeNight(localization: Localization, { forecast, customers, history, nextNight }: NightInput) {
   const { messages, format } = localization;
   const text = messages.home;
-  const { run } = forecast;
+  const { run, workDays } = forecast;
   const { products } = forecast.catalog;
   const describe = (quantities: readonly ProductQuantity[]) => describeQuantities(localization, quantities, products);
   const buyersOf = (lines: readonly CustomerQuantity[]) =>
@@ -36,8 +35,8 @@ export function describeNight(localization: Localization, { forecast, customers,
     const buyers = buyersOf(run.orders);
     const regular = buyers.filter(isRegular);
     const regularOrders = run.orders.filter(({ customerId }) => regular.some(({ id }) => id === customerId));
-    const deliveryDates = coveredDeliveries(run.productionDate);
-    const { difference } = compareWithUsual(regularOrders, products, regularSales(history), deliveryDates);
+    const { deliveryDates } = run;
+    const { difference } = compareWithUsual(regularOrders, products, regularSales(history), deliveryDates, workDays);
     const customerCount = messages.customers(buyers.length);
     const specialCount = buyers.length - regular.length;
     const whose = specialCount > 0 ? text.withSpecialOrders(customerCount, specialCount) : customerCount;

@@ -1,4 +1,4 @@
-import { previousProductionDate, type IsoDate } from "@/domain/calendar";
+import { coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
 import { findById, type Catalog } from "@/domain/catalog";
 import { recipeCost } from "@/domain/costing";
 import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "@/domain/history";
@@ -13,6 +13,7 @@ import {
   SCALE_PRECISION_GRAMS,
   type CustomerQuantity,
   type IngredientQuantity,
+  type NightDates,
   type Order,
   type ProducedQuantity,
   type ProductQuantity,
@@ -46,22 +47,22 @@ const SHORT_NIGHTS = 2;
 const LEAST_STEPS_TO_MISS_A_FEW = 7;
 const SHARE_WEIGHED_AS_ASKED = 0.5;
 
-export function fictionalNights(productionDates: readonly IsoDate[], startedOn: IsoDate): PastNight[] {
+export function fictionalNights(nights: readonly NightDates[], startedOn: IsoDate): PastNight[] {
   const catalog = buildCatalog("en");
   const troubles = troublesBefore(startedOn, catalog);
-  return productionDates.map((productionDate) =>
-    fictionalNight(productionDate, startedOn, catalog, troubles.get(productionDate) ?? NO_TROUBLE),
+  return nights.map((night) =>
+    fictionalNight(night, startedOn, catalog, troubles.get(night.productionDate) ?? NO_TROUBLE),
   );
 }
 
 function fictionalNight(
-  productionDate: IsoDate,
+  { productionDate, deliveryDates }: NightDates,
   startedOn: IsoDate,
   catalog: Catalog,
   { shortCustomers, stop }: Trouble,
 ): PastNight {
   const { products, ingredients } = catalog;
-  const facts = factsOf(productionDate, startedOn, catalog);
+  const facts = factsOf(deliveryDates, startedOn, catalog);
   const { baked, losses, produced, dispatched, specialOrders } = facts;
   const orders = ordersBefore(facts, catalog, productionDate, shortCustomers);
   const isAlreadyInTheStock = productionDate === previousProductionDate(startedOn);
@@ -70,6 +71,7 @@ function fictionalNight(
   return {
     run: {
       productionDate,
+      deliveryDates,
       stage: "dispatched",
       orders,
       picked: ingredients.map(({ id: ingredientId, packGrams, packPriceCents }) => ({
@@ -87,7 +89,7 @@ function fictionalNight(
       ...compareWithRecipes(picked, baked, catalog),
       dispatched,
     },
-    floor: { ...fictionalFloor({ productionDate, orders }, products, stop), losses },
+    floor: { ...fictionalFloor({ productionDate, deliveryDates, orders }, products, stop), losses },
     plant: PLANT,
     specialOrders: specialOrders.map(({ id, customerName }) => ({ id, customerName })),
   };
@@ -97,7 +99,7 @@ function troublesBefore(startedOn: IsoDate, catalog: Catalog): Map<IsoDate, Trou
   const ovenFailedOn = previousProductionDate(ovenFailureDate(startedOn));
   const shortNights = NIGHTS_THAT_MAY_BE_SHORT.map((count) => nightBefore(startedOn, count))
     .filter((night) => night !== ovenFailedOn)
-    .filter((night) => linesThatMayMissAFew(factsOf(night, startedOn, catalog), catalog).length > 0)
+    .filter((night) => linesThatMayMissAFew(factsOf(coveredDeliveries(night), startedOn, catalog), catalog).length > 0)
     .slice(0, SHORT_NIGHTS);
   return new Map([
     ...shortNights.map((night) => [night, NOT_ENOUGH_BREAD] as const),
@@ -110,9 +112,9 @@ function nightBefore(date: IsoDate, count: number): IsoDate {
   return count === 0 ? date : nightBefore(previousProductionDate(date), count - 1);
 }
 
-function factsOf(productionDate: IsoDate, startedOn: IsoDate, catalog: Catalog): NightFacts {
-  const records = buildDeliveriesOfNight(productionDate, startedOn, catalog);
-  const specialOrders = specialOrdersOfPastNight(productionDate);
+function factsOf(deliveryDates: readonly IsoDate[], startedOn: IsoDate, catalog: Catalog): NightFacts {
+  const records = buildDeliveriesOfNight(deliveryDates, startedOn, catalog);
+  const specialOrders = specialOrdersOfPastNight(deliveryDates);
   const losses = lossesOf(records);
   const baked = catalog.products.map(({ id: productId }) => ({ productId, units: producedUnits(records, productId) }));
   return {

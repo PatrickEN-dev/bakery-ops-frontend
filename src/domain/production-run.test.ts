@@ -11,6 +11,7 @@ import {
   summarizeRunLosses,
   type ProductionRun,
 } from "./production-run";
+import { nightOn } from "./test-night";
 
 const catalog: Pick<Catalog, "products" | "ingredients"> = {
   ingredients: ["flour", "yeast", "cheese"].map((id) => ({
@@ -51,7 +52,7 @@ const catalog: Pick<Catalog, "products" | "ingredients"> = {
 };
 
 describe("catalogOfNight", () => {
-  const open: ProductionRun = { productionDate: "2027-03-10", stage: "open", orders: [] };
+  const open: ProductionRun = { ...nightOn("2027-03-10"), stage: "open", orders: [] };
 
   it("follows the recipes of the catalog until the ingredients are picked", () => {
     expect(catalogOfNight(open, catalog)).toBe(catalog);

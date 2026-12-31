@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { findById, type Catalog, type Ingredient, type Product } from "./catalog";
 import { compareWithRecipes, nightPath, nightYield, type ClosedRun } from "./night-path";
 import { pickingList, type IngredientQuantity } from "./production-run";
+import { nightOn } from "./test-night";
 
 const ingredient = (id: string, packPriceCents: number): Ingredient => ({
   id,
@@ -42,7 +43,7 @@ const picking = (flourGrams: number, yeastGrams: number): IngredientQuantity[] =
 function closedNight(picked: IngredientQuantity[], producedUnits: number, shippedUnits = producedUnits): ClosedRun {
   const produced = [{ productId: "roll", units: producedUnits, unitCostCents: 20 }];
   return {
-    productionDate: "2026-08-12",
+    ...nightOn("2026-08-12"),
     stage: "dispatched",
     orders: [],
     picked: picked.map((item) => {

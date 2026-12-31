@@ -5,7 +5,9 @@ import { lotOf, ovenProgram } from "./oven-program";
 import type { PastNight } from "./past-night";
 import type { ProductionRun } from "./production-run";
 
-type NightOnRecord = Pick<PastNight, "floor" | "plant"> & { run: Pick<ProductionRun, "productionDate" | "orders"> };
+type NightOnRecord = Pick<PastNight, "floor" | "plant"> & {
+  run: Pick<ProductionRun, "productionDate" | "deliveryDates" | "orders">;
+};
 
 export type BlockedBread = { productionDate: IsoDate; loss: BreadLoss; lot: string; otherCartNumbers: number[] };
 

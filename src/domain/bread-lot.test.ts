@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findBreadLot, type NightOfLots } from "./bread-lot";
-import { closedRun, ORDERED, ordersFor, PLANT_WITH_TWO_STOPS, ROLL_AND_CROQUETTE } from "./test-night";
+import { closedRun, nightOn, ORDERED, ordersFor, PLANT_WITH_TWO_STOPS, ROLL_AND_CROQUETTE } from "./test-night";
 
 const catalog = { products: ROLL_AND_CROQUETTE, ingredients: [] };
 const line = (customerId: string, productId: string, units: number) => ({ customerId, productId, units });
@@ -10,7 +10,7 @@ const nightOf = (run: NightOfLots["run"]): NightOfLots => ({ run, floor: { losse
 const nights: NightOfLots[] = [
   nightOf(closedRun("2026-08-10")),
   nightOf(closedRun("2026-08-11")),
-  nightOf({ productionDate: "2026-08-12", stage: "open", orders: ordersFor(ORDERED) }),
+  nightOf({ ...nightOn("2026-08-12"), stage: "open", orders: ordersFor(ORDERED) }),
 ];
 const find = (text: string) => findBreadLot(text, nights, catalog);
 

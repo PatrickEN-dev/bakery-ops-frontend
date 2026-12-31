@@ -1,4 +1,4 @@
-import type { IsoDate } from "@/domain/calendar";
+import type { IsoDate, WorkDays } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { CatalogChange } from "@/domain/catalog-change";
 import type { DataChange } from "@/domain/data-change";
@@ -53,6 +53,7 @@ export type RecordCleaning = RunCommand & { area: CleaningArea; isDone: boolean 
 export type SavePlant = { before: Plant; after: Plant };
 export type SaveClosingTime = { before: number; after: number };
 export type AcceptLateOrders = RunCommand;
+export type SaveWorkDays = { before: WorkDays; after: WorkDays };
 
 export interface BakeryApi {
   onChangeElsewhere(listener: () => void): () => void;
@@ -71,6 +72,7 @@ export interface BakeryApi {
   getOrderDeadline(): Promise<OrderDeadline>;
   getOpeningPlan(): Promise<OpeningPlan>;
   getPlanNotes(): Promise<PlanNote[]>;
+  getWorkDays(): Promise<WorkDays>;
 
   applyChanges(command: ApplyChanges): Promise<void>;
   saveSpecialOrder(command: SaveSpecialOrder): Promise<void>;
@@ -97,4 +99,5 @@ export interface BakeryApi {
   savePlant(command: SavePlant): Promise<void>;
   saveClosingTime(command: SaveClosingTime): Promise<void>;
   acceptLateOrders(command: AcceptLateOrders): Promise<void>;
+  saveWorkDays(command: SaveWorkDays): Promise<void>;
 }

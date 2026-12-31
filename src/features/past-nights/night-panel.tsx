@@ -1,7 +1,6 @@
 import { buttonStyles } from "@/components/button";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { PanelBody, SidePanel } from "@/components/side-panel/side-panel";
-import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import { salesOfNight, type PastNight } from "@/domain/past-night";
@@ -18,9 +17,9 @@ export function NightPanel({ night, catalog: currentCatalog, history }: NightPan
   const localization = useLocalization();
   const { language, messages, format } = localization;
   const text = messages.pastNights;
-  const { productionDate } = night.run;
+  const { productionDate, deliveryDates } = night.run;
   const catalog = catalogOfNight(night.run, currentCatalog);
-  const deliveryDays = coveredDeliveries(productionDate).map((date) => messages.onDay(format.weekdayInSentence(date)));
+  const deliveryDays = deliveryDates.map((date) => messages.onDay(format.weekdayInSentence(date)));
   const sales = salesOfNight(history, night.run);
   const sections = [
     { title: text.gotLess, facts: describeWhoGotLess(localization, night, catalog) },

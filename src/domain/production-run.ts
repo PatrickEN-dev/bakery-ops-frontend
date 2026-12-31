@@ -27,12 +27,14 @@ type Production = Picking & {
   extraUse: IngredientUse[];
 };
 
-export type ProductionRun = { productionDate: IsoDate; orders: Order[] } & (
+export type ProductionRun = { productionDate: IsoDate; deliveryDates: IsoDate[]; orders: Order[] } & (
   | { stage: "open" }
   | ({ stage: "picked" } & Picking)
   | ({ stage: "produced" } & Production)
   | ({ stage: "dispatched"; dispatched: CustomerQuantity[] } & Production)
 );
+
+export type NightDates = Pick<ProductionRun, "productionDate" | "deliveryDates">;
 
 export const MAX_UNITS = 99_999;
 export const MAX_PRODUCED_UNITS = 999_999;
@@ -43,6 +45,10 @@ const FLOATING_POINT_DIGITS = 6;
 type RunLoss = ProductQuantity & { lossCents: number };
 
 type RunLossSummary = { lostUnits: number; lossCents: number };
+
+export function nextNightAfter({ productionDate, deliveryDates }: NightDates): IsoDate {
+  return deliveryDates.at(-1) ?? productionDate;
+}
 
 export function orderKey({ customerId, productId }: Pick<CustomerQuantity, "customerId" | "productId">): string {
   return `${customerId}/${productId}`;

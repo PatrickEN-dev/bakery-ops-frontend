@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { USUAL_WORK_DAYS } from "./calendar";
 import type { Customer, Product, ProductKind } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { compareWithUsual, ordersByCustomer, usualSale } from "./usual-orders";
@@ -50,7 +51,7 @@ const order = (customerId: string, units: number) => ({
 
 describe("compareWithUsual", () => {
   const usualUnits = (records: DeliveryRecord[], deliveryDates: string[]) =>
-    compareWithUsual([], products, records, deliveryDates).usualUnits;
+    compareWithUsual([], products, records, deliveryDates, USUAL_WORK_DAYS).usualUnits;
 
   it("averages what shipped on the last four same weekdays", () => {
     expect(usualUnits(history, ["2026-08-13"])).toBe(115 + 50 + 20 + 10);
@@ -76,36 +77,42 @@ describe("usualSale", () => {
   const loaf = { customerId: "market", productId: "loaf" };
 
   it("averages what the customer sold, not what it ordered, on the last four same weekdays", () => {
-    expect(usualSale(history, [roll], ["2026-08-13"])).toBe(110);
-    expect(usualSale(history, [{ customerId: "school", productId: "roll" }], ["2026-08-13"])).toBe(50);
+    expect(usualSale(history, [roll], ["2026-08-13"], USUAL_WORK_DAYS)).toBe(110);
+    expect(usualSale(history, [{ customerId: "school", productId: "roll" }], ["2026-08-13"], USUAL_WORK_DAYS)).toBe(50);
   });
 
   it("adds the deliveries that one night bakes for", () => {
     const weekend = [delivered("2026-08-09", "roll", 305, 0), delivered("2026-08-10", "roll", 205, 0)];
-    expect(usualSale(weekend, [roll], ["2026-08-16", "2026-08-17"])).toBe(300 + 200);
+    expect(usualSale(weekend, [roll], ["2026-08-16", "2026-08-17"], USUAL_WORK_DAYS)).toBe(300 + 200);
   });
 
   it("leaves holidays out", () => {
     const mondays = [delivered("2026-09-07", "roll", 905, 0), delivered("2026-08-31", "roll", 105, 0)];
-    expect(usualSale(mondays, [roll], ["2026-09-14"])).toBe(100);
+    expect(usualSale(mondays, [roll], ["2026-09-14"], USUAL_WORK_DAYS)).toBe(100);
   });
 
   it("adds the lines of an order", () => {
-    expect(usualSale(history, [roll, loaf], ["2026-08-13"])).toBe(110 + 15);
+    expect(usualSale(history, [roll, loaf], ["2026-08-13"], USUAL_WORK_DAYS)).toBe(110 + 15);
   });
 
   it("says nothing about what the customer never had, and leaves it out of the sum", () => {
     const neverHad = { customerId: "cafe", productId: "roll" };
-    expect(usualSale(history, [neverHad], ["2026-08-13"])).toBeNull();
-    expect(usualSale(history, [{ ...roll, productId: "bun" }], ["2026-08-13"])).toBeNull();
-    expect(usualSale([], [roll], ["2026-08-13"])).toBeNull();
-    expect(usualSale(history, [roll, neverHad], ["2026-08-13"])).toBe(110);
+    expect(usualSale(history, [neverHad], ["2026-08-13"], USUAL_WORK_DAYS)).toBeNull();
+    expect(usualSale(history, [{ ...roll, productId: "bun" }], ["2026-08-13"], USUAL_WORK_DAYS)).toBeNull();
+    expect(usualSale([], [roll], ["2026-08-13"], USUAL_WORK_DAYS)).toBeNull();
+    expect(usualSale(history, [roll, neverHad], ["2026-08-13"], USUAL_WORK_DAYS)).toBe(110);
   });
 });
 
 describe("ordersByCustomer", () => {
   const compare = (market: number, school: number) =>
-    ordersByCustomer([order("market", market), order("school", school)], catalog, history, ["2026-08-13"]);
+    ordersByCustomer(
+      [order("market", market), order("school", school)],
+      catalog,
+      history,
+      ["2026-08-13"],
+      USUAL_WORK_DAYS,
+    );
 
   it("compares each customer with its own usual order", () => {
     const [market, school] = compare(135, 66);
@@ -123,16 +130,24 @@ describe("ordersByCustomer", () => {
   it("compares only the breads, in the order and in what was usual", () => {
     const sweets = { ...order("school", 500), productId: "brigadeiro" };
     const usual = { usualUnits: 60, difference: { rate: 0 }, isUnusual: false };
-    const [, school] = ordersByCustomer([order("school", 60), sweets], catalog, history, ["2026-08-13"]);
+    const [, school] = ordersByCustomer(
+      [order("school", 60), sweets],
+      catalog,
+      history,
+      ["2026-08-13"],
+      USUAL_WORK_DAYS,
+    );
     expect(school).toMatchObject({ units: 560, ...usual });
 
     const withSweets = [...history, ...THURSDAYS.map((date) => delivered(date, "brigadeiro", 0, 500))];
-    expect(ordersByCustomer([order("school", 60)], catalog, withSweets, ["2026-08-13"])[1]).toMatchObject(usual);
+    expect(
+      ordersByCustomer([order("school", 60)], catalog, withSweets, ["2026-08-13"], USUAL_WORK_DAYS)[1],
+    ).toMatchObject(usual);
   });
 
   it("does not judge a customer without history", () => {
     const schoolOrder = order("school", 500);
-    expect(ordersByCustomer([schoolOrder], catalog, [], ["2026-08-13"])[1]).toEqual({
+    expect(ordersByCustomer([schoolOrder], catalog, [], ["2026-08-13"], USUAL_WORK_DAYS)[1]).toEqual({
       customerId: "school",
       quantities: [schoolOrder],
       units: 500,

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addDays } from "@/domain/calendar";
+import { addDays, USUAL_WORK_DAYS } from "@/domain/calendar";
 import type { Customer, Product } from "@/domain/catalog";
 import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "@/domain/history";
 import type { ProductionRun } from "@/domain/production-run";
 import type { Forecast } from "@/domain/purchasing";
 import { localizationFor } from "@/i18n/localization";
+import { nightOn } from "@/domain/test-night";
 import { describeNight } from "./describe-night";
 
 const WEDNESDAY = "2026-08-12";
@@ -20,7 +21,7 @@ const orders = [
   { customerId: "moon", productId: "roll", units: 600, originalUnits: 600 },
   { customerId: "sun", productId: "roll", units: 400, originalUnits: 400 },
 ];
-const open: ProductionRun = { productionDate: WEDNESDAY, stage: "open", orders };
+const open: ProductionRun = { ...nightOn(WEDNESDAY), stage: "open", orders };
 const openWith = (...added: { customerId: string; productId: string; units: number }[]): ProductionRun => ({
   ...open,
   orders: [...orders, ...added.map((order) => ({ ...order, originalUnits: order.units }))],
@@ -48,6 +49,7 @@ const roll: Product = {
 };
 
 const forecastOf = (run: ProductionRun, flourGrams: number): Forecast => ({
+  workDays: USUAL_WORK_DAYS,
   catalog: {
     suppliers: [{ id: "mill", name: "Mill", leadDays: 2 }],
     products: [roll, { ...roll, id: "margherita", kind: "pizza" }, { ...roll, id: "coxinha", kind: "savory" }],

@@ -41,7 +41,7 @@ describe("coveredDeliveries", () => {
     let productionDate = firstProductionDateFrom("2026-01-01");
     while (productionDate < "2027-01-01") {
       const deliveries = coveredDeliveries(productionDate);
-      expect(deliveries.map(previousProductionDate)).toEqual(deliveries.map(() => productionDate));
+      expect(deliveries.map((date) => previousProductionDate(date))).toEqual(deliveries.map(() => productionDate));
       productionDate = deliveries.at(-1) ?? "";
     }
   });
@@ -74,6 +74,16 @@ describe("the days that a supplier takes", () => {
       const neededOn = firstProductionDateFrom(addDays("2026-06-01", index));
       for (const leadDays of [1, 2, 3]) expect(arrivalDate(lastOrderDate(neededOn, leadDays), leadDays)).toBe(neededOn);
     }
+  });
+
+  it("follow the days of the supplier when the bakery needs something on a Sunday", () => {
+    const sunday = "2026-08-16";
+    expect([0, 1, 2].map((leadDays) => lastOrderDate(sunday, leadDays))).toEqual([
+      "2026-08-15",
+      "2026-08-14",
+      "2026-08-13",
+    ]);
+    expect([0, 1].map((leadDays) => arrivalDate(sunday, leadDays))).toEqual(["2026-08-17", "2026-08-18"]);
   });
 });
 

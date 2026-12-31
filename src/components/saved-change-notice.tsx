@@ -8,9 +8,9 @@ import { UndoNotice } from "./undo-notice";
 
 export type SavedChange = { text: string; changes: DataChange[]; planNote?: PlanNoteChange };
 
-type SavedChangeNoticeProps = { change: SavedChange | null; onUndone: () => void };
+type SavedChangeNoticeProps = { change: SavedChange | null; isReplaced?: boolean; onUndone: () => void };
 
-export function SavedChangeNotice({ change, onUndone }: SavedChangeNoticeProps) {
+export function SavedChangeNotice({ change, isReplaced, onUndone }: SavedChangeNoticeProps) {
   const current = useCurrentData();
   const { data: planNotes } = useSuspenseQuery(planNotesQuery);
   const { changes, keptCount, lockedCount } = undoOf(change?.changes ?? [], current);
@@ -20,6 +20,7 @@ export function SavedChangeNotice({ change, onUndone }: SavedChangeNoticeProps) 
   return (
     <UndoNotice
       text={change && keptCount + lockedCount === 0 && isNoteKept ? change.text : null}
+      isReplaced={isReplaced}
       onUndo={() => bakeryApi.applyChanges({ productionDate: current.run.productionDate, changes, planNote })}
       onUndone={onUndone}
     />

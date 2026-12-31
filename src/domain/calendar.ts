@@ -1,9 +1,14 @@
 export type IsoDate = string;
 
+export type OtherDate = { date: IsoDate; isClosed: boolean };
+
+export type WorkDays = { restWeekdays: number[]; otherDates: OtherDate[] };
+
 export const DAYS_PER_WEEK = 7;
 export const BAKERY_TIME_ZONE = "America/Sao_Paulo";
 
 export const SUNDAY = 0;
+export const USUAL_WORK_DAYS: WorkDays = { restWeekdays: [SUNDAY], otherDates: [] };
 const MILLISECONDS_PER_MINUTE = 60_000;
 const PAYDAY_BUSINESS_DAY = 5;
 const DAYS_WHEN_THE_CITY_CLOSES = ["01-01", "12-25"];
@@ -46,8 +51,12 @@ export function weekdayOf(date: IsoDate): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 
-export function isHoliday(date: IsoDate): boolean {
-  return FIXED_NATIONAL_HOLIDAYS.includes(date.slice(5)) || isMovableHoliday(date);
+export function isHoliday(date: IsoDate, { otherDates } = USUAL_WORK_DAYS): boolean {
+  return (
+    FIXED_NATIONAL_HOLIDAYS.includes(date.slice(5)) ||
+    isMovableHoliday(date) ||
+    otherDates.some((other) => other.date === date && !other.isClosed)
+  );
 }
 
 function isMovableHoliday(date: IsoDate): boolean {
@@ -83,33 +92,36 @@ export function isPayday(date: IsoDate): boolean {
   return businessDays === PAYDAY_BUSINESS_DAY && weekdayOf(date) !== SUNDAY && !isHoliday(date);
 }
 
-export function isSpecialDay(date: IsoDate): boolean {
-  return isHoliday(date) || isPayday(date);
+export function isSpecialDay(date: IsoDate, workDays: WorkDays): boolean {
+  return isHoliday(date, workDays) || isPayday(date);
 }
 
-function hasProduction(date: IsoDate): boolean {
-  return weekdayOf(date) !== SUNDAY && !isCityClosed(date);
+function hasProduction(date: IsoDate, { restWeekdays, otherDates }: WorkDays): boolean {
+  const isClosed = otherDates.some((other) => other.date === date && other.isClosed);
+  return !restWeekdays.includes(weekdayOf(date)) && !isCityClosed(date) && !isClosed;
 }
 
-export function firstProductionDateFrom(date: IsoDate): IsoDate {
-  return hasProduction(date) ? date : firstProductionDateFrom(addDays(date, 1));
+export function firstProductionDateFrom(date: IsoDate, workDays = USUAL_WORK_DAYS): IsoDate {
+  return hasProduction(date, workDays) ? date : firstProductionDateFrom(addDays(date, 1), workDays);
 }
 
-export function previousProductionDate(date: IsoDate): IsoDate {
+export function previousProductionDate(date: IsoDate, workDays = USUAL_WORK_DAYS): IsoDate {
   const previousDate = addDays(date, -1);
-  return hasProduction(previousDate) ? previousDate : previousProductionDate(previousDate);
+  return hasProduction(previousDate, workDays) ? previousDate : previousProductionDate(previousDate, workDays);
 }
 
 export function arrivalDate(placedOn: IsoDate, leadDays: number): IsoDate {
-  return leadDays === 0 ? placedOn : arrivalDate(firstProductionDateFrom(addDays(placedOn, 1)), leadDays - 1);
+  const takenOn = firstProductionDateFrom(placedOn);
+  return leadDays === 0 ? takenOn : arrivalDate(addDays(takenOn, 1), leadDays - 1);
 }
 
 export function lastOrderDate(neededOn: IsoDate, leadDays: number): IsoDate {
-  return leadDays === 0 ? neededOn : lastOrderDate(previousProductionDate(neededOn), leadDays - 1);
+  const arrivesOn = previousProductionDate(addDays(neededOn, 1));
+  return leadDays === 0 ? arrivesOn : lastOrderDate(addDays(arrivesOn, -1), leadDays - 1);
 }
 
-export function coveredDeliveries(productionDate: IsoDate): IsoDate[] {
-  const nextProductionDate = firstProductionDateFrom(addDays(productionDate, 1));
+export function coveredDeliveries(productionDate: IsoDate, workDays = USUAL_WORK_DAYS): IsoDate[] {
+  const nextProductionDate = firstProductionDateFrom(addDays(productionDate, 1), workDays);
   const deliveries: IsoDate[] = [];
   for (let date = addDays(productionDate, 1); date <= nextProductionDate; date = addDays(date, 1)) {
     deliveries.push(date);

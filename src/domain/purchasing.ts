@@ -1,9 +1,9 @@
 import { bakeNights, type NightPlan } from "./bake-nights";
-import { addDays, firstProductionDateFrom, lastOrderDate, type IsoDate } from "./calendar";
+import { lastOrderDate, type IsoDate, type WorkDays } from "./calendar";
 import { findById, usesIngredient, type Catalog, type Ingredient, type Product, type Supplier } from "./catalog";
 import { ingredientCostCents } from "./costing";
 import { unusedLots, type UnusedLot } from "./lots";
-import { PLANNED_DELIVERY_DAYS } from "./planning";
+import { lastPlannedDate, plannedDeliveryDates } from "./planning";
 import {
   gramsOf,
   pickingList,
@@ -65,13 +65,16 @@ type WeekValue = { neededCents: number; coveredCents: number };
 export type Forecast = NightPlan & {
   catalog: Pick<Catalog, "suppliers" | "products" | "ingredients">;
   stock: Stock;
+  workDays: WorkDays;
 };
 
 const PLANNING_PRECISION_GRAMS = 100;
 const AFTER_EVERY_NIGHT = "9999-12-31";
 
 export function ingredientNeeds(forecast: Forecast): IngredientNeed[] {
-  const { catalog, run, specialOrders, stock } = forecast;
+  const { catalog, run, workDays, specialOrders, stock } = forecast;
+  const plannedDays = run.deliveryDates.length + plannedDeliveryDates(run, workDays).length;
+  const lastPlanned = lastPlannedDate(run, workDays);
   const nights = bakeNights(forecast).map((night) => ({
     ...night,
     isPending: run.stage === "open" || night.productionDate > run.productionDate,
@@ -97,9 +100,9 @@ export function ingredientNeeds(forecast: Forecast): IngredientNeed[] {
     });
     const pendingUses = uses.filter(({ isPending }) => isPending);
     const pendingNights = pendingUses.map(({ night }) => night);
-    const minimumGrams = roundForPlanning(totalGrams(uses.map(({ regular }) => regular)) / PLANNED_DELIVERY_DAYS);
+    const minimumGrams = roundForPlanning(totalGrams(uses.map(({ regular }) => regular)) / plannedDays);
     const ownLots = stock.lots.filter(({ ingredientId }) => ingredientId === ingredient.id);
-    const unused = unusedLots(ownLots, { nights: pendingNights, minimumGrams }, run.productionDate);
+    const unused = unusedLots(ownLots, { nights: pendingNights, minimumGrams }, run.productionDate, lastPlanned);
     return needFrom({
       ingredient,
       balanceGrams: roundDownForPlanning(gramsOf(stock.balances, ingredient.id)),
@@ -230,15 +233,16 @@ export function lateArrivals(
 
 export function suggestPurchases(
   needs: readonly IngredientNeed[],
-  { catalog: { suppliers }, run: { productionDate } }: Pick<Forecast, "catalog" | "run">,
+  { catalog: { suppliers }, run, workDays }: Pick<Forecast, "catalog" | "run" | "workDays">,
 ): SuggestedPurchase[] {
-  const afterTheWindow = firstProductionDateFrom(addDays(productionDate, PLANNED_DELIVERY_DAYS));
+  const { productionDate } = run;
+  const afterThePlan = lastPlannedDate(run, workDays);
   return suppliers
     .flatMap((supplier) => {
       const short = needs.filter(
         ({ ingredient, packsToBuy }) => ingredient.supplierId === supplier.id && packsToBuy > 0,
       );
-      const [neededOn] = short.map((need) => shortNights(need)[0] ?? afterTheWindow).toSorted();
+      const [neededOn] = short.map((need) => shortNights(need)[0] ?? afterThePlan).toSorted();
       return neededOn
         ? [{ supplier, needs: short, neededOn, lastDate: lastOrderDate(neededOn, supplier.leadDays) }]
         : [];

@@ -5,7 +5,7 @@ import { Panel } from "@/components/panel";
 import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
-import { DAYS_PER_WEEK, type IsoDate } from "@/domain/calendar";
+import { DAYS_PER_WEEK, type IsoDate, type WorkDays } from "@/domain/calendar";
 import { comparableSales, lastClosedPeriod, pairedSales, type ReportedDelivery } from "@/domain/history";
 import { summarizeResults } from "@/domain/results";
 import { salesByDay } from "@/domain/sales";
@@ -13,9 +13,9 @@ import { describeComparedPeriod } from "@/i18n/describe-compared-period";
 import { describeTrend } from "@/i18n/describe-trend";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type LastDaysProps = { productionDate: IsoDate; history: ReportedDelivery[] };
+type LastDaysProps = { productionDate: IsoDate; history: ReportedDelivery[]; workDays: WorkDays };
 
-export function LastDays({ productionDate, history }: LastDaysProps) {
+export function LastDays({ productionDate, history, workDays }: LastDaysProps) {
   const localization = useLocalization();
   const { language, messages, format } = localization;
   const text = messages.home;
@@ -55,7 +55,7 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
         <h2 id={headingId} className="text-section font-semibold">
           {text.lastDays(DAYS_PER_WEEK)}
         </h2>
-        <p className="text-soft max-sheet:text-small">{describeComparedPeriod(localization, period)}</p>
+        <p className="text-soft max-sheet:text-small">{describeComparedPeriod(localization, period, workDays)}</p>
       </div>
       <div className="grid gap-3 sheet:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sheet:gap-4">
         <RowList className="wait-2">

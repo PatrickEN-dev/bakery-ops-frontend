@@ -12,6 +12,7 @@ import { unitsOf } from "@/domain/production-run";
 import { purchasesCausedBy } from "@/domain/purchasing";
 import {
   deliveryDatesToChoose,
+  isOfTheNight,
   nightOf,
   problemsOf,
   salesValueCents,
@@ -67,8 +68,8 @@ export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEdi
   const dates = deliveryDatesToChoose(run);
   const problems = problemsOf(draft, run, regularCustomers);
   const hasDate = !problems.includes("too-early") && !problems.includes("too-late");
-  const isOfTheNight = (one: SpecialOrder) => nightOf(one) === run.productionDate;
-  const changesTheNight = (orderAsOpened !== null && isOfTheNight(orderAsOpened)) || (hasDate && isOfTheNight(draft));
+  const changesTheNight =
+    (orderAsOpened !== null && isOfTheNight(orderAsOpened, run)) || (hasDate && isOfTheNight(draft, run));
   const isLate = useAsksAboutLateOrders(run) && changesTheNight;
   const describeProblem = (...kinds: SpecialOrderProblem[]) => {
     const problem = kinds.find((kind) => problems.includes(kind));
@@ -77,7 +78,7 @@ export function SpecialOrderEditor({ order, forecast, onSaved }: SpecialOrderEdi
       : undefined;
   };
   const describeNight = () => {
-    const night = nightOf(draft);
+    const night = nightOf(draft, forecast);
     return text.madeOn(format.weekdayInSentence(night), format.dayAndMonth(night));
   };
   const describeDraft = (): { warning?: string; note?: string } => {

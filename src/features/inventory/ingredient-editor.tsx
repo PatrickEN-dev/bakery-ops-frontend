@@ -10,6 +10,7 @@ import type { CatalogUse } from "@/domain/catalog-change";
 import { problemOfIngredient, problemOfSupplier } from "@/domain/catalog-problems";
 import { ingredientCostCents, MAX_PRICE_CENTS } from "@/domain/costing";
 import { targetKey, type DataChange } from "@/domain/data-change";
+import { lastPlannedDate } from "@/domain/planning";
 import { gramsOf } from "@/domain/production-run";
 import { needWithBalance, type Forecast, type IngredientNeed } from "@/domain/purchasing";
 import { doubtAboutCount, MAX_STOCK_GRAMS, STOCK_LOSS_REASONS } from "@/domain/stock";
@@ -153,7 +154,10 @@ export function IngredientEditor({ savedNeed, forecast, onSaved }: IngredientEdi
         </div>
       )}
       <LotList lots={stock.lots.filter(({ ingredientId }) => ingredientId === id)} today={run.productionDate} />
-      <NeedLines need={needWithBalance(savedNeed, countedGrams)} productionDate={run.productionDate} />
+      <NeedLines
+        need={needWithBalance(savedNeed, countedGrams)}
+        lastPlannedDate={lastPlannedDate(run, forecast.workDays)}
+      />
       <NumberRow
         kind="cents"
         name={packPriceLabel}

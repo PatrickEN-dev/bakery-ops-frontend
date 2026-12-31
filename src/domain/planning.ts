@@ -1,14 +1,15 @@
 import {
   addDays,
-  coveredDeliveries,
+  firstProductionDateFrom,
   isHoliday,
   previousSameWeekdays,
   previousProductionDate,
   type IsoDate,
+  type WorkDays,
 } from "./calendar";
 import { isBread, type Product } from "./catalog";
 import { hasAnswer, regularSales, type ReportedDelivery } from "./history";
-import type { ProductQuantity } from "./production-run";
+import { nextNightAfter, type NightDates, type ProductQuantity } from "./production-run";
 import { shareOf } from "./share";
 import { ordersReplacingOn, replacedCustomer, type SpecialOrder } from "./special-order";
 
@@ -30,7 +31,8 @@ export type PlannedDelivery = {
 };
 
 type PlanInput = {
-  productionDate: IsoDate;
+  run: NightDates;
+  workDays: WorkDays;
   products: readonly Product[];
   history: readonly ReportedDelivery[];
   adjustments: readonly PlanAdjustment[];
@@ -53,9 +55,9 @@ export function plannedKey({ deliveryDate, productId }: Pick<PlanAdjustment, "de
   return `${deliveryDate}/${productId}`;
 }
 
-export function usualDates(history: readonly ReportedDelivery[], deliveryDate: IsoDate): IsoDate[] {
+export function usualDates(history: readonly ReportedDelivery[], deliveryDate: IsoDate, workDays: WorkDays): IsoDate[] {
   return previousSameWeekdays(deliveryDate, HISTORY_WEEKS)
-    .filter((date) => !isHoliday(date) && history.some((record) => record.deliveryDate === date))
+    .filter((date) => !isHoliday(date, workDays) && history.some((record) => record.deliveryDate === date))
     .slice(0, OCCURRENCES_IN_AVERAGE);
 }
 
@@ -63,9 +65,10 @@ export function lastRecordsOnSameWeekday(
   history: readonly ReportedDelivery[],
   productId: string,
   deliveryDate: IsoDate,
+  workDays: WorkDays,
 ): ReportedDelivery[] {
   const ownRecords = history.filter((record) => record.productId === productId && hasAnswer(record));
-  return usualDates(ownRecords, deliveryDate).flatMap((date) =>
+  return usualDates(ownRecords, deliveryDate, workDays).flatMap((date) =>
     ownRecords.filter((record) => record.deliveryDate === date),
   );
 }
@@ -74,8 +77,9 @@ export function lastSalesOnSameWeekday(
   history: readonly ReportedDelivery[],
   productId: string,
   deliveryDate: IsoDate,
+  workDays: WorkDays,
 ): number[] {
-  const lastRecords = lastRecordsOnSameWeekday(history, productId, deliveryDate);
+  const lastRecords = lastRecordsOnSameWeekday(history, productId, deliveryDate, workDays);
   const averageOfItsAnswers = (customerId: string) => {
     const answers = lastRecords.flatMap(({ sales }) =>
       sales.flatMap((sale) => (sale.customerId === customerId ? (sale.soldUnits ?? []) : [])),
@@ -96,11 +100,17 @@ export function averageUnits(sales: readonly number[]): number {
   return Math.round(total / sales.length);
 }
 
-export function plannedDeliveryDates(productionDate: IsoDate): IsoDate[] {
-  const currentRunDeliveries = coveredDeliveries(productionDate).length;
-  return Array.from({ length: PLANNED_DELIVERY_DAYS - currentRunDeliveries }, (_, index) =>
-    addDays(productionDate, currentRunDeliveries + index + 1),
-  );
+export function lastPlannedDate(run: NightDates, workDays: WorkDays): IsoDate {
+  const afterAWeek = addDays(run.productionDate, PLANNED_DELIVERY_DAYS);
+  const afterTheNextNight = addDays(nextNightAfter(run), 1);
+  return firstProductionDateFrom(afterAWeek > afterTheNextNight ? afterAWeek : afterTheNextNight, workDays);
+}
+
+export function plannedDeliveryDates(run: NightDates, workDays: WorkDays): IsoDate[] {
+  const lastDate = lastPlannedDate(run, workDays);
+  const dates: IsoDate[] = [];
+  for (let date = addDays(nextNightAfter(run), 1); date <= lastDate; date = addDays(date, 1)) dates.push(date);
+  return dates;
 }
 
 export function salesExpectedOn(
@@ -117,12 +127,12 @@ export function salesExpectedOn(
 
 export function planDeliveriesAfterRun(input: PlanInput): PlannedDelivery[] {
   const regular = { ...input, history: regularSales(input.history) };
-  return plannedDeliveryDates(input.productionDate).map((deliveryDate) => planDelivery(deliveryDate, regular));
+  return plannedDeliveryDates(input.run, input.workDays).map((deliveryDate) => planDelivery(deliveryDate, regular));
 }
 
 export function planOfNight(input: PlanInput): OpeningPlan {
   const regular = { ...input, history: regularSales(input.history) };
-  const deliveryDates = coveredDeliveries(input.productionDate);
+  const { deliveryDates } = input.run;
   const planned = deliveryDates.flatMap((date) => planDelivery(date, regular).quantities);
   const booked = input.specialOrders.filter(({ deliveryDate }) => deliveryDates.includes(deliveryDate));
   return {
@@ -136,14 +146,14 @@ export function planOfNight(input: PlanInput): OpeningPlan {
 
 function planDelivery(
   deliveryDate: IsoDate,
-  { products, adjustments, specialOrders, ...input }: PlanInput,
+  { products, workDays, adjustments, specialOrders, ...input }: PlanInput,
 ): PlannedDelivery {
   const history = salesExpectedOn(deliveryDate, input.history, specialOrders);
   return {
     deliveryDate,
-    productionDate: previousProductionDate(deliveryDate),
+    productionDate: previousProductionDate(deliveryDate, workDays),
     quantities: products.filter(isBread).map(({ id: productId }) => {
-      const suggestedUnits = averageUnits(lastSalesOnSameWeekday(history, productId, deliveryDate));
+      const suggestedUnits = averageUnits(lastSalesOnSameWeekday(history, productId, deliveryDate, workDays));
       const adjustment = adjustments.find(
         (candidate) => candidate.deliveryDate === deliveryDate && candidate.productId === productId,
       );

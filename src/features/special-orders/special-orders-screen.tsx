@@ -9,7 +9,7 @@ import { usePanel } from "@/components/side-panel/use-panel";
 import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
 import { addDays, type IsoDate } from "@/domain/calendar";
-import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
+import { lastPlannedDate, PLANNED_DELIVERY_DAYS } from "@/domain/planning";
 import { totalUnits } from "@/domain/production-run";
 import { isOpenToChanges, isSameSpecialOrder } from "@/domain/special-order";
 import { supplyOf } from "@/domain/supply";
@@ -36,7 +36,6 @@ export function SpecialOrdersScreen() {
     .toSorted((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))
     .map((order) => ({ order, supply: supplyOf(order, forecast), canChange: isOpenToChanges(order, run) }));
   const [first] = orders;
-  const lastPlannedDate = addDays(run.productionDate, PLANNED_DELIVERY_DAYS);
   const opened = orders.find(({ order }) => order.id === item);
 
   const describeDay = (date: IsoDate) =>
@@ -53,7 +52,9 @@ export function SpecialOrdersScreen() {
       const late = orders.find(({ supply }) => needsAttention(supply));
       if (late) return describeSupply(localization, late.supply, catalog.products);
       const isAnyLater = orders.some(({ supply }) => supply.kind === "later");
-      return isAnyLater ? text.nothingMissingUntil(format.dayAndMonth(lastPlannedDate)) : text.nothingMissing;
+      return isAnyLater
+        ? text.nothingMissingUntil(format.dayAndMonth(lastPlannedDate(run, forecast.workDays)))
+        : text.nothingMissing;
     }
     const ingredientCount = missing.purchases.flatMap(({ needs }) => needs).length;
     return others.length > 0 || ingredientCount > 2

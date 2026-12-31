@@ -10,6 +10,7 @@ import {
   pastNightsQuery,
   productionRunQuery,
   storeroomLossesQuery,
+  workDaysQuery,
 } from "@/api/queries";
 import { pushAddress, replaceAddress } from "@/components/address";
 import { Arrival } from "@/components/arrival";
@@ -58,6 +59,7 @@ export function ResultsScreen() {
     { data: pastLosses },
     { data: pastNights },
     { data: storeroomLosses },
+    { data: workDays },
   ] = useSuspenseQueries({
     queries: [
       catalogQuery(language),
@@ -66,6 +68,7 @@ export function ResultsScreen() {
       pastLossesQuery,
       pastNightsQuery,
       storeroomLossesQuery,
+      workDaysQuery,
     ],
   });
   const period = lastClosedPeriod(reported, run.productionDate, days);
@@ -112,7 +115,7 @@ export function ResultsScreen() {
     <Tabs.Root value={topic} onValueChange={(chosen: Topic) => pushAddress(addressOf(chosen, days))}>
       <div className="mb-3 flex items-start justify-between gap-x-6 gap-y-3 max-sheet:flex-wrap sheet:mb-4">
         <div className="px-1 text-soft sheet:min-h-11 sheet:content-center sheet:px-0">
-          <p>{describeComparedPeriod(localization, period)}</p>
+          <p>{describeComparedPeriod(localization, period, workDays)}</p>
           {missingCount > 0 && <p>{text.withoutAnswer(missingCount, messages.customers(missingCount))}</p>}
         </div>
         <SegmentedControl

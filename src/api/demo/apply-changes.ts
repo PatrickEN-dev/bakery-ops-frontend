@@ -32,7 +32,9 @@ export function applyChanges(state: DemoState, command: ApplyChanges, occurredAt
 }
 
 function setPlanNote(state: DemoState, { night, before, after }: PlanNoteChange): DemoState {
-  const plannedNights = plannedDeliveryDates(state.run.productionDate).map(previousProductionDate);
+  const plannedNights = plannedDeliveryDates(state.run, state.workDays).map((date) =>
+    previousProductionDate(date, state.workDays),
+  );
   if (!plannedNights.includes(night) || after.length > MAX_PLAN_NOTE_LENGTH) throw new ApiError("unknown-item");
   if (noteOf(state.planNotes, night) !== before) throw new ApiError("stale-values");
   const others = state.planNotes.filter((note) => note.night !== night);
@@ -44,7 +46,7 @@ function requireValidChanges(state: DemoState, changes: readonly DataChange[]): 
   const { planAdjustments } = state;
   const run = currentRun(state);
   const data = { run, planAdjustments, balances: balancesOf(state), history: reportedHistory(state), catalog };
-  const planDates = plannedDeliveryDates(run.productionDate);
+  const planDates = plannedDeliveryDates(run, state.workDays);
   if (new Set(changes.map(({ target }) => targetKey(target))).size < changes.length) throw new ApiError("unknown-item");
   for (const { target, from, to } of changes) {
     const value = currentValue(data, target);

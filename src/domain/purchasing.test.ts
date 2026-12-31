@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, previousProductionDate, type IsoDate } from "./calendar";
+import { addDays, previousProductionDate, USUAL_WORK_DAYS, type IsoDate } from "./calendar";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
 import { withSpecialOrders, type SpecialOrder } from "./special-order";
@@ -19,6 +19,7 @@ import {
   type Forecast,
   type IngredientNeed,
 } from "./purchasing";
+import { nightOn } from "./test-night";
 
 const WEDNESDAY = "2026-08-12";
 const GRAMS_OF_A_DELIVERY = 35_000;
@@ -81,11 +82,12 @@ function flourForecast({
   specialOrders = [],
 }: Situation): Forecast {
   const orders = [{ customerId: "a", productId: "roll", units, originalUnits: units }];
-  const run: ProductionRun =
-    stage === "open" ? { productionDate, orders, stage } : { productionDate, orders, stage, picked: [], recipes: [] };
+  const night = { ...nightOn(productionDate), orders };
+  const run: ProductionRun = stage === "open" ? { ...night, stage } : { ...night, stage, picked: [], recipes: [] };
   return {
     catalog,
     run: withSpecialOrders(run, specialOrders, catalog.products),
+    workDays: USUAL_WORK_DAYS,
     plannedDeliveries: plannedDeliveriesAfter(productionDate),
     specialOrders,
     stock: {

@@ -19,6 +19,7 @@ import * as purchases from "./purchases";
 import * as runSteps from "./run-steps";
 import { customersOfTheNight, saveSpecialOrder } from "./special-orders";
 import { everyStoreroomLoss } from "./storeroom-losses";
+import { saveWorkDays } from "./work-days";
 
 const STORAGE_KEY = "bakery-ops-demo";
 const STATE_VERSION = 14;
@@ -26,17 +27,18 @@ const MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT = 12 * 60 * 60 * 1_000;
 
 type DemoStorage = Pick<Storage, "getItem" | "setItem">;
 type StoredState = { version: number; state: DemoState };
+type DemoStart = { state: DemoState; today: IsoDate; oldestOpenDay: IsoDate };
 type DemoApiOptions = { openStorage: () => DemoStorage; now: () => Date };
 
 export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
-  let start: { state: DemoState; oldestOpenDay: IsoDate } | undefined;
+  let start: DemoStart | undefined;
 
   function read(): DemoState {
     start ??= startAt(now());
     const stored = readStored(openStorage);
     if (stored && stored.run.productionDate >= start.oldestOpenDay) return stored;
     if (!stored || stored.closedDeliveries.length === 0) return start.state;
-    return openNextNight(stored, start.state.run.productionDate);
+    return openNextNight(stored, start.today);
   }
 
   function update(command: (state: DemoState) => DemoState): void {
@@ -86,6 +88,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     getOrderDeadline: async () => read().orderDeadline,
     getOpeningPlan: async () => read().openingPlan,
     getPlanNotes: async () => read().planNotes,
+    getWorkDays: async () => read().workDays,
 
     applyChanges: async (command) => update((state) => applyChanges(state, command, timestamp())),
     saveSpecialOrder: async (command) => update((state) => saveSpecialOrder(state, command)),
@@ -120,6 +123,7 @@ export function createDemoApi({ openStorage, now }: DemoApiOptions): BakeryApi {
     savePlant: async (command) => update((state) => floor.savePlant(state, command)),
     saveClosingTime: async (command) => update((state) => saveClosingTime(state, command)),
     acceptLateOrders: async (command) => update((state) => acceptLateOrders(state, command)),
+    saveWorkDays: async (command) => update((state) => saveWorkDays(state, command)),
   };
 }
 
@@ -140,10 +144,12 @@ function readStored(openStorage: () => DemoStorage): DemoState | null {
   }
 }
 
-function startAt(moment: Date): { state: DemoState; oldestOpenDay: IsoDate } {
+function startAt(moment: Date): DemoStart {
+  const today = bakeryDateOf(moment);
   const beforeTheNight = new Date(moment.getTime() - MILLISECONDS_TO_CLOSE_AFTER_MIDNIGHT);
   return {
-    state: createInitialState(firstProductionDateFrom(bakeryDateOf(moment)), moment),
-    oldestOpenDay: firstProductionDateFrom(bakeryDateOf(beforeTheNight)),
+    state: createInitialState(firstProductionDateFrom(today), moment),
+    today,
+    oldestOpenDay: bakeryDateOf(beforeTheNight),
   };
 }

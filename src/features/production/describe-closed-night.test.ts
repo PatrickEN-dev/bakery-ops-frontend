@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Ingredient, Product, ProductKind } from "@/domain/catalog";
 import type { ClosedRun } from "@/domain/night-path";
 import { localizationFor } from "@/i18n/localization";
+import { nightOn } from "@/domain/test-night";
 import { describeClosedNight } from "./describe-closed-night";
 
 const ingredient = (id: string, name: string): Ingredient => ({
@@ -27,7 +28,7 @@ const catalog = {
 };
 
 const rightNight: ClosedRun = {
-  productionDate: "2026-08-12",
+  ...nightOn("2026-08-12"),
   stage: "dispatched",
   orders: [{ customerId: "moon", productId: "roll", units: 1_000, originalUnits: 1_000 }],
   picked: [{ ingredientId: "flour", grams: 100_000, packGrams: 25_000, packPriceCents: 8_750 }],

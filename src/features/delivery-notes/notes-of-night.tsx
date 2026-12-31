@@ -75,7 +75,7 @@ export function NotesOfNight<Path extends string>({
       </div>
       <p className="hidden px-1 font-semibold print:block">{messages.bakeryName}</p>
       <Answer
-        period={describeNightPeriod(localization, run.productionDate)}
+        period={describeNightPeriod(localization, run)}
         note={
           notes.length === 0 ? (
             text.emptyRoute

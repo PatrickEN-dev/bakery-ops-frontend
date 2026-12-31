@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currentValue, targetKey, undoOf, type CurrentData, type DataChange, type DataTarget } from "./data-change";
+import { nightOn } from "./test-night";
 
 const roll = {
   id: "roll",
@@ -21,7 +22,7 @@ const flour = {
 
 const data: CurrentData = {
   run: {
-    productionDate: "2027-03-10",
+    ...nightOn("2027-03-10"),
     stage: "open",
     orders: [{ customerId: "moon", productId: "roll", units: 100, originalUnits: 90 }],
   },
@@ -106,8 +107,9 @@ describe("undoOf", () => {
   });
 
   it("tells the orders that are locked by the picking from what changed later", () => {
-    const { productionDate, orders } = data.run;
-    const picked = { ...data, run: { productionDate, orders, stage: "picked" as const, picked: [], recipes: [] } };
+    const { productionDate, deliveryDates, orders } = data.run;
+    const night = { productionDate, deliveryDates, orders };
+    const picked = { ...data, run: { ...night, stage: "picked" as const, picked: [], recipes: [] } };
     const { changes, keptCount, lockedCount } = undoOf(applied, picked);
     expect(changes.map(({ target }) => target)).toEqual([plan, stock, salePrice]);
     expect({ keptCount, lockedCount }).toEqual({ keptCount: 0, lockedCount: 1 });

@@ -1,4 +1,4 @@
-import { previousProductionDate, type IsoDate } from "@/domain/calendar";
+import { coveredDeliveries, previousProductionDate, type IsoDate } from "@/domain/calendar";
 import type { PastNight } from "@/domain/past-night";
 import { currentRun, type DemoState } from "./demo-state";
 import { fictionalNights } from "./fictional-nights";
@@ -18,9 +18,14 @@ export function closedNights(state: DemoState): PastNight[] {
 export function pastNights(state: DemoState): PastNight[] {
   const closed = closedNights(state);
   const closedDates = closed.map(({ run }) => run.productionDate);
-  const others = nightsBefore(state.run.productionDate, NIGHTS_ALWAYS_KNOWN).filter(
-    (productionDate) => !closedDates.includes(productionDate),
-  );
+  const coveredDates = [...closed.map(({ run }) => run), state.run].flatMap(({ deliveryDates }) => deliveryDates);
+  const others = nightsBefore(state.run.productionDate, NIGHTS_ALWAYS_KNOWN)
+    .filter((productionDate) => !closedDates.includes(productionDate))
+    .map((productionDate) => ({
+      productionDate,
+      deliveryDates: coveredDeliveries(productionDate).filter((date) => !coveredDates.includes(date)),
+    }))
+    .filter(({ deliveryDates }) => deliveryDates.length > 0);
   return [...fictionalNights(others, state.startedOn), ...closed].toSorted((a, b) =>
     a.run.productionDate.localeCompare(b.run.productionDate),
   );

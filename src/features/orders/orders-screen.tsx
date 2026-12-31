@@ -16,7 +16,7 @@ import { usePanelState } from "@/components/side-panel/panel-provider";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { WorkArea } from "@/components/work-area";
-import { addDays, coveredDeliveries, firstProductionDateFrom } from "@/domain/calendar";
+import { nextNightAfter } from "@/domain/production-run";
 import { ordersByCustomer, usualSale } from "@/domain/usual-orders";
 import { describeNightPeriod } from "@/i18n/describe-night-period";
 import { describeQuantities } from "@/i18n/describe-quantities";
@@ -46,7 +46,7 @@ export function OrdersScreen() {
   const { item } = usePanel();
   const { draft, setDeparture } = usePanelState();
   const forecast = useForecast();
-  const { catalog, run, specialOrders, history } = forecast;
+  const { catalog, run, workDays, specialOrders, history } = forecast;
   const chosenGrouping = useSearchParams().get(GROUPING_PARAMETER);
   const isProductOpen = catalog.products.some(({ id }) => id === item);
   const grouping = chosenGrouping === "product" || (chosenGrouping === null && isProductOpen) ? "product" : "customer";
@@ -57,11 +57,11 @@ export function OrdersScreen() {
     ...groupOrders("product", run.orders, catalog, localization),
     ...groupOrders("customer", run.orders, catalog, localization),
   ].find(({ id }) => id === item);
-  const deliveryDates = coveredDeliveries(run.productionDate);
-  const customers = ordersByCustomer(run.orders, catalog, history, deliveryDates);
+  const { deliveryDates } = run;
+  const customers = ordersByCustomer(run.orders, catalog, history, deliveryDates, workDays);
   const customersWithOrders = customers.filter(({ units }) => units > 0).length;
   const describeUsualSale: DescribeUsualSale = (orders) => {
-    const units = usualSale(history, orders, deliveryDates);
+    const units = usualSale(history, orders, deliveryDates, workDays);
     return units === null ? undefined : text.usuallySells(format.units(units));
   };
   const describeStage = () => {
@@ -77,7 +77,7 @@ export function OrdersScreen() {
       );
     }
     if (run.stage !== "dispatched") return text.locked;
-    return text.closed(format.fullDate(firstProductionDateFrom(addDays(run.productionDate, 1))));
+    return text.closed(format.fullDate(nextNightAfter(run)));
   };
 
   function changeGrouping(chosen: OrderGrouping) {
@@ -115,7 +115,7 @@ export function OrdersScreen() {
       usesFullWidth
       answer={
         <Answer
-          period={describeNightPeriod(localization, run.productionDate)}
+          period={describeNightPeriod(localization, run)}
           note={describeStage()}
           action={run.stage === "open" && <NewItemButton label={messages.customerForm.newCustomer} />}
         >

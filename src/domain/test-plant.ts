@@ -53,7 +53,7 @@ export function programOf(units: Record<string, number>, plant: Plant): OvenProg
     units: ordered,
     originalUnits: ordered,
   }));
-  return ovenProgram({ productionDate: NIGHT, orders }, Object.keys(units).map(breadOf), plant);
+  return ovenProgram({ deliveryDates: ["2026-08-13"], orders }, Object.keys(units).map(breadOf), plant);
 }
 
 type Hours = Record<number, string>;

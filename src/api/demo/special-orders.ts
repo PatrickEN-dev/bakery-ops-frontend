@@ -4,9 +4,9 @@ import { addDays, firstProductionDateFrom, isRealDate, type IsoDate } from "@/do
 import type { Customer } from "@/domain/catalog";
 import { MAX_UNITS } from "@/domain/production-run";
 import {
+  isOfTheNight,
   isOpenToChanges,
   isSameSpecialOrder,
-  nightOf,
   problemsOf,
   replacedCustomer,
   withUsualOrdersReplaced,
@@ -53,7 +53,7 @@ export function buildSpecialOrders(productionDate: IsoDate): SpecialOrder[] {
 
 export function customersOfTheNight({ run, specialOrders }: DemoState): Customer[] {
   return specialOrders
-    .filter((order) => nightOf(order) === run.productionDate && replacedCustomer(order) === null)
+    .filter((order) => isOfTheNight(order, run) && replacedCustomer(order) === null)
     .map(({ id, customerName }) => ({ id, name: customerName, shortName: customerName, segment: "special-order" }));
 }
 

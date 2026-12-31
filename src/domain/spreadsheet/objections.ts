@@ -32,6 +32,7 @@ export type ExpectedDays = {
   firstWeekday: number | null;
   order: DateOrder | null;
   productionDate: IsoDate;
+  recentDays: readonly IsoDate[];
 };
 
 type Verdict = "agrees" | "possible" | "recent" | "unclear" | "disagrees";
@@ -46,14 +47,18 @@ export function expectedDays(
   kind: DatedKind,
   readings: readonly (DateReading | null)[],
   hasWeekdays: boolean,
-  { current, plannedDeliveries }: ImportContext,
+  { current, workDays, plannedDeliveries }: ImportContext,
 ): ExpectedDays {
-  const { productionDate } = current.run;
+  const { productionDate, deliveryDates } = current.run;
+  const previousDate = previousProductionDate(productionDate, workDays);
+  const recentDays = [previousDate, ...coveredDeliveries(previousDate, workDays)].filter(
+    (date) => date <= productionDate,
+  );
   const [first] = readings.filter((reading) => reading !== null);
   const days = {
-    orders: coveredDeliveries(productionDate),
+    orders: deliveryDates,
     plan: plannedDeliveries.map(({ deliveryDate }) => deliveryDate),
-    stock: recentDays(productionDate),
+    stock: recentDays,
   };
   return {
     kind,
@@ -62,6 +67,7 @@ export function expectedDays(
     firstWeekday: first?.kind === "weekday" ? first.weekday : null,
     order: dateOrderOf(readings),
     productionDate,
+    recentDays,
   };
 }
 
@@ -85,10 +91,10 @@ export function compareDays(
 }
 
 function isLastDayToOrder({ dates, role }: StatedDay, expected: ExpectedDays, order: DateOrder | null): boolean {
-  const { kind, productionDate } = expected;
+  const { kind, productionDate, recentDays } = expected;
   const [first] = dates;
   const date = first ? dayNear(first, order ?? "dayFirst", productionDate) : null;
-  return kind === "orders" && role === "lastDay" && date !== null && recentDays(productionDate).includes(date);
+  return kind === "orders" && role === "lastDay" && date !== null && recentDays.includes(date);
 }
 
 export function daysInWeeks(stated: readonly StatedDay[], expected: ExpectedDays): readonly IsoDate[] {
@@ -162,7 +168,7 @@ function verdictOn(day: StatedDay, expected: ExpectedDays, order: DateOrder | nu
 }
 
 function verdictAs(day: StatedDay, expected: ExpectedDays, order: DateOrder): Verdict {
-  const { kind, days, hasWeekdays, productionDate } = expected;
+  const { kind, days, hasWeekdays, productionDate, recentDays } = expected;
   const [first, ...others] = day.dates;
   if (day.role === "today") return "possible";
   if (!first) return "unclear";
@@ -183,7 +189,7 @@ function verdictAs(day: StatedDay, expected: ExpectedDays, order: DateOrder): Ve
     return isOfThisWeek ? "recent" : "disagrees";
   }
   if (days.includes(date)) return kind === "plan" ? "unclear" : "agrees";
-  return day.role !== "delivery" && recentDays(productionDate).includes(date) ? "recent" : "disagrees";
+  return day.role !== "delivery" && recentDays.includes(date) ? "recent" : "disagrees";
 }
 
 function weekOf(day: StatedDay, expected: ExpectedDays, order: DateOrder): DateRange | null {
@@ -200,11 +206,6 @@ function weekOf(day: StatedDay, expected: ExpectedDays, order: DateOrder): DateR
 
 function needsAnswer({ kind, hasWeekdays }: ExpectedDays): boolean {
   return kind === "orders" && !hasWeekdays;
-}
-
-function recentDays(productionDate: IsoDate): IsoDate[] {
-  const previousDate = previousProductionDate(productionDate);
-  return [previousDate, ...coveredDeliveries(previousDate)];
 }
 
 function includesAny({ from, to }: DateRange, days: readonly IsoDate[]): boolean {

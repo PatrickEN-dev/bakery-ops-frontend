@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findAttention } from "./attention";
-import { addDays } from "./calendar";
+import { addDays, USUAL_WORK_DAYS } from "./calendar";
 import type { Catalog } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
@@ -8,6 +8,7 @@ import type { BreadLoss, NightFloor } from "./night-floor";
 import type { Plant } from "./plant";
 import type { Order, ProductionRun } from "./production-run";
 import type { OpenPurchase } from "./stock";
+import { nightOn } from "./test-night";
 
 const WEDNESDAY = "2026-08-12";
 const ORDINARY_WEEK_GRAMS = 1_000_000;
@@ -74,7 +75,7 @@ type Situation = {
   sugarGrams?: number;
   productionDate?: string;
   orders?: Order[];
-  night?: (night: { productionDate: string; orders: Order[] }) => ProductionRun;
+  night?: (night: { productionDate: string; deliveryDates: string[]; orders: Order[] }) => ProductionRun;
   flourGrams?: number;
   openPurchases?: OpenPurchase[];
   adjustments?: PlanAdjustment[];
@@ -121,8 +122,16 @@ function attentionWhen({
       ...floor,
     },
     nights: [],
-    run: night({ productionDate, orders }),
-    plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments, specialOrders: [] }),
+    run: night({ ...nightOn(productionDate), orders }),
+    workDays: USUAL_WORK_DAYS,
+    plannedDeliveries: planDeliveriesAfterRun({
+      run: nightOn(productionDate),
+      workDays: USUAL_WORK_DAYS,
+      products,
+      history,
+      adjustments,
+      specialOrders: [],
+    }),
     specialOrders: [],
     now: new Date(clock),
     stock: {
@@ -149,7 +158,7 @@ const flourOnTheWay = (packs: number, expectedOn = "2026-08-13"): OpenPurchase =
 
 const closedWith =
   (market: number, school: number, extraCents = 0) =>
-  (open: { productionDate: string; orders: Order[] }) => ({
+  (open: { productionDate: string; deliveryDates: string[]; orders: Order[] }) => ({
     ...open,
     stage: "dispatched" as const,
     picked: [],
@@ -163,7 +172,7 @@ const closedWith =
     ],
   });
 
-const working = (open: { productionDate: string; orders: Order[] }): ProductionRun => ({
+const working = (open: { productionDate: string; deliveryDates: string[]; orders: Order[] }): ProductionRun => ({
   ...open,
   stage: "picked",
   picked: [],

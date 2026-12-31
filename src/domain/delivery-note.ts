@@ -44,7 +44,7 @@ export function routesWithStops(
 }
 
 export function deliveryNotes(
-  run: Pick<ProductionRun, "productionDate" | "orders">,
+  run: Pick<ProductionRun, "productionDate" | "deliveryDates" | "orders">,
   products: readonly Product[],
   plant: Plant,
   route: Route,

@@ -1,5 +1,4 @@
 import { addDays, bakeryDateOf, type IsoDate } from "./calendar";
-import { PLANNED_DELIVERY_DAYS } from "./planning";
 import type { IngredientMovement, Lot, StockMovement } from "./stock";
 
 export type UnusedLot = { lot: Lot; grams: number; isExpired: boolean };
@@ -63,7 +62,12 @@ function drawFrom(lots: readonly Lot[], movement: IngredientMovement): Draw[] {
   return draws;
 }
 
-export function unusedLots(lots: readonly Lot[], demand: LotDemand, today: IsoDate): UnusedLot[] {
+export function unusedLots(
+  lots: readonly Lot[],
+  demand: LotDemand,
+  today: IsoDate,
+  lastPlannedDate: IsoDate,
+): UnusedLot[] {
   const soon = lots
     .filter(({ grams, expiresOn }) => grams > 0 && expiresOn !== null && expiresOn <= addDays(today, WARNING_DAYS))
     .toSorted((a, b) => (a.expiresOn ?? NEVER).localeCompare(b.expiresOn ?? NEVER));
@@ -71,17 +75,20 @@ export function unusedLots(lots: readonly Lot[], demand: LotDemand, today: IsoDa
   return soon.flatMap((lot): UnusedLot[] => {
     const expiresOn = lot.expiresOn ?? NEVER;
     if (expiresOn < today) return [{ lot, grams: lot.grams, isExpired: true }];
-    const usedGrams = Math.min(lot.grams, Math.max(0, gramsUsedUntil(expiresOn, demand, today) - usedByEarlierLots));
+    const usedGrams = Math.min(
+      lot.grams,
+      Math.max(0, gramsUsedUntil(expiresOn, demand, lastPlannedDate) - usedByEarlierLots),
+    );
     usedByEarlierLots += usedGrams;
     const grams = lot.grams - usedGrams;
     return grams >= LEAST_GRAMS_TO_WARN ? [{ lot, grams, isExpired: false }] : [];
   });
 }
 
-export function gramsUsedUntil(day: IsoDate, { nights, minimumGrams }: LotDemand, today: IsoDate): number {
+export function gramsUsedUntil(day: IsoDate, { nights, minimumGrams }: LotDemand, lastPlannedDate: IsoDate): number {
   const planned = nights
     .filter(({ productionDate }) => productionDate <= day)
     .reduce((total, { grams }) => total + grams, 0);
-  const daysAfterThePlan = (Date.parse(day) - Date.parse(addDays(today, PLANNED_DELIVERY_DAYS))) / MILLISECONDS_PER_DAY;
+  const daysAfterThePlan = (Date.parse(day) - Date.parse(lastPlannedDate)) / MILLISECONDS_PER_DAY;
   return planned + Math.max(0, daysAfterThePlan) * minimumGrams;
 }

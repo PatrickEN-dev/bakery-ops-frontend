@@ -12,6 +12,7 @@ import type { FileProblem } from "@/files/file-error";
 import { pastNightsEn } from "./past-nights.en";
 import { shopFloorEn } from "./shop-floor.en";
 import { storeroomEn } from "./storeroom.en";
+import { workDaysEn } from "./work-days.en";
 
 const packNames: Record<PackKind, [singular: string, plural: string]> = {
   sack: ["sack", "sacks"],
@@ -66,6 +67,7 @@ export const en = {
   shopFloor: shopFloorEn,
   pastNights: pastNightsEn,
   storeroom: storeroomEn,
+  workDays: workDaysEn,
   bakeryName: "Padaria Modelo",
   description:
     "Production, stock and cost for a wholesale bakery. A demonstration that runs in the browser with fictional data.",

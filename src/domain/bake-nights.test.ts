@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { USUAL_WORK_DAYS } from "./calendar";
 import {
   bakeNights,
   breadsOfNights,
@@ -12,6 +13,7 @@ import type { Product, ProductKind } from "./catalog";
 import type { PlannedDelivery } from "./planning";
 import type { ProductionRun } from "./production-run";
 import { withSpecialOrders, type SpecialOrder } from "./special-order";
+import { nightOn } from "./test-night";
 
 const product = (id: string, kind: ProductKind): Product => ({
   id,
@@ -25,7 +27,7 @@ const product = (id: string, kind: ProductKind): Product => ({
 const products = [product("roll", "bread"), product("margherita", "pizza")];
 
 const run: ProductionRun = {
-  productionDate: "2026-08-14",
+  ...nightOn("2026-08-14"),
   stage: "open",
   orders: [{ customerId: "a", productId: "roll", units: 70, originalUnits: 70 }],
 };
@@ -136,7 +138,7 @@ it("adds up each bread of all the nights, special orders too, from the largest t
 it("does not call a confirmed average a change", () => {
   const confirmed = { productId: "roll", units: 900, suggestedUnits: 900, isAdjusted: true };
   const planned = [{ deliveryDate: "2026-08-14", productionDate: "2026-08-13", quantities: [confirmed] }];
-  const run: ProductionRun = { productionDate: "2026-08-12", stage: "open", orders: [] };
+  const run: ProductionRun = { ...nightOn("2026-08-12"), stage: "open", orders: [] };
   expect(nightsOf(run, planned)[1]).toMatchObject({ units: 900, isAdjusted: false });
 });
 
@@ -145,14 +147,15 @@ describe("needsCheck", () => {
   const confirmedHoliday = delivery("2026-09-07", "2026-09-05", 800, true);
 
   it("asks for the plan of a holiday or a payday, not of an ordinary day", () => {
-    expect(needsCheck(holiday)).toBe(true);
-    expect(needsCheck(delivery("2026-08-06", "2026-08-05", 900))).toBe(true);
-    expect(needsCheck(delivery("2026-09-06", "2026-09-05", 900))).toBe(false);
+    expect(needsCheck(holiday, USUAL_WORK_DAYS)).toBe(true);
+    expect(needsCheck(delivery("2026-08-06", "2026-08-05", 900), USUAL_WORK_DAYS)).toBe(true);
+    expect(needsCheck(delivery("2026-09-06", "2026-09-05", 900), USUAL_WORK_DAYS)).toBe(false);
   });
 
   it("is satisfied only when every bread was changed or confirmed", () => {
-    expect(needsCheck(confirmedHoliday)).toBe(false);
-    expect(needsCheck({ ...holiday, quantities: [...confirmedHoliday.quantities, ...holiday.quantities] })).toBe(true);
+    expect(needsCheck(confirmedHoliday, USUAL_WORK_DAYS)).toBe(false);
+    const half = { ...holiday, quantities: [...confirmedHoliday.quantities, ...holiday.quantities] };
+    expect(needsCheck(half, USUAL_WORK_DAYS)).toBe(true);
   });
 });
 

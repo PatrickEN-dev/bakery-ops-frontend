@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addDays, type IsoDate } from "./calendar";
+import { addDays, USUAL_WORK_DAYS, type IsoDate } from "./calendar";
 import type { ProductKind } from "./catalog";
 import type { ProductionRun } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import { forecastWith, supplyOf, type PlannedForecast } from "./supply";
+import { nightOn } from "./test-night";
 
 const WEDNESDAY = "2026-08-12";
 const PACK_GRAMS = 20_000;
@@ -45,7 +46,7 @@ type Situation = {
   specialOrders?: SpecialOrder[];
   chickenGrams?: number;
   arrivals?: { on: IsoDate; packs: number }[];
-  night?: (open: Pick<ProductionRun, "productionDate" | "orders">) => ProductionRun;
+  night?: (open: Pick<ProductionRun, "productionDate" | "deliveryDates" | "orders">) => ProductionRun;
 };
 
 function forecastWhen({
@@ -58,7 +59,8 @@ function forecastWhen({
     history: [],
     planAdjustments: [],
     catalog,
-    run: night({ productionDate: WEDNESDAY, orders: [] }),
+    run: night({ ...nightOn(WEDNESDAY), orders: [] }),
+    workDays: USUAL_WORK_DAYS,
     plannedDeliveries: [
       { deliveryDate: "2026-08-14", productionDate: "2026-08-13", quantities: [] },
       { deliveryDate: "2026-08-15", productionDate: "2026-08-14", quantities: [] },

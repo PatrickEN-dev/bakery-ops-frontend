@@ -1,6 +1,5 @@
 import {
   addDays,
-  coveredDeliveries,
   isCityClosed,
   isHoliday,
   previousProductionDate,
@@ -87,8 +86,7 @@ function orderedUnits(customer: RegularCustomer, { id: productId, orderStep }: P
   );
 }
 
-export function buildRunOrders(productionDate: IsoDate, catalog: Catalog): Order[] {
-  const deliveryDates = coveredDeliveries(productionDate);
+export function buildRunOrders(deliveryDates: readonly IsoDate[], catalog: Catalog): Order[] {
   return catalog.products.flatMap((product) =>
     REGULAR_CUSTOMERS.map((customer) => {
       const units = deliveryDates.reduce((total, date) => total + orderedUnits(customer, product, date), 0);
@@ -137,12 +135,12 @@ export function ovenFailureDate(startedOn: IsoDate): IsoDate {
 }
 
 export function buildDeliveriesOfNight(
-  productionDate: IsoDate,
+  deliveryDates: readonly IsoDate[],
   startedOn: IsoDate,
   catalog: Catalog,
 ): DeliveryRecord[] {
   const failureDate = ovenFailureDate(startedOn);
-  return coveredDeliveries(productionDate).flatMap((date) => buildDeliveryRecords(date, catalog, date === failureDate));
+  return deliveryDates.flatMap((date) => buildDeliveryRecords(date, catalog, date === failureDate));
 }
 
 export function buildHistory(productionDate: IsoDate, startedOn: IsoDate, catalog: Catalog): DeliveryRecord[] {

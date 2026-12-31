@@ -13,6 +13,7 @@ import {
 import type { ProductionRun } from "./production-run";
 import type { SpecialOrder } from "./special-order";
 import type { StockMovement } from "./stock";
+import { nightOn } from "./test-night";
 
 const productOf = (id: string, ...ingredientIds: string[]): Product => ({
   id,
@@ -38,7 +39,7 @@ const pie = productOf("pie", "flour", "beef");
 const flour = ingredientOf("flour");
 const beef = ingredientOf("beef");
 const order = { customerId: "moon", productId: "pie", units: 0, originalUnits: 0 };
-const open: ProductionRun = { productionDate: "2027-03-10", stage: "open", orders: [order] };
+const open: ProductionRun = { ...nightOn("2027-03-10"), stage: "open", orders: [order] };
 const use: CatalogUse = {
   catalog: { products: [roll, pie], ingredients: [flour, beef], suppliers: [], customers: [] },
   run: open,

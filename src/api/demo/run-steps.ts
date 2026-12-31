@@ -1,6 +1,6 @@
 import type { ConfirmDispatch, ConfirmPicking, ConfirmProduction, ReopenLastStep } from "@/api/bakery-api";
 import { ApiError } from "@/api/api-error";
-import { coveredDeliveries, type IsoDate } from "@/domain/calendar";
+import type { IsoDate } from "@/domain/calendar";
 import { findById } from "@/domain/catalog";
 import { closeNight } from "@/domain/closed-night";
 import { ingredientCostCents, recipeCost } from "@/domain/costing";
@@ -124,6 +124,7 @@ export function confirmDispatch(state: DemoState, command: ConfirmDispatch, occu
   const run = { ...state.run, stage: "dispatched" as const, dispatched };
   const { deliveries, losses: closedLosses } = closeNight({
     run,
+    workDays: state.workDays,
     specialOrders: state.specialOrders,
     history: reportedHistory(state),
     catalog: currentCatalog(state),
@@ -141,7 +142,7 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
   if (stage === "open") throw new ApiError("stage-out-of-order");
   if (stage === "picked" && hasWorkRecorded(state.floor)) throw new ApiError("night-started");
   const undoneIds = state.stepMovementIds[stage] ?? [];
-  const deliveryDates = coveredDeliveries(command.productionDate);
+  const { deliveryDates } = state.run;
   const isOfAnotherNight = ({ deliveryDate }: { deliveryDate: IsoDate }) => !deliveryDates.includes(deliveryDate);
   const run = withoutLastStep(state.run);
   return {
@@ -155,11 +156,12 @@ export function reopenLastStep(state: DemoState, command: ReopenLastStep, occurr
 }
 
 function withoutLastStep(run: ProductionRun): Exclude<ProductionRun, ClosedRun> {
-  const { productionDate, orders } = run;
-  if (run.stage === "open" || run.stage === "picked") return { productionDate, orders, stage: "open" };
+  const { productionDate, deliveryDates, orders } = run;
+  const night = { productionDate, deliveryDates, orders };
+  if (run.stage === "open" || run.stage === "picked") return { ...night, stage: "open" };
   const { picked, recipes, produced, losses, pickedCostCents, extraUse } = run;
-  if (run.stage === "produced") return { productionDate, orders, stage: "picked", picked, recipes };
-  return { productionDate, orders, stage: "produced", picked, recipes, produced, losses, pickedCostCents, extraUse };
+  if (run.stage === "produced") return { ...night, stage: "picked", picked, recipes };
+  return { ...night, stage: "produced", picked, recipes, produced, losses, pickedCostCents, extraUse };
 }
 
 function signedState(state: DemoState, step: NightStep, signedBy = ""): DemoState {

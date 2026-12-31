@@ -27,7 +27,7 @@ export function HomeScreen() {
   return (
     <div className="grid gap-6 sheet:gap-9">
       <div className="grid gap-4 sheet:gap-6">
-        <Answer period={describeNightPeriod(localization, run.productionDate)} note={note}>
+        <Answer period={describeNightPeriod(localization, run)} note={note}>
           {title}
         </Answer>
         <NightProgress forecast={forecast} />
@@ -40,7 +40,7 @@ export function HomeScreen() {
         floor={floor}
         nights={nights}
       />
-      <LastDays productionDate={run.productionDate} history={history} />
+      <LastDays productionDate={run.productionDate} history={history} workDays={forecast.workDays} />
       <AboutDemo className="min-h-11 justify-self-start px-1 text-small text-soft sheet:hidden" />
     </div>
   );

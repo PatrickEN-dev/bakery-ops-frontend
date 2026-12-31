@@ -1,6 +1,6 @@
 import { bakeNights, needsCheck, type NightPlan } from "./bake-nights";
 import { blockedBread, nightsOnRecord, type BlockedBread } from "./blocked-bread";
-import { coveredDeliveries, isHoliday, minutesAfterMidnightOf, type IsoDate } from "./calendar";
+import { isHoliday, minutesAfterMidnightOf, type IsoDate } from "./calendar";
 import { cartsOnTheFloor } from "./carts-on-the-floor";
 import type { Catalog, Customer } from "./catalog";
 import type { ReportedDelivery } from "./history";
@@ -190,24 +190,24 @@ function unusedStock(input: AttentionInput): AttentionItem[] {
   return needs.length > 0 ? [{ kind: "unused-stock", needs }] : [];
 }
 
-function unusualOrders({ run, catalog, customers, history }: AttentionInput): AttentionItem[] {
+function unusualOrders({ run, workDays, catalog, customers, history }: AttentionInput): AttentionItem[] {
   if (run.stage !== "open") return [];
-  const deliveryDates = coveredDeliveries(run.productionDate);
+  const { deliveryDates } = run;
   const { products } = catalog;
-  const orders = ordersByCustomer(run.orders, { customers, products }, history, deliveryDates).filter(
+  const orders = ordersByCustomer(run.orders, { customers, products }, history, deliveryDates, workDays).filter(
     ({ isUnusual }) => isUnusual,
   );
   const wasChanged = run.orders.some(
     (order) => order.units !== order.originalUnits && orders.some(({ customerId }) => customerId === order.customerId),
   );
-  const holiday = wasChanged ? undefined : deliveryDates.find(isHoliday);
+  const holiday = wasChanged ? undefined : deliveryDates.find((date) => isHoliday(date, workDays));
   return orders.length > 0 ? [{ kind: "unusual-orders", orders, holiday }] : [];
 }
 
-function specialDay({ plannedDeliveries }: AttentionInput): AttentionItem[] {
+function specialDay({ plannedDeliveries, workDays }: AttentionInput): AttentionItem[] {
   const [nextDelivery] = plannedDeliveries;
-  const toCheck = plannedDeliveries.filter(needsCheck);
-  const holiday = toCheck.find(({ deliveryDate }) => isHoliday(deliveryDate));
+  const toCheck = plannedDeliveries.filter((delivery) => needsCheck(delivery, workDays));
+  const holiday = toCheck.find(({ deliveryDate }) => isHoliday(deliveryDate, workDays));
   const special = holiday ?? toCheck.find(({ productionDate }) => productionDate === nextDelivery?.productionDate);
   if (!special) return [];
   const { deliveryDate, productionDate, quantities } = special;

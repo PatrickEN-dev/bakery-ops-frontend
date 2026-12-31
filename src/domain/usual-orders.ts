@@ -1,4 +1,4 @@
-import type { IsoDate } from "./calendar";
+import type { IsoDate, WorkDays } from "./calendar";
 import { isOfBread, type Customer, type Product } from "./catalog";
 import {
   answeredSales,
@@ -27,17 +27,22 @@ export function compareWithUsual(
   products: readonly Product[],
   history: readonly ReportedDelivery[],
   deliveryDates: readonly IsoDate[],
+  workDays: WorkDays,
 ): UsualComparison {
   const onlyBreads = <Line extends { productId: string }>(lines: readonly Line[]) =>
     lines.filter((line) => isOfBread(line, products));
-  const usual = usualUnits(onlyBreads(history), deliveryDates);
+  const usual = usualUnits(onlyBreads(history), deliveryDates, workDays);
   return { usualUnits: usual, difference: trendBetween(usual ?? 0, totalUnits(onlyBreads(quantities))) };
 }
 
-export function usualUnits(history: readonly ReportedDelivery[], deliveryDates: readonly IsoDate[]): number | null {
+export function usualUnits(
+  history: readonly ReportedDelivery[],
+  deliveryDates: readonly IsoDate[],
+  workDays: WorkDays,
+): number | null {
   let units = 0;
   for (const deliveryDate of deliveryDates) {
-    const dates = usualDates(history, deliveryDate);
+    const dates = usualDates(history, deliveryDate, workDays);
     if (dates.length === 0) return null;
     units += averageUnits(
       dates.map((date) =>
@@ -54,12 +59,13 @@ export function usualSale(
   history: readonly ReportedDelivery[],
   lines: readonly Pick<CustomerQuantity, "customerId" | "productId">[],
   deliveryDates: readonly IsoDate[],
+  workDays: WorkDays,
 ): number | null {
   const answered = answeredSales(history);
   const averages = lines.flatMap(({ customerId, productId }) => {
     const ownRecords = recordsOfCustomer(answered, customerId).filter(({ sales }) => sales.length > 0);
     return deliveryDates
-      .map((deliveryDate) => lastSalesOnSameWeekday(ownRecords, productId, deliveryDate))
+      .map((deliveryDate) => lastSalesOnSameWeekday(ownRecords, productId, deliveryDate, workDays))
       .filter((sales) => sales.length > 0)
       .map(averageUnits);
   });
@@ -71,11 +77,12 @@ export function ordersByCustomer(
   { customers, products }: { customers: readonly Customer[]; products: readonly Product[] },
   history: readonly ReportedDelivery[],
   deliveryDates: readonly IsoDate[],
+  workDays: WorkDays,
 ): CustomerOrder[] {
   return customers.map(({ id: customerId }) => {
     const quantities = orders.filter((order) => order.customerId === customerId);
     const ownHistory = recordsSinceFirstSale(history, customerId);
-    const comparison = compareWithUsual(quantities, products, ownHistory, deliveryDates);
+    const comparison = compareWithUsual(quantities, products, ownHistory, deliveryDates, workDays);
     const { difference } = comparison;
     const wasAgreedAhead = quantities.some(({ replacedUnits }) => replacedUnits !== undefined);
     return {

@@ -1,5 +1,5 @@
 import { ApiError } from "@/api/api-error";
-import type { IsoDate } from "@/domain/calendar";
+import type { IsoDate, WorkDays } from "@/domain/calendar";
 import type { Catalog, Ingredient } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { Leftovers } from "@/domain/leftovers";
@@ -44,6 +44,7 @@ export type DemoState = {
   orderDeadline: OrderDeadline;
   openingPlan: OpeningPlan;
   planNotes: PlanNote[];
+  workDays: WorkDays;
 };
 
 export type ConfirmedStage = Exclude<ProductionRun["stage"], "open">;

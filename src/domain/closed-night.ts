@@ -1,18 +1,25 @@
-import { coveredDeliveries, type IsoDate } from "./calendar";
+import type { WorkDays } from "./calendar";
 import { findById, type Catalog } from "./catalog";
 import { dispatchedUnits, PAST_SPECIAL_ORDERS, recordsOfCustomer, type ReportedDelivery } from "./history";
 import type { PastLoss } from "./night-floor";
-import { totalUnits, unitsOf, type CustomerQuantity, type ProducedQuantity, type RecordedLoss } from "./production-run";
+import {
+  totalUnits,
+  unitsOf,
+  type CustomerQuantity,
+  type NightDates,
+  type ProducedQuantity,
+  type RecordedLoss,
+} from "./production-run";
 import { itemsReplacing, type SpecialOrder } from "./special-order";
 import { usualUnits } from "./usual-orders";
 
 type ClosedNight = {
-  run: {
-    productionDate: IsoDate;
+  run: Pick<NightDates, "deliveryDates"> & {
     produced: readonly ProducedQuantity[];
     losses?: readonly RecordedLoss[];
     dispatched: readonly CustomerQuantity[];
   };
+  workDays: WorkDays;
   specialOrders: readonly SpecialOrder[];
   history: readonly ReportedDelivery[];
   catalog: Pick<Catalog, "products" | "customers">;
@@ -20,8 +27,8 @@ type ClosedNight = {
 
 type ClosedFacts = { deliveries: ReportedDelivery[]; losses: PastLoss[] };
 
-export function closeNight({ run, specialOrders, history, catalog }: ClosedNight): ClosedFacts {
-  const deliveryDates = coveredDeliveries(run.productionDate);
+export function closeNight({ run, workDays, specialOrders, history, catalog }: ClosedNight): ClosedFacts {
+  const { deliveryDates } = run;
   const ofEachProduct = run.produced.map(({ productId, units, unitCostCents }): ClosedFacts => {
     const lines = run.dispatched.filter((line) => line.productId === productId);
     const ownHistory = history.filter((record) => record.productId === productId);
@@ -31,7 +38,7 @@ export function closeNight({ run, specialOrders, history, catalog }: ClosedNight
         totalUnits(lines.filter((line) => line.customerId === customerId)),
         deliveryDates.map((date) => {
           const orderedAhead = itemsReplacing(customerId, date, specialOrders);
-          return orderedAhead ? unitsOf(orderedAhead, productId) : (usualUnits(usual, [date]) ?? 0);
+          return orderedAhead ? unitsOf(orderedAhead, productId) : (usualUnits(usual, [date], workDays) ?? 0);
         }),
       );
       return { customerId, unitsByDate };

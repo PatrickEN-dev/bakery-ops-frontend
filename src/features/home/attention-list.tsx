@@ -5,7 +5,6 @@ import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
 import { useNow } from "@/components/use-now";
 import { findAttention } from "@/domain/attention";
-import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
 import type { ReportedDelivery } from "@/domain/history";
 import type { NightFloor } from "@/domain/night-floor";
@@ -31,7 +30,7 @@ export function AttentionList({ forecast, catalog, history, plant, floor, nights
   const text = messages.home;
   const headingId = useId();
   const now = useNow();
-  const deliveryDays = format.list(coveredDeliveries(forecast.run.productionDate).map(format.weekdayInSentence));
+  const deliveryDays = format.list(forecast.run.deliveryDates.map(format.weekdayInSentence));
   const attention = findAttention({ ...forecast, customers: catalog.customers, history, plant, floor, nights, now });
   const rows = attention.map((item) => describeAttention(localization, item, catalog, deliveryDays));
 

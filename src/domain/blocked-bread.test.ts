@@ -3,6 +3,7 @@ import { blockedBread, nightsOnRecord } from "./blocked-bread";
 import type { BreadLoss, NightFloor } from "./night-floor";
 import type { PastNight } from "./past-night";
 import { oneOven } from "./test-plant";
+import { nightOn } from "./test-night";
 
 const roll = {
   id: "roll",
@@ -37,7 +38,7 @@ const night = (productionDate: string, losses: BreadLoss[]): PastNight => {
   const orders = [{ customerId: "market", productId: "roll", units: 1_200, originalUnits: 1_200 }];
   return {
     run: {
-      productionDate,
+      ...nightOn(productionDate),
       orders,
       stage: "dispatched",
       picked: [],

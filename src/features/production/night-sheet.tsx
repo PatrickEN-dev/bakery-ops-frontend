@@ -26,7 +26,7 @@ export function NightSheet({ run, catalog, plant }: NightSheetProps) {
   return (
     <div className="hidden print:block">
       <p className="font-semibold">{messages.bakeryName}</p>
-      <p>{describeNightPeriod(localization, run.productionDate)}</p>
+      <p>{describeNightPeriod(localization, run)}</p>
       <table className="item-table mt-3 w-full">
         <thead>
           <tr>

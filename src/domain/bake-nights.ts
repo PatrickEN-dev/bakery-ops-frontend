@@ -1,4 +1,4 @@
-import { addDays, coveredDeliveries, isSpecialDay, type IsoDate } from "./calendar";
+import { addDays, isSpecialDay, type IsoDate, type WorkDays } from "./calendar";
 import { isBread, isOfBread, type Product } from "./catalog";
 import type { PlannedDelivery } from "./planning";
 import { totalUnits, unitsOf, type Order, type ProductionRun, type ProductQuantity } from "./production-run";
@@ -25,9 +25,8 @@ export type NightPlan = {
 
 export function bakeNights({ run, plannedDeliveries, specialOrders, catalog }: NightPlan): BakeNight[] {
   const laterDates = [...new Set(plannedDeliveries.map(({ productionDate }) => productionDate))];
-  const deliveriesOfTheNight = coveredDeliveries(run.productionDate);
   const isBooked = (order: Order) => isSpecial(order, specialOrders);
-  const orderedAhead = (order: Order) => unitsOrderedAhead(order, deliveriesOfTheNight, specialOrders);
+  const orderedAhead = (order: Order) => unitsOrderedAhead(order, run.deliveryDates, specialOrders);
   const regularOrders = run.orders.filter((order) => !isBooked(order));
   const regularTonight = regularOrders.map((order) => ({ ...order, units: order.units - orderedAhead(order) }));
   const replacingTonight = regularOrders
@@ -36,7 +35,7 @@ export function bakeNights({ run, plannedDeliveries, specialOrders, catalog }: N
   return [
     {
       productionDate: run.productionDate,
-      deliveryDates: deliveriesOfTheNight,
+      deliveryDates: run.deliveryDates,
       units: totalUnits(regularTonight.filter((quantity) => isOfBread(quantity, catalog.products))),
       regular: regularTonight,
       booked: [...run.orders.filter(isBooked), ...replacingTonight],
@@ -75,8 +74,8 @@ export function breadsOfNights(nights: readonly BakeNight[], products: readonly 
     .toSorted((a, b) => b.units - a.units);
 }
 
-export function needsCheck({ deliveryDate, quantities }: PlannedDelivery): boolean {
-  return isSpecialDay(deliveryDate) && !quantities.every(({ isAdjusted }) => isAdjusted);
+export function needsCheck({ deliveryDate, quantities }: PlannedDelivery, workDays: WorkDays): boolean {
+  return isSpecialDay(deliveryDate, workDays) && !quantities.every(({ isAdjusted }) => isAdjusted);
 }
 
 export function datesWithoutProduction(nights: readonly BakeNight[]): IsoDate[] {

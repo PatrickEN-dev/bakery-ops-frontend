@@ -1,7 +1,7 @@
 import { addDays, type IsoDate } from "./calendar";
 import type { Ingredient } from "./catalog";
 import type { ReportedDelivery } from "./history";
-import { planDeliveriesAfterRun, PLANNED_DELIVERY_DAYS, type PlanAdjustment } from "./planning";
+import { lastPlannedDate, planDeliveriesAfterRun, PLANNED_DELIVERY_DAYS, type PlanAdjustment } from "./planning";
 import { quantitiesBeyond, totalGrams, type ProductQuantity } from "./production-run";
 import {
   gramsAvailableOn,
@@ -32,17 +32,17 @@ export type Supply =
   | { kind: "shipped"; missing: ProductQuantity[] };
 
 export function supplyOf(order: SpecialOrder, forecast: Forecast): Supply {
-  const { run, catalog } = forecast;
+  const { run, workDays, catalog } = forecast;
   if (!isOpenToChanges(order, run)) {
     if (run.stage !== "dispatched") return { kind: "in-production" };
     const ofTheCustomer = ({ customerId }: { customerId: string }) => customerId === customerInTheNight(order);
     const asked = replacedCustomer(order) === null ? order.items : run.orders.filter(ofTheCustomer);
     return { kind: "shipped", missing: quantitiesBeyond(asked, run.dispatched.filter(ofTheCustomer)) };
   }
-  const from = addDays(order.deliveryDate, -PLANNED_DELIVERY_DAYS);
-  if (from > run.productionDate) return { kind: "later", from };
+  if (order.deliveryDate > lastPlannedDate(run, workDays))
+    return { kind: "later", from: addDays(order.deliveryDate, -PLANNED_DELIVERY_DAYS) };
 
-  const night = nightOf(order);
+  const night = nightOf(order, forecast);
   const usedByTheNight = ({ nights }: IngredientNeed) =>
     totalGrams(nights.filter(({ productionDate }) => productionDate <= night));
   const notOnTheShelf = ingredientNeeds(forecast).filter(
@@ -65,7 +65,7 @@ export type PlannedForecast = Forecast & {
 };
 
 export function forecastWith(order: SpecialOrder, forecast: PlannedForecast): PlannedForecast {
-  const { catalog, run, history, planAdjustments } = forecast;
+  const { catalog, run, workDays, history, planAdjustments } = forecast;
   const { products } = catalog;
   const versions = [...forecast.specialOrders.filter(({ id }) => id === order.id), order];
   const specialOrders = [...forecast.specialOrders.filter(({ id }) => id !== order.id), order];
@@ -74,7 +74,8 @@ export function forecastWith(order: SpecialOrder, forecast: PlannedForecast): Pl
     specialOrders,
     run: withSpecialOrders(withUsualOrdersReplaced(run, specialOrders, versions), specialOrders, products),
     plannedDeliveries: planDeliveriesAfterRun({
-      productionDate: run.productionDate,
+      run,
+      workDays,
       products,
       history,
       adjustments: planAdjustments,

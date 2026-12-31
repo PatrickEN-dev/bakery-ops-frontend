@@ -3,6 +3,7 @@ import type { Messages } from "./en";
 import { pastNightsPtBR } from "./past-nights.pt-br";
 import { shopFloorPtBR } from "./shop-floor.pt-br";
 import { storeroomPtBR } from "./storeroom.pt-br";
+import { workDaysPtBR } from "./work-days.pt-br";
 
 const MASCULINE_WEEKDAY = /^(sábado|domingo)/;
 
@@ -23,6 +24,7 @@ export const ptBR: Messages = {
   shopFloor: shopFloorPtBR,
   pastNights: pastNightsPtBR,
   storeroom: storeroomPtBR,
+  workDays: workDaysPtBR,
   bakeryName: "Padaria Modelo",
   description:
     "Produção, estoque e custo de uma padaria de atacado. Demonstração que roda no navegador com dados fictícios.",

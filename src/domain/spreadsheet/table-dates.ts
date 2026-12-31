@@ -1,4 +1,4 @@
-import { coveredDeliveries, type IsoDate } from "../calendar";
+import type { IsoDate } from "../calendar";
 import type { DataKind, DatedKind } from "../data-change";
 import type { ImportContext, ReadingContext } from "./import-context";
 import { compareDays, daysInWeeks, expectedDays, otherPeriods, otherYears, type ExpectedDays } from "./objections";
@@ -40,8 +40,7 @@ export function createDayReader(
   ask: Ask,
 ): DayReader {
   const { words, current, statedKinds } = context;
-  const { productionDate } = current.run;
-  const deliveries = coveredDeliveries(productionDate);
+  const { productionDate, deliveryDates: deliveries } = current.run;
   const isAcross = layout.across === "date" && kind !== "stock";
   const dateColumn = isAcross || kind === "stock" ? undefined : (layout.dates ?? layout.bakeDates);
   const readings = ownDates(table, layout, context);

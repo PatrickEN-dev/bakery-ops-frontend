@@ -1,6 +1,7 @@
+import { coveredDeliveries, type IsoDate } from "./calendar";
 import type { ProductKind } from "./catalog";
 import type { ClosedRun } from "./night-path";
-import type { CustomerQuantity } from "./production-run";
+import type { CustomerQuantity, NightDates } from "./production-run";
 import { oneOven, rollBaking } from "./test-plant";
 
 export const PLANT_WITH_TWO_STOPS = {
@@ -19,9 +20,13 @@ export const ORDERED = [
   { customerId: "school", productId: "croquette", units: 50 },
 ];
 
+export function nightOn(productionDate: IsoDate): NightDates {
+  return { productionDate, deliveryDates: coveredDeliveries(productionDate) };
+}
+
 export function closedRun(productionDate: string, dispatched: CustomerQuantity[] = ORDERED): ClosedRun {
   return {
-    productionDate,
+    ...nightOn(productionDate),
     stage: "dispatched",
     orders: ordersFor(dispatched),
     picked: [],

@@ -1,4 +1,4 @@
-import { coveredDeliveries, isCityClosed, weekdayOf, type IsoDate } from "@/domain/calendar";
+import { isCityClosed, weekdayOf, type IsoDate } from "@/domain/calendar";
 import { PAST_SPECIAL_ORDERS } from "@/domain/history";
 import type { Order } from "@/domain/production-run";
 import type { SpecialOrder } from "@/domain/special-order";
@@ -41,15 +41,15 @@ export function pastSpecialUnits(deliveryDate: IsoDate, productId: string): numb
   return Math.round(pseudoRandomBetween(`special/${deliveryDate}/${productId}`, minimum, maximum) / step) * step;
 }
 
-export function buildPastSpecialOrders(productionDate: IsoDate): Order[] {
+export function buildPastSpecialOrders(deliveryDates: readonly IsoDate[]): Order[] {
   return USUAL_SPECIAL_ORDERS.map(({ productId }) => {
-    const units = coveredDeliveries(productionDate).reduce((sum, date) => sum + pastSpecialUnits(date, productId), 0);
+    const units = deliveryDates.reduce((sum, date) => sum + pastSpecialUnits(date, productId), 0);
     return { customerId: PAST_SPECIAL_ORDERS, productId, units, originalUnits: units };
   });
 }
 
-export function specialOrdersOfPastNight(productionDate: IsoDate): SpecialOrder[] {
-  return coveredDeliveries(productionDate).flatMap((deliveryDate) =>
+export function specialOrdersOfPastNight(deliveryDates: readonly IsoDate[]): SpecialOrder[] {
+  return deliveryDates.flatMap((deliveryDate) =>
     USUAL_SPECIAL_ORDERS.map(({ productId, customerName }) => ({
       id: `past-${deliveryDate}-${productId}`,
       customerName,

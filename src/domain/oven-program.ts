@@ -1,4 +1,4 @@
-import { coveredDeliveries, type IsoDate } from "./calendar";
+import type { IsoDate } from "./calendar";
 import type { Product } from "./catalog";
 import { stoppedMinutesAfter, type NightFloor } from "./night-floor";
 import { bakingOf, routesOfTheNight, routeOf, type Baking, type Plant, type Route } from "./plant";
@@ -39,14 +39,13 @@ export function lotOf(productionDate: IsoDate, cartNumber?: number): string {
 }
 
 export function ovenProgram(
-  { productionDate, orders }: Pick<ProductionRun, "productionDate" | "orders">,
+  { deliveryDates, orders }: Pick<ProductionRun, "deliveryDates" | "orders">,
   products: readonly Product[],
   plant: Plant,
   floor?: Pick<NightFloor, "productionDate" | "stops">,
 ): OvenProgram {
-  const deliveries = coveredDeliveries(productionDate).length;
   const loads = products
-    .flatMap((product) => loadsOf(product, needsOf(orders, product.id, deliveries, plant), plant))
+    .flatMap((product) => loadsOf(product, needsOf(orders, product.id, deliveryDates.length, plant), plant))
     .toSorted(
       (a, b) =>
         a.neededAt - b.neededAt ||

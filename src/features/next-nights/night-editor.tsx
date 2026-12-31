@@ -40,14 +40,17 @@ type NightEditorProps = {
 
 export function NightEditor({ night, products, forecast, history, plant, savedNote, onSaved }: NightEditorProps) {
   const localization = useLocalization();
+  const { workDays } = forecast;
   const { messages, format } = localization;
   const text = messages.nextNights;
   const { changes, texts, seen, change, changeText, valueSeen } = usePanel();
   const breads = useRef<HTMLUListElement>(null);
-  const [openedDate, setOpenedDate] = useState(night.deliveryDates.find(isSpecialDay) ?? night.deliveryDates[0]);
+  const [openedDate, setOpenedDate] = useState(
+    night.deliveryDates.find((date) => isSpecialDay(date, workDays)) ?? night.deliveryDates[0],
+  );
   const delivery = night.deliveries.find(({ deliveryDate }) => deliveryDate === openedDate) ?? night.deliveries[0];
 
-  const deliveryToConfirm = night.deliveries.find(needsCheck);
+  const deliveryToConfirm = night.deliveries.find((delivery) => needsCheck(delivery, workDays));
   const savedAdjustment = ({ units, isAdjusted }: PlannedQuantity) => (isAdjusted ? units : null);
   const valueToSave = (quantity: PlannedQuantity, units: number) =>
     units === quantity.suggestedUnits && savedAdjustment(quantity) !== units ? null : units;
@@ -98,7 +101,12 @@ export function NightEditor({ night, products, forecast, history, plant, savedNo
       sales,
       change: trend,
       leftUnits,
-    } = reasonsOfAverage(salesExpectedOn(deliveryDate, history, forecast.specialOrders), productId, deliveryDate);
+    } = reasonsOfAverage(
+      salesExpectedOn(deliveryDate, history, forecast.specialOrders),
+      productId,
+      deliveryDate,
+      workDays,
+    );
     return [
       ...sales.map(format.units),
       trend && text.selling(describeTrend(localization, trend)),
@@ -140,7 +148,7 @@ export function NightEditor({ night, products, forecast, history, plant, savedNo
 
   if (!delivery) return null;
   const { deliveryDate, quantities } = delivery;
-  const reason = isHoliday(deliveryDate) ? text.holidayNote : isPayday(deliveryDate) && text.paydayNote;
+  const reason = isHoliday(deliveryDate, workDays) ? text.holidayNote : isPayday(deliveryDate) && text.paydayNote;
   const replacing = ordersReplacingOn([deliveryDate], forecast.specialOrders).map(({ customerName }) => customerName);
 
   return (

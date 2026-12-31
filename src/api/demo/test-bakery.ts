@@ -35,7 +35,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
 
   async function read(language: Language = "pt-BR"): Promise<{ source: ImportSource; exportData: ExportData }> {
     const localization = localizationFor(language);
-    const [english, portuguese, run, planAdjustments, specialOrders, stock, history, pastLosses, pastNights] =
+    const [english, portuguese, run, planAdjustments, specialOrders, stock, history, pastLosses, pastNights, workDays] =
       await Promise.all([
         api.getCatalog("en"),
         api.getCatalog("pt-BR"),
@@ -46,12 +46,13 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         api.getHistory(),
         api.getPastLosses(),
         api.getPastNights(),
+        api.getWorkDays(),
       ]);
     const catalog = language === "en" ? english : portuguese;
-    const { productionDate } = run;
     const { products } = catalog;
     const plannedDeliveries = planDeliveriesAfterRun({
-      productionDate,
+      run,
+      workDays,
       products,
       history,
       adjustments: planAdjustments,
@@ -63,6 +64,7 @@ export function openBakery(date: IsoDate = WEDNESDAY_BAKE) {
         catalogs: [english, portuguese],
         words: spreadsheetWords,
         current: { run, planAdjustments, balances: stock.balances, history, catalog },
+        workDays,
         plannedDeliveries,
       },
       exportData: {

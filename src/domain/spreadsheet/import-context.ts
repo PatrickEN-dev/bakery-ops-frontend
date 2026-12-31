@@ -1,10 +1,11 @@
+import type { WorkDays } from "../calendar";
 import { isRegular, type Catalog } from "../catalog";
 import type { CurrentData, DatedKind } from "../data-change";
 import type { PlannedDelivery } from "../planning";
 import { createCustomerFinder, createNameMatchers, type Vocabulary } from "./names";
 import { createColumnReader, type SpreadsheetWords } from "./words";
 
-type SiteData = { current: CurrentData; plannedDeliveries: readonly PlannedDelivery[] };
+type SiteData = { current: CurrentData; workDays: WorkDays; plannedDeliveries: readonly PlannedDelivery[] };
 
 export type ImportSource = SiteData & { catalogs: readonly Catalog[]; words: SpreadsheetWords };
 

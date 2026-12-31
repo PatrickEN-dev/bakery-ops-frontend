@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { addDays } from "./calendar";
+import { addDays, USUAL_WORK_DAYS } from "./calendar";
 import { PAST_SPECIAL_ORDERS, type DeliveryRecord } from "./history";
 import { averageUnits, lastSalesOnSameWeekday, noteOf, planDeliveriesAfterRun, planOfNight } from "./planning";
 import type { SpecialOrder } from "./special-order";
+import { nightOn } from "./test-night";
 
 const product = {
   id: "roll",
@@ -30,7 +31,7 @@ const wednesdays = ["2026-08-05", "2026-07-29", "2026-07-22", "2026-07-15", "202
 describe("lastSalesOnSameWeekday", () => {
   it("takes the four most recent same weekdays", () => {
     const history = wednesdays.map((date, index) => sold(date, 100 * (index + 1)));
-    const sales = lastSalesOnSameWeekday(history, "roll", "2026-08-12");
+    const sales = lastSalesOnSameWeekday(history, "roll", "2026-08-12", USUAL_WORK_DAYS);
     expect(sales).toEqual([100, 200, 300, 400]);
     expect(averageUnits(sales)).toBe(250);
   });
@@ -38,11 +39,11 @@ describe("lastSalesOnSameWeekday", () => {
   it("replaces a holiday with the week before it", () => {
     const mondays = ["2026-09-07", "2026-08-31", "2026-08-24", "2026-08-17", "2026-08-10"];
     const history = mondays.map((date, index) => sold(date, 100 * (index + 1)));
-    expect(lastSalesOnSameWeekday(history, "roll", "2026-09-14")).toEqual([200, 300, 400, 500]);
+    expect(lastSalesOnSameWeekday(history, "roll", "2026-09-14", USUAL_WORK_DAYS)).toEqual([200, 300, 400, 500]);
   });
 
   it("averages zero when there is no history", () => {
-    expect(averageUnits(lastSalesOnSameWeekday([], "roll", "2026-08-12"))).toBe(0);
+    expect(averageUnits(lastSalesOnSameWeekday([], "roll", "2026-08-12", USUAL_WORK_DAYS))).toBe(0);
   });
 });
 
@@ -55,7 +56,8 @@ describe("planDeliveriesAfterRun", () => {
     ["a Christmas eve before a weekend, whose run covers three", "2027-12-24", 4, "2027-12-28"],
   ])("plans the rest of the seven delivery days after %s", (_, productionDate, count, firstDate) => {
     const plan = planDeliveriesAfterRun({
-      productionDate,
+      run: nightOn(productionDate),
+      workDays: USUAL_WORK_DAYS,
       products: [product],
       history,
       adjustments: [],
@@ -68,7 +70,8 @@ describe("planDeliveriesAfterRun", () => {
 
   it("keeps the suggestion next to a number typed by a person", () => {
     const [firstDelivery] = planDeliveriesAfterRun({
-      productionDate: "2026-08-12",
+      run: nightOn("2026-08-12"),
+      workDays: USUAL_WORK_DAYS,
       products: [product],
       history,
       adjustments: [{ deliveryDate: "2026-08-14", productId: "roll", units: 0 }],
@@ -80,7 +83,8 @@ describe("planDeliveriesAfterRun", () => {
   it("does not expect a special order to come back every week", () => {
     const special = { customerId: PAST_SPECIAL_ORDERS, dispatchedUnits: 700, soldUnits: 700 };
     const withSpecialOrders = history.map((record) => ({ ...record, sales: [...record.sales, special] }));
-    const input = { productionDate: "2026-08-12", products: [product], adjustments: [], specialOrders: [] };
+    const run = nightOn("2026-08-12");
+    const input = { run, workDays: USUAL_WORK_DAYS, products: [product], adjustments: [], specialOrders: [] };
     expect(planDeliveriesAfterRun({ ...input, history: withSpecialOrders })).toEqual(
       planDeliveriesAfterRun({ ...input, history }),
     );
@@ -89,7 +93,8 @@ describe("planDeliveriesAfterRun", () => {
   it("plans only bread", () => {
     const pizza = { ...product, id: "margherita", kind: "pizza" as const };
     const [firstDelivery] = planDeliveriesAfterRun({
-      productionDate: "2026-08-12",
+      run: nightOn("2026-08-12"),
+      workDays: USUAL_WORK_DAYS,
       products: [product, pizza],
       history,
       adjustments: [],
@@ -116,7 +121,8 @@ describe("an order in the place of the usual one", () => {
   });
   const suggestedUnits = (specialOrders: SpecialOrder[]) =>
     planDeliveriesAfterRun({
-      productionDate: "2026-08-12",
+      run: nightOn("2026-08-12"),
+      workDays: USUAL_WORK_DAYS,
       products: [product],
       history: Array.from({ length: 49 }, (_, index) => soldToTwo(addDays("2026-08-14", -index))),
       adjustments: [],
@@ -131,7 +137,8 @@ describe("an order in the place of the usual one", () => {
 
 describe("planOfNight", () => {
   const input = {
-    productionDate: "2026-08-15",
+    run: nightOn("2026-08-15"),
+    workDays: USUAL_WORK_DAYS,
     products: [product],
     history: Array.from({ length: 49 }, (_, index) => sold(addDays("2026-08-14", -index), 100)),
     specialOrders: [],

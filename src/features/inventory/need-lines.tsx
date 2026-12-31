@@ -1,12 +1,11 @@
 import { cn } from "@/components/cn";
-import { addDays, type IsoDate } from "@/domain/calendar";
-import { PLANNED_DELIVERY_DAYS } from "@/domain/planning";
+import type { IsoDate } from "@/domain/calendar";
 import type { IngredientNeed } from "@/domain/purchasing";
 import { useLocalization } from "@/i18n/localization-provider";
 
-type NeedLinesProps = { need: IngredientNeed; productionDate: IsoDate };
+type NeedLinesProps = { need: IngredientNeed; lastPlannedDate: IsoDate };
 
-export function NeedLines({ need, productionDate }: NeedLinesProps) {
+export function NeedLines({ need, lastPlannedDate }: NeedLinesProps) {
   const { messages, format } = useLocalization();
   const text = messages.inventory;
   const isShort = need.packsToBuy > 0;
@@ -14,7 +13,7 @@ export function NeedLines({ need, productionDate }: NeedLinesProps) {
   const lines = [
     { label: text.onTheWay, grams: need.orderedGrams },
     {
-      label: text.period(format.dayAndMonth(addDays(productionDate, PLANNED_DELIVERY_DAYS))),
+      label: text.period(format.dayAndMonth(lastPlannedDate)),
       grams: need.pendingGrams - need.bookedGrams,
     },
     { label: text.specialOrders, grams: need.bookedGrams },

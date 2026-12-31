@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BakeryApi } from "@/api/bakery-api";
 import type { ApiErrorCode } from "@/api/api-error";
-import { addDays, coveredDeliveries, firstProductionDateFrom, type IsoDate } from "@/domain/calendar";
+import { addDays, coveredDeliveries, firstProductionDateFrom, USUAL_WORK_DAYS, type IsoDate } from "@/domain/calendar";
 import { findById, isBread } from "@/domain/catalog";
 import { doughGramsPerUnit, recipeCost } from "@/domain/costing";
 import type { DataTarget } from "@/domain/data-change";
@@ -30,23 +30,24 @@ function memoryStorage() {
 const atNoon = (date: IsoDate) => () => new Date(`${date}T12:00:00-03:00`);
 
 async function readNeeds(api: BakeryApi) {
-  const [catalog, run, adjustments, specialOrders, stock, history] = await Promise.all([
+  const [catalog, run, adjustments, specialOrders, stock, history, workDays] = await Promise.all([
     api.getCatalog("en"),
     api.getProductionRun(),
     api.getPlanAdjustments(),
     api.getSpecialOrders(),
     api.getStock(),
     api.getHistory(),
+    api.getWorkDays(),
   ]);
-  const { productionDate } = run;
   const plannedDeliveries = planDeliveriesAfterRun({
-    productionDate,
+    run,
+    workDays,
     products: catalog.products,
     history,
     adjustments,
     specialOrders,
   });
-  const forecast = { catalog, run, plannedDeliveries, specialOrders, stock };
+  const forecast = { catalog, run, workDays, plannedDeliveries, specialOrders, stock };
   return { ...forecast, history, needs: ingredientNeeds(forecast) };
 }
 
@@ -99,7 +100,7 @@ describe("demo data", () => {
       expect(run.productionDate, date).toBe(firstProductionDateFrom(date));
       for (const { deliveryDate, quantities } of plannedDeliveries) {
         for (const { productId } of quantities) {
-          expect(lastSalesOnSameWeekday(history, productId, deliveryDate), date).toHaveLength(4);
+          expect(lastSalesOnSameWeekday(history, productId, deliveryDate, USUAL_WORK_DAYS), date).toHaveLength(4);
         }
       }
       expect(

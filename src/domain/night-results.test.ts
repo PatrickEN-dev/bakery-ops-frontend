@@ -6,6 +6,7 @@ import { PICKUP, type Plant } from "./plant";
 import type { CustomerQuantity, IngredientUse } from "./production-run";
 import { wholeShareOf } from "./share";
 import { oneOven } from "./test-plant";
+import { nightOn } from "./test-night";
 
 const TUESDAY = "2026-08-11";
 const HALF_PAST_FOUR = (24 + 4) * 60 + 30;
@@ -48,7 +49,7 @@ function night({
 }: Night): PastNight {
   return {
     run: {
-      productionDate,
+      ...nightOn(productionDate),
       stage: "dispatched",
       orders: ordered.map((order) => ({ ...order, originalUnits: order.units })),
       picked: [{ ingredientId: "flour", grams: 100_000, packGrams: 1_000, packPriceCents: 400 }],

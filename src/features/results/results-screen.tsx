@@ -9,7 +9,14 @@ import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { isRegular, type Customer } from "@/domain/catalog";
-import { comparableSales, datesIn, hasSales, lastClosedPeriod, PAST_SPECIAL_ORDERS } from "@/domain/history";
+import {
+  comparableSales,
+  datesIn,
+  hasSales,
+  lastClosedPeriod,
+  pairedSales,
+  PAST_SPECIAL_ORDERS,
+} from "@/domain/history";
 import { customersWithoutAnswer } from "@/domain/leftovers";
 import { summarizeRunLosses } from "@/domain/production-run";
 import { summarizeResults } from "@/domain/results";
@@ -40,12 +47,13 @@ export function ResultsScreen() {
   });
   const period = lastClosedPeriod(reported, run.productionDate, days);
   const history = comparableSales(reported, period);
+  const paired = pairedSales(reported, period);
   const [firstDate = period.lastDate] = datesIn(period);
   const delivered = reported.filter(
     ({ deliveryDate }) => deliveryDate >= firstDate && deliveryDate <= run.productionDate,
   );
   const missingCount = customersWithoutAnswer(delivered).length;
-  const results = summarizeResults(history, period);
+  const results = summarizeResults(history, period, paired);
   const { salesTrend, lossTrend } = results;
   const specialOrders: Customer = {
     id: PAST_SPECIAL_ORDERS,
@@ -117,7 +125,7 @@ export function ResultsScreen() {
       </Tabs.List>
       <Tabs.Panel value="sales">
         <Arrival key={days}>
-          <SalesCharts {...chartsProps} />
+          <SalesCharts {...chartsProps} paired={paired} />
         </Arrival>
       </Tabs.Panel>
       <Tabs.Panel value="margin">
@@ -136,7 +144,7 @@ export function ResultsScreen() {
           </p>
         )}
         <Arrival key={days}>
-          <LossCharts {...chartsProps} pastLosses={pastLosses} />
+          <LossCharts {...chartsProps} paired={paired} pastLosses={pastLosses} />
         </Arrival>
       </Tabs.Panel>
       <div className="mt-2">

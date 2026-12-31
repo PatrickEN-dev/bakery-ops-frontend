@@ -95,22 +95,29 @@ export function answeredSales(history: readonly ReportedDelivery[]): DeliveryRec
 }
 
 export function comparableSales(history: readonly ReportedDelivery[], period: Period): DeliveryRecord[] {
+  return answeredSales(alsoWithoutAnswer(history, period, -period.days));
+}
+
+export function pairedSales(history: readonly ReportedDelivery[], period: Period): DeliveryRecord[] {
+  const comparable = alsoWithoutAnswer(history, period, -period.days);
+  return answeredSales(alsoWithoutAnswer(comparable, periodBefore(period), period.days));
+}
+
+function alsoWithoutAnswer(history: readonly ReportedDelivery[], period: Period, daysAway: number): ReportedDelivery[] {
   const keyOf = (date: IsoDate, customerId: string) => `${date}/${customerId}`;
   const withoutComparison = new Set(
     recordsIn(history, period).flatMap(({ deliveryDate, sales }) =>
       sales
         .filter(({ soldUnits }) => soldUnits === null)
-        .map(({ customerId }) => keyOf(addDays(deliveryDate, -period.days), customerId)),
+        .map(({ customerId }) => keyOf(addDays(deliveryDate, daysAway), customerId)),
     ),
   );
-  return answeredSales(
-    history.map((record) => ({
-      ...record,
-      sales: record.sales.map((sale) =>
-        withoutComparison.has(keyOf(record.deliveryDate, sale.customerId)) ? { ...sale, soldUnits: null } : sale,
-      ),
-    })),
-  );
+  return history.map((record) => ({
+    ...record,
+    sales: record.sales.map((sale) =>
+      withoutComparison.has(keyOf(record.deliveryDate, sale.customerId)) ? { ...sale, soldUnits: null } : sale,
+    ),
+  }));
 }
 
 export function dispatchedUnits(record: Pick<ReportedDelivery, "sales">): number {

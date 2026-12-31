@@ -6,7 +6,7 @@ import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
 import { DAYS_PER_WEEK, type IsoDate } from "@/domain/calendar";
-import { comparableSales, lastClosedPeriod, type ReportedDelivery } from "@/domain/history";
+import { comparableSales, lastClosedPeriod, pairedSales, type ReportedDelivery } from "@/domain/history";
 import { summarizeResults } from "@/domain/results";
 import { salesByDay } from "@/domain/sales";
 import { describeComparedPeriod } from "@/i18n/describe-compared-period";
@@ -24,7 +24,7 @@ export function LastDays({ productionDate, history }: LastDaysProps) {
   const chartId = useId();
   const period = lastClosedPeriod(history, productionDate, DAYS_PER_WEEK);
   const answered = comparableSales(history, period);
-  const results = summarizeResults(answered, period);
+  const results = summarizeResults(answered, period, pairedSales(history, period));
   const days = salesByDay(answered, period);
   const { salesTrend, lossTrend } = results;
 

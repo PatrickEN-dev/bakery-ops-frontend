@@ -14,13 +14,21 @@ type PeriodResults = {
   hasLossRise: boolean;
 };
 
-export function summarizeResults(history: readonly DeliveryRecord[], period: Period): PeriodResults {
+export function summarizeResults(
+  history: readonly DeliveryRecord[],
+  period: Period,
+  paired: readonly DeliveryRecord[] = history,
+): PeriodResults {
   const records = recordsIn(history, period);
-  const recordsBefore = recordsIn(history, periodBefore(period));
+  const compared = recordsIn(paired, period);
+  const comparedBefore = recordsIn(paired, periodBefore(period));
   const { salesCents, ingredientsCents, leftCents, leftRate } = summarizeEarnings(records);
   const { totalLossCents: lossCents } = summarizeLosses(records);
-  const salesTrend = trendBetween(summarizeEarnings(recordsBefore).salesCents, salesCents);
-  const lossTrend = trendBetween(summarizeLosses(recordsBefore).totalLossCents, lossCents);
+  const salesTrend = trendBetween(summarizeEarnings(comparedBefore).salesCents, summarizeEarnings(compared).salesCents);
+  const lossTrend = trendBetween(
+    summarizeLosses(comparedBefore).totalLossCents,
+    summarizeLosses(compared).totalLossCents,
+  );
   return {
     salesCents,
     salesTrend,

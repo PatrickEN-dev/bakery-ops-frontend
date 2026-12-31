@@ -108,6 +108,7 @@ describe("an export that nobody edited", () => {
       "export-only history",
       "export-only history",
       "export-only history",
+      "export-only history",
     ]);
   });
 });

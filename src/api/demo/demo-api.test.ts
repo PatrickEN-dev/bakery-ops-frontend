@@ -276,10 +276,11 @@ describe("demo commands", () => {
     await setValues(api, [FLOUR_PRICE, 99_999]);
 
     const { orders } = await api.getProductionRun();
+    const earlierIds = (await api.getStock()).movements.map(({ id }) => id);
     await api.confirmDispatch({ productionDate: WEDNESDAY, dispatched: orders });
 
     const { movements } = await api.getStock();
-    const losses = movements.filter(({ kind, occurredAt }) => kind === "loss" && occurredAt.startsWith(WEDNESDAY));
+    const losses = movements.filter(({ id, kind }) => kind === "loss" && !earlierIds.includes(id));
     expect(losses.map(({ valueCents }) => valueCents).toReversed()).toEqual(
       costBefore.map((cost) => Math.round(-10 * cost)),
     );
@@ -671,7 +672,7 @@ describe("demo commands", () => {
     await expect(api.confirmPicking({ productionDate: WEDNESDAY, picked: [] })).rejects.toEqual(failure("stale-run"));
   });
 
-  it.each(["not json", "null", "{}", '{"version":7}', '{"version":6,"state":{}}'])(
+  it.each(["not json", "null", "{}", '{"version":11}', '{"version":10,"state":{}}'])(
     "starts again when the stored data is %s",
     async (value) => {
       const initialRun = await api.getProductionRun();

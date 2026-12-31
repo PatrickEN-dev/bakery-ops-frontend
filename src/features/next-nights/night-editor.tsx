@@ -136,7 +136,7 @@ export function NightEditor({ night, products, forecast, plant, onSaved }: Night
             legend={text.delivery}
             options={night.deliveryDates.map((date) => ({
               value: date,
-              label: text.forDay(format.weekdayInSentence(date)),
+              label: night.deliveries.length > 2 ? format.weekday(date) : text.forDay(format.weekdayInSentence(date)),
             }))}
             value={deliveryDate}
             onChange={(date) => {

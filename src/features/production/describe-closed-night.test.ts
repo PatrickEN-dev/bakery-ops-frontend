@@ -83,6 +83,12 @@ const cases: { name: string; run: ClosedRun; en: [string, string]; pt: [string, 
     en: ["Night closed, without loss", "Production gave what the recipes ask for, and everything was shipped."],
     pt: ["Noite fechada, sem perda", "A produção rendeu o que as receitas pedem, e tudo saiu."],
   },
+  {
+    name: "nothing made",
+    run: { ...rightNight, orders: [], produced: [], dispatched: [] },
+    en: ["Night closed without production", "No unit was counted or shipped."],
+    pt: ["Noite fechada sem produção", "Nenhuma unidade foi contada nem saiu."],
+  },
 ];
 
 const describeIn = (language: string, run: ClosedRun) => {

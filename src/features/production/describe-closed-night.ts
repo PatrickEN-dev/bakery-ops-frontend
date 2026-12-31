@@ -2,7 +2,7 @@ import type { PathPart } from "@/components/path";
 import type { Catalog } from "@/domain/catalog";
 import { LOSS_CAUSES } from "@/domain/night-floor";
 import { nightPath, nightYield, type ClosedRun, type RecipeDifference } from "@/domain/night-path";
-import { quantitiesBeyond, type ProductQuantity } from "@/domain/production-run";
+import { quantitiesBeyond, totalUnits, type ProductQuantity } from "@/domain/production-run";
 import { describeLoss } from "@/i18n/describe-loss";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe, describeIngredientUse } from "@/i18n/describe-recipe-difference";
@@ -52,6 +52,7 @@ export function describeClosedNight(
             : text.stayed(lostUnits, describe(leftOver)),
       };
     }
+    if (totalUnits(made) === 0) return { title: text.closedEmpty, note: text.nothingMade };
     return { title: text.closedWithoutLoss, note: above || below ? text.almostRightNight : text.rightNight };
   };
 

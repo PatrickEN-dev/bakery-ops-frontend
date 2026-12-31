@@ -628,6 +628,8 @@ export const ptBR: Messages = {
     checkScale: "Confira a balança ou a receita.",
     closedWithLoss: (value) => `Noite fechada, com perda de ${value}`,
     closedWithoutLoss: "Noite fechada, sem perda",
+    closedEmpty: "Noite fechada sem produção",
+    nothingMade: "Nenhuma unidade foi contada nem saiu.",
     stayed: (count, units) => `${units} ${count === 1 ? "ficou" : "ficaram"} na padaria.`,
     rightNight: "A produção rendeu o que as receitas pedem, e tudo saiu.",
     almostRightNight: "A diferença para as receitas foi pequena, e tudo saiu.",

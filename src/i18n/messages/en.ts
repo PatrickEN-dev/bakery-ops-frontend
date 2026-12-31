@@ -651,6 +651,8 @@ export const en = {
     checkScale: "Check the scale or the recipe.",
     closedWithLoss: (value: string) => `Night closed, with a loss of ${value}`,
     closedWithoutLoss: "Night closed, without loss",
+    closedEmpty: "Night closed without production",
+    nothingMade: "No unit was counted or shipped.",
     stayed: (_count: number, units: string) => `${units} stayed in the bakery.`,
     rightNight: "Production gave what the recipes ask for, and everything was shipped.",
     almostRightNight: "The difference from the recipes was small, and everything was shipped.",

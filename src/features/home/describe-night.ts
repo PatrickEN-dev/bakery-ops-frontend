@@ -80,6 +80,7 @@ export function describeNight(localization: Localization, { forecast, customers,
       const describeOutcome = losses.length > 0 ? text.lost : text.stayed;
       const outcome =
         lostUnits > 0 ? describeOutcome(lostUnits, lost, format.price(lossCents)) : messages.production.allShipped;
+      const nothing = totalUnits([...run.produced, ...losses]) === 0 && messages.production.nothingMade;
       const next =
         nextNight &&
         text.nextNight(
@@ -92,7 +93,7 @@ export function describeNight(localization: Localization, { forecast, customers,
           describe(run.dispatched),
           messages.customers(buyersOf(run.dispatched).length),
         ),
-        note: [outcome, next].filter(Boolean).join(" "),
+        note: [nothing || outcome, next].filter(Boolean).join(" "),
       };
     }
   }

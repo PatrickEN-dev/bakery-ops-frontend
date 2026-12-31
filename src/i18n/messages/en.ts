@@ -872,6 +872,7 @@ export const en = {
         recipes: "Recipes",
         production: "Production by day",
         sales: "Sales by customer",
+        losses: "Losses by cause",
         movements: "Movements",
       },
       columns: {
@@ -899,13 +900,15 @@ export const en = {
         sold: "Sold",
         soldValue: "Sold, R$",
         specialOrderUnits: "Special order units",
+        lossCause: "Cause",
+        lost: "Lost",
         quantity: "Quantity",
         unit: "Unit",
         value: "Value, R$",
       },
       units: { kilogram: "kg", unit: "units" },
       water: "Water",
-    } satisfies Omit<ExportTitles, "movements" | "pastSpecialOrders">,
+    } satisfies Omit<ExportTitles, "movements" | "lossCauses" | "pastSpecialOrders">,
   },
 };
 

@@ -3,7 +3,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
-import { catalogQuery, historyQuery, productionRunQuery } from "@/api/queries";
+import { catalogQuery, historyQuery, pastLossesQuery, productionRunQuery } from "@/api/queries";
 import { Arrival } from "@/components/arrival";
 import { cn } from "@/components/cn";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -35,8 +35,8 @@ export function ResultsScreen() {
   const address = useSearchParams();
   const topic = TOPICS.find((candidate) => candidate === address.get("topic")) ?? "sales";
   const days = PERIOD_DAYS.find((candidate) => String(candidate) === address.get("days")) ?? PERIOD_DAYS[0];
-  const [{ data: catalog }, { data: run }, { data: reported }] = useSuspenseQueries({
-    queries: [catalogQuery(language), productionRunQuery, historyQuery],
+  const [{ data: catalog }, { data: run }, { data: reported }, { data: pastLosses }] = useSuspenseQueries({
+    queries: [catalogQuery(language), productionRunQuery, historyQuery, pastLossesQuery],
   });
   const period = lastClosedPeriod(reported, run.productionDate, days);
   const history = comparableSales(reported, period);
@@ -136,7 +136,7 @@ export function ResultsScreen() {
           </p>
         )}
         <Arrival key={days}>
-          <LossCharts {...chartsProps} />
+          <LossCharts {...chartsProps} pastLosses={pastLosses} />
         </Arrival>
       </Tabs.Panel>
       <div className="mt-2">

@@ -132,6 +132,10 @@ export const spreadsheetWords: SpreadsheetWords = {
       "invoiced",
       "perda",
       "perdas",
+      "perdido",
+      "perdida",
+      "perdidos",
+      "perdidas",
       "sobra",
       "sobras",
       "devolucao",
@@ -146,6 +150,7 @@ export const spreadsheetWords: SpreadsheetWords = {
       "unsold",
       "leftover",
       "loss",
+      "lost",
     ],
     packs: ["sacos", "caixas", "embalagens", "volumes", "packs", "cases", "bags"],
     weight: [

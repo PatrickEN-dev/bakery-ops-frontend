@@ -101,8 +101,8 @@ export const shopFloorEn = {
     flour: "Flour now, in °C",
     room: "Room now, in °C",
     whyWater: "So the dough leaves the mixer at 23 °C.",
-    piece: (grams: string) => `Each raw piece weighs ${grams}`,
-    close: "Close",
+    piece: (grams: string) => `Each raw piece weighs ${grams}\u00a0g`,
+    count: (count: number) => `${count} ${count === 1 ? "dough" : "doughs"}`,
   },
   loss: {
     report: "Write down lost bread",
@@ -119,7 +119,7 @@ export const shopFloorEn = {
       suspect: "Suspicion of contamination",
       other: "Other",
     } satisfies Record<LossCause, string>,
-    leftOver: "Left over, without an order",
+    leftOver: "Left over without an order",
     destination: "Where does it go?",
     destinations: {
       discard: "Trash",
@@ -138,6 +138,12 @@ export const shopFloorEn = {
     lostInProduction: "Lost in production",
     whyChart: (cause: string) => `Most lost in the bakery: ${cause.toLowerCase()}`,
     whyHeading: "Why bread was lost in the bakery",
+    reason: "Cause",
+    noCause: "Choose what happened.",
+    tooManyInCart: (cart: string, units: string) => `${cart} has only ${units}.`,
+    saved: (loss: string) => `Written down: ${loss}.`,
+    removed: (loss: string) => `Loss removed: ${loss}.`,
+    lostTonight: (count: number, units: string) => `${units} ${count === 1 ? "was" : "were"} lost tonight.`,
   },
   routes: {
     name: (time: string) => `${time} route`,

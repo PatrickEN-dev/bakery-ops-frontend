@@ -4,7 +4,7 @@ import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { usePanel } from "@/components/side-panel/use-panel";
 import type { IsoDate } from "@/domain/calendar";
 import { findById, type Catalog } from "@/domain/catalog";
-import { periodBefore, recordsIn, type DeliveryRecord, type Period } from "@/domain/history";
+import { datesIn, periodBefore, recordsIn, type DeliveryRecord, type Period } from "@/domain/history";
 import {
   averageDailyLossCents,
   haveEvenLosses,
@@ -17,7 +17,9 @@ import {
   type DailyLoss,
   type ProductLoss,
 } from "@/domain/losses";
+import { lossesByCause, type PastLoss } from "@/domain/night-floor";
 import { shareOf } from "@/domain/share";
+import { lossCauseNames } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
 import { BarList } from "./bar-list";
 import { ChartFigure } from "./chart-figure";
@@ -26,12 +28,13 @@ import { LOSS_COLORS } from "./loss-colors";
 import { LossColumns } from "./loss-columns";
 import { LossPath } from "./loss-path";
 
-type LossChartsProps = { catalog: Catalog; history: DeliveryRecord[]; period: Period };
+type LossChartsProps = { catalog: Catalog; history: DeliveryRecord[]; pastLosses: PastLoss[]; period: Period };
 
-export function LossCharts({ catalog, history, period }: LossChartsProps) {
+export function LossCharts({ catalog, history, pastLosses, period }: LossChartsProps) {
   const { item } = usePanel();
   const records = recordsIn(history, period);
   const days = lossesByDay(records);
+  const dates = datesIn(period);
   const opened = days.find(({ deliveryDate }) => deliveryDate === item);
   const recordsOfOpened = records.filter(({ deliveryDate }) => deliveryDate === opened?.deliveryDate);
   const namedLosses = (some: DeliveryRecord[]) =>
@@ -46,6 +49,7 @@ export function LossCharts({ catalog, history, period }: LossChartsProps) {
       />
       <LossesByCustomer catalog={catalog} records={records} />
       <LossesByProduct products={namedLosses(records)} />
+      <LossesByCause losses={pastLosses.filter(({ deliveryDate }) => dates.includes(deliveryDate))} />
       {opened && (
         <DayLosses date={opened.deliveryDate} records={recordsOfOpened} products={namedLosses(recordsOfOpened)} />
       )}
@@ -177,6 +181,38 @@ function LossesByCustomer({ catalog, records }: { catalog: Catalog; records: Del
       >
         {text.recordLeftovers}
       </GuardedLink>
+    </ChartFigure>
+  );
+}
+
+function LossesByCause({ losses }: { losses: PastLoss[] }) {
+  const localization = useLocalization();
+  const { messages, format } = localization;
+  const text = messages.shopFloor.loss;
+  const names = lossCauseNames(localization);
+  const causes = lossesByCause(losses);
+  const [largest] = causes;
+  return (
+    <ChartFigure
+      className="wait-4 wide:col-span-2"
+      title={largest ? text.whyChart(names[largest.cause]) : text.whyHeading}
+      note={messages.results.productLossNote}
+      table={{
+        columns: [text.reason, messages.results.units, messages.results.lost],
+        rows: causes.map(({ cause, units, lossCents }) => ({
+          id: cause,
+          cells: [names[cause], format.units(units), format.price(lossCents)],
+        })),
+      }}
+    >
+      <BarList
+        bars={causes.map(({ cause, lossCents }) => ({
+          id: cause,
+          name: names[cause],
+          value: format.wholePrice(lossCents),
+          parts: [{ share: shareOf(lossCents, largest?.lossCents ?? 0), color: LOSS_COLORS.bakery }],
+        }))}
+      />
     </ChartFigure>
   );
 }

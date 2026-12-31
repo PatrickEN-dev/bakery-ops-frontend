@@ -14,6 +14,7 @@ import {
 import { normalizeText } from "@/domain/spreadsheet/words";
 import { downloadFile } from "@/files/download-file";
 import { writeXlsx } from "@/files/xlsx-writer";
+import { lossCauseNames } from "@/i18n/describe-loss";
 import { useLocalization } from "@/i18n/localization-provider";
 
 const SHEETS_ON_THEIR_OWN = [...EDITABLE_SHEETS, "sales", "production"] as const;
@@ -21,7 +22,8 @@ const SHEETS_ON_THEIR_OWN = [...EDITABLE_SHEETS, "sales", "production"] as const
 type ExportCardProps = { data: ExportData; titleRef: Ref<HTMLHeadingElement> };
 
 export function ExportCard({ data, titleRef }: ExportCardProps) {
-  const { messages } = useLocalization();
+  const localization = useLocalization();
+  const { messages } = localization;
   const text = messages.spreadsheets;
   const { sheets: names } = text.workbook;
   const titleId = useId();
@@ -31,6 +33,7 @@ export function ExportCard({ data, titleRef }: ExportCardProps) {
       const titles = {
         ...text.workbook,
         movements: messages.inventory.kinds,
+        lossCauses: lossCauseNames(localization),
         pastSpecialOrders: messages.segments["special-order"],
       };
       const contents = sheets.map((sheet) => exportSheet(sheet, data, titles));

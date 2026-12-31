@@ -2,6 +2,7 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import {
   catalogQuery,
   historyQuery,
+  pastLossesQuery,
   planAdjustmentsQuery,
   productionRunQuery,
   specialOrdersQuery,
@@ -28,6 +29,7 @@ export function useSpreadsheetData(): SpreadsheetData {
     { data: specialOrders },
     { data: stock },
     { data: history },
+    { data: pastLosses },
   ] = useSuspenseQueries({
     queries: [
       catalogQuery("en"),
@@ -37,6 +39,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       specialOrdersQuery,
       stockQuery,
       historyQuery,
+      pastLossesQuery,
     ],
   });
   const catalog = localization.language === "en" ? english.data : portuguese.data;
@@ -57,6 +60,7 @@ export function useSpreadsheetData(): SpreadsheetData {
       specialOrders,
       stock,
       history,
+      pastLosses,
       describePack: (ingredient: Ingredient) => describePacks(localization, ingredient, 1),
       dateOf: localization.format.bakeryDate,
     },

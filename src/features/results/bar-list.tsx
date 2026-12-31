@@ -27,7 +27,7 @@ export function BarList({ bars, valueHeading, detailHeading }: BarListProps) {
         </li>
       )}
       {bars.map(({ id, name, value, detail, parts }) => (
-        <li key={id} className="col-span-full grid min-h-8 grid-cols-subgrid items-center">
+        <li key={id} className="col-span-full grid min-h-8 grid-cols-subgrid items-center py-1">
           <span>{name}</span>
           <span aria-hidden="true" className="draws-along flex h-full items-center gap-0.5">
             {parts.map(({ share, color }) => (

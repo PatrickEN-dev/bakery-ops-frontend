@@ -99,8 +99,8 @@ export const shopFloorPtBR: ShopFloorMessages = {
     flour: "Farinha agora, em °C",
     room: "Sala agora, em °C",
     whyWater: "Assim a massa sai da masseira a 23 °C.",
-    piece: (grams) => `Cada pão cru pesa ${grams}`,
-    close: "Fechar",
+    piece: (grams) => `Cada unidade crua pesa ${grams}\u00a0g`,
+    count: (count) => `${count} ${count === 1 ? "massa" : "massas"}`,
   },
   loss: {
     report: "Anotar pão perdido",
@@ -117,7 +117,7 @@ export const shopFloorPtBR: ShopFloorMessages = {
       suspect: "Suspeita de contaminação",
       other: "Outro",
     },
-    leftOver: "Sobrou, sem pedido",
+    leftOver: "Sobrou sem pedido",
     destination: "Vai para onde?",
     destinations: {
       discard: "Lixo",
@@ -136,6 +136,12 @@ export const shopFloorPtBR: ShopFloorMessages = {
     lostInProduction: "Perdeu na produção",
     whyChart: (cause) => `O que mais se perde na padaria: ${cause.toLowerCase()}`,
     whyHeading: "Por que se perdeu pão na padaria",
+    reason: "Motivo",
+    noCause: "Escolha o que aconteceu.",
+    tooManyInCart: (cart, units) => `O ${cart.toLowerCase()} só tem ${units}.`,
+    saved: (loss) => `Perda anotada: ${loss}.`,
+    removed: (loss) => `Perda excluída: ${loss}.`,
+    lostTonight: (count, units) => `${units} ${count === 1 ? "se perdeu" : "se perderam"} nesta noite.`,
   },
   routes: {
     name: (time) => `rota das ${time}`,

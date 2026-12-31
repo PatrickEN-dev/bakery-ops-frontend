@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { inTheColdBy, nightStart } from "./night-start";
+import { breadOf, oneOven, programOf, rollBaking } from "./test-plant";
+
+const startOf = (units: Record<string, number>, plant = oneOven) =>
+  nightStart(programOf(units, plant), Object.keys(units).map(breadOf), plant);
+
+describe("nightStart", () => {
+  it("counts back the rest in the cold and the mixer from the first rack, and the heating from the oven", () => {
+    const program = programOf({ roll: 500 }, oneOven);
+    expect(program.startsAt).toBe(1_430);
+    expect(program.carts.map((cart) => inTheColdBy(cart, oneOven))).toEqual([620, 650, 680, 710, 740]);
+    expect(startOf({ roll: 500 })).toEqual({ firstDoughAt: 605, ovenOnAt: 1_390 });
+  });
+
+  it("starts earlier when the mixer is slower than the oven", () => {
+    expect(startOf({ roll: 500 }, { ...oneOven, mixingMinutes: 40 })?.firstDoughAt).toBe(740 - 5 * 40);
+  });
+
+  it("mixes just before the oven what does not rest in the cold", () => {
+    const plant = { ...oneOven, baking: { cheese: { ...rollBaking, restsInTheCold: false } } };
+    const { startsAt } = programOf({ cheese: 100 }, plant);
+    expect(startOf({ cheese: 100 }, plant)?.firstDoughAt).toBe(startsAt - 15);
+  });
+
+  it("has nothing to start on a night without bread", () => {
+    expect(startOf({ roll: 0 })).toBeNull();
+  });
+});

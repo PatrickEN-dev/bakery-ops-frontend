@@ -4,6 +4,7 @@ import { addDays } from "./calendar";
 import type { Catalog } from "./catalog";
 import type { DeliveryRecord } from "./history";
 import { planDeliveriesAfterRun, type PlanAdjustment } from "./planning";
+import type { NightFloor } from "./night-floor";
 import type { Plant } from "./plant";
 import type { Order, ProductionRun } from "./production-run";
 import type { OpenPurchase } from "./stock";
@@ -11,6 +12,7 @@ import type { OpenPurchase } from "./stock";
 const WEDNESDAY = "2026-08-12";
 const ORDINARY_WEEK_GRAMS = 1_000_000;
 
+const rollRecipe = { yieldUnits: 1_000, waterGrams: 0, items: [{ ingredientId: "flour", grams: 35_000 }] };
 const products = [
   {
     id: "roll",
@@ -19,7 +21,7 @@ const products = [
     bakedGrams: 50,
     salePriceCents: 58,
     orderStep: 10,
-    recipe: { yieldUnits: 1_000, waterGrams: 0, items: [{ ingredientId: "flour", grams: 35_000 }] },
+    recipe: rollRecipe,
   },
 ];
 const ingredients = [
@@ -52,8 +54,10 @@ const plant: Plant = {
   ovenFrom: 1_200,
   ovenUntil: 1_680,
   carts: 40,
+  mixingMinutes: 15,
+  coldRestHours: 12,
   warmUpMinutes: 90,
-  coolingMinutes: 60,
+  heatingMinutes: 40,
   packingMinutes: 30,
   loadingMinutes: 20,
   mixerGrams: 90_000,
@@ -74,6 +78,9 @@ type Situation = {
   flourGrams?: number;
   openPurchases?: OpenPurchase[];
   adjustments?: PlanAdjustment[];
+  carts?: number;
+  floor?: Partial<NightFloor>;
+  clock?: string;
 };
 
 function attentionWhen({
@@ -85,6 +92,9 @@ function attentionWhen({
   flourGrams = ORDINARY_WEEK_GRAMS,
   openPurchases = [],
   adjustments = [],
+  carts = plant.carts,
+  floor = {},
+  clock = `${productionDate}T12:00:00-03:00`,
 }: Situation) {
   const history = Array.from({ length: 56 }, (_, index): DeliveryRecord => ({
     deliveryDate: addDays(productionDate, -index),
@@ -98,11 +108,21 @@ function attentionWhen({
     catalog,
     customers,
     history,
-    plant,
-    floor: { productionDate, carts: [], losses: [], stops: [], coldRoom: [], departures: [], signatures: [] },
+    plant: { ...plant, carts },
+    floor: {
+      productionDate,
+      carts: [],
+      losses: [],
+      stops: [],
+      coldRoom: [],
+      departures: [],
+      signatures: [],
+      ...floor,
+    },
     run: night({ productionDate, orders }),
     plannedDeliveries: planDeliveriesAfterRun({ productionDate, products, history, adjustments }),
     specialOrders: [],
+    now: new Date(clock),
     stock: {
       balances: [
         { ingredientId: "flour", grams: flourGrams },
@@ -141,6 +161,13 @@ const closedWith =
     ],
   });
 
+const working = (open: { productionDate: string; orders: Order[] }): ProductionRun => ({
+  ...open,
+  stage: "picked",
+  picked: [],
+  recipes: [{ productId: "roll", recipe: rollRecipe }],
+});
+
 describe("findAttention", () => {
   it("has nothing to say about an ordinary night", () => {
     expect(attentionWhen({})).toEqual([]);
@@ -150,6 +177,33 @@ describe("findAttention", () => {
   it("names the customers that got less than they ordered, only after the night is closed", () => {
     expect(attentionWhen({ night: closedWith(600, 370) })).toEqual([
       { kind: "short-delivery", deliveries: [{ customerId: "school", missing: [{ productId: "roll", units: 30 }] }] },
+    ]);
+  });
+
+  it("says that the racks are not enough while the night can still change", () => {
+    expect(attentionWhen({ carts: 2 })).toMatchObject([{ kind: "missing-carts", missing: 1, used: 3 }]);
+    expect(attentionWhen({ carts: 2, night: closedWith(600, 400) })).toEqual([]);
+  });
+
+  it("asks for the cold room until a good temperature is written", () => {
+    const warm = { celsius: 8, at: "2026-08-12T11:00:00-03:00" };
+    const good = { celsius: 4, at: "2026-08-12T11:30:00-03:00" };
+    expect(attentionWhen({ night: working, floor: { coldRoom: [warm] } })).toEqual([
+      { kind: "cold-room", reading: warm },
+    ]);
+    expect(attentionWhen({ night: working, floor: { coldRoom: [warm, good] } })).toEqual([]);
+  });
+
+  it("names the route that will be late, with the rack that holds it", () => {
+    const at = "2026-08-13T04:00:00-03:00";
+    const readings = [
+      { step: "dough" as const, celsius: 23, at },
+      { step: "baked" as const, celsius: 97, at },
+    ];
+    const floor = { carts: [{ cartNumber: 1, readings }] };
+    expect(attentionWhen({ night: working, floor, clock: "2026-08-12T12:00:00-03:00" })).toEqual([]);
+    expect(attentionWhen({ night: working, floor, clock: "2026-08-13T06:00:00-03:00" })).toMatchObject([
+      { kind: "route-late", route: { id: "pickup" }, cart: { number: 2 }, stoppedMinutes: 0 },
     ]);
   });
 

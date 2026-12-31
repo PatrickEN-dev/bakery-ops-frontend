@@ -8,6 +8,7 @@ import { describePacks } from "@/i18n/describe-packs";
 import { describeShortNight, describeSuggestedPurchases } from "@/i18n/describe-purchase";
 import { describeQuantities } from "@/i18n/describe-quantities";
 import { describeAboveRecipe } from "@/i18n/describe-recipe-difference";
+import { describeRoute } from "@/i18n/describe-route";
 import { describeUnusedLot } from "@/i18n/describe-unused-lot";
 import type { Localization } from "@/i18n/localization";
 
@@ -29,7 +30,7 @@ export function describeAttention(
 ): AttentionRow {
   const { messages, format } = localization;
   const text = messages.home;
-  const { oven, stop: stopText, attention: ovenText } = messages.shopFloor;
+  const { oven, stop: stopText, attention: ovenText, ovenNight } = messages.shopFloor;
   const describe = (quantities: readonly ProductQuantity[]) =>
     describeQuantities(localization, quantities, catalog.products);
   const customerName = (id: string) => findById(catalog.customers, id).name;
@@ -46,6 +47,33 @@ export function describeAttention(
         isUrgent: true,
       };
     }
+    case "route-late": {
+      const { route, minutes, cart, stoppedMinutes } = attention;
+      const stopped = stoppedMinutes > 0 ? stopText.total(format.duration(stoppedMinutes)) : ovenText.see;
+      return {
+        fact: oven.routeLate(describeRoute(localization, route), format.duration(minutes)),
+        reason: cart ? `${ovenNight.cartLate(oven.cart(cart.number), format.duration(cart.minutes))}.` : stopped,
+        page: "/production/oven",
+        isUrgent: true,
+      };
+    }
+    case "cold-room": {
+      const { celsius, at } = attention.reading;
+      return {
+        fact: ovenNight.coldRoom.last(format.celsius(celsius), format.timeOf(at)),
+        reason: ovenNight.coldRoom.advice,
+        page: "/production/oven",
+        item: "cold-room",
+        isUrgent: true,
+      };
+    }
+    case "missing-carts":
+      return {
+        fact: ovenNight.missingCarts(attention.missing),
+        reason: ovenNight.cartsInUse(attention.used, attention.used - attention.missing),
+        page: "/production/oven",
+        isUrgent: true,
+      };
     case "carts-held": {
       const { carts } = attention;
       const [first, ...others] = carts;

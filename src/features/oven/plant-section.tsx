@@ -20,7 +20,7 @@ export function PlantSection({ title, startsOpen = false, children }: PlantSecti
           className="size-4.5 shrink-0 text-soft transition-transform group-open:rotate-180"
         />
       </summary>
-      <div className="pb-4">{children}</div>
+      <div className="grid gap-1.5 pb-4">{children}</div>
     </details>
   );
 }

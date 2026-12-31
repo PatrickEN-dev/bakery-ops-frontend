@@ -6,11 +6,17 @@ export type PlantNumber =
   | "ovens"
   | "changeMinutes"
   | "carts"
+  | "mixingMinutes"
+  | "coldRestHours"
   | "warmUpMinutes"
-  | "coolingMinutes"
+  | "heatingMinutes"
   | "packingMinutes"
   | "loadingMinutes"
   | "mixerGrams";
+
+export const BREAD_NUMBERS = ["unitsPerCart", "minutes", "celsius", "coolingMinutes"] as const;
+
+export type BreadNumber = (typeof BREAD_NUMBERS)[number];
 
 export type BakedProduct = { product: Product; baking: Baking };
 
@@ -19,8 +25,7 @@ export const plantFields = {
   ovenUntil: "oven-until",
   leavesAt: (routeId: string) => `leaves-at/${routeId}`,
   routeOf: (customerId: string) => `route-of/${customerId}`,
-  units: (productId: string) => `units/${productId}`,
-  minutes: (productId: string) => `minutes/${productId}`,
+  ofBread: (number: BreadNumber, productId: string) => `${number}/${productId}`,
 } as const;
 
 export function bakedProducts(plant: Plant, products: readonly Product[]): BakedProduct[] {
@@ -28,6 +33,10 @@ export function bakedProducts(plant: Plant, products: readonly Product[]): Baked
     const baking = bakingOf(plant, product);
     return baking ? [{ product, baking }] : [];
   });
+}
+
+export function hasChanged(saved: Baking, edited: Baking): boolean {
+  return BREAD_NUMBERS.some((number) => saved[number] !== edited[number]);
 }
 
 export function withEntries(
@@ -49,17 +58,20 @@ export function withEntries(
     ovenFrom: timeOf(plantFields.ovenFrom, plant.ovenFrom),
     ovenUntil: timeOf(plantFields.ovenUntil, plant.ovenUntil),
     carts: numberOf("carts"),
+    mixingMinutes: numberOf("mixingMinutes"),
+    coldRestHours: numberOf("coldRestHours"),
     warmUpMinutes: numberOf("warmUpMinutes"),
-    coolingMinutes: numberOf("coolingMinutes"),
+    heatingMinutes: numberOf("heatingMinutes"),
     packingMinutes: numberOf("packingMinutes"),
     loadingMinutes: numberOf("loadingMinutes"),
     mixerGrams: numberOf("mixerGrams"),
     routes: customers.reduce((current, { id }) => withLastStop(current, texts[plantFields.routeOf(id)], id), routes),
     baking: bakedProducts(plant, products).reduce((current, { product: { id }, baking }) => {
-      const unitsPerCart = changes[plantFields.units(id)] ?? baking.unitsPerCart;
-      const minutes = changes[plantFields.minutes(id)] ?? baking.minutes;
-      const isEdited = unitsPerCart !== baking.unitsPerCart || minutes !== baking.minutes;
-      return isEdited ? { ...current, [id]: { ...baking, unitsPerCart, minutes } } : current;
+      const typed = BREAD_NUMBERS.map(
+        (number) => [number, changes[plantFields.ofBread(number, id)] ?? baking[number]] as const,
+      );
+      const edited = { ...baking, ...Object.fromEntries(typed) };
+      return hasChanged(baking, edited) ? { ...current, [id]: edited } : current;
     }, plant.baking),
   };
 }

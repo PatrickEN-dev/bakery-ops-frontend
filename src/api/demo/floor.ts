@@ -1,7 +1,16 @@
 import { ApiError } from "@/api/api-error";
-import type { RecordReading, SaveBreadLoss, SaveOvenStop, SavePlant, UndoReading } from "@/api/bakery-api";
+import type {
+  RecordColdRoom,
+  RecordReading,
+  SaveBreadLoss,
+  SaveOvenStop,
+  SavePlant,
+  UndoColdRoom,
+  UndoReading,
+} from "@/api/bakery-api";
 import {
   cartStatus,
+  isNightWorking,
   lostUnitsOf,
   MAX_CELSIUS,
   MAX_STOP_MINUTES,
@@ -10,7 +19,7 @@ import {
   type NightFloor,
 } from "@/domain/night-floor";
 import { ovenProgram, type Cart } from "@/domain/oven-program";
-import { isPlantLocked } from "@/domain/plant";
+import { isPlantLocked, MAX_COLD_REST_HOURS, MAX_OVEN_CELSIUS } from "@/domain/plant";
 import { catalogOfNight, MAX_UNITS, unitsOf } from "@/domain/production-run";
 import { currentCatalog, currentRun, requireCurrentRun, requireWholeNumber, type DemoState } from "./demo-state";
 
@@ -34,6 +43,19 @@ export function undoReading(state: DemoState, command: UndoReading): DemoState {
   const { cartNumber, readings } = recordOf(state, command.cartNumber);
   if (readings.length !== command.readings) throw new ApiError("stale-values");
   return withCart(state, { cartNumber, readings: readings.slice(0, -1) });
+}
+
+export function recordColdRoom(state: DemoState, { productionDate, celsius }: RecordColdRoom, at: string): DemoState {
+  requireWorkingNight(state, productionDate);
+  requireWholeNumber(celsius, MAX_CELSIUS);
+  return withColdRoom(state, [...state.floor.coldRoom, { celsius, at }]);
+}
+
+export function undoColdRoom(state: DemoState, { productionDate, readings }: UndoColdRoom): DemoState {
+  requireWorkingNight(state, productionDate);
+  const { coldRoom } = state.floor;
+  if (readings === 0 || coldRoom.length !== readings) throw new ApiError("stale-values");
+  return withColdRoom(state, coldRoom.slice(0, -1));
 }
 
 export function saveBreadLoss(state: DemoState, { productionDate, before, after }: SaveBreadLoss): DemoState {
@@ -62,23 +84,27 @@ export function saveOvenStop(state: DemoState, { productionDate, before, after }
 export function savePlant(state: DemoState, { before, after }: SavePlant): DemoState {
   if (isPlantLocked(state.run, state.floor)) throw new ApiError("night-started");
   if (JSON.stringify(state.plant) !== JSON.stringify(before)) throw new ApiError("stale-values");
-  const { ovens, carts, ovenFrom, ovenUntil, changeMinutes, warmUpMinutes, coolingMinutes, packingMinutes } = after;
+  const { ovens, carts, ovenFrom, ovenUntil, changeMinutes, mixingMinutes, warmUpMinutes, heatingMinutes } = after;
   for (const value of [
     ovens,
     carts,
     changeMinutes,
+    mixingMinutes,
     warmUpMinutes,
-    coolingMinutes,
-    packingMinutes,
+    heatingMinutes,
+    after.packingMinutes,
     after.loadingMinutes,
   ]) {
     requireWholeNumber(value, MAX_IN_THE_PLANT);
   }
+  requireWholeNumber(after.coldRestHours, MAX_COLD_REST_HOURS);
   if (ovens < 1 || after.mixerGrams < 1 || ovenUntil <= ovenFrom) throw new ApiError("incomplete-item");
-  for (const { unitsPerCart, minutes } of Object.values(after.baking)) {
+  for (const { unitsPerCart, minutes, celsius, coolingMinutes } of Object.values(after.baking)) {
     requireWholeNumber(unitsPerCart, MAX_UNITS);
     requireWholeNumber(minutes, MAX_IN_THE_PLANT);
-    if (unitsPerCart < 1 || minutes < 1) throw new ApiError("incomplete-item");
+    requireWholeNumber(celsius, MAX_OVEN_CELSIUS);
+    requireWholeNumber(coolingMinutes, MAX_IN_THE_PLANT);
+    if (unitsPerCart < 1 || minutes < 1 || celsius < 1) throw new ApiError("incomplete-item");
   }
   return { ...state, plant: after };
 }
@@ -90,10 +116,13 @@ function requireLossOfTheNight(state: DemoState, loss: BreadLoss, others: readon
   if (loss.units + lostUnitsOf(others, loss.productId) > ordered) throw new ApiError("invalid-number");
 }
 
+function requireWorkingNight(state: DemoState, productionDate: string): void {
+  requireCurrentRun(state, productionDate);
+  if (!isNightWorking(state.run)) throw new ApiError("stage-out-of-order");
+}
+
 function requireWorkingCart(state: DemoState, command: { productionDate: string; cartNumber: number }): Cart {
-  requireCurrentRun(state, command.productionDate);
-  const { stage } = state.run;
-  if (stage === "open" || stage === "dispatched") throw new ApiError("stage-out-of-order");
+  requireWorkingNight(state, command.productionDate);
   const { products } = catalogOfNight(state.run, currentCatalog(state));
   const cart = ovenProgram(currentRun(state), products, state.plant).carts.find(
     ({ number }) => number === command.cartNumber,
@@ -104,6 +133,10 @@ function requireWorkingCart(state: DemoState, command: { productionDate: string;
 
 function recordOf({ floor }: DemoState, cartNumber: number): CartRecord {
   return floor.carts.find((record) => record.cartNumber === cartNumber) ?? { cartNumber, readings: [] };
+}
+
+function withColdRoom(state: DemoState, coldRoom: NightFloor["coldRoom"]): DemoState {
+  return { ...state, floor: { ...state.floor, coldRoom } };
 }
 
 function withCart(state: DemoState, record: CartRecord): DemoState {

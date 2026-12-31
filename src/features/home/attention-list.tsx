@@ -3,6 +3,7 @@ import { cn } from "@/components/cn";
 import { RowList } from "@/components/row-list";
 import { GuardedLink } from "@/components/side-panel/guarded-link";
 import { RowIcon } from "@/components/side-panel/item-row";
+import { useNow } from "@/components/use-now";
 import { findAttention } from "@/domain/attention";
 import { coveredDeliveries } from "@/domain/calendar";
 import type { Catalog } from "@/domain/catalog";
@@ -27,10 +28,10 @@ export function AttentionList({ forecast, catalog, history, plant, floor }: Atte
   const { language, messages, format } = localization;
   const text = messages.home;
   const headingId = useId();
+  const now = useNow();
   const deliveryDays = format.list(coveredDeliveries(forecast.run.productionDate).map(format.weekdayInSentence));
-  const rows = findAttention({ ...forecast, customers: catalog.customers, history, plant, floor }).map((attention) =>
-    describeAttention(localization, attention, catalog, deliveryDays),
-  );
+  const attention = findAttention({ ...forecast, customers: catalog.customers, history, plant, floor, now });
+  const rows = attention.map((item) => describeAttention(localization, item, catalog, deliveryDays));
 
   const { run } = forecast;
   const madeLess = run.stage === "produced" && quantitiesBeyond(run.orders, run.produced).length > 0;

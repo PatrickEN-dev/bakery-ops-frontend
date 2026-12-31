@@ -125,6 +125,8 @@ test("the panel of an arrival and its question are accessible and fit the window
   await expectAccessible(page);
   await page.setViewportSize({ width: NARROWEST_PHONE, height: 800 });
   await expectNoSidewaysScroll(page);
+  const expiry = await arrival.getByLabel(/^Expiry/).boundingBox();
+  expect(expiry?.width).toBeGreaterThanOrEqual(150);
   await arrival.getByRole("button", { name: "Confirm arrival" }).press("Enter");
   await expect(page.getByRole("dialog", { name: "Are these 2 differences right?" })).toBeVisible();
   await expectAccessible(page);

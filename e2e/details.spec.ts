@@ -38,7 +38,7 @@ test("an address without a language keeps its screen when the language changes",
 });
 
 test("a long name without spaces breaks inside its card and its panel", async ({ page }) => {
-  const name = "Wholemealsweetpotatobreadwithsesameseed";
+  const name = "W".repeat(40);
   await page.goto("/en/products?item=french-roll");
   const editor = page.getByRole("dialog");
   await editor.getByRole("button", { name: "Name and kind" }).click();
@@ -50,6 +50,11 @@ test("a long name without spaces breaks inside its card and its panel", async ({
   await row(page, name).click();
   await expect(editor.getByRole("heading", { level: 2 })).toHaveText(name);
   expect(await isWiderThanTheScreen()).toBe(false);
+  for (const address of ["/orders?by=product", "/production/delivery-notes", "/results?topic=sales&days=28"]) {
+    await page.goto(`/en${address}`);
+    await expect(page.getByText(name).first()).toBeVisible();
+    expect(await isWiderThanTheScreen()).toBe(false);
+  }
 });
 
 test("a product that nobody ordered keeps its own unit after the picking", async ({ page }) => {
@@ -155,25 +160,33 @@ test("a night with two deliveries has one delivery note for each day", async ({ 
   await expect(ordered).toHaveValue(units.toLocaleString("en"));
 });
 
-test("each delivery of a double night leaves with its own driver", async ({ page }) => {
+test("the Monday delivery of a Saturday night leaves on Monday, with its own driver", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-08-15T12:00:00-03:00"));
   await page.goto("/en/production");
   await confirmStep(page, "Confirm picking");
   await confirmStep(page, "Confirm production");
   const route = page.getByRole("region", { name: "4:30 AM route" });
-  await expect(route.getByRole("button", { name: "It left" })).toHaveCount(2);
-  await route.getByRole("button", { name: "It left" }).first().click();
-  await route.getByRole("button", { name: "Driver" }).click();
-  const panel = page.getByRole("dialog", { name: "4:30 AM route, Sunday" });
+  await expect(route.getByText("Sunday", { exact: true })).toBeVisible();
+  await expect(route.getByText("Monday", { exact: true })).toHaveCount(0);
+  await expect(route.getByRole("button", { name: "It left" })).toHaveCount(1);
+  await confirmStep(page, "Confirm and close the night");
+  await expect(page.getByRole("heading", { name: /^Night closed/ })).toBeFocused();
+
+  await page.clock.setFixedTime(new Date("2026-08-17T04:35:00-03:00"));
+  await page.goto("/en/production");
+  const departures = page.getByRole("region", { name: "Departure of the routes" });
+  await expect(departures.getByText("Monday", { exact: true })).toHaveCount(3);
+  await departures.getByRole("button", { name: "It left" }).first().click();
+  await departures.getByRole("button", { name: "Driver" }).click();
+  const panel = page.getByRole("dialog", { name: "4:30 AM route, Monday" });
   await panel.getByLabel("Driver").fill("Bento");
   await panel.getByRole("button", { name: "Save departure" }).click();
-  await expect(route).toContainText(/with Bento/);
-  await expect(route.getByRole("button", { name: "It left" })).toHaveCount(1);
+  await expect(departures).toContainText("left at 4:35 AM, with Bento");
 
-  await page.goto("/en/production/delivery-notes?route=route-1");
   await page.emulateMedia({ media: "print" });
+  await page.goto("/en/production/delivery-notes?night=2026-08-15&route=route-1&day=2026-08-17");
   await expect(page.getByText(/^Driver\s*Bento$/).first()).toBeVisible();
-  await page.goto("/en/production/delivery-notes?route=route-1&day=2026-08-17");
+  await page.goto("/en/production/delivery-notes?night=2026-08-15&route=route-1&day=2026-08-16");
   await expect(page.getByText(/^Driver$/).first()).toBeVisible();
   await expect(page.getByText(/Bento/)).toHaveCount(0);
 });
@@ -200,4 +213,48 @@ test("the closing time is compared with the first dough of the night", async ({ 
   await expect(panel.getByRole("status")).toHaveText(
     "The first dough of this night starts at 1:00 PM, before this time.",
   );
+});
+
+test("a deleted bread leaves the plan of a night that is already open", async ({ page }) => {
+  await page.goto("/en/products?item=new");
+  const editor = page.getByRole("dialog");
+  await editor.getByLabel("Name", { exact: true }).fill("Rye bread");
+  await type(editor.getByLabel("Sale price, R$ per unit", { exact: true }), "1.20");
+  await editor.getByRole("button", { name: "Add an ingredient" }).click();
+  await editor.getByRole("button", { name: "Wheat flour", exact: true }).click();
+  await type(editor.getByRole("textbox", { name: /wheat flour/i }), "10");
+  await type(editor.getByLabel("Makes, units", { exact: true }), "200");
+  await type(editor.getByLabel("Weight of 1 finished unit, g", { exact: true }), "50");
+  await editor.getByRole("button", { name: "Create product" }).click();
+  await expect(page.getByText("Product created: Rye bread.")).toBeVisible();
+  await page.goto("/en/production");
+  await confirmStep(page, "Confirm picking");
+  await confirmStep(page, "Confirm production");
+  await confirmStep(page, "Confirm and close the night");
+  await expect(page.getByRole("heading", { name: /^Night closed/ })).toBeFocused();
+
+  await page.clock.setFixedTime(new Date("2026-08-13T13:30:00-03:00"));
+  await page.goto("/en/orders");
+  await expect(answerOf(page)).toContainText("customers");
+  await page.goto("/en/products");
+  await row(page, "Rye bread").click();
+  await editor.getByRole("button", { name: "Delete product" }).click();
+  await expect(page.getByText("Product deleted: Rye bread.")).toBeVisible();
+  await page.goto("/en/orders");
+  await expect(answerOf(page)).toContainText("customers");
+});
+
+test("nobody is asked what was left on a day that has not come", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-08-15T12:00:00-03:00"));
+  await page.goto("/en/production");
+  await confirmStep(page, "Confirm picking");
+  await confirmStep(page, "Confirm production");
+  await confirmStep(page, "Confirm and close the night");
+  await expect(page.getByRole("heading", { name: /^Night closed/ })).toBeFocused();
+  await page.clock.setFixedTime(new Date("2026-08-16T13:00:00-03:00"));
+  await page.goto("/en/orders/leftovers");
+  await expect(answerOf(page)).toHaveText("Nobody has said yet what was left on Sunday");
+  await page.clock.setFixedTime(new Date("2026-08-17T13:00:00-03:00"));
+  await page.goto("/en/orders/leftovers");
+  await expect(answerOf(page)).toHaveText("Nobody has said yet what was left on Monday");
 });

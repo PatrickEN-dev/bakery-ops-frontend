@@ -1,8 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { errorCodeOf } from "@/api/api-error";
 import { bakeryApi } from "@/api/client";
-import { Button } from "@/components/button";
+import { RemoveButton } from "@/components/side-panel/remove-button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Product } from "@/domain/catalog";
 import {
@@ -47,16 +46,7 @@ export function DeleteProduct({ product, use, onDeleted }: DeleteProductProps) {
   }
   return (
     <div className="mt-4">
-      <Button
-        variant="quiet"
-        focusableWhenDisabled
-        disabled={deletion.isPending}
-        onClick={() => deletion.mutate()}
-        className="text-alert hover:text-alert"
-      >
-        <Trash2 aria-hidden="true" className="size-4.5 stroke-[1.75]" />
-        {text.delete}
-      </Button>
+      <RemoveButton label={text.delete} isRemoving={deletion.isPending} onRemove={deletion.mutate} />
       <p role="status" className="font-medium text-alert empty:hidden">
         {deletion.error && messages.errors[errorCodeOf(deletion.error)]}
       </p>

@@ -1,8 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { bakeryApi } from "@/api/client";
-import { Button } from "@/components/button";
 import { DifferenceQuestion } from "@/components/difference-question";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
+import { RemoveButton } from "@/components/side-panel/remove-button";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { findById, type Catalog } from "@/domain/catalog";
 import { arrivedCostCents, doubtsAboutArrival, restOf } from "@/domain/receiving";
@@ -81,9 +81,7 @@ export function ArrivalEditor({ purchase, catalog, onReceived, onCancelled }: Ar
           {describePriceEffect(localization, purchase, arrived, catalog)}
         </span>
       </p>
-      <Button variant="link" focusableWhenDisabled disabled={cancel.isPending} onClick={() => cancel.mutate()}>
-        {text.cancelPurchase}
-      </Button>
+      <RemoveButton label={text.cancelPurchase} isRemoving={cancel.isPending} onRemove={cancel.mutate} />
     </EditorPanel>
   );
 }

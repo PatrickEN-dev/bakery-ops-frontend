@@ -13,7 +13,9 @@ import type { Notice } from "./notice";
 
 const MILLISECONDS_PER_MINUTE = 60_000;
 
-export function NewStop({ productionDate }: { productionDate: IsoDate }) {
+type NewStopProps = { productionDate: IsoDate; onChanged: (notice: Notice) => void };
+
+export function NewStop({ productionDate, onChanged }: NewStopProps) {
   const text = useLocalization().messages.shopFloor.stop;
   const { texts, changeText } = usePanel();
   const [showsProblem, setShowsProblem] = useState(false);
@@ -23,6 +25,10 @@ export function NewStop({ productionDate }: { productionDate: IsoDate }) {
     if (!chosen) return;
     const after = { id: crypto.randomUUID(), cause: chosen, startedAt: new Date().toISOString(), minutes: null };
     await bakeryApi.saveOvenStop({ productionDate, before: null, after });
+    onChanged({
+      text: text.saved,
+      undo: () => bakeryApi.saveOvenStop({ productionDate, before: after, after: null }),
+    });
   }
 
   return (
@@ -38,7 +44,7 @@ export function NewStop({ productionDate }: { productionDate: IsoDate }) {
   );
 }
 
-type StopEditorProps = { stop: OvenStop; productionDate: IsoDate; onChanged: (notice: Notice) => void };
+type StopEditorProps = NewStopProps & { stop: OvenStop };
 
 export function StopEditor({ stop, productionDate, onChanged }: StopEditorProps) {
   const { messages, format } = useLocalization();

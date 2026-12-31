@@ -101,7 +101,7 @@ export function OvenScreen() {
     const opened = carts.find(({ cart }) => panelItems.cart(cart.number) === item);
     if (opened) return showCart(opened);
     if (!isWorking) return null;
-    if (item === panelItems.stop && !stop) return <NewStop productionDate={productionDate} />;
+    if (item === panelItems.stop && !stop) return <NewStop productionDate={productionDate} onChanged={setNotice} />;
     const openedStop = item === panelItems.stop ? stop : pastStops.find(({ id }) => panelItems.pastStop(id) === item);
     if (openedStop) {
       return <StopEditor key={item} stop={openedStop} productionDate={productionDate} onChanged={setNotice} />;

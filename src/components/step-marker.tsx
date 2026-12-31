@@ -7,7 +7,7 @@ type StepMarkerProps = {
   state: ReturnType<typeof nightSteps>[number]["state"];
 };
 
-const colors = { done: "bg-white text-accent", current: "bg-honey text-ink", later: "bg-white text-soft" };
+const colors = { done: "bg-page text-accent", current: "bg-honey text-ink", later: "bg-page text-soft" };
 
 export function StepMarker({ position, state }: StepMarkerProps) {
   return (

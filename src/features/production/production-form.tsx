@@ -86,7 +86,7 @@ export function ProductionForm({
         })
       }
     >
-      <p className="px-4 pt-3 text-right text-note text-soft sheet:px-5">{text.inUnits}</p>
+      <p className="px-3 pb-1 text-right text-note text-soft">{text.inUnits}</p>
       <CountList
         rows={rows.map(({ id, name, expectedUnits, units }) => ({
           id,

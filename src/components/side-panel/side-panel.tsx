@@ -65,7 +65,7 @@ export function SidePanel({ title, description, isModal = false, children }: Sid
         event.preventDefault();
         close();
       }}
-      className="fixed inset-0 z-30 h-dvh max-h-none w-full max-w-none animate-open flex-col bg-white text-ink backdrop:bg-ink/40 open:flex data-swapped:animate-clear sheet:left-auto sheet:w-100 sheet:shadow-panel wide:w-114"
+      className="fixed inset-0 z-30 h-dvh max-h-none w-full max-w-none animate-open flex-col bg-page text-ink backdrop:bg-ink/40 open:flex data-swapped:animate-clear sheet:left-auto sheet:w-100 sheet:shadow-panel wide:w-114"
     >
       <header className="flex items-start gap-2 px-3 pt-3 pb-2 sheet:px-6 sheet:pt-6 wide:px-8">
         <div className="min-w-0 flex-1 max-sheet:order-last max-sheet:pt-2">

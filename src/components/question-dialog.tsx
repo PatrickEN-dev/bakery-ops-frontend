@@ -25,7 +25,7 @@ export function QuestionDialog({ title, description, details, onCancel, children
         event.preventDefault();
         onCancel();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] animate-appear overflow-y-auto rounded-panel bg-white p-5 text-ink shadow-dialog backdrop:bg-ink/40 sheet:p-6"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] animate-appear overflow-y-auto rounded-panel on-white p-5 text-ink shadow-dialog backdrop:bg-ink/40 sheet:p-6"
     >
       <h2 id={`${id}-title`} className="text-section font-semibold">
         {title}

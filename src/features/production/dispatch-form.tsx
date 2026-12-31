@@ -69,7 +69,7 @@ export function DispatchForm({ log, produced, catalog, lines, isNewStep, onConfi
       isWaiting={isNewStep || confirmDispatch.isPending}
       onConfirm={(signedBy) => confirmDispatch.mutate({ productionDate: log.productionDate, dispatched, signedBy })}
     >
-      <div className="grid gap-4 p-2 sheet:p-3">
+      <div className="grid gap-4">
         {missing.length > 0 && (
           <ul className="item-cards">
             {missing.map(({ productId, name, units }) => (

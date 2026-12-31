@@ -25,11 +25,11 @@ export function OnTheWay({ productionDate, purchases, describe }: OnTheWayProps)
     return expectedOn < productionDate ? text.wasDue(onDay) : text.arrives(onDay);
   };
   return (
-    <section aria-labelledby={headingId} className="card lands bg-white p-4 sheet:p-6">
-      <h3 id={headingId} className="text-section font-semibold">
+    <section aria-labelledby={headingId} className="lands">
+      <h3 id={headingId} className="px-1 text-section font-semibold sheet:px-0">
         {text.onTheWay}
       </h3>
-      <ul className="item-cards mt-3">
+      <ul className="item-cards mt-2">
         {firstToArrive.map((purchase) => {
           const description = describe(purchase);
           return (

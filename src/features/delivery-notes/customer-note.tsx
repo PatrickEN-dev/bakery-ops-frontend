@@ -36,7 +36,7 @@ export function CustomerNote({
   const { routes: text, nightRecords } = messages.shopFloor;
   const headingId = useId();
   return (
-    <li className="card lands break-inside-avoid overflow-hidden bg-white">
+    <li className="card lands break-inside-avoid overflow-hidden on-white">
       <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 px-4 py-2 sheet:px-5 print:min-h-0 print:px-1 print:py-1">
         <h3 id={headingId} className="text-section font-semibold wrap-anywhere">
           {name}

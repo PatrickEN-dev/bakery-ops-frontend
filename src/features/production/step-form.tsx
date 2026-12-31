@@ -2,7 +2,6 @@ import { useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/button";
 import { DifferenceQuestion, type Difference } from "@/components/difference-question";
 import { focusRefusedField } from "@/components/move-focus";
-import { Panel } from "@/components/panel";
 import { usePanel } from "@/components/side-panel/use-panel";
 import { rememberSigner, signerOfThisBrowser } from "@/components/signer";
 import { useSheetLayout } from "@/components/use-sheet-layout";
@@ -70,10 +69,10 @@ export function StepForm({
   return (
     <>
       <form noValidate aria-label={label} onSubmit={handleSubmit} className="max-w-180">
-        <Panel>
+        <div className="lands">
           {children}
-          {!isSheetLayout && <div className="border-t border-line-soft px-4 py-1.5">{signature}</div>}
-          <div className="bottom-tab-bar z-7 grid items-center gap-x-6 gap-y-2 rounded-b-panel border-t border-line-soft bg-white px-4 py-3 sheet:bottom-0 sheet:grid-cols-[1fr_auto] sheet:px-5 sheet:py-4 [@media(min-height:30rem)]:sticky">
+          {!isSheetLayout && <div className="px-1 pt-3">{signature}</div>}
+          <div className="bottom-tab-bar z-7 card mt-3 grid items-center gap-x-6 gap-y-2 bg-white px-4 py-3 shadow-bar sheet:bottom-0 sheet:grid-cols-[1fr_auto] sheet:px-5 sheet:py-4 [@media(min-height:30rem)]:sticky">
             <div className="grid gap-2">
               <p role="status" className={problem ? "font-medium text-alert" : "text-soft"}>
                 {problem?.text ?? effect}
@@ -84,7 +83,7 @@ export function StepForm({
               {confirmLabel}
             </Button>
           </div>
-        </Panel>
+        </div>
       </form>
       {asking === "question" && question?.({ goOn: review, goBack })}
       {asking === "differences" && (

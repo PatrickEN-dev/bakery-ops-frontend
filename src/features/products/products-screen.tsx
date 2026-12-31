@@ -85,7 +85,7 @@ export function ProductsScreen() {
                 </span>
                 <span
                   aria-hidden="true"
-                  className="flex h-2 overflow-hidden rounded-mark bg-white forced-color-adjust-none max-sheet:hidden forced-colors:bg-[GrayText]"
+                  className="flex h-2 overflow-hidden rounded-mark bg-side forced-color-adjust-none max-sheet:hidden forced-colors:bg-[GrayText]"
                 >
                   <span
                     className="draws-along bg-accent forced-colors:bg-[CanvasText]"

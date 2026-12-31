@@ -48,7 +48,7 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
   return (
     <section
       aria-labelledby={`${titleId} ${supplierId}`}
-      className={cn("card lands p-4 sheet:p-6", isMain ? "crust text-white" : "bg-white")}
+      className={cn("card lands p-4 sheet:p-6", isMain ? "crust text-white" : "on-white")}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -76,7 +76,10 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
         {needs.map((need) => (
           <li
             key={need.ingredient.id}
-            className={cn("flex items-baseline justify-between gap-4 px-3.5 py-2", isMain && "bg-white/8")}
+            className={cn(
+              "flex items-baseline justify-between gap-4 px-3.5 py-2",
+              isMain && "border-transparent bg-white/8",
+            )}
           >
             <span>
               {need.ingredient.name}
@@ -86,7 +89,7 @@ export function PurchaseCard({ purchase, isMain, onPlaced }: PurchaseCardProps) 
           </li>
         ))}
         {needs.length > 1 && (
-          <li className="flex justify-between gap-4 bg-transparent px-3.5 pt-1">
+          <li className="flex justify-between gap-4 border-transparent bg-transparent px-3.5 pt-1">
             {text.total} <b className="whitespace-nowrap">{format.price(purchaseCostCents(needs))}</b>
           </li>
         )}

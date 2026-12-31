@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { Panel } from "@/components/panel";
 import { ItemRow } from "@/components/side-panel/item-row";
 import { useSheetLayout } from "@/components/use-sheet-layout";
 import type { Product } from "@/domain/catalog";
@@ -55,15 +54,15 @@ export function WhatToMake({ orders, products, plant }: WhatToMakeProps) {
     );
   }
   return (
-    <Panel aria-labelledby={titleId} className="p-3 pt-5">
-      <div className="mb-3 flex items-baseline justify-between gap-4 px-2">
+    <section aria-labelledby={titleId} className="lands pt-2">
+      <div className="mb-2 flex items-baseline justify-between gap-4">
         <h3 id={titleId} className="text-section font-semibold">
           {text.whatToMake}
         </h3>
         <span className="text-soft">{total}</span>
       </div>
       {list}
-      <PrintButton className="mt-2 px-2" />
-    </Panel>
+      <PrintButton className="mt-1" />
+    </section>
   );
 }

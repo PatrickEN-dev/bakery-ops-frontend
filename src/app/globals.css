@@ -3,15 +3,16 @@
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-page: #fcfaf5;
-  --color-side: #f3ede2;
-  --color-side-hover: #f7f2e9;
-  --color-tint: #fdfbf7;
-  --color-band: #fff7df;
-  --color-item: #f5eddf;
-  --color-item-edge: #d6c3a6;
-  --color-line: #e8dfd1;
-  --color-line-soft: #f3ede3;
+  --color-page: #f5eddf;
+  --color-side: #e9ddc8;
+  --color-side-hover: #ede2cf;
+  --color-tint: #fbf6ed;
+  --color-band: #fff4cf;
+  --color-item: #ffffff;
+  --color-item-line: #ebdfcb;
+  --color-item-edge: #c9b28f;
+  --color-line: #dccdb5;
+  --color-line-soft: #e9ddc9;
   --color-field: #8a7560;
   --color-ink: #2b1d14;
   --color-soft: #6b5a4c;
@@ -31,8 +32,8 @@
   --color-chart-gold: #c8870f;
   --color-chart-context: #8d8278;
   --color-chart-pointed: #faf1dd;
-  --color-disabled: #ebe3d8;
-  --color-disabled-ink: #6b5c4f;
+  --color-disabled: #e4d8c6;
+  --color-disabled-ink: #65564a;
 
   --font-*: initial;
   --font-sans: var(--font-host), system-ui, sans-serif;
@@ -156,6 +157,12 @@
   }
 }
 
+@utility on-white {
+  --color-item: var(--color-page);
+  --color-item-line: transparent;
+  background-color: var(--color-white);
+}
+
 @utility card {
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-card);
@@ -164,7 +171,7 @@
 }
 
 @utility item-card {
-  border: 1px solid transparent;
+  border: 1px solid var(--color-item-line);
   border-radius: var(--radius-panel);
   background-color: var(--color-item);
   overflow-wrap: anywhere;
@@ -176,7 +183,7 @@
   gap: 0.375rem;
 
   :where(& > *) {
-    border: 1px solid transparent;
+    border: 1px solid var(--color-item-line);
     border-radius: var(--radius-panel);
     background-color: var(--color-item);
     overflow-wrap: anywhere;
@@ -428,6 +435,7 @@
     --color-page: #ffffff;
     --color-tint: #ffffff;
     --color-item: #ffffff;
+    --color-item-line: transparent;
     --color-ink: #000000;
     --color-soft: #000000;
     --color-line-soft: #8c8c8c;

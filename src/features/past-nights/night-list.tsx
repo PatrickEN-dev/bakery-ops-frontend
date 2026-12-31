@@ -34,7 +34,7 @@ export function NightList({ nights, catalog }: NightListProps) {
                 </span>
                 <span className="empty:hidden @max-2xl:row-start-3 @max-2xl:mt-1">
                   {shortCustomers > 0 && (
-                    <span className="rounded-field bg-white px-1.5 py-0.5 text-note">
+                    <span className="rounded-field bg-page px-1.5 py-0.5 text-note">
                       {text.short(shortCustomers, messages.customers(shortCustomers))}{" "}
                     </span>
                   )}

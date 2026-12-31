@@ -256,6 +256,8 @@ export const en = {
     deleted: (name: string) => `Customer deleted: ${name}.`,
     inUse: "This customer has an order tonight. Take the products out before you delete it.",
     isNew: "new customer",
+    noRoute: "No route: picks up at the bakery.",
+    chooseRoute: "Choose the route",
     nameAndKind: "Name and kind",
     name: "Name",
     kind: "Kind",

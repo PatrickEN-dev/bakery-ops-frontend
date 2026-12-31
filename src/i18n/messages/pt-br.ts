@@ -236,6 +236,8 @@ export const ptBR: Messages = {
     deleted: (name) => `Cliente excluído: ${name}.`,
     inUse: "Este cliente tem pedido nesta noite. Tire os produtos antes de excluir.",
     isNew: "cliente novo",
+    noRoute: "Sem rota: retira na padaria.",
+    chooseRoute: "Escolher a rota",
     nameAndKind: "Nome e tipo",
     name: "Nome",
     kind: "Tipo",

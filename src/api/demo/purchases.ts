@@ -132,9 +132,11 @@ export function cancelPurchase(state: DemoState, purchaseId: string): DemoState 
 
 export function restorePurchase(state: DemoState, purchaseId: string): DemoState {
   const purchase = requirePurchase(state.cancelledPurchases, purchaseId);
+  const { suppliers, ingredients } = currentCatalog(state);
+  requireKnown([purchase.supplierId], idsOf(suppliers));
   requireKnown(
     purchase.items.map(({ ingredientId }) => ingredientId),
-    idsOf(currentCatalog(state).ingredients),
+    idsOf(ingredients),
   );
   return {
     ...state,

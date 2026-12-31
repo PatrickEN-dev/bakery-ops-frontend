@@ -49,6 +49,7 @@ export const ptBR: Messages = {
   },
   numberProblems: {
     units: (maximum) => `Digite um número inteiro até ${maximum}.`,
+    days: (maximum) => `Digite um número inteiro de 1 a ${maximum}.`,
     grams: (maximum) => `Digite os quilos, até ${maximum}, por exemplo 12,50.`,
     recipeGrams: (maximum) => `Digite os quilos, até ${maximum}, por exemplo 1,25.`,
     cents: (maximum) => `Digite um preço de 0,01 a ${maximum}.`,
@@ -393,6 +394,20 @@ export const ptBR: Messages = {
       loss: "Perda",
       count: "Contagem",
       correction: "Correção",
+    },
+  },
+  supplierForm: {
+    boughtFrom: "Comprado de",
+    deliversIn: (count, days) => `Entrega em ${days} ${count === 1 ? "dia" : "dias"} de trabalho`,
+    changeSupplier: (supplier) => `Mudar o fornecedor, ${supplier}`,
+    newSupplier: "Novo fornecedor",
+    name: "Nome do fornecedor",
+    days: "Entrega em quantos dias de trabalho?",
+    alsoFor: (count) => `Vale para os ${count} ingredientes deste fornecedor`,
+    problems: {
+      "no-name": "Escreva o nome do fornecedor.",
+      "name-taken": "Já existe um fornecedor com este nome. Escolha na lista.",
+      "no-days": "Diga em quantos dias ele entrega.",
     },
   },
   products: {

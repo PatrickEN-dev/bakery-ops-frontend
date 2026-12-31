@@ -5,14 +5,15 @@ import { ShowAllButton } from "@/components/show-all-button";
 import { EditorPanel } from "@/components/side-panel/editor-panel";
 import { NumberRow } from "@/components/side-panel/number-row";
 import { usePanel } from "@/components/side-panel/use-panel";
-import type { Catalog, Ingredient, Product } from "@/domain/catalog";
-import type { CatalogChange, CatalogUse } from "@/domain/catalog-change";
+import type { Catalog, Ingredient, Product, Supplier } from "@/domain/catalog";
+import type { CatalogUse } from "@/domain/catalog-change";
 import { doughGramsPerUnit, MAX_PRICE_CENTS, recipeCost } from "@/domain/costing";
 import { MAX_UNITS } from "@/domain/production-run";
 import { useLocalization } from "@/i18n/localization-provider";
 import { DeleteProduct } from "./delete-product";
 import { describeMissingField } from "./describe-missing-field";
 import { NameAndKind } from "./name-and-kind";
+import { newSuppliersOf } from "./new-suppliers";
 import { BLANK_PRODUCT, changesRecipe, entriesOf, productFields, withEntries } from "./product-draft";
 import { RecipeList } from "./recipe-list";
 import { UnitResult } from "./unit-result";
@@ -29,6 +30,7 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
   const text = messages.products;
   const { changes, texts, seen, change } = usePanel();
   const [newIngredients, setNewIngredients] = useState<Ingredient[]>([]);
+  const [typedSuppliers, setTypedSuppliers] = useState<Supplier[]>([]);
   const [isNaming, setIsNaming] = useState(false);
   const [refusedField, setRefusedField] = useState<string | null>(null);
   const [newId] = useState(() => crypto.randomUUID());
@@ -38,8 +40,9 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
   const edited = withEntries(saved, { changes, texts });
   const { bakedGrams, salePriceCents, recipe } = edited;
   const savedEntries = entriesOf(saved);
+  const newSuppliers = newSuppliersOf(newIngredients, catalog.suppliers, typedSuppliers);
 
-  const missing = describeMissingField(localization, edited, newIngredients, catalog);
+  const missing = describeMissingField(localization, edited, newIngredients, newSuppliers, catalog);
   const isNameMissing = missing?.field === productFields.name;
   const problemOf = (field: string) =>
     missing && missing.field === field && field === refusedField ? missing.text : undefined;
@@ -56,15 +59,20 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
 
   async function save() {
     const after = { ...edited, id: product?.id ?? newId };
-    const catalogChange: CatalogChange = {
+    const change = await bakeryApi.changeCatalog({
+      productionDate: run.productionDate,
+      language,
       product: { before: product && withEntries(product, seen), after },
       ingredients: newIngredients.map((ingredient) => ({
         before: null,
         after: { ...ingredient, name: ingredient.name.trim() },
       })),
-    };
-    await bakeryApi.changeCatalog({ productionDate: run.productionDate, language, ...catalogChange });
-    onSaved({ text: isNew ? text.created(after.name) : text.saved(after.name), change: catalogChange });
+      suppliers: newSuppliers.map((supplier) => ({
+        before: null,
+        after: { ...supplier, name: supplier.name.trim() },
+      })),
+    });
+    onSaved({ text: isNew ? text.created(after.name) : text.saved(after.name), change });
   }
 
   const nameAndKind = (
@@ -115,6 +123,10 @@ export function ProductEditor({ product, use, onSaved }: ProductEditorProps) {
         catalog={catalog}
         newIngredients={newIngredients}
         onNewIngredientsChange={setNewIngredients}
+        newSuppliers={newSuppliers}
+        onNewSupplierChange={(supplier) =>
+          setTypedSuppliers([...typedSuppliers.filter(({ id }) => id !== supplier.id), supplier])
+        }
         problemOf={problemOf}
       />
       <div className="mt-2 divide-y divide-line-soft border-t border-line-soft">

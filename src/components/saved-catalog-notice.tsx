@@ -10,10 +10,11 @@ type SavedCatalogNoticeProps = {
   saved: SavedCatalogChange | null;
   use: CatalogUse;
   link?: ReactNode;
+  isReplaced?: boolean;
   onUndone: () => void;
 };
 
-export function SavedCatalogNotice({ saved, use, link, onUndone }: SavedCatalogNoticeProps) {
+export function SavedCatalogNotice({ saved, use, link, isReplaced, onUndone }: SavedCatalogNoticeProps) {
   const { language } = useLocalization();
   const undo = saved && undoOfCatalogChange(saved.change);
   const canUndo = undo !== null && refusalOf(undo, use) === null;
@@ -21,6 +22,7 @@ export function SavedCatalogNotice({ saved, use, link, onUndone }: SavedCatalogN
     <UndoNotice
       text={saved && canUndo ? saved.text : null}
       link={link}
+      isReplaced={isReplaced}
       onUndo={async () => {
         if (undo) await bakeryApi.changeCatalog({ productionDate: use.run.productionDate, language, ...undo });
       }}

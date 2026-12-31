@@ -35,7 +35,7 @@ _Restore initial data_, in the menu, starts over. The interface is in English an
 | Orders, special orders  | Is anything missing?     | Write down an order for a date, see at once what it still needs, change it or cancel it              |
 | Production              | What is the next step?   | Pick the ingredients, count what was made, check what ships, and see where the night lost value      |
 | Production, next nights | Which night is busiest?  | Plan the next nights over the average of the last 4 sales of the same weekday                        |
-| Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived and its price, correct a count or a price  |
+| Inventory               | What do we have to buy?  | See until when to buy, copy the order, check what arrived, correct a count, a price or a supplier    |
 | Results                 | Are we doing better?     | Sales, margin and losses over 7 or 28 days, by day, customer, product and ingredient                 |
 | Recipes and prices      | What earns us the least? | Create a product, change its recipe or its price and see the margin while you type                   |
 | Import and export       | What changed in Excel?   | Import orders, plan, stock and prices; download all the data                                         |
@@ -78,7 +78,7 @@ The import reads `.xlsx` and `.csv` files that were not made for it. It looks fo
 - Ingredient use is `units × recipe grams ÷ recipe yield`. Batches stay fractional. Picking rounds each ingredient up to the 10 g that the scale can weigh, and purchases round up to whole packs.
 - A purchase is needed when what is in stock plus what is on the way does not cover the next 7 delivery days and one more average day.
 - The need is added night by night, and a Saturday night uses the ingredients of two deliveries. Each night counts in steps of 100 g, rounded up, so the plan never asks for less than the picking will weigh. The days that an ingredient lasts count only what is on the shelf, because what is on the way cannot be picked yet.
-- The last day to buy is the first night that would run short, less the days that the supplier takes. Sundays, December 25th and January 1st do not count as days of the supplier. When that day has passed, the screen says that the purchase can no longer arrive in time, and Home and Inventory keep naming the night that lacks the ingredient until it arrives.
+- The last day to buy is the first night that would run short, less the days that the supplier takes. Sundays, December 25th and January 1st do not count as days of the supplier. The days belong to the supplier, so a correction counts for all of its ingredients, and it never moves a purchase that is already on the way. When the last day has passed, the screen says that the purchase can no longer arrive in time, and Home and Inventory keep naming the night that lacks the ingredient until it arrives.
 - The value of the week counts each ingredient only up to what the week needs, so what is left of one never hides what is missing of another.
 - A delivery is checked by packs and by price. What did not arrive stays on the way, and more packs than ordered, or a price at least 3 times away from the ordered one, are asked about before they are saved.
 - An ingredient costs the last price paid for it. An invoice with the ordered price changes nothing, so a price corrected after the order stays.
@@ -115,7 +115,7 @@ flowchart LR
 
 - **`src/domain`** holds the rules as pure functions. No React, no storage, no clock, no language. Each formula exists once and has a test.
 - **`src/api`** holds the contract, [`BakeryApi`](src/api/bakery-api.ts). It returns facts such as orders, balances and history. Totals, needs and margins are derived in `domain`.
-- **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, and `changeCatalog` for a product with its recipe and its new ingredients, or for a customer, with the numbers typed in the same panel. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
+- **Every correction is one command**: `applyChanges` for numbers, `saveSpecialOrder` for an order with a date, and `changeCatalog` for a product with its recipe and its new ingredients, for a customer or for the supplier of an ingredient, with the numbers typed in the same panel. The screen sends the value it saw together with the new one, and an old value is refused. So neither a save, nor an undo, nor a spreadsheet can erase newer work in silence.
 - **`src/api/demo`** implements the contract in the browser. Commands are pure functions from one state to the next, and the initial data is produced by running those same commands for the day before, so balances and movements cannot disagree.
 - **`src/files`** turns the bytes of a spreadsheet into cells and back. What the cells mean is decided in `domain/spreadsheet`.
 - **`src/features`** has one folder per screen. Screens never import each other.
@@ -133,7 +133,7 @@ The screens and the queries stay as they are. Five things to know before startin
 
 - **Some rules will exist in both places.** The server needs its own version of the cost of a recipe, the value of each stock movement, the production calendar with the days that can be planned, the day a purchase arrives, whether a delivery can still be undone or a product deleted, what a night used beyond its recipes, and the balance of a dispatch with its losses.
 - **Two reads join the special orders to the night.** `getProductionRun` returns one line for each customer and product, also with 0 units, and includes the special orders made that night, with the id of the order as `customerId`. `getCatalog` includes their customers, with that same id and the segment `special-order`. Without the lines, the ingredients of those orders are not counted; without the customers, the orders of the night cannot be shown.
-- **`changeCatalog` answers with what was stored.** The id that the screen sends for a new customer is only a placeholder, and the server replaces it. Undo uses the answer.
+- **`changeCatalog` answers with what was stored.** The id that the screen sends for a new customer or a new supplier is only a placeholder, and the server replaces it. Undo uses the answer.
 - **The confirmations carry only the production day.** One browser refreshes itself before confirming; a server shared by many people should add a version of the day and refuse an old one with `stale-values`.
 - **`onChangeElsewhere`** can return an empty function until the server can push changes.
 

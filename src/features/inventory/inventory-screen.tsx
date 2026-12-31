@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { bakeryApi } from "@/api/client";
 import { useForecast } from "@/api/use-forecast";
 import { Answer } from "@/components/answer";
+import { SavedCatalogNotice, type SavedCatalogChange } from "@/components/saved-catalog-notice";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { SavedChangeNotice, type SavedChange } from "@/components/saved-change-notice";
 import { SpreadsheetLink } from "@/components/spreadsheet-link";
 import { UndoNotice } from "@/components/undo-notice";
 import { WorkArea } from "@/components/work-area";
@@ -28,7 +28,7 @@ import { PurchaseEditor } from "./purchase-editor";
 import { StockList } from "./stock-list";
 
 type Notice =
-  | { kind: "saved"; change: SavedChange }
+  | { kind: "saved"; change: SavedCatalogChange }
   | { kind: "placed"; purchaseId: string }
   | { kind: "cancelled"; purchaseId: string }
   | { kind: "received"; purchaseId: string };
@@ -154,8 +154,9 @@ export function InventoryScreen() {
           {stock.openPurchases.length > 0 && (
             <OnTheWay productionDate={run.productionDate} purchases={stock.openPurchases} describe={describePurchase} />
           )}
-          <SavedChangeNotice
-            change={notice?.kind === "saved" ? notice.change : null}
+          <SavedCatalogNotice
+            use={forecast}
+            saved={notice?.kind === "saved" ? notice.change : null}
             isReplaced={notice !== null}
             onUndone={() => setNotice(null)}
           />

@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { ItemPicker } from "@/components/side-panel/item-picker";
 import { usePanel } from "@/components/side-panel/use-panel";
-import { findById, PACK_KINDS, type Catalog, type Ingredient, type Product } from "@/domain/catalog";
+import { findById, PACK_KINDS, type Catalog, type Ingredient, type Product, type Supplier } from "@/domain/catalog";
 import { ingredientCostCents } from "@/domain/costing";
 import { useLocalization } from "@/i18n/localization-provider";
 import { ADD_INGREDIENT } from "./describe-missing-field";
@@ -18,6 +18,8 @@ type RecipeListProps = {
   catalog: Catalog;
   newIngredients: Ingredient[];
   onNewIngredientsChange: (ingredients: Ingredient[]) => void;
+  newSuppliers: Supplier[];
+  onNewSupplierChange: (supplier: Supplier) => void;
   problemOf: (field: string) => string | undefined;
 };
 
@@ -28,6 +30,8 @@ export function RecipeList({
   catalog,
   newIngredients,
   onNewIngredientsChange,
+  newSuppliers,
+  onNewSupplierChange,
   problemOf,
 }: RecipeListProps) {
   const { messages, format } = useLocalization();
@@ -74,12 +78,17 @@ export function RecipeList({
               <NewIngredientFields
                 key={id}
                 ingredient={newIngredient}
-                suppliers={catalog.suppliers}
+                suppliers={[...catalog.suppliers, ...newSuppliers]}
+                namesSupplier={
+                  newSuppliers.some((supplier) => supplier.id === newIngredient.supplierId) &&
+                  newIngredients.find(({ supplierId }) => supplierId === newIngredient.supplierId) === newIngredient
+                }
                 grams={grams ?? 0}
                 problemOf={problemOf}
                 onChange={(changed) =>
                   onNewIngredientsChange(newIngredients.map((one) => (one.id === id ? changed : one)))
                 }
+                onSupplierChange={onNewSupplierChange}
                 onGramsChange={changeGrams}
                 onRemove={() => takeOut(id)}
               />

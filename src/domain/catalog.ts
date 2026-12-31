@@ -1,5 +1,7 @@
 export type Supplier = { id: string; name: string; leadDays: number };
 
+export const MAX_LEAD_DAYS = 10;
+
 export const PACK_KINDS = ["sack", "box", "pail", "pack"] as const;
 
 export type PackKind = (typeof PACK_KINDS)[number];

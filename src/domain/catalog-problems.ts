@@ -1,4 +1,4 @@
-import type { Customer, Ingredient, Product } from "./catalog";
+import type { Customer, Ingredient, Product, Supplier } from "./catalog";
 import { normalizeText } from "./spreadsheet/words";
 
 export const MAX_ITEM_NAME_LENGTH = 40;
@@ -8,6 +8,8 @@ export type NameProblem = "no-name" | "name-taken";
 export type ProductProblem =
   | { kind: NameProblem | "no-ingredient" | "no-yield" | "no-weight" | "no-price" }
   | { kind: "no-amount"; ingredientId: string };
+
+export type SupplierProblem = NameProblem | "no-days";
 
 export type IngredientProblem = NameProblem | "no-weight" | "no-price";
 
@@ -28,6 +30,11 @@ export function problemOfIngredient(ingredient: Ingredient, otherNames: readonly
   if (nameProblem) return nameProblem;
   if (ingredient.packGrams <= 0) return "no-weight";
   return ingredient.packPriceCents <= 0 ? "no-price" : null;
+}
+
+export function problemOfSupplier(supplier: Supplier, suppliers: readonly Supplier[]): SupplierProblem | null {
+  const others = suppliers.filter(({ id }) => id !== supplier.id).map(({ name }) => name);
+  return problemOfName(supplier.name, others) ?? (supplier.leadDays <= 0 ? "no-days" : null);
 }
 
 export function problemOfCustomer(

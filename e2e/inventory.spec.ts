@@ -27,15 +27,18 @@ test("a purchase is made, undone and made again", async ({ page }) => {
   await expect(receive).toHaveCount(1);
 });
 
-test("an order is copied as a text to send", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("an order is copied as a text to send", async ({ page }) => {
   await page.goto("/en/inventory");
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => document.body.setAttribute("data-copied", text);
+  });
   await buyMissingChicken(page);
   await countStock(page, "Wheat flour", "1300");
   await page.getByRole("button", { name: "Copy order" }).click();
   await expect(page.getByRole("button", { name: "Order copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-    /^Order from Padaria Modelo\n\d+ sacks of 25 kg of wheat flour\nDeliver by Monday, August 17$/,
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-copied",
+    /^Order from Padaria Modelo\n\d+ sacks of 25\skg of wheat flour\nDeliver by Monday, August 17$/,
   );
   await countStock(page, "Wheat flour", "1200");
   await expect(page.getByRole("button", { name: "Copy order" })).toBeVisible();

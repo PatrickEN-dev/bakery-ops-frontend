@@ -24,7 +24,7 @@ It is a complete, interactive template with fictional data. There is no login an
 7. **Recipes and prices.** Create a product with an ingredient that the bakery does not have yet, see what is left per unit before you save it, and put it in a special order. Inventory then says how much of the new ingredient to buy.
 8. **Import and export.** Download everything, change one number in Excel and bring the file back. Only that number changes, and it can be undone.
 
-_Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese.
+_Restore initial data_, in the menu, starts over. The interface is in English and Brazilian Portuguese. It opens in the language of the browser, and a cookie keeps the choice of the other one for a year.
 
 ## Screens
 

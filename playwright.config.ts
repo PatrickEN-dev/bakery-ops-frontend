@@ -13,7 +13,13 @@ export default defineConfig({
     {
       name: "safari",
       timeout: 60_000,
-      testMatch: ["number-field.spec.ts", "panels.spec.ts", "security.spec.ts", "spreadsheets.spec.ts"],
+      testMatch: [
+        "language.spec.ts",
+        "number-field.spec.ts",
+        "panels.spec.ts",
+        "security.spec.ts",
+        "spreadsheets.spec.ts",
+      ],
       use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } },
     },
     { name: "phone", use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 740 } } },

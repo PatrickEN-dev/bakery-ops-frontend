@@ -1,5 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { rememberLanguage } from "@/i18n/chosen-language";
 import { LANGUAGE_NAMES, LANGUAGES } from "@/i18n/languages";
 import { useLocalization } from "@/i18n/localization-provider";
 import { cn } from "../cn";
@@ -30,8 +31,10 @@ function LanguageLinks({ className, onClick, query }: LanguageSwitchProps & { qu
       key={language}
       href={query ? `/${language}${path}?${query}` : `/${language}${path}`}
       hrefLang={language}
+      referrerPolicy="same-origin"
       lang={language}
       onClick={onClick}
+      onLeave={() => rememberLanguage(language)}
       className={cn("inline-flex items-center rounded-control font-medium", className)}
     >
       {LANGUAGE_NAMES[language]}

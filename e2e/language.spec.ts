@@ -1,4 +1,4 @@
-import type { Cookie } from "@playwright/test";
+import type { Cookie, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { isPhone, openEditor, openOrdersByProduct, type } from "./steps";
 
@@ -48,19 +48,24 @@ for (const { browserLocale, home, menu, button, chosenHome } of [
 
 test("a choice made before the page is ready is remembered", async ({ page, context }) => {
   test.skip(isPhone(page), "the menu of phones only opens when the page is ready");
-  let letScriptsIn = () => {};
-  const mayEnter = new Promise<void>((resolve) => {
-    letScriptsIn = resolve;
-  });
-  await page.route("**/*.js*", async (route) => {
-    await mayEnter;
-    await route.continue();
-  });
+  const letScriptsIn = await holdScripts(page);
   await page.goto("/pt-BR", { waitUntil: "commit" });
   await page.getByRole("link", { name: "English" }).click();
   await expect(page).toHaveURL("/en");
   await expect.poll(async () => daysKept(await context.cookies())).toBeGreaterThan(364);
   letScriptsIn();
+});
+
+test("a press that lasts while the page gets ready still changes the language", async ({ page }) => {
+  test.skip(isPhone(page), "the menu of phones only opens when the page is ready");
+  const letScriptsIn = await holdScripts(page);
+  await page.goto("/pt-BR/orders?by=product", { waitUntil: "commit" });
+  await page.getByRole("link", { name: "English" }).hover();
+  await page.mouse.down();
+  letScriptsIn();
+  await expect(page.getByRole("radio").first()).toBeAttached();
+  await page.mouse.up();
+  await expect(page).toHaveURL("/en/orders?by=product");
 });
 
 test("only the language link of the site tells the server about a choice", async ({ request, baseURL }) => {
@@ -93,6 +98,18 @@ test("a change of language that was cancelled is not remembered", async ({ page,
     .poll(() => context.cookies())
     .toMatchObject([{ name: "chosen-language", value: "pt-BR" }]);
 });
+
+async function holdScripts(page: Page): Promise<() => void> {
+  let letScriptsIn = () => {};
+  const mayEnter = new Promise<void>((resolve) => {
+    letScriptsIn = resolve;
+  });
+  await page.route("**/*.js*", async (route) => {
+    await mayEnter;
+    await route.continue();
+  });
+  return () => letScriptsIn();
+}
 
 function daysKept([cookie]: Cookie[]): number {
   return ((cookie?.expires ?? 0) - Date.now() / 1000) / 86_400;
